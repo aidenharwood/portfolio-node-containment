@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { WorldObjectDefinition } from '@containment/shared';
-import { decorBandOf, objectModelOrigin } from '../src/render/world/chunkView.ts';
+import { decorBandOf, objectModelOrigin } from '../src/render/world/chunkObjects.ts';
 import { clampToViewport } from '../src/ui/placement.ts';
 
 const viewport = { width: 400, height: 300 };

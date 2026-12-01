@@ -4,9 +4,13 @@ import { planLandmarks } from '../far/farLandmarks.ts';
 import { rasterizeScene, rasterTransfer, runPlan } from '../far/sceneRaster.ts';
 import { decalsForLevel } from './floorDecals.ts';
 import { ownedLayoutOf, packStructure, planChunkStructure } from './chunkStructure.ts';
+import { buildChunkObjects, MeshShelf, packObjects } from './chunkObjects.ts';
 import type { StructureReply, WorkerRequest } from './chunkMesher.ts';
 
 const scope = self as unknown as { onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null; postMessage(message: StructureReply, transfer: Transferable[]): void };
+
+const SHELVED_MODELS = 160;
+const shelf = new MeshShelf(SHELVED_MODELS);
 
 scope.onmessage = (event) => {
   const request = event.data;
@@ -15,7 +19,11 @@ scope.onmessage = (event) => {
     const level = GAME_CONTENT.levels.get(levelId);
     if (!level) throw new Error(`There is no level "${levelId}".`);
     if ('kind' in request) {
-      if (request.kind === 'raster') {
+      if (request.kind === 'objects') {
+        const objects = buildChunkObjects({ level, content: GAME_CONTENT, region: request.region, decals: decalsForLevel(level), held: request.held }, shelf);
+        const { packed, transfer } = packObjects(objects);
+        scope.postMessage({ id, objects: packed }, transfer);
+      } else if (request.kind === 'raster') {
         const raster = rasterizeScene(level.scene);
         scope.postMessage({ id, raster }, rasterTransfer(raster));
       } else if (request.kind === 'far') {

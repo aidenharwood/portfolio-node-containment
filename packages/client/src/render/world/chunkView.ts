@@ -17,11 +17,9 @@ import {
 } from '@containment/shared';
 import { Box3, BoxGeometry, Color, DataTexture, Group, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, Quaternion, RGBAFormat, RingGeometry, SRGBColorSpace, UnsignedByteType, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
 import type { ActiveZone } from '../../state/worldState.ts';
-import { buildObjectModel, type AnimatedPart } from '../models/objectModels.ts';
 import { hex } from '../voxel/palette.ts';
-import { VOXEL_EMISSIVE, type VoxelBounds } from '../voxel/voxelKinds.ts';
+import { VOXEL_EMISSIVE } from '../voxel/voxelKinds.ts';
 import { VoxelModel } from '../voxel/voxelModel.ts';
-import { mergeVoxelGeometries, type VoxelGeometryPart } from '../voxel/mergeVoxelGeometry.ts';
 import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
 import { receiveFieldLights } from '../voxel/fieldLights.ts';
 import { createVoxelObject, type VoxelLayer, type VoxelObjectOptions } from '../voxel/voxelMaterials.ts';
@@ -31,12 +29,14 @@ import { FACING_STEP, type FillLight, type SconceSpot } from './wallLights.ts';
 import { LiquidSurface, WATER_PALETTE } from './liquidSurface.ts';
 import { decalsForLevel } from './floorDecals.ts';
 import { BEAM_GEOMETRY, createLightBeam } from './lightBeams.ts';
-import { buildFloorScatter } from './floorScatter.ts';
+import { DecorMerger, OBJECT_FACING_YAW, objectGround, objectModelOrigin, occupiedTiles, scatterMeshes, type ChunkObjects, type IndexedPlacement } from './chunkObjects.ts';
+import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectAnimation, type ObjectFacts } from './objectMeshes.ts';
+import { freezeMatrices } from './frozenMatrices.ts';
 import { groundAt } from './ground.ts';
-import { BAND_ROWS, bandsOf, hasStructure, ownedLayoutOf, planChunkStructure, STRIP_ROWS, type ChunkStructure, type TopTexels } from './chunkStructure.ts';
+import { bandsOf, hasStructure, ownedLayoutOf, planChunkStructure, type ChunkStructure, type TopTexels } from './chunkStructure.ts';
 import type { RoofBox } from './roofs.ts';
-import type { StructureJob } from './chunkMesher.ts';
-import { MODEL_VOXEL_SIZE, STEP_HEIGHT } from './worldScale.ts';
+import type { ObjectsJob, StructureJob } from './chunkMesher.ts';
+import { MODEL_VOXEL_SIZE } from './worldScale.ts';
 
 export interface LightSource {
   readonly position: Vector3;
@@ -71,14 +71,11 @@ export interface ObjectView {
   readonly objectiveRing: Mesh;
   readonly height: number;
   readonly ground: number;
-  readonly animated: readonly { readonly part: Object3D; readonly spec: AnimatedPart }[];
+  readonly animated: readonly { readonly part: Object3D; readonly animate: ObjectAnimation }[];
   readonly seed: number;
 }
 
-export interface IndexedPlacement {
-  readonly placement: ObjectPlacement;
-  readonly index: number;
-}
+export type { IndexedPlacement } from './chunkObjects.ts';
 
 export interface ChunkContents {
   readonly objects: readonly IndexedPlacement[];
@@ -86,7 +83,6 @@ export interface ChunkContents {
   readonly fills: readonly FillLight[];
 }
 
-const OBJECT_FACING_YAW: Readonly<Record<Facing, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 };
 const SCONCE_LIGHT_COLOR = 0xffe2b8;
 const FAILING_LIGHT_COLOR = 0xff8a6a;
 const SCONCE_LIGHT_HEIGHT = 1.45;
@@ -105,7 +101,6 @@ function fadeScatterWithDistance(material: MeshLambertMaterial): MeshLambertMate
   material.customProgramCacheKey = () => `${fieldKey()}:scatter-fade-${SCATTER_FADE.from}-${SCATTER_FADE.to}`;
   return material;
 }
-const GLOW_MIN_FACES = 12;
 const GLOW_INTENSITY = 0.45;
 const GLOW_MIN_RADIUS = 1.6;
 const GLOW_MAX_RADIUS = 3.2;
@@ -113,6 +108,8 @@ const FACING_TOWARD_WALL_YAW: Readonly<Record<Facing, number>> = { north: 0, sou
 
 export const createTopMaterial = (map: DataTexture, faded: boolean): MeshLambertMaterial =>
   receiveFieldLights(faded ? new MeshLambertMaterial({ map, transparent: true, opacity: 0.16, depthWrite: false }) : new MeshLambertMaterial({ map }));
+
+export { objectModelOrigin } from './chunkObjects.ts';
 
 export function chunkRegion(chunk: ChunkCoord, zone: ActiveZone): TileRect | null {
   const { bounds } = zone.layout;
@@ -124,14 +121,6 @@ export function chunkRegion(chunk: ChunkCoord, zone: ActiveZone): TileRect | nul
   return { x, y, width, height };
 }
 
-interface ObjectMeshes {
-  readonly base: VoxelMeshes;
-  readonly animated: readonly { readonly meshes: VoxelMeshes; readonly spec: AnimatedPart }[];
-  readonly heightVoxels: number;
-  readonly footing: VoxelBounds | null;
-}
-
-const OBJECT_MESH_CACHE = new Map<string, ObjectMeshes>();
 const SHARED_GEOMETRY = new WeakSet<BufferGeometry>();
 const OBJECTIVE_RING_GEOMETRY = new RingGeometry(0.52, 0.62, 32);
 SHARED_GEOMETRY.add(OBJECTIVE_RING_GEOMETRY);
@@ -141,54 +130,9 @@ SHARED_GEOMETRY.add(PICK_PROXY_GEOMETRY);
 const PICK_PROXY_MATERIAL = new MeshBasicMaterial({ visible: false });
 const PICK_PROXY_MIN_HEIGHT = 0.9;
 const PICK_PROXY_PAD = 0.15;
-const VOXEL_LAYERS: readonly VoxelLayer[] = ['solid', 'emissive', 'glass'];
 const UP = new Vector3(0, 1, 0);
-const MODEL_VARIANTS = 8;
 const SHADOW_MIN_VOXELS = 3;
-const SHADOW_BASE_LAYERS = 4;
-export const decorBandOf = (lastRow: number, region: TileRect): number => {
-  const bands = bandsOf(region);
-  return Math.min(Math.floor(lastRow / BAND_ROWS), bands[bands.length - 1] as number);
-};
 const SCONCE_MESH_CACHE = new Map<boolean, VoxelMeshes>();
-const GLOW_CACHE = new Map<string, Glow | null>();
-
-const isStaticDecor = (definition: WorldObjectDefinition, parts: ObjectMeshes): boolean =>
-  definition.interactions.length === 0 && !definition.door && !definition.light && parts.animated.length === 0;
-
-const shareMeshes = (meshes: VoxelMeshes): VoxelMeshes => {
-  for (const layer of VOXEL_LAYERS) {
-    const geometry = meshes[layer];
-    if (geometry) SHARED_GEOMETRY.add(geometry);
-  }
-  return meshes;
-};
-
-const assemblySeed = (assembly: InstanceId): number => {
-  let hash = 0;
-  for (const char of assembly) hash = (hash * 31 + char.charCodeAt(0)) % 97;
-  return hash;
-};
-
-const objectMeshesFor = (model: WorldObjectDefinition['model'], seed: number): ObjectMeshes => {
-  const key = `${model}:${seed}`;
-  const cached = OBJECT_MESH_CACHE.get(key);
-  if (cached) return cached;
-  const parts = buildObjectModel(model, seed);
-  const built = {
-    base: shareMeshes(parts.base.mesh(MODEL_VOXEL_SIZE, [0, 0, 0], true)),
-    animated: parts.animated.map((spec) => ({ meshes: shareMeshes(spec.model.mesh(MODEL_VOXEL_SIZE)), spec })),
-    heightVoxels: parts.heightVoxels,
-    footing: parts.base.baseBounds(SHADOW_BASE_LAYERS),
-  };
-  OBJECT_MESH_CACHE.set(key, built);
-  return built;
-};
-
-export function objectModelOrigin(placement: ObjectPlacement, definition: WorldObjectDefinition): { x: number; z: number } {
-  const { width, height } = objectFootprintSize(definition, placement.facing);
-  return { x: placement.position.x + (width - 1) / 2, z: placement.position.y + (height - 1) / 2 };
-}
 
 export class ChunkView {
   readonly root = new Group();
@@ -202,7 +146,10 @@ export class ChunkView {
   private readonly ringMaterial: Material;
   readonly region: TileRect;
   private readonly content: GameContent;
-  private readonly decor = new Map<number, Record<VoxelLayer, VoxelGeometryPart[]>>();
+  private readonly decor: DecorMerger;
+  private objectsJob: ObjectsJob | null = null;
+  private received: ChunkObjects | null = null;
+  private litter: Mesh | null = null;
   private readonly fixturePieces: { readonly tile: TilePoint; readonly meshes: VoxelMeshes }[] = [];
   private readonly batches: FadeBatch[] = [];
   private readonly steps: (((deadline: number) => boolean | void) | undefined)[] = [];
@@ -219,12 +166,15 @@ export class ChunkView {
   private readonly footprints: Footprint[] = [];
   private readonly layout: ActiveZone['layout'];
 
-  constructor(zone: ActiveZone, region: TileRect, contents: ChunkContents, ringMaterial: Material, options: { readonly separateObjects?: boolean; readonly content?: GameContent; readonly requestStructure?: (region: TileRect) => StructureJob } = {}) {
+  constructor(zone: ActiveZone, region: TileRect, contents: ChunkContents, ringMaterial: Material, options: { readonly separateObjects?: boolean; readonly content?: GameContent; readonly requestStructure?: (region: TileRect) => StructureJob; readonly requestObjects?: (region: TileRect) => ObjectsJob } = {}) {
     this.content = options.content ?? GAME_CONTENT;
     this.layout = zone.layout;
     this.ringMaterial = ringMaterial;
     this.region = region;
     this.separateObjects = options.separateObjects ?? false;
+    this.decor = new DecorMerger(region, zone.layout);
+    const structured = hasStructure(zone.layout, region);
+    if (options.requestObjects && !this.separateObjects && (structured || contents.objects.length > 0)) this.awaitObjects(options.requestObjects(region));
     contents.objects.forEach(({ placement, index }) => this.steps.push(() => this.addObject(placement, index)));
     bandsOf(region).forEach((band) => this.steps.push(() => this.buildDecor(band)));
     contents.sconces.forEach((spot) => this.steps.push(() => this.addSconce(spot)));
@@ -246,7 +196,8 @@ export class ChunkView {
         });
       });
     });
-    if (hasStructure(zone.layout, region)) this.planStructure(zone, region, new Set(contents.objects.flatMap(({ placement }) => objectFootprintTiles(this.content.worldObjects.get(placement.objectId), placement).map(tileKey))), options.requestStructure);
+    if (structured) this.planStructure(zone, region, contents.objects, options.requestStructure);
+    this.steps.push(() => freezeMatrices(this.root));
   }
 
   get ready(): boolean {
@@ -273,6 +224,12 @@ export class ChunkView {
     for (const batch of this.batches) batch.flush();
   }
 
+  hideLitterFrom(camera: Vector3): void {
+    if (!this.litter) return;
+    const sphere = this.litter.geometry.boundingSphere;
+    this.litter.visible = !sphere || sphere.distanceToPoint(camera) < SCATTER_FADE.to;
+  }
+
   private addBatch(name: string, tiles: readonly TilePoint[], batch: FadeBatch, into: WallPiece[]): void {
     batch.root.name = name;
     this.root.add(batch.root);
@@ -283,28 +240,31 @@ export class ChunkView {
   dispose(): void {
     this.root.removeFromParent();
     this.root.traverse((child) => {
-      if (child instanceof Mesh && !SHARED_GEOMETRY.has(child.geometry)) child.geometry.dispose();
+      if (child instanceof Mesh && !SHARED_GEOMETRY.has(child.geometry) && !OBJECT_LIBRARY.shares(child.geometry)) child.geometry.dispose();
     });
     this.coolant?.dispose();
     this.water?.dispose();
     this.job?.cancel();
+    this.objectsJob?.cancel();
     for (const texture of this.topTextures) texture.dispose();
     for (const material of this.topMaterials) material.dispose();
   }
 
-  private planStructure(zone: ActiveZone, region: TileRect, occupied: ReadonlySet<string>, request: ((region: TileRect) => StructureJob) | undefined): void {
+  private awaitObjects(job: ObjectsJob): void {
+    this.objectsJob = job;
+    this.steps.push((deadline) => {
+      this.received = job.objects;
+      if (job.objects) return true;
+      if (!job.failed && deadline !== Infinity) return false;
+      job.cancel();
+      return true;
+    });
+  }
+
+  private planStructure(zone: ActiveZone, region: TileRect, objects: readonly IndexedPlacement[], request: ((region: TileRect) => StructureJob) | undefined): void {
     const layout = ownedLayoutOf(zone.definition, zone.layout);
     const decals = decalsForLevel(zone.definition);
-    for (let row = region.y; row < region.y + region.height; row += STRIP_ROWS) {
-      const strip = { x: region.x, y: row, width: region.width, height: Math.min(STRIP_ROWS, region.y + region.height - row) };
-      this.steps.push(() => {
-        const scatter = buildFloorScatter(layout, strip, (tile) => occupied.has(tileKey(tile)), decals);
-        if (scatter.isEmpty) return;
-        const litter = createVoxelObject(scatter.mesh(MODEL_VOXEL_SIZE), { castShadow: false, materials: { solid: SCATTER_MATERIAL } });
-        litter.name = 'floorScatter';
-        this.root.add(litter);
-      });
-    }
+    this.steps.push(() => this.addLitter(this.received?.scatter ?? scatterMeshes(layout, region, occupiedTiles(objects, this.content), decals)));
     const local = (): void => {
       const plan = planChunkStructure(layout, decals, region);
       this.steps.splice(this.nextStep + 1, 0, ...plan.steps, () => {
@@ -337,6 +297,14 @@ export class ChunkView {
       this.water = LiquidSurface.build(layout, 'water', region, WATER_PALETTE);
       if (this.water) this.root.add(this.water.mesh);
     });
+  }
+
+  private addLitter(meshes: VoxelMeshes): void {
+    if (!meshes.solid) return;
+    this.litter = new Mesh(meshes.solid, SCATTER_MATERIAL);
+    this.litter.name = 'floorScatter';
+    this.litter.receiveShadow = true;
+    this.root.add(this.litter);
   }
 
   private addFloors(): void {
@@ -399,6 +367,7 @@ export class ChunkView {
   placeObject(placement: ObjectPlacement, index: number): ObjectView | null {
     const before = this.objects.length;
     this.addObject(placement, index);
+    freezeMatrices(this.root);
     return this.objects.length > before ? (this.objects[this.objects.length - 1] ?? null) : null;
   }
 
@@ -420,33 +389,37 @@ export class ChunkView {
   private addObject(placement: ObjectPlacement, index: number): void {
     const definition = this.content.worldObjects.get(placement.objectId);
     if (!definition) return;
-    const assembly = assemblyInstanceOf(placement.instanceId);
-    const seed = assembly ? assemblySeed(assembly) : (placement.position.x * 31 + placement.position.y * 17 + index) % 97;
-    const parts = objectMeshesFor(definition.model, seed % MODEL_VARIANTS);
+    const seed = objectSeed(placement, index);
+    const variant = objectVariant(seed);
+    const { model } = definition;
+    const facts = OBJECT_LIBRARY.factsOf(model, variant);
     const scale = definition.modelScale ?? 1;
     const origin = objectModelOrigin(placement, definition);
-    const ground = placement.datum === undefined ? groundAt(this.layout, placement.position.x, placement.position.y) : placement.datum * STEP_HEIGHT;
+    const ground = objectGround(this.layout, placement);
     const lightsBefore = this.lights.length;
-    this.addObjectLight(definition, placement, origin, ground, parts, `${definition.model}:${seed % MODEL_VARIANTS}`, scale, seed);
+    this.addObjectLight(definition, placement, origin, ground, facts, scale, seed);
     if (this.lights.length > lightsBefore) this.objectLights.set(placement.instanceId, this.lights.slice(lightsBefore));
-    this.addFootprint(definition, parts, placement, origin, ground, scale);
-    if (!this.separateObjects && isStaticDecor(definition, parts)) {
-      this.addDecor(parts.base, placement, definition, origin, ground, scale);
+    this.addFootprint(definition, facts, placement, origin, ground, scale);
+    if (!this.separateObjects && isStaticDecor(definition, facts)) {
+      if (!this.received) this.decor.add(OBJECT_LIBRARY.meshesOf(model, variant).base, placement, definition);
       return;
     }
 
+    const parts = OBJECT_LIBRARY.meshesOf(model, variant);
+    const animations = facts.animatedParts > 0 ? OBJECT_LIBRARY.animationsOf(model, variant) : [];
     const group = new Group();
     group.position.set(origin.x, ground, origin.z);
     group.scale.setScalar(scale);
     group.rotation.y = OBJECT_FACING_YAW[placement.facing ?? 'south'];
     group.add(createVoxelObject(parts.base));
-    const animated = parts.animated.map(({ meshes, spec }) => {
+    const animated = parts.animated.flatMap((meshes, at) => {
       const part = createVoxelObject(meshes, { castShadow: false });
       group.add(part);
-      return { part, spec };
+      const animate = animations[at];
+      return animate ? [{ part, animate }] : [];
     });
     group.userData.pick = { kind: 'object', instanceId: placement.instanceId };
-    const height = parts.heightVoxels * MODEL_VOXEL_SIZE * scale;
+    const height = facts.heightVoxels * MODEL_VOXEL_SIZE * scale;
     if (definition.interactions.length > 0) group.add(this.pickProxy(definition, height, scale));
 
     const objectiveRing = new Mesh(OBJECTIVE_RING_GEOMETRY, this.ringMaterial);
@@ -466,9 +439,9 @@ export class ChunkView {
     return proxy;
   }
 
-  private addFootprint(definition: WorldObjectDefinition, parts: ObjectMeshes, placement: ObjectPlacement, origin: { x: number; z: number }, ground: number, scale: number): void {
-    const box = parts.footing;
-    if (!box || definition.door || parts.heightVoxels < SHADOW_MIN_VOXELS) return;
+  private addFootprint(definition: WorldObjectDefinition, facts: ObjectFacts, placement: ObjectPlacement, origin: { x: number; z: number }, ground: number, scale: number): void {
+    const box = facts.footing;
+    if (!box || definition.door || facts.heightVoxels < SHADOW_MIN_VOXELS) return;
     const yaw = OBJECT_FACING_YAW[placement.facing ?? 'south'];
     const size = MODEL_VOXEL_SIZE * scale;
     const centre = new Vector3((box.min[0] + box.max[0]) / 2, 0, (box.min[2] + box.max[2]) / 2).multiplyScalar(size).applyAxisAngle(UP, yaw);
@@ -478,10 +451,10 @@ export class ChunkView {
     this.footprints.push({ x: origin.x + centre.x, y: ground, z: origin.z + centre.z, width: turned ? along : across, depth: turned ? across : along });
   }
 
-  private addObjectLight(definition: WorldObjectDefinition, placement: ObjectPlacement, origin: { x: number; z: number }, ground: number, parts: ObjectMeshes, cacheKey: string, scale: number, seed: number): void {
-    const glow = glowOf(cacheKey, parts);
+  private addObjectLight(definition: WorldObjectDefinition, placement: ObjectPlacement, origin: { x: number; z: number }, ground: number, facts: ObjectFacts, scale: number, seed: number): void {
+    const { glow } = facts;
     if (!definition.light && !glow) return;
-    const local = glow ? glow.centre.clone() : new Vector3(0, parts.heightVoxels * MODEL_VOXEL_SIZE + 0.2, 0);
+    const local = glow ? new Vector3(...glow.centre) : new Vector3(0, facts.heightVoxels * MODEL_VOXEL_SIZE + 0.2, 0);
     const position = local.multiplyScalar(scale).applyAxisAngle(UP, OBJECT_FACING_YAW[placement.facing ?? 'south']).add(new Vector3(origin.x, ground, origin.z));
     if (definition.light) {
       this.lights.push({ position, color: hex(definition.light.color), intensity: definition.light.intensity, radius: definition.light.radius, flicker: definition.light.flicker ?? false, seed });
@@ -491,31 +464,9 @@ export class ChunkView {
     }
   }
 
-  private addDecor(meshes: VoxelMeshes, placement: ObjectPlacement, definition: WorldObjectDefinition, origin: { x: number; z: number }, ground: number, scale: number): void {
-    const transform = new Matrix4().compose(
-      new Vector3(origin.x, ground, origin.z),
-      new Quaternion().setFromAxisAngle(UP, OBJECT_FACING_YAW[placement.facing ?? 'south']),
-      new Vector3(scale, scale, scale),
-    );
-    const lastRow = objectFootprintTiles(definition, placement).reduce((row, tile) => Math.max(row, tile.y), placement.position.y);
-    const band = decorBandOf(lastRow, this.region);
-    const parts = this.decor.get(band) ?? { solid: [], emissive: [], glass: [] };
-    this.decor.set(band, parts);
-    for (const layer of VOXEL_LAYERS) {
-      const geometry = meshes[layer];
-      if (geometry) parts[layer].push({ geometry, transform });
-    }
-  }
-
   private buildDecor(band: number): void {
-    const parts = this.decor.get(band);
-    if (!parts) return;
-    this.decor.delete(band);
-    const merged: Record<VoxelLayer, BufferGeometry | null> = { solid: null, emissive: null, glass: null };
-    for (const layer of VOXEL_LAYERS) {
-      if (parts[layer].length > 0) merged[layer] = mergeVoxelGeometries(parts[layer]);
-    }
-    if (!merged.solid && !merged.emissive && !merged.glass) return;
+    const merged = this.received ? this.received.decor.find((entry) => entry.band === band)?.meshes : this.decor.take(band);
+    if (!merged) return;
     const decor = createVoxelObject(merged);
     decor.name = 'decor';
     this.root.add(decor);
@@ -553,41 +504,6 @@ export class ChunkView {
       seed: spot.seed,
     });
   }
-}
-
-interface Glow {
-  readonly centre: Vector3;
-  readonly color: number;
-  readonly size: number;
-}
-
-function glowOf(cacheKey: string, parts: ObjectMeshes): Glow | null {
-  const cached = GLOW_CACHE.get(cacheKey);
-  if (cached !== undefined) return cached;
-  const geometries = [parts.base.emissive, ...parts.animated.map(({ meshes }) => meshes.emissive)].filter((geometry): geometry is BufferGeometry => geometry !== null);
-  const bounds = new Box3();
-  const sum = new Color(0, 0, 0);
-  let vertices = 0;
-  for (const geometry of geometries) {
-    geometry.computeBoundingBox();
-    if (geometry.boundingBox) bounds.union(geometry.boundingBox);
-    const colors = geometry.getAttribute('color');
-    if (!colors) continue;
-    for (let index = 0; index < colors.count; index++) {
-      sum.r += colors.getX(index);
-      sum.g += colors.getY(index);
-      sum.b += colors.getZ(index);
-    }
-    vertices += colors.count;
-  }
-  let glow: Glow | null = null;
-  if (vertices / 4 >= GLOW_MIN_FACES) {
-    sum.multiplyScalar(1 / vertices);
-    sum.multiplyScalar(1 / Math.max(sum.r, sum.g, sum.b, 0.001));
-    glow = { centre: bounds.getCenter(new Vector3()), color: sum.getHex(), size: bounds.getSize(new Vector3()).length() };
-  }
-  GLOW_CACHE.set(cacheKey, glow);
-  return glow;
 }
 
 function sconceMeshes(failing: boolean): VoxelMeshes {

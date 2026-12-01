@@ -3,6 +3,8 @@ import type { FarBuild } from '../far/farBuild.ts';
 import type { Landmark } from '../far/farLandmarks.ts';
 import type { FarCellSize } from '../far/farTerrainMesher.ts';
 import type { SceneRaster } from '../far/sceneRaster.ts';
+import { unpackObjects, type ChunkObjects, type PackedObjects } from './chunkObjects.ts';
+import { OBJECT_LIBRARY } from './objectMeshes.ts';
 import { unpackStructure, type ChunkStructure, type PackedStructure } from './chunkStructure.ts';
 
 export interface StructureJob {
@@ -11,10 +13,24 @@ export interface StructureJob {
   cancel(): void;
 }
 
+export interface ObjectsJob {
+  readonly objects: ChunkObjects | null;
+  readonly failed: boolean;
+  cancel(): void;
+}
+
 export interface StructureRequest {
   readonly id: number;
   readonly levelId: string;
   readonly region: TileRect;
+}
+
+export interface ObjectsRequest {
+  readonly id: number;
+  readonly levelId: string;
+  readonly kind: 'objects';
+  readonly region: TileRect;
+  readonly held: readonly string[];
 }
 
 export interface RasterRequest {
@@ -36,10 +52,11 @@ export interface LandmarksRequest {
   readonly kind: 'landmarks';
 }
 
-export type WorkerRequest = StructureRequest | RasterRequest | FarRequest | LandmarksRequest;
+export type WorkerRequest = StructureRequest | ObjectsRequest | RasterRequest | FarRequest | LandmarksRequest;
 
 export type WorkerResult =
   | { readonly id: number; readonly structure: PackedStructure }
+  | { readonly id: number; readonly objects: PackedObjects }
   | { readonly id: number; readonly raster: SceneRaster }
   | { readonly id: number; readonly far: FarBuild }
   | { readonly id: number; readonly landmarks: readonly Landmark[] }
@@ -48,15 +65,17 @@ export type WorkerResult =
 export type StructureReply = WorkerResult | { readonly ready: true };
 
 interface Pending {
-  readonly request: WorkerRequest;
+  readonly id: number;
+  readonly make: (id: number) => WorkerRequest;
   readonly priority: () => number;
   readonly job: PoolJob;
   readonly patience: number;
   readonly settle: (reply: WorkerResult) => void;
 }
 
-class PoolJob implements StructureJob {
+class PoolJob implements StructureJob, ObjectsJob {
   structure: ChunkStructure | null = null;
+  objects: ChunkObjects | null = null;
   failed = false;
   cancelled = false;
   started = false;
@@ -185,6 +204,19 @@ export class ChunkMesherPool {
     return job;
   }
 
+  requestObjects(levelId: string, region: TileRect, priority: () => number): ObjectsJob {
+    const job = new PoolJob((cancelled) => this.drop(cancelled));
+    this.enqueue(job, (id) => ({ id, levelId, kind: 'objects', region, held: OBJECT_LIBRARY.held }), priority, JOB_TIMEOUT_MS, (reply) => {
+      if (!('objects' in reply)) {
+        job.fail();
+        return;
+      }
+      job.objects = unpackObjects(reply.objects);
+      for (const { key, facts, meshes } of job.objects.models) OBJECT_LIBRARY.receive(key, facts, meshes);
+    });
+    return job;
+  }
+
   requestRaster(levelId: string, priority: () => number): Promise<SceneRaster> {
     return this.ask((id) => ({ id, levelId, kind: 'raster' }), priority, (reply) => ('raster' in reply ? reply.raster : null));
   }
@@ -220,7 +252,7 @@ export class ChunkMesherPool {
       job.fail();
       return;
     }
-    this.queue.push({ request: make(this.nextId++), priority, job, patience, settle });
+    this.queue.push({ id: this.nextId++, make, priority, job, patience, settle });
     queueMicrotask(() => this.pump());
   }
 
@@ -240,7 +272,7 @@ export class ChunkMesherPool {
       if (!pending || !worker) return;
       this.busy.set(worker, pending);
       pending.job.started = true;
-      worker.postMessage(pending.request);
+      worker.postMessage(pending.make(pending.id));
       if (this.ready.has(worker)) this.watch(worker, pending);
     }
   }
@@ -249,7 +281,7 @@ export class ChunkMesherPool {
     const pending = this.busy.get(worker);
     this.busy.delete(worker);
     this.idle.push(worker);
-    if (pending && pending.request.id === reply.id && !pending.job.cancelled) pending.settle(reply);
+    if (pending && pending.id === reply.id && !pending.job.cancelled) pending.settle(reply);
     this.pump();
   }
 

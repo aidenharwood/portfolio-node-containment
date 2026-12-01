@@ -29,6 +29,8 @@ Give it a settle of 14 s or more: at 8 s the far view may not be up yet, which l
 
 One run each, unprofiled. The runs before settled for 7 s and those after for 14 s, so some of the gain at the start of a walk is settling. The quest followed was across the island from every spot but Kestrel, which is the worst case for the route search. The slightly higher medians at Last Post and Rustwater are the sliced search at work.
 
+The work continues in `2026-12-01-object-workers.md`, whose open list replaces this one.
+
 ## Open
 
 - **The 466 ms frame at the Choir** was seen once, on an earlier build of this change, and did not come back in two later runs. Its cause is not known.

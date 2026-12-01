@@ -2,7 +2,9 @@ import { isBuildingWall, TILE_KINDS, TRACK_GAUGE, type DecalCell, type ResolvedL
 import { Box3, BufferAttribute, BufferGeometry, Color, Sphere, SRGBColorSpace, Vector3 } from 'three';
 import { VOXEL_EMPTY, VOXEL_SOLID, type VoxelGrid, type VoxelSource } from '../voxel/voxelKinds.ts';
 import type { DenseVolume } from '../voxel/denseVolume.ts';
+import { packGeometry, packMeshes, unpackGeometry, unpackMeshes, type PackedGeometry, type PackedMeshes } from '../voxel/packedMeshes.ts';
 import { meshVoxels, type TopSink, type VoxelMeshes } from '../voxel/voxelMesher.ts';
+import { mergeVoxelGeometries } from '../voxel/mergeVoxelGeometry.ts';
 import { mergeBatch, type BatchLayer, type BatchLayerName, type BatchParts } from './fadeBatch.ts';
 import { createTileVolume, drawnTopAt, groundBottomAt, groundTopAt, landPaletteAt, paintTileRows, regionTop, rockFace, tileBase, type OwnedLayout } from './levelVoxels.ts';
 import type { LandPalette } from './landPalette.ts';
@@ -425,6 +427,9 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
       floors.push({ meshes, tops: floorTops.geometry(0, texelWidth, (strip.y - region.y) * R, (strip.y + strip.height - region.y) * R) });
     });
   }
+  steps.push(() => {
+    floors.splice(0, floors.length, joinFloors(floors));
+  });
   const collected = bandsOf(region).map(() => ({ tiles: [] as TilePoint[], pieces: [] as VoxelMeshes[], tops: [] as (BufferGeometry | null)[] }));
   let rocks: RockColumns | null = null;
   const groundBottom = (tx: number, ty: number): number => bottoms[(ty - region.y + 1) * span + tx - region.x + 1] ?? 0;
@@ -496,6 +501,20 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
   return { steps, result: () => ({ floors, walls, roofs, tops: floorTops.texels(), wallTops: wallTops.texels(), roofTops: roofTops.texels() }) };
 }
 
+function joinFloors(strips: readonly FloorStrip[]): FloorStrip {
+  const joined = (layerOf: (strip: FloorStrip) => BufferGeometry | null): BufferGeometry | null => {
+    const parts = strips.flatMap((strip) => {
+      const geometry = layerOf(strip);
+      return geometry ? [{ geometry }] : [];
+    });
+    return parts.length > 0 ? mergeVoxelGeometries(parts) : null;
+  };
+  return {
+    meshes: { solid: joined(({ meshes }) => meshes.solid), emissive: joined(({ meshes }) => meshes.emissive), glass: joined(({ meshes }) => meshes.glass) },
+    tops: joined(({ tops }) => tops),
+  };
+}
+
 function boxOf(geometries: readonly (BufferGeometry | null)[]): RoofBox | null {
   const box = new Box3();
   for (const geometry of geometries) {
@@ -504,19 +523,6 @@ function boxOf(geometries: readonly (BufferGeometry | null)[]): RoofBox | null {
     if (geometry.boundingBox) box.union(geometry.boundingBox);
   }
   return box.isEmpty() ? null : [box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z];
-}
-
-export interface PackedGeometry {
-  readonly attributes: Readonly<Record<string, { readonly array: Float32Array; readonly size: number }>>;
-  readonly index: Uint16Array | Uint32Array;
-  readonly box: readonly number[];
-  readonly sphere: readonly number[];
-}
-
-export interface PackedMeshes {
-  readonly solid: PackedGeometry | null;
-  readonly emissive: PackedGeometry | null;
-  readonly glass: PackedGeometry | null;
 }
 
 export interface PackedBatch {
@@ -552,47 +558,6 @@ export interface PackedStructure {
   readonly roofs: { readonly pieces: readonly RoofPiece[]; readonly parts: PackedBatch } | null;
   readonly roofTops: TopTexels | null;
 }
-
-function packGeometry(geometry: BufferGeometry | null, transfer: Set<ArrayBuffer>): PackedGeometry | null {
-  if (!geometry || !geometry.index) return null;
-  const attributes: Record<string, { array: Float32Array; size: number }> = {};
-  for (const [name, attribute] of Object.entries(geometry.attributes)) {
-    const array = attribute.array as Float32Array;
-    attributes[name] = { array, size: attribute.itemSize };
-    transfer.add(array.buffer as ArrayBuffer);
-  }
-  const index = geometry.index.array as Uint16Array | Uint32Array;
-  transfer.add(index.buffer as ArrayBuffer);
-  if (!geometry.boundingBox) geometry.computeBoundingBox();
-  if (!geometry.boundingSphere) geometry.computeBoundingSphere();
-  const box = geometry.boundingBox as Box3;
-  const sphere = geometry.boundingSphere as Sphere;
-  return { attributes, index, box: [...box.min.toArray(), ...box.max.toArray()], sphere: [...sphere.center.toArray(), sphere.radius] };
-}
-
-function unpackGeometry(packed: PackedGeometry | null): BufferGeometry | null {
-  if (!packed) return null;
-  const geometry = new BufferGeometry();
-  for (const [name, { array, size }] of Object.entries(packed.attributes)) geometry.setAttribute(name, new BufferAttribute(array, size));
-  geometry.setIndex(new BufferAttribute(packed.index, 1));
-  const [minX, minY, minZ, maxX, maxY, maxZ] = packed.box as [number, number, number, number, number, number];
-  geometry.boundingBox = new Box3(new Vector3(minX, minY, minZ), new Vector3(maxX, maxY, maxZ));
-  const [cx, cy, cz, radius] = packed.sphere as [number, number, number, number];
-  geometry.boundingSphere = new Sphere(new Vector3(cx, cy, cz), radius);
-  return geometry;
-}
-
-const packMeshes = (meshes: VoxelMeshes, transfer: Set<ArrayBuffer>): PackedMeshes => ({
-  solid: packGeometry(meshes.solid, transfer),
-  emissive: packGeometry(meshes.emissive, transfer),
-  glass: packGeometry(meshes.glass, transfer),
-});
-
-const unpackMeshes = (meshes: PackedMeshes): VoxelMeshes => ({
-  solid: unpackGeometry(meshes.solid),
-  emissive: unpackGeometry(meshes.emissive),
-  glass: unpackGeometry(meshes.glass),
-});
 
 export function packStructure(structure: ChunkStructure): { readonly packed: PackedStructure; readonly transfer: ArrayBuffer[] } {
   const transfer = new Set<ArrayBuffer>();

@@ -171,6 +171,7 @@ export class GameRenderer {
     this.stopHitListener = world.onCombatHit((event) => this.pendingHits.push({ event, launched: false, impacted: false, lastTip: null }));
     this.stopEffectListener = world.onEffect((event) => this.worldEffect(event));
     this.weather = new WeatherLayer(this.skyMask);
+    this.scene.matrixAutoUpdate = false;
     this.scene.add(this.projectiles.root, this.particles.root, this.groundItems.root, this.hoverRing, this.selfRing, this.click.group, this.route.mesh, this.encounters.mesh, this.weather.root);
 
   }

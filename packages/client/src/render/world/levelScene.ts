@@ -16,6 +16,7 @@ import { AdditiveBlending, Group, Mesh, MeshBasicMaterial, type Vector3 } from '
 import type { ActiveZone } from '../../state/worldState.ts';
 import { chunkSignature, objectChanges, type ChunkSignature } from './chunkSignature.ts';
 import { planWallLighting, type FillLight, type SconceSpot, type WallLighting } from './wallLights.ts';
+import { freezeMatrices } from './frozenMatrices.ts';
 import { buildChunkPlaceholder } from './chunkPlaceholder.ts';
 import { ownedLayoutOf } from './chunkStructure.ts';
 import { roofPlanOf, segmentHitsBox } from './roofs.ts';
@@ -30,6 +31,10 @@ export interface DoorView {
 }
 
 const DOOR_OPEN_RANGE = 2.6;
+
+const REST = 1e-3;
+
+const eased = (from: number, to: number, share: number): number => (Math.abs(to - from) < REST ? to : from + (to - from) * share);
 
 const doorGroupOf = (view: ObjectView): string => assemblyInstanceOf(view.instanceId) ?? view.instanceId;
 const FADE_RADIUS = 1.4;
@@ -101,6 +106,7 @@ export class LevelScene {
   private readonly ringMaterial = new MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.8, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
 
   constructor(zone: ActiveZone, options: { readonly editable?: boolean; readonly content?: GameContent; readonly workers?: boolean } = {}) {
+    this.root.matrixAutoUpdate = false;
     this.zone = zone;
     this.content = options.content;
     this.editable = options.editable ?? false;
@@ -345,6 +351,7 @@ export class LevelScene {
     if (!region) return;
     const group = buildChunkPlaceholder(ownedLayoutOf(this.zone.definition, this.zone.layout), region);
     if (!group) return;
+    freezeMatrices(group);
     this.placeholders.set(key, { coord, group });
     this.root.add(group);
   }
@@ -389,18 +396,23 @@ export class LevelScene {
     for (const view of this.objects.values()) {
       if (view.definition.door) this.slideDoor(view, doors, nearDoors);
       const depleted = depletedObjects.has(view.instanceId);
-      for (const { part, spec } of view.animated) {
-        spec.animate(part, time, view.seed);
+      for (const { part, animate } of view.animated) {
+        animate(part, time, view.seed);
+        part.updateMatrix();
         if (depleted) part.visible = false;
       }
       const baseScale = view.definition.modelScale ?? 1;
       const targetHeight = baseScale * (depleted ? DEPLETED_HEIGHT : 1);
-      view.group.scale.y += (targetHeight - view.group.scale.y) * 0.12;
+      if (view.group.scale.y !== targetHeight) {
+        view.group.scale.y = eased(view.group.scale.y, targetHeight, 0.12);
+        view.group.updateMatrix();
+      }
       const isObjective = !depleted && !usedObjects.has(view.instanceId) && objectiveObjectIds.has(view.definition.id) && !(view.definition.countsAs && assemblyInstanceOf(view.instanceId));
       view.objectiveRing.visible = isObjective;
       if (isObjective) {
         const pulse = 1 + Math.sin(time * 3 + view.seed) * 0.08;
         view.objectiveRing.scale.set(pulse, pulse, 1);
+        view.objectiveRing.updateMatrix();
       }
     }
     for (const view of this.readyViews()) view.update(time);
@@ -410,7 +422,9 @@ export class LevelScene {
 
   private slideDoor(view: ObjectView, doors: DoorView, nearDoors: ReadonlySet<string>): void {
     const target = nearDoors.has(doorGroupOf(view)) && doors.open.has(doorKeyOf(view.definition)) ? view.ground - view.height - 0.05 : view.ground;
-    view.group.position.y += (target - view.group.position.y) * 0.14;
+    if (view.group.position.y === target) return;
+    view.group.position.y = eased(view.group.position.y, target, 0.14);
+    view.group.updateMatrix();
   }
 
   showRoofs(on: boolean): void {
@@ -450,6 +464,7 @@ export class LevelScene {
           roof.batch.setFaded(roof.index, faded);
         }
       }
+      view.hideLitterFrom(camera);
       view.applyFades();
     }
   }
@@ -480,7 +495,8 @@ export class LevelScene {
     const mesher = this.mesher;
     const levelId = this.zone.definition.id;
     const requestStructure = mesher ? (area: typeof region) => mesher.request(levelId, area, () => this.priorityOf(coord)) : undefined;
-    const view = new ChunkView(this.zone, region, contents, this.ringMaterial, { separateObjects: this.editable, ...(this.content ? { content: this.content } : {}), ...(requestStructure ? { requestStructure } : {}) });
+    const requestObjects = mesher ? (area: typeof region) => mesher.requestObjects(levelId, area, () => this.priorityOf(coord)) : undefined;
+    const view = new ChunkView(this.zone, region, contents, this.ringMaterial, { separateObjects: this.editable, ...(this.content ? { content: this.content } : {}), ...(requestStructure ? { requestStructure } : {}), ...(requestObjects ? { requestObjects } : {}) });
     this.chunks.set(key, { coord, view });
     if (this.editable) this.signatures.set(key, chunkSignature(this.zone, coord, this.lighting));
     return view;
