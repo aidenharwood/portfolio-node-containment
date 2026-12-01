@@ -146,9 +146,9 @@
     { "id": "harrowgate-d11", "object": "wall-vent", "at": { "room": "ground", "dx": 23, "dy": 17 }, "facing": "west" },
     { "id": "harrowgate-d12", "object": "wall-vent", "at": { "room": "ground", "dx": 23, "dy": 32 }, "facing": "west" },
     { "id": "harrowgate-d13", "object": "wall-vent", "at": { "room": "ground", "dx": 39, "dy": 10 }, "facing": "west" },
-    { "id": "harrowgate-d14", "object": "street-stall", "at": { "room": "ground", "dx": 20, "dy": 28 } },
-    { "id": "harrowgate-d15", "object": "street-stall", "at": { "room": "ground", "dx": 23, "dy": 28 } },
-    { "id": "harrowgate-d16", "object": "trash-bags", "at": { "room": "ground", "dx": 26, "dy": 28 } },
+    { "id": "harrowgate-d14", "object": "street-stall", "at": { "room": "ground", "dx": 40, "dy": 28 } },
+    { "id": "harrowgate-d15", "object": "street-stall", "at": { "room": "ground", "dx": 43, "dy": 28 } },
+    { "id": "harrowgate-d16", "object": "trash-bags", "at": { "room": "ground", "dx": 46, "dy": 28 } },
     { "id": "harrowgate-w0", "object": "field-wall", "at": { "room": "ground", "dx": 30, "dy": 60 } },
     { "id": "harrowgate-w1", "object": "field-wall", "at": { "room": "ground", "dx": 31, "dy": 60 } },
     { "id": "harrowgate-w2", "object": "field-wall", "at": { "room": "ground", "dx": 32, "dy": 60 } },
@@ -176,7 +176,7 @@
     { "id": "harrowgate-tram-car", "assembly": "tram-car", "at": { "room": "tram-terminal", "dx": 14, "dy": 3 } }
   ],
   "npcs": [
-    { "id": "harrowgate-quest-reprint-adebayo", "npc": "reprint-adebayo", "at": { "room": "ground", "dx": 41, "dy": 39 } },
+    { "id": "harrowgate-quest-reprint-adebayo", "npc": "reprint-adebayo", "at": { "room": "ground", "dx": 49, "dy": 24 } },
     { "id": "coop-stores-steward-tull", "npc": "steward-tull", "at": { "room": "coop-stores", "dx": 2, "dy": 2 } },
     { "id": "harrow-apothecary-apothecary-wynn", "npc": "apothecary-wynn", "at": { "room": "harrow-apothecary", "dx": 2, "dy": 2 } },
     { "id": "harrow-smithy-smith-keane", "npc": "smith-keane", "at": { "room": "harrow-smithy", "dx": 2, "dy": 4 } },

@@ -15,11 +15,15 @@ Written 2026-12-01. Picks up `2026-12-01-object-workers.md` after `3cc0ace`. The
 
 In the live game on the real GPU: Brandt, the Stores, the Glasshouse, the Breakers and the Choir House; the tracker between acts I/II, III/IV and IV/V, under a side quest and on the either-step; the route to the undercity lift. The fight itself was run only in server tests.
 
+## Update: quest props and what Halcyon says
+
+- **35 quest props and people left the generator's default spot** for places their text describes: the tithe desk by the hay bales, the Drop lookout at the land's real edge, tuners by pylons, shore containers at the water. The desk was not put in the Tithe Office because Oswin works there. Text was corrected for the tithe desk and the cryo pod (its square has no water). A test stops the props from bunching again. Growth and stalls in those squares were regenerated.
+- **Mercer, Vance, Juno and Ines Roux** say what became of Mr Brightly once `breach` is done (`BREACH_AFTERMATH`). A character who finished `breach` before the flags existed hears the old lines. Mercer's `off-the-books` report no longer claims he was killed.
+- Every quest placement on the overworld was checked to be reachable on foot from the spawn. Ten spots were looked at in the live game; the other 25 and the new dialogue were not.
+
 ## Open
 
 - `site-orchard`'s seed drawer, the bunk frame, the fridge and the casualty board still stand outdoors. Their text says so, so they were left.
-- About 30 quest props stand at (41, 39) or near it in their square, the generator's default spot. They are reachable and correct, but read alike from square to square.
-- Nothing but Mercer's report reads the Brightly flags. Vance, Juno and the reruns in `off-the-books` could.
 - The other bosses that are asked for dead can take the same choice.
 - The tram ride, most interiors and the facility levels below Gallowglass, Tallow, Vesper and Null have still not been walked.
 - Site Orchard has no level below ground. The Ring Line is not a ring.

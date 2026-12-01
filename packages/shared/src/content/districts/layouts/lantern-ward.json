@@ -25,7 +25,7 @@
     "start": { "room": "ground", "dx": 20, "dy": 33 }
   },
   "objects": [
-    { "id": "lantern-ward-quest-combine-camera", "object": "combine-camera", "at": { "room": "ground", "dx": 45, "dy": 41 } },
+    { "id": "lantern-ward-quest-combine-camera", "object": "combine-camera", "at": { "room": "ground", "dx": 25, "dy": 28 } },
     { "id": "lantern-ward-parked-car-0", "object": "parked-car", "at": { "room": "ground", "dx": 22, "dy": 49 } },
     { "id": "lantern-ward-food-stall-1", "object": "food-stall", "at": { "room": "ground", "dx": 17, "dy": 20 } },
     { "id": "lantern-ward-parked-car-2", "object": "parked-car", "at": { "room": "ground", "dx": 46, "dy": 9 } },
@@ -119,7 +119,7 @@
     { "id": "lantern-ward-d75", "object": "steam-vent", "at": { "room": "ground", "dx": 48, "dy": 11 } },
     { "id": "lantern-ward-d76", "object": "steam-vent", "at": { "room": "ground", "dx": 48, "dy": 13 } },
     { "id": "lantern-ward-d77", "object": "street-lamp", "at": { "room": "ground", "dx": 46, "dy": 33 }, "facing": "east" },
-    { "id": "lantern-ward-d78", "object": "street-lamp", "at": { "room": "ground", "dx": 46, "dy": 45 }, "facing": "east" },
+    { "id": "lantern-ward-d78", "object": "street-lamp", "at": { "room": "ground", "dx": 46, "dy": 44 }, "facing": "east" },
     { "id": "lantern-ward-d79", "object": "steam-vent", "at": { "room": "ground", "dx": 32, "dy": 20 } },
     { "id": "lantern-ward-d80", "object": "street-lamp", "at": { "room": "ground", "dx": 3, "dy": 50 } },
     { "id": "lantern-ward-d81", "object": "steam-vent", "at": { "room": "ground", "dx": 31, "dy": 52 } },

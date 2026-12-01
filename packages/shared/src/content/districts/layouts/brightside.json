@@ -23,7 +23,7 @@
     "start": { "room": "ground", "dx": 22, "dy": 10 }
   },
   "objects": [
-    { "id": "brightside-quest-dark-billboard", "object": "dark-billboard", "at": { "room": "ground", "dx": 41, "dy": 41 } },
+    { "id": "brightside-quest-dark-billboard", "object": "dark-billboard", "at": { "room": "ground", "dx": 26, "dy": 23 } },
     { "id": "brightside-utility-pole-0", "object": "utility-pole", "at": { "room": "ground", "dx": 29, "dy": 19 } },
     { "id": "brightside-utility-pole-1", "object": "utility-pole", "at": { "room": "ground", "dx": 9, "dy": 30 } },
     { "id": "brightside-food-stall-3", "object": "food-stall", "at": { "room": "ground", "dx": 48, "dy": 43 } },

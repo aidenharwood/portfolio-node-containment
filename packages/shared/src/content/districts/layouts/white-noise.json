@@ -11,6 +11,7 @@
   "steps": [
     { "kind": "rise", "rect": { "x": 31, "y": 29, "width": 14, "height": 10 }, "height": 11 },
     { "kind": "building", "id": "noise-lab", "rect": { "x": 32, "y": 30, "width": 12, "height": 8 }, "floor": "ceramic", "wall": "wall", "doors": [{ "side": "south", "width": 2 }] },
+    { "kind": "patch", "rect": { "x": 34, "y": 39, "width": 8, "height": 2 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 37, "y": 39, "width": 2, "height": 4 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 37, "y": 42, "width": 12, "height": 2 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 48, "y": 26, "width": 2, "height": 18 }, "tile": "plating" },
@@ -25,7 +26,7 @@
     "start": { "room": "ground", "dx": 28, "dy": 37 }
   },
   "objects": [
-    { "id": "white-noise-quest-cass-locker", "object": "cass-locker", "at": { "room": "ground", "dx": 41, "dy": 39 } },
+    { "id": "white-noise-quest-cass-locker", "object": "cass-locker", "at": { "room": "ground", "dx": 14, "dy": 12 } },
     { "id": "white-noise-precursor-pylon-0", "object": "precursor-pylon", "at": { "room": "ground", "dx": 47, "dy": 41 } },
     { "id": "white-noise-checkpoint-barrier-1", "object": "checkpoint-barrier", "at": { "room": "ground", "dx": 59, "dy": 9 } },
     { "id": "white-noise-checkpoint-barrier-2", "object": "checkpoint-barrier", "at": { "room": "ground", "dx": 19, "dy": 35 } },
@@ -40,10 +41,12 @@
     { "id": "noise-lab-shelving-5", "object": "shelving", "at": { "room": "noise-lab", "dx": 10, "dy": 0 }, "facing": "south" },
     { "id": "noise-lab-shelving-6", "object": "shelving", "at": { "room": "noise-lab", "dx": 11, "dy": 0 }, "facing": "south" },
     { "id": "white-noise-poi-spindle-dead-drop-0", "object": "spindle-dead-drop", "at": { "room": "ground", "dx": 47, "dy": 22 } },
-    { "id": "white-noise-path-light-0", "object": "path-light", "at": { "room": "ground", "dx": 38, "dy": 44 }, "facing": "north" },
-    { "id": "white-noise-path-light-1", "object": "path-light", "at": { "room": "ground", "dx": 46, "dy": 44 }, "facing": "north" },
-    { "id": "white-noise-path-light-2", "object": "path-light", "at": { "room": "ground", "dx": 47, "dy": 36 }, "facing": "east" },
-    { "id": "white-noise-path-light-3", "object": "path-light", "at": { "room": "ground", "dx": 50, "dy": 28 }, "facing": "west" },
+    { "id": "white-noise-path-light-0", "object": "path-light", "at": { "room": "ground", "dx": 33, "dy": 39 }, "facing": "east" },
+    { "id": "white-noise-path-light-1", "object": "path-light", "at": { "room": "ground", "dx": 42, "dy": 39 }, "facing": "west" },
+    { "id": "white-noise-path-light-2", "object": "path-light", "at": { "room": "ground", "dx": 38, "dy": 44 }, "facing": "north" },
+    { "id": "white-noise-path-light-3", "object": "path-light", "at": { "room": "ground", "dx": 46, "dy": 44 }, "facing": "north" },
+    { "id": "white-noise-path-light-4", "object": "path-light", "at": { "room": "ground", "dx": 47, "dy": 36 }, "facing": "east" },
+    { "id": "white-noise-path-light-5", "object": "path-light", "at": { "room": "ground", "dx": 50, "dy": 28 }, "facing": "west" },
     { "id": "white-noise-d0", "object": "class-placard", "at": { "room": "ground", "dx": 35, "dy": 39 } },
     { "id": "white-noise-w0", "object": "windbent-pine", "at": { "room": "ground", "dx": 24, "dy": 12 }, "facing": "east" },
     { "id": "white-noise-w1", "object": "windbent-pine", "at": { "room": "ground", "dx": 22, "dy": 14 }, "facing": "east" },

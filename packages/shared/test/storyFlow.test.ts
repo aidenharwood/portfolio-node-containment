@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { LAYOUT_SOURCES } from '../src/content/districts/layouts/index.ts';
+import { DISTRICT_LAYOUT_SCHEMA } from '../src/world/layoutSchema.ts';
 import { advanceQuest, awaitsContainment, creatureIdsForObjective, GAME_CONTENT, npcIdsForObjective, objectIdsForObjective, objectiveDistricts, startQuest, storyLead, trackedQuest, type QuestEvent, type QuestLog, type QuestObjective, type QuestStateProbe } from '../src/index.ts';
 
 const { quests, npcs, creatures, districts, levels } = GAME_CONTENT;
@@ -129,4 +131,26 @@ test('people the story puts indoors are indoors', () => {
     const area = overworld?.areas.find(({ id }) => id === areaId)?.rect;
     assert.ok(at && area && at.x >= area.x && at.y >= area.y && at.x < area.x + area.width && at.y < area.y + area.height, npcId);
   }
+});
+
+test('people in Halcyon say what became of Mr Brightly, and only once it has', () => {
+  for (const npcId of ['agent-mercer', 'liaison-vance', 'fixer-juno', 'tenant-roux']) {
+    const dialogue = GAME_CONTENT.dialogues.get(npcId);
+    const said = ['brightly:contained', 'brightly:ended'].map((flag) => dialogue?.entries.filter(({ conditions }) => conditions?.some((c) => c.type === 'hasFlag' && c.flag === flag) && conditions.some((c) => c.type === 'questCompleted' && c.questId === 'breach')) ?? []);
+    assert.deepEqual(said.map(({ length }) => length), [1, 1], npcId);
+    assert.notEqual(dialogue?.nodes[said[0]![0]!.node]?.text, dialogue?.nodes[said[1]![0]!.node]?.text, npcId);
+    assert.ok(dialogue?.entries.some(({ conditions }) => !conditions?.length), npcId + ' has nothing to say before it');
+  }
+});
+
+test('quest props in the wilds do not all stand on one spot', () => {
+  const props = Object.values(LAYOUT_SOURCES).flatMap((source) => DISTRICT_LAYOUT_SCHEMA.parse(source).objects.filter(({ id, at }) => id.includes('-quest-') && 'room' in at && at.room === 'ground'));
+  assert.ok(props.length >= 30);
+  const spots = new Map<string, number>();
+  for (const { at } of props) {
+    if (!('dx' in at)) continue;
+    const spot = Math.floor(at.dx / 4) + ',' + Math.floor(at.dy / 4);
+    spots.set(spot, (spots.get(spot) ?? 0) + 1);
+  }
+  assert.ok(Math.max(...spots.values()) <= 3, JSON.stringify([...spots]));
 });

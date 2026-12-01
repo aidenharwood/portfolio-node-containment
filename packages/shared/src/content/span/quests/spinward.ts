@@ -5,7 +5,7 @@ import type { QuestDefinition } from '../../../quests/questDefinition.ts';
 import type { QuestlineDefinition } from '../../../quests/questline.ts';
 import type { WorldObjectDefinition } from '../../../world/entities.ts';
 import type { Condition } from '../../../rules/conditions.ts';
-import { active, bye, questItem, questObject, questTalk, say, shop } from '../../catalog/dialogueKit.ts';
+import { active, bye, completed, questItem, questObject, questTalk, say, shop } from '../../catalog/dialogueKit.ts';
 import { questPay, styleQuestPay, type QuestPay } from '../../catalog/questPay.ts';
 import { CLEARANCE_GALLOWGLASS } from '../clearance.ts';
 
@@ -421,6 +421,42 @@ const BREACH_REPORT: DialogueDefinition = {
   },
 };
 
+const aftermath = (id: string, contained: string, ended: string, options: readonly DialogueOption[] = []): DialogueDefinition => ({
+  id,
+  entries: [
+    { node: 'contained', conditions: [completed('breach'), { type: 'hasFlag', flag: BRIGHTLY_CONTAINED }] },
+    { node: 'ended', conditions: [completed('breach'), { type: 'hasFlag', flag: BRIGHTLY_ENDED }] },
+  ],
+  nodes: {
+    contained: { speaker: 'npc', text: contained, options: [...options, bye] },
+    ended: { speaker: 'npc', text: ended, options: [...options, bye] },
+  },
+});
+
+const BREACH_AFTERMATH: readonly DialogueDefinition[] = [
+  aftermath(
+    'agent-mercer',
+    'Both halves of him are behind glass, smiling at the wall. I check the seal every hour. He says good evening. I do not say it back.',
+    'The Studio is empty. I sign for an empty cell every morning, and I have never liked a signature more.',
+  ),
+  aftermath(
+    'liaison-vance',
+    'The Combine understands its spokesman is resting in Directorate custody. The Combine would like him back. The Combine would also like it noted that he was never out.',
+    'The Combine regrets to announce that its spokesman has retired to spend more time off the air. Auditions are open. Please do not apply.',
+  ),
+  aftermath(
+    'fixer-juno',
+    'You put the smile in a box. Word is the Combine has offered for the box. Name a price and I will tell you who they asked first.',
+    'Thirty years of one face, and you switched it off. Half the Row could not sleep without it. The other half bought you a drink.',
+    [shop('halcyon-stores')],
+  ),
+  aftermath(
+    'tenant-roux',
+    'You caught him? Caught, not killed. So somewhere he is still smiling. I will keep the tape up, if it is all the same to you.',
+    'He is gone? All of him? I keep waiting for somebody to ask whether I am satisfied. I think I might be.',
+  ),
+];
+
 const SIDE_DIALOGUES: readonly DialogueDefinition[] = [
   questTalk({
     npc: 'reeve-halvard',
@@ -580,7 +616,7 @@ const SIDE_DIALOGUES: readonly DialogueDefinition[] = [
   }),
 ];
 
-export const SPINWARD_DIALOGUES: readonly DialogueDefinition[] = [...MAIN_DIALOGUES, BREACH_REPORT, ...SIDE_DIALOGUES];
+export const SPINWARD_DIALOGUES: readonly DialogueDefinition[] = [...MAIN_DIALOGUES, BREACH_REPORT, ...BREACH_AFTERMATH, ...SIDE_DIALOGUES];
 
 export const SPINWARD_ITEMS: readonly ItemDefinition[] = [
   questItem('hale-seed-tin', 'Hale’s Seed Tin', 'A rusted tin of runner bean seed. The label is in a boy’s handwriting and dated the spring after he died.', 'cell', ['#8a5a2a', '#3a2a1a']),
