@@ -14,7 +14,10 @@
     { "kind": "patch", "rect": { "x": 31, "y": 40, "width": 8, "height": 2 }, "tile": "gravel" },
     { "kind": "patch", "rect": { "x": 34, "y": 40, "width": 2, "height": 2 }, "tile": "gravel" },
     { "kind": "patch", "rect": { "x": 34, "y": 41, "width": 11, "height": 2 }, "tile": "gravel" },
-    { "kind": "patch", "rect": { "x": 44, "y": 37, "width": 2, "height": 6 }, "tile": "gravel" }
+    { "kind": "patch", "rect": { "x": 44, "y": 37, "width": 2, "height": 6 }, "tile": "gravel" },
+    { "kind": "patch", "rect": { "x": 32, "y": 50, "width": 3, "height": 6 }, "tile": "gravel" },
+    { "kind": "patch", "rect": { "x": 29, "y": 50, "width": 3, "height": 2 }, "tile": "gravel" },
+    { "kind": "patch", "rect": { "x": 29, "y": 54, "width": 3, "height": 2 }, "tile": "gravel" }
   ],
   "tiles": [],
   "areas": [
@@ -157,10 +160,14 @@
     { "id": "candle-flats-w110", "object": "glass-crystals", "at": { "room": "ground", "dx": 6, "dy": 13 }, "facing": "west" },
     { "id": "candle-flats-w111", "object": "glass-crystals", "at": { "room": "ground", "dx": 4, "dy": 14 }, "facing": "north" },
     { "id": "candle-flats-w112", "object": "fused-shards", "at": { "room": "ground", "dx": 5, "dy": 16 } },
-    { "id": "candle-flats-w113", "object": "fused-shards", "at": { "room": "ground", "dx": 7, "dy": 14 }, "facing": "west" }
+    { "id": "candle-flats-w113", "object": "fused-shards", "at": { "room": "ground", "dx": 7, "dy": 14 }, "facing": "west" },
+    { "id": "candle-flats-rail-end-barrier", "object": "jersey-barrier", "at": { "room": "ground", "dx": 33, "dy": 52 }, "facing": "west" },
+    { "id": "candle-flats-track-end-board-0", "object": "track-end-board", "at": { "room": "ground", "dx": 32, "dy": 50 }, "facing": "west" },
+    { "id": "candle-flats-track-end-board-1", "object": "track-end-board", "at": { "room": "ground", "dx": 32, "dy": 55 }, "facing": "west" }
   ],
   "assemblies": [
-    { "id": "candle-flats-bridge-0", "assembly": "bridge", "at": { "room": "ground", "dx": 18, "dy": 51 }, "span": 2 }
+    { "id": "candle-flats-bridge-0", "assembly": "bridge", "at": { "room": "ground", "dx": 18, "dy": 51 }, "span": 2 },
+    { "id": "candle-flats-buffer-stop", "assembly": "buffer-stop", "at": { "room": "ground", "dx": 31, "dy": 52 }, "facing": "west" }
   ],
   "npcs": [
     { "id": "vigil-house-vigil-keeper-sol", "npc": "vigil-keeper-sol", "at": { "room": "vigil-house", "dx": 6, "dy": 2 } }

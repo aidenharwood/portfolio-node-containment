@@ -122,7 +122,7 @@ Overworld ground beyond the districts is cut from a land plan (`shared/src/conte
 3. Add the station to a line in `SPAN_TRAM_LINES`. Neighbours in a line's list are one stop apart. A station's car serves every line through it, and only those, so riders change lines by getting off at a shared station.
 4. Run `npm test`. `findTramIssues` checks the area, the platform, the car and its track, and the line.
 
-On the Span the track is part of the land plan, so a new station is generated rather than drawn: give its hub a `station` in `PLACES` and extend `RAIL` and `TRAM_LINES` in `scripts/span/atlas.ts`, add it to `content/span/transit.ts`, then re-run `drawLand` and `cutSquares`. They draw the track, the walled `tram-terminal`, the car, the departure board and the bridges.
+On the Span the track is part of the land plan, so a new station is generated rather than drawn: give its hub a `station` in `PLACES` and extend `RAIL` and `TRAM_LINES` in `scripts/span/atlas.ts`, add it to `content/span/transit.ts`, then re-run `drawLand` and `cutSquares`. They draw the track, the walled `tram-terminal`, the car, the departure board, the bridges and a terminus at every free end.
 
 ### Add a multi-tile object or bridge
 

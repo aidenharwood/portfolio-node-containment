@@ -28,6 +28,26 @@ const deckPiece = (id: string, name: string, examine: string, model: WorldObject
   interactions: [],
 });
 
+const bufferStopPiece = (id: string, model: WorldObjectDefinition['model']): WorldObjectDefinition => ({
+  id,
+  name: 'Buffer Stop',
+  examine: 'A braced steel buffer bolted across the end of the line, with a red lamp that never goes out. The paint is fresh and unscuffed, so every driver has stopped in time, so far.',
+  model,
+  blocksMovement: true,
+  light: { radius: 3, color: '#ff4a3a', intensity: 0.4 },
+  interactions: [],
+});
+
+export const TRACK_END_BOARD: WorldObjectDefinition = {
+  id: 'track-end-board',
+  name: 'Track End Board',
+  examine: 'A Span Transit board that says STOP on both sides, for drivers coming one way and for anyone wondering where the rails went.',
+  model: 'trackEndBoard',
+  blocksMovement: true,
+  furnishing: { mount: 'free', homes: ['transit', 'street'] },
+  interactions: [],
+};
+
 export const DEPARTURE_BOARD: WorldObjectDefinition = {
   id: 'departure-board',
   name: 'Departure Board',
@@ -50,6 +70,9 @@ export const TRANSIT_OBJECTS: readonly WorldObjectDefinition[] = [
   deckPiece('bridge-end-right', 'Bridge', BRIDGE_EXAMINE, 'bridgeEndRight'),
   deckPiece('catwalk-span', 'Catwalk', CATWALK_EXAMINE, 'catwalkSpan'),
   deckPiece('catwalk-end', 'Catwalk', CATWALK_EXAMINE, 'catwalkEnd'),
+  bufferStopPiece('buffer-stop-left', 'bufferStopLeft'),
+  bufferStopPiece('buffer-stop-right', 'bufferStopRight'),
+  TRACK_END_BOARD,
   DEPARTURE_BOARD,
 ];
 
@@ -96,10 +119,20 @@ export const CATWALK: AssemblyDefinition = {
   stretchRow: 1,
 };
 
-export const TRANSIT_ASSEMBLIES: readonly AssemblyDefinition[] = [TRAM_CAR, BRIDGE, CATWALK];
+export const BUFFER_STOP: AssemblyDefinition = {
+  id: 'buffer-stop',
+  name: 'Buffer Stop',
+  pieces: {
+    L: { objectId: 'buffer-stop-left' },
+    R: { objectId: 'buffer-stop-right' },
+  },
+  layout: ['LR'],
+};
+
+export const TRANSIT_ASSEMBLIES: readonly AssemblyDefinition[] = [TRAM_CAR, BRIDGE, CATWALK, BUFFER_STOP];
 
 export const TRANSIT_KIT: FurnishingKit = {
-  objects: [DEPARTURE_BOARD],
+  objects: [DEPARTURE_BOARD, TRACK_END_BOARD],
   prefabs: [],
   signatures: {},
 };

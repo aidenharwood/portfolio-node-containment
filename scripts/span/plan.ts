@@ -1,4 +1,5 @@
 import { valueNoise } from '../../packages/shared/src/world/noise.ts';
+import type { Facing, TilePoint } from '../../packages/shared/src/world/geometry.ts';
 import { codeAt, COLUMNS, DROP, HEIGHT, HULL, PLACES, padOf, RAIL, regionAtSquare, ROWS, SEA, SEAMS, SEAM_HALF, SQUARE, WIDTH, type RailPoint } from './atlas.ts';
 
 export const isLandCode = (code: string): boolean => code !== SEA && code !== DROP;
@@ -91,6 +92,22 @@ export const isRailTile = (x: number, y: number): boolean => SEGMENTS.some((s) =
 
 export function nearRail(x: number, y: number, margin: number): boolean {
   return SEGMENTS.some((s) => x >= s.x - margin && y >= s.y - margin && x < s.x + s.width + margin && y < s.y + s.height + margin);
+}
+
+export interface RailEnd {
+  readonly at: TilePoint;
+  readonly outward: Facing;
+}
+
+export function freeRailEnds(): RailEnd[] {
+  return RAIL.flatMap((line) =>
+    ([[line[0], line[1]], [line.at(-1), line.at(-2)]] as [RailPoint, RailPoint][]).flatMap(([end, inner]): RailEnd[] => {
+      const joins = SEGMENTS.filter((s) => end.x >= s.x && end.y >= s.y && end.x < s.x + s.width && end.y < s.y + s.height);
+      if (joins.length > 1) return [];
+      const outward: Facing = end.x > inner.x ? 'east' : end.x < inner.x ? 'west' : end.y > inner.y ? 'south' : 'north';
+      return [{ at: { x: end.x + (outward === 'east' ? TRACK_GAUGE - 1 : 0), y: end.y + (outward === 'south' ? TRACK_GAUGE - 1 : 0) }, outward }];
+    }),
+  );
 }
 
 export interface SeamEdge {

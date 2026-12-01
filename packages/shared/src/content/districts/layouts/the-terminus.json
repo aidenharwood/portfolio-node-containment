@@ -14,7 +14,10 @@
     { "kind": "patch", "rect": { "x": 32, "y": 39, "width": 8, "height": 2 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 35, "y": 39, "width": 2, "height": 2 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 35, "y": 40, "width": 11, "height": 2 }, "tile": "plating" },
-    { "kind": "patch", "rect": { "x": 45, "y": 34, "width": 2, "height": 8 }, "tile": "plating" }
+    { "kind": "patch", "rect": { "x": 45, "y": 34, "width": 2, "height": 8 }, "tile": "plating" },
+    { "kind": "patch", "rect": { "x": 17, "y": 50, "width": 3, "height": 6 }, "tile": "gravel" },
+    { "kind": "patch", "rect": { "x": 20, "y": 50, "width": 3, "height": 2 }, "tile": "gravel" },
+    { "kind": "patch", "rect": { "x": 20, "y": 54, "width": 3, "height": 2 }, "tile": "gravel" }
   ],
   "tiles": [],
   "areas": [
@@ -77,11 +80,15 @@
     { "id": "the-terminus-w33", "object": "windbent-pine", "at": { "room": "ground", "dx": 3, "dy": 12 }, "facing": "east" },
     { "id": "the-terminus-w34", "object": "windbent-pine", "at": { "room": "ground", "dx": 3, "dy": 16 }, "facing": "east" },
     { "id": "the-terminus-w35", "object": "boulder", "at": { "room": "ground", "dx": 3, "dy": 18 }, "facing": "east" },
-    { "id": "the-terminus-w36", "object": "tree-stump", "at": { "room": "ground", "dx": 3, "dy": 10 }, "facing": "east" }
+    { "id": "the-terminus-w36", "object": "tree-stump", "at": { "room": "ground", "dx": 3, "dy": 10 }, "facing": "east" },
+    { "id": "the-terminus-rail-end-barrier", "object": "jersey-barrier", "at": { "room": "ground", "dx": 18, "dy": 52 }, "facing": "east" },
+    { "id": "the-terminus-track-end-board-0", "object": "track-end-board", "at": { "room": "ground", "dx": 19, "dy": 50 }, "facing": "east" },
+    { "id": "the-terminus-track-end-board-1", "object": "track-end-board", "at": { "room": "ground", "dx": 19, "dy": 55 }, "facing": "east" }
   ],
   "assemblies": [
     { "id": "the-terminus-bridge-0", "assembly": "bridge", "at": { "room": "ground", "dx": 30, "dy": 51 }, "span": 2 },
-    { "id": "the-terminus-bridge-1", "assembly": "bridge", "at": { "room": "ground", "dx": 54, "dy": 51 }, "span": 2 }
+    { "id": "the-terminus-bridge-1", "assembly": "bridge", "at": { "room": "ground", "dx": 54, "dy": 51 }, "span": 2 },
+    { "id": "the-terminus-buffer-stop", "assembly": "buffer-stop", "at": { "room": "ground", "dx": 20, "dy": 52 }, "facing": "east" }
   ],
   "npcs": [
     { "id": "terminus-control-terminus-tech-roan", "npc": "terminus-tech-roan", "at": { "room": "terminus-control", "dx": 7, "dy": 2 } }
