@@ -91,7 +91,10 @@ export class FarView {
   private disposed = false;
   private built = false;
 
-  constructor(level: ResolvedLevel, scene: SceneLayout, reach: number) {
+  private readonly prepare: ((root: Group) => Promise<void>) | null;
+
+  constructor(level: ResolvedLevel, scene: SceneLayout, reach: number, prepare: ((root: Group) => Promise<void>) | null = null) {
+    this.prepare = prepare;
     const bounds = chunkMaskBounds(scene);
     this.mask = createChunkMask(bounds.x, bounds.y, bounds.width, bounds.height);
     this.uniforms = createFarUniforms(this.mask);
@@ -125,21 +128,33 @@ export class FarView {
     const moodGround = this.uniforms.moodGround.value;
     const moodKey = this.uniforms.moodKey.value;
     build.moods.slice(0, FAR_MOODS).forEach((ambience, index) => lightColors(lightAmbience(blendedOf(ambience), light), moodSky[index]!, moodGround[index]!, moodKey[index]!));
+    const land = new Group();
     for (const tile of build.tiles) {
       const mesh = new Mesh(farGeometry(tile), this.terrain);
       mesh.name = 'farTerrain';
       mesh.matrixAutoUpdate = false;
       this.meshes.push(mesh);
-      this.root.add(mesh);
+      land.add(mesh);
     }
     build.moods.slice(0, FAR_MOODS).forEach((ambience, index) => {
       this.uniforms.moodNight.value[index] = nightOf(ambience.darkness);
     });
     this.props = new FarProps(build.props, this.uniforms);
-    for (const mesh of this.props.meshes) this.root.add(mesh);
+    for (const mesh of this.props.meshes) land.add(mesh);
     this.lights = new FarLights(build.lights, this.uniforms);
-    this.root.add(this.lights.pools, this.lights.heads);
+    land.add(this.lights.pools, this.lights.heads);
+    this.reveal(land);
     this.built = true;
+  }
+
+  private reveal(land: Group): void {
+    this.root.add(land);
+    if (!this.prepare) return;
+    land.visible = false;
+    const show = (): void => {
+      land.visible = true;
+    };
+    void this.prepare(land).then(show, show);
   }
 
   private acceptLandmarks(landmarks: readonly Landmark[]): void {

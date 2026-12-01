@@ -2,6 +2,7 @@ import {
   createObjectWalkabilityGrid,
   doorTilesOf,
   findPath,
+  PathSearch,
   levelRegions,
   planTransit,
   regionsReaching,
@@ -30,7 +31,12 @@ const CANDIDATE_LIMIT = 4;
 const FOLLOW_LOOKAHEAD = 8;
 const GOAL_STICK_RADIUS = 3;
 const GOAL_STICK_BIAS = 0.5;
-const MAX_SEARCH_NODES = 40000;
+const MAX_SEARCH_NODES = 600000;
+const NODES_PER_FRAME = 1500;
+const JOIN_AHEAD = 48;
+const JOIN_NODES = 4000;
+const MAX_DRIFT = 32;
+const LONG_REPLAN_MS = 2500;
 const KEEP_COURSE_SLACK = 2;
 
 const chebyshev = (a: TilePoint, b: TilePoint): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
@@ -49,14 +55,14 @@ const routeLength = (route: readonly TilePoint[]): number => {
   return total;
 };
 
-export function untangle(route: readonly TilePoint[]): TilePoint[] {
+export function untangle(route: readonly TilePoint[], reach = Infinity): TilePoint[] {
   const result: TilePoint[] = [];
   let index = 0;
   while (index < route.length) {
     const tile = route[index] as TilePoint;
     result.push(tile);
     let next = index + 1;
-    for (let ahead = route.length - 1; ahead > index + 1; ahead--) {
+    for (let ahead = Math.min(route.length - 1, index + reach); ahead > index + 1; ahead--) {
       const later = route[ahead] as TilePoint;
       if (sameTile(later, tile)) {
         next = ahead + 1;
@@ -70,6 +76,23 @@ export function untangle(route: readonly TilePoint[]): TilePoint[] {
     index = next;
   }
   return result;
+}
+
+interface PlannedRoute {
+  readonly route: TilePoint[];
+  readonly goal: TilePoint | null;
+  readonly nextHop: string | null;
+  readonly depleted: boolean;
+}
+
+type Planning<T> = Generator<void, T, void>;
+
+interface PlanJob {
+  readonly steps: Planning<PlannedRoute>;
+  readonly origin: TilePoint;
+  readonly key: string;
+  readonly doors: string;
+  readonly target: GuidanceTarget | null;
 }
 
 export class GuidanceRoute {
@@ -86,11 +109,18 @@ export class GuidanceRoute {
   private plannedDoors = '';
   private readonly regionCache = new Map<LevelId, { readonly key: string; readonly regions: WalkRegions }>();
 
-  private readonly content: GameContent;
+  private job: PlanJob | null = null;
+  private budget = 0;
+  private longPlan = false;
+  private offCourse = false;
 
-  constructor(world: WorldState, content: GameContent = GAME_CONTENT) {
+  private readonly content: GameContent;
+  private readonly nodesPerFrame: number;
+
+  constructor(world: WorldState, content: GameContent = GAME_CONTENT, nodesPerFrame = NODES_PER_FRAME) {
     this.world = world;
     this.content = content;
+    this.nodesPerFrame = nodesPerFrame;
   }
 
   invalidate(): void {
@@ -119,16 +149,75 @@ export class GuidanceRoute {
     if (originKey !== this.computedFrom) {
       this.computedFrom = originKey;
       const followed = this.follow(origin);
-      if (followed) this.route = untangle(followed);
-      else this.stale = true;
+      if (followed) this.route = untangle(followed, FOLLOW_LOOKAHEAD);
+      else if (this.route.length > 0) this.strayed(origin);
     }
-    if (this.stale || now - this.computedAt > REFRESH_MS) {
-      const planned = this.plan(origin, target);
-      if (!this.keepsCourse(origin, planned)) this.route = untangle(planned);
+    const key = this.jobKey(target);
+    if (this.job && (this.job.key !== key || chebyshev(this.job.origin, origin) > MAX_DRIFT)) {
+      this.job = null;
+      this.stale = true;
+    }
+    if (!this.job && this.offCourse && now - this.computedAt > LONG_REPLAN_MS) this.stale = true;
+    if (!this.job && (this.stale || now - this.computedAt > REFRESH_MS)) {
+      this.job = this.startPlan(origin, target, key);
       this.computedAt = now;
       this.stale = false;
+      this.longPlan = false;
     }
+    if (this.job) this.work(this.job, origin);
     return this.route;
+  }
+
+  private strayed(origin: TilePoint): void {
+    const joined = this.longPlan ? this.join(origin, this.route) : null;
+    if (!joined) {
+      this.stale = true;
+      return;
+    }
+    this.route = untangle(joined, JOIN_AHEAD);
+    this.offCourse = true;
+  }
+
+  private jobKey(target: GuidanceTarget | null): string {
+    return `${this.world.zone?.definition.id ?? ''}|${this.doorsKey()}|${JSON.stringify(target)}`;
+  }
+
+  private startPlan(origin: TilePoint, target: GuidanceTarget | null, key: string): PlanJob {
+    const doors = this.doorsKey();
+    this.reusable = doors === this.plannedDoors && !this.offCourse && this.intact(origin) ? this.goal : null;
+    return { steps: this.planRoute(origin, target), origin, key, doors, target };
+  }
+
+  private work(job: PlanJob, origin: TilePoint): void {
+    this.budget = this.nodesPerFrame;
+    const step = job.steps.next();
+    if (!step.done) {
+      this.longPlan = true;
+      return;
+    }
+    this.job = null;
+    this.offCourse = false;
+    const { route, goal, nextHop, depleted } = step.value;
+    this.depleted = depleted;
+    this.lost = job.target !== null && route.length === 0;
+    this.plannedDoors = job.doors;
+    this.nextHop = nextHop;
+    this.goal = goal;
+    const joined = this.join(origin, route);
+    if (!joined) {
+      this.stale = true;
+      return;
+    }
+    if (!this.keepsCourse(origin, joined)) this.route = untangle(joined);
+  }
+
+  private join(origin: TilePoint, route: readonly TilePoint[]): readonly TilePoint[] | null {
+    if (route.length === 0 || sameTile(route[0], origin)) return route;
+    const grid = this.world.zone?.grid;
+    if (!grid) return null;
+    const at = Math.min(JOIN_AHEAD, route.length - 1);
+    const link = findPath(grid, { from: origin, to: route[at] as TilePoint, maxSearchNodes: JOIN_NODES });
+    return link ? [origin, ...link, ...route.slice(at + 1)] : null;
   }
 
   private follow(origin: TilePoint): TilePoint[] | null {
@@ -153,17 +242,6 @@ export class GuidanceRoute {
     return grid !== undefined && route.every((tile, index) => index === 0 || grid.isWalkable(tile));
   }
 
-  private plan(origin: TilePoint, target: GuidanceTarget | null): TilePoint[] {
-    this.depleted = false;
-    this.lost = false;
-    const doors = this.doorsKey();
-    this.reusable = doors === this.plannedDoors && this.intact(origin) ? this.goal : null;
-    const route = this.planRoute(origin, target);
-    this.plannedDoors = doors;
-    this.lost = target !== null && route.length === 0;
-    return route;
-  }
-
   private intact(origin: TilePoint): boolean {
     const route = this.route;
     const grid = this.world.zone?.grid;
@@ -174,21 +252,20 @@ export class GuidanceRoute {
     return [...this.world.openDoors].sort().join('|');
   }
 
-  private routeTo(origin: TilePoint, goal: RouteGoal): TilePoint[] | null {
+  private *routeTo(origin: TilePoint, goal: RouteGoal): Planning<TilePoint[] | null> {
     if (sameTile(this.reusable ?? undefined, goal.point)) return [...this.route];
-    const path = this.pathTo(origin, goal);
+    const path = yield* this.pathTo(origin, goal);
     return path ? [origin, ...path] : null;
   }
 
-  private planRoute(origin: TilePoint, target: GuidanceTarget | null): TilePoint[] {
-    this.nextHop = null;
+  private *planRoute(origin: TilePoint, target: GuidanceTarget | null): Planning<PlannedRoute> {
     const previousGoal = this.goal;
-    this.goal = null;
     const { self, zone } = this.world;
-    if (!self || !zone) return [];
+    if (!self || !zone) return { route: [], goal: null, nextHop: null, depleted: false };
     const levelId = zone.definition.id;
     const local = guidanceGoals(target, self.quests, this.scene(zone.definition), this.content);
-    this.depleted = local.allDepleted;
+    const depleted = local.allDepleted;
+    const lost: PlannedRoute = { route: [], goal: null, nextHop: null, depleted };
     const goals = local.goals;
     const here = this.regionsOf(levelId)?.regionAt(origin) ?? -1;
     const sameRegion = goals.filter((goal) => {
@@ -199,8 +276,8 @@ export class GuidanceRoute {
     const nearby = sameRegion.filter((goal) => zone.definition.layout.districtAt(goal.point) === district);
     const tried = new Set<RouteGoal>();
     for (const candidates of [nearby, sameRegion]) {
-      const path = this.nearestPath(origin, candidates, previousGoal, tried);
-      if (path) return path;
+      const found = yield* this.nearestPath(origin, candidates, previousGoal, tried);
+      if (found) return { ...found, nextHop: null, depleted };
     }
     const targets: TransitTarget[] = [
       ...goals.map((goal) => ({ levelId, goal })),
@@ -213,15 +290,15 @@ export class GuidanceRoute {
     const hops = transitHops(this.content, { knowsStation: (stationId) => known.has(stationId), canUsePassage: (objectId) => passages.has(objectId) });
     const transit = planTransit({ levelId, position: origin }, targets, hops, (id) => this.regionsOf(id));
     const first = transit?.hops[0];
-    if (!transit || !first) return this.nearestPath(origin, goals, previousGoal, tried) ?? [];
-    const path = this.routeTo(origin, first.board);
-    if (!path) return [];
-    this.nextHop = first.label;
-    this.goal = first.board.point;
-    return path;
+    if (!transit || !first) {
+      const found = yield* this.nearestPath(origin, goals, previousGoal, tried);
+      return found ? { ...found, nextHop: null, depleted } : lost;
+    }
+    const route = yield* this.routeTo(origin, first.board);
+    return route ? { route, goal: first.board.point, nextHop: first.label, depleted } : lost;
   }
 
-  private nearestPath(origin: TilePoint, candidates: readonly RouteGoal[], previousGoal: TilePoint | null, tried: Set<RouteGoal>): TilePoint[] | null {
+  private *nearestPath(origin: TilePoint, candidates: readonly RouteGoal[], previousGoal: TilePoint | null, tried: Set<RouteGoal>): Planning<{ readonly route: TilePoint[]; readonly goal: TilePoint } | null> {
     const score = (goal: RouteGoal) => {
       const distance = octile(origin, goal.point);
       return previousGoal && chebyshev(previousGoal, goal.point) <= GOAL_STICK_RADIUS ? distance * GOAL_STICK_BIAS : distance;
@@ -230,11 +307,8 @@ export class GuidanceRoute {
     for (const goal of nearest) {
       if (tried.has(goal)) continue;
       tried.add(goal);
-      const path = this.routeTo(origin, goal);
-      if (path) {
-        this.goal = goal.point;
-        return path;
-      }
+      const route = yield* this.routeTo(origin, goal);
+      if (route) return { route, goal: goal.point };
     }
     return null;
   }
@@ -258,12 +332,18 @@ export class GuidanceRoute {
     return regions;
   }
 
-  private pathTo(origin: TilePoint, goal: RouteGoal): TilePoint[] | null {
+  private *pathTo(origin: TilePoint, goal: RouteGoal): Planning<TilePoint[] | null> {
     const grid = this.world.zone?.grid;
     if (!grid) return null;
-    if (goal.arriveAdjacent) return findPath(grid, { from: origin, to: goal.point, arriveAdjacent: true, maxSearchNodes: MAX_SEARCH_NODES });
-    const target = walkableTilesNear(grid, goal.point, origin)[0];
-    return target ? findPath(grid, { from: origin, to: target, maxSearchNodes: MAX_SEARCH_NODES }) : null;
+    const to = goal.arriveAdjacent ? goal.point : walkableTilesNear(grid, goal.point, origin)[0];
+    if (!to) return null;
+    const search = new PathSearch(grid, { from: origin, to, arriveAdjacent: goal.arriveAdjacent, maxSearchNodes: MAX_SEARCH_NODES });
+    for (;;) {
+      const before = search.expanded;
+      if (search.advance(Math.max(0, this.budget))) return search.path;
+      this.budget -= search.expanded - before;
+      if (this.budget <= 0) yield;
+    }
   }
 
   private scene(level: ResolvedLevel): RouteScene {

@@ -35,59 +35,99 @@ const DIAGONAL_STEPS = DIAGONAL_OFFSETS.map((offset) => ({
   vertical: CARDINAL_OFFSETS.findIndex((cardinal) => cardinal.x === 0 && cardinal.y === offset.y),
 }));
 
-export function findPath(grid: WalkabilityGrid, request: PathRequest): TilePoint[] | null {
-  const { from, to } = request;
-  const isGoal =
-    request.isGoal ??
-    (request.arriveAdjacent ? (point: TilePoint) => isCardinallyAdjacent(point, to) : (point: TilePoint) => samePoint(point, to));
-  const slack = request.goalSlack ?? (request.arriveAdjacent || request.isGoal ? STRAIGHT_STEP_COST : 0);
-  const estimate = (point: TilePoint) => Math.max(0, octileDistance(point, to) - slack);
+export class PathSearch {
+  private readonly grid: WalkabilityGrid;
+  private readonly isGoal: (point: TilePoint) => boolean;
+  private readonly estimate: (point: TilePoint) => number;
+  private readonly maxSearchNodes: number;
+  private readonly open = new MinHeap<SearchNode>((a, b) => a.estimatedTotal - b.estimatedTotal || b.costSoFar - a.costSoFar);
+  private readonly bestCost = new Map<number, number>();
+  private readonly cameFrom = new Map<number, TilePoint>();
+  private expandedNodes = 0;
+  private finished = false;
+  private found: TilePoint[] | null = null;
 
-  if (isGoal(from)) return [];
-  if (!request.arriveAdjacent && !request.isGoal && !grid.isWalkable(to)) return null;
+  constructor(grid: WalkabilityGrid, request: PathRequest) {
+    const { from, to } = request;
+    const slack = request.goalSlack ?? (request.arriveAdjacent || request.isGoal ? STRAIGHT_STEP_COST : 0);
+    this.grid = grid;
+    this.isGoal =
+      request.isGoal ??
+      (request.arriveAdjacent ? (point: TilePoint) => isCardinallyAdjacent(point, to) : (point: TilePoint) => samePoint(point, to));
+    this.estimate = (point) => Math.max(0, octileDistance(point, to) - slack);
+    this.maxSearchNodes = request.maxSearchNodes ?? DEFAULT_MAX_SEARCH_NODES;
+    if (this.isGoal(from)) this.finish([]);
+    else if (!request.arriveAdjacent && !request.isGoal && !grid.isWalkable(to)) this.finish(null);
+    else {
+      this.bestCost.set(packKey(from.x, from.y), 0);
+      this.open.push({ point: from, costSoFar: 0, estimatedTotal: this.estimate(from) });
+    }
+  }
 
-  const open = new MinHeap<SearchNode>((a, b) => a.estimatedTotal - b.estimatedTotal || b.costSoFar - a.costSoFar);
-  const bestCost = new Map<number, number>([[packKey(from.x, from.y), 0]]);
-  const cameFrom = new Map<number, TilePoint>();
-  const maxSearchNodes = request.maxSearchNodes ?? DEFAULT_MAX_SEARCH_NODES;
-  let expandedNodes = 0;
+  get done(): boolean {
+    return this.finished;
+  }
 
-  open.push({ point: from, costSoFar: 0, estimatedTotal: estimate(from) });
+  get expanded(): number {
+    return this.expandedNodes;
+  }
 
-  const relax = (current: SearchNode, x: number, y: number, cost: number) => {
-    const costSoFar = current.costSoFar + cost;
-    const key = packKey(x, y);
-    if (costSoFar >= (bestCost.get(key) ?? Infinity)) return;
-    bestCost.set(key, costSoFar);
-    cameFrom.set(key, current.point);
-    const point = { x, y };
-    open.push({ point, costSoFar, estimatedTotal: costSoFar + estimate(point) });
-  };
+  get path(): TilePoint[] | null {
+    return this.found;
+  }
 
-  while (open.size > 0 && expandedNodes < maxSearchNodes) {
-    const current = open.pop() as SearchNode;
+  advance(nodes: number): boolean {
+    const limit = Math.min(this.maxSearchNodes, this.expandedNodes + nodes);
+    while (!this.finished && this.open.size > 0 && this.expandedNodes < limit) this.expand(this.open.pop() as SearchNode);
+    if (!this.finished && (this.open.size === 0 || this.expandedNodes >= this.maxSearchNodes)) this.finish(null);
+    return this.finished;
+  }
+
+  private finish(path: TilePoint[] | null): void {
+    this.finished = true;
+    this.found = path;
+  }
+
+  private expand(current: SearchNode): void {
     const { x, y } = current.point;
-    if (current.costSoFar > (bestCost.get(packKey(x, y)) ?? Infinity)) continue;
-    if (isGoal(current.point)) return reconstructPath(cameFrom, current.point);
-    expandedNodes++;
+    if (current.costSoFar > (this.bestCost.get(packKey(x, y)) ?? Infinity)) return;
+    if (this.isGoal(current.point)) {
+      this.finish(reconstructPath(this.cameFrom, current.point));
+      return;
+    }
+    this.expandedNodes++;
 
     const open4: boolean[] = [];
     for (const offset of CARDINAL_OFFSETS) {
       const nx = x + offset.x;
       const ny = y + offset.y;
-      const walkable = grid.isWalkable({ x: nx, y: ny });
+      const walkable = this.grid.isWalkable({ x: nx, y: ny });
       open4.push(walkable);
-      if (walkable) relax(current, nx, ny, STRAIGHT_STEP_COST);
+      if (walkable) this.relax(current, nx, ny, STRAIGHT_STEP_COST);
     }
     for (const { offset, horizontal, vertical } of DIAGONAL_STEPS) {
       if (!open4[horizontal] || !open4[vertical]) continue;
       const nx = x + offset.x;
       const ny = y + offset.y;
-      if (grid.isWalkable({ x: nx, y: ny })) relax(current, nx, ny, DIAGONAL_STEP_COST);
+      if (this.grid.isWalkable({ x: nx, y: ny })) this.relax(current, nx, ny, DIAGONAL_STEP_COST);
     }
   }
 
-  return null;
+  private relax(current: SearchNode, x: number, y: number, cost: number): void {
+    const costSoFar = current.costSoFar + cost;
+    const key = packKey(x, y);
+    if (costSoFar >= (this.bestCost.get(key) ?? Infinity)) return;
+    this.bestCost.set(key, costSoFar);
+    this.cameFrom.set(key, current.point);
+    const point = { x, y };
+    this.open.push({ point, costSoFar, estimatedTotal: costSoFar + this.estimate(point) });
+  }
+}
+
+export function findPath(grid: WalkabilityGrid, request: PathRequest): TilePoint[] | null {
+  const search = new PathSearch(grid, request);
+  search.advance(Infinity);
+  return search.path;
 }
 
 const KEY_OFFSET = 1 << 20;

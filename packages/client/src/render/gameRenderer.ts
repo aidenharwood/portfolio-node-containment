@@ -24,6 +24,7 @@ import { hex, lighten } from './voxel/palette.ts';
 import { copyAmbience, createBlendedAmbience, easeAmbience, sampleAmbience } from './world/ambienceBlend.ts';
 import { SceneLook } from './sceneLook.ts';
 import { LevelScene } from './world/levelScene.ts';
+import { createShaderWarmup } from './world/shaderWarmup.ts';
 import { chunkMesherPool } from './world/chunkMesher.ts';
 import { WeatherLayer } from './world/weatherLayer.ts';
 import { SkyMask } from './world/skyMask.ts';
@@ -157,6 +158,8 @@ export class GameRenderer {
   private readonly route = new RouteLayer();
   private readonly encounters = new EncounterLayer();
   private readonly stopHitListener: () => void;
+  private readonly shaderWarmup = createShaderWarmup();
+  private warmed = false;
   private lastFrame = performance.now();
 
   constructor(canvas: HTMLCanvasElement, world: WorldState) {
@@ -221,7 +224,7 @@ export class GameRenderer {
     this.zone = new LevelScene(active);
     this.scene.add(this.zone.root);
     if (active.definition.definition.land) {
-      this.far = new FarView(active.definition, active.layout, this.farReach);
+      this.far = new FarView(active.definition, active.layout, this.farReach, (root) => this.look.prepare(root, this.scene, this.cameraRig.camera));
       this.scene.add(this.far.root);
     }
     this.look.reachTo(this.far ? this.farReach : null);
@@ -233,6 +236,9 @@ export class GameRenderer {
     this.zone.stream(start);
     this.ambienceTile = null;
     this.followAmbience(new Vector3(start.x, 0, start.y), 0, true);
+    if (this.warmed) return;
+    this.warmed = true;
+    this.look.warm(this.shaderWarmup, this.scene, this.cameraRig.camera);
   }
 
   render(now: number, overlay: RenderOverlay): void {

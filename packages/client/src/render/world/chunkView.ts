@@ -93,7 +93,7 @@ const SCONCE_LIGHT_HEIGHT = 1.45;
 const SCONCE_LIGHT_OFFSET = 0.4;
 const FILL_LIGHT_HEIGHT = 1.6;
 const SCATTER_FADE = { from: 26, to: 38 } as const;
-const SCATTER_MATERIAL = fadeScatterWithDistance(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true })));
+export const SCATTER_MATERIAL = fadeScatterWithDistance(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true })));
 
 function fadeScatterWithDistance(material: MeshLambertMaterial): MeshLambertMaterial {
   const fieldCompile = material.onBeforeCompile.bind(material);
@@ -110,6 +110,9 @@ const GLOW_INTENSITY = 0.45;
 const GLOW_MIN_RADIUS = 1.6;
 const GLOW_MAX_RADIUS = 3.2;
 const FACING_TOWARD_WALL_YAW: Readonly<Record<Facing, number>> = { north: 0, south: Math.PI, west: Math.PI / 2, east: -Math.PI / 2 };
+
+export const createTopMaterial = (map: DataTexture, faded: boolean): MeshLambertMaterial =>
+  receiveFieldLights(faded ? new MeshLambertMaterial({ map, transparent: true, opacity: 0.16, depthWrite: false }) : new MeshLambertMaterial({ map }));
 
 export function chunkRegion(chunk: ChunkCoord, zone: ActiveZone): TileRect | null {
   const { bounds } = zone.layout;
@@ -388,7 +391,7 @@ export class ChunkView {
   }
 
   private topMaterial(map: DataTexture, faded: boolean): MeshLambertMaterial {
-    const material = receiveFieldLights(faded ? new MeshLambertMaterial({ map, transparent: true, opacity: 0.16, depthWrite: false }) : new MeshLambertMaterial({ map }));
+    const material = createTopMaterial(map, faded);
     this.topMaterials.push(material);
     return material;
   }

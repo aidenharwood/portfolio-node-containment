@@ -61,4 +61,48 @@ describe('guidance route', () => {
     (world.openDoors as Set<string>).clear();
     assert.ok(lookups > first.length * 2, `replanning looked up only ${lookups} tiles`);
   });
+
+  test('spreads a long search over frames and finds the route one search would', () => {
+    const whole = [...new GuidanceRoute(world, GAME_CONTENT).current(0, target)];
+    const guidance = new GuidanceRoute(world, GAME_CONTENT, 5);
+    assert.deepEqual(guidance.current(0, target), []);
+    assert.equal(guidance.unreachable, false);
+    let route: readonly TilePoint[] = [];
+    let frames = 1;
+    while (route.length === 0 && frames < 5000) {
+      lookups = 0;
+      route = guidance.current(frames++, target);
+      if (route.length === 0) assert.ok(lookups <= 5 * 8, `one frame looked up ${lookups} tiles`);
+    }
+    assert.deepEqual([...route], whole);
+    assert.ok(frames > 3);
+  });
+
+  test('joins the route where the player has walked to during the search', () => {
+    const steps = new GuidanceRoute(world, GAME_CONTENT).current(0, target);
+    const moved = steps[1];
+    assert.ok(moved);
+    const walker = { ...world, selfEntity: { to: origin } } as unknown as { selfEntity: { to: TilePoint } } & WorldState;
+    const guidance = new GuidanceRoute(walker, GAME_CONTENT, 5);
+    guidance.current(0, target);
+    walker.selfEntity.to = moved;
+    let route: readonly TilePoint[] = [];
+    for (let frame = 1; route.length === 0 && frame < 5000; frame++) route = guidance.current(frame / 10, target);
+    assert.deepEqual(route[0], moved);
+    assert.deepEqual(route.at(-1), steps.at(-1));
+  });
+
+  test('does not search again on every step while there is no route', () => {
+    const shut = { isWalkable: () => (lookups++, false) };
+    const walker = { ...world, selfEntity: { to: origin }, zone: { definition: level, layout: level.layout, grid: shut } } as unknown as { selfEntity: { to: TilePoint } } & WorldState;
+    const guidance = new GuidanceRoute(walker, GAME_CONTENT);
+    assert.deepEqual(guidance.current(0, target), []);
+    assert.equal(guidance.unreachable, true);
+    lookups = 0;
+    for (let step = 1; step <= 8; step++) {
+      walker.selfEntity.to = { x: origin.x + step, y: origin.y };
+      guidance.current(step * 100, target);
+    }
+    assert.equal(lookups, 0);
+  });
 });

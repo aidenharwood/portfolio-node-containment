@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, Color, CustomBlending, DirectionalLight, FogExp2, HalfFloatType, HemisphereLight, LinearSRGBColorSpace, MathUtils, OneFactor, PCFSoftShadowMap, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, ZeroFactor, type Camera, type Scene } from 'three';
+import { ACESFilmicToneMapping, Color, CustomBlending, DirectionalLight, FogExp2, HalfFloatType, HemisphereLight, LinearSRGBColorSpace, MathUtils, OneFactor, PCFSoftShadowMap, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, ZeroFactor, type Camera, type Scene, type Object3D } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -220,6 +220,9 @@ export function shadowFrameFor(half: number): ShadowFrame {
   return { standoff, far: 2 * standoff };
 }
 
+const PREPARE_POLL_MS = 30;
+const PREPARE_LIMIT_MS = 6000;
+
 export class SceneLook {
   readonly renderer: WebGLRenderer;
   private readonly composer: EffectComposer;
@@ -294,6 +297,19 @@ export class SceneLook {
     blend.blendDst = OneFactor;
     blend.blendSrcAlpha = ZeroFactor;
     blend.blendDstAlpha = OneFactor;
+  }
+
+  async prepare(root: Object3D, scene: Scene, camera: Camera): Promise<void> {
+    this.warm(root, scene, camera);
+    const programs = this.renderer.info.programs as readonly { isReady(): boolean }[] | null;
+    for (let waited = 0; waited < PREPARE_LIMIT_MS && programs?.some((program) => !program.isReady()); waited += PREPARE_POLL_MS) await new Promise((resolve) => setTimeout(resolve, PREPARE_POLL_MS));
+  }
+
+  warm(root: Object3D, scene: Scene, camera: Camera): void {
+    const target = this.renderer.getRenderTarget();
+    this.renderer.setRenderTarget(this.composer.renderTarget1);
+    this.renderer.compile(root, camera, scene);
+    this.renderer.setRenderTarget(target);
   }
 
   resize(width: number, height: number): void {

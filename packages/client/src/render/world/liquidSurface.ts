@@ -152,6 +152,34 @@ export function shoreDepths(isOpen: (x: number, y: number) => boolean, region: T
   return corners;
 }
 
+export function liquidMaterial(palette: LiquidPalette = COOLANT_PALETTE, time = { value: 0 }): MeshStandardMaterial {
+  const material = receiveFieldLights(new MeshStandardMaterial({ roughness: 0.3, metalness: 0, transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true }), 0, 'mirror');
+  const fieldCompile = material.onBeforeCompile.bind(material);
+  const fieldKey = material.customProgramCacheKey.bind(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    fieldCompile(shader, renderer);
+    shader.uniforms.time = time;
+    shader.uniforms.deepColor = { value: new Color(palette.deep) };
+    shader.uniforms.shallowColor = { value: new Color(palette.shallow) };
+    shader.uniforms.glowColor = { value: new Color(palette.glow) };
+    shader.uniforms.foamColor = { value: new Color(palette.foam) };
+    shader.uniforms.bodyGlow = { value: palette.body };
+    shader.uniforms.causticGlow = { value: palette.caustics };
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
+${VERTEX_DECLARATIONS}`).replace('#include <begin_vertex>', VERTEX_DISPLACEMENT);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+${FRAGMENT_DECLARATIONS}`)
+      .replace('#include <color_fragment>', FRAGMENT_SURFACE.replaceAll('DEEP_AT', DEEP_AT.toFixed(1)))
+      .replace('#include <normal_fragment_begin>', FRAGMENT_NORMAL.replaceAll('RIPPLE_TILT', RIPPLE_TILT))
+      .replace('#include <emissivemap_fragment>', FRAGMENT_GLOW)
+      .replace('#include <lights_fragment_end>', FRAGMENT_SPECULAR_CLAMP)
+      .replace('#include <opaque_fragment>', FRAGMENT_HORIZON);
+  };
+  material.customProgramCacheKey = () => `${fieldKey()}:liquid-depth`;
+  return material;
+}
+
 export class LiquidSurface {
   readonly mesh: Mesh;
   private readonly material: MeshStandardMaterial;
@@ -193,30 +221,7 @@ export class LiquidSurface {
     geometry.setIndex(indices);
     geometry.computeBoundingSphere();
     const time = { value: 0 };
-    const material = receiveFieldLights(new MeshStandardMaterial({ roughness: 0.3, metalness: 0, transparent: true, depthWrite: false, side: DoubleSide }), 0, 'mirror');
-    const fieldCompile = material.onBeforeCompile.bind(material);
-    const fieldKey = material.customProgramCacheKey.bind(material);
-    material.onBeforeCompile = (shader, renderer) => {
-      fieldCompile(shader, renderer);
-      shader.uniforms.time = time;
-      shader.uniforms.deepColor = { value: new Color(palette.deep) };
-      shader.uniforms.shallowColor = { value: new Color(palette.shallow) };
-      shader.uniforms.glowColor = { value: new Color(palette.glow) };
-      shader.uniforms.foamColor = { value: new Color(palette.foam) };
-      shader.uniforms.bodyGlow = { value: palette.body };
-      shader.uniforms.causticGlow = { value: palette.caustics };
-      shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
-${VERTEX_DECLARATIONS}`).replace('#include <begin_vertex>', VERTEX_DISPLACEMENT);
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>
-${FRAGMENT_DECLARATIONS}`)
-        .replace('#include <color_fragment>', FRAGMENT_SURFACE.replaceAll('DEEP_AT', DEEP_AT.toFixed(1)))
-        .replace('#include <normal_fragment_begin>', FRAGMENT_NORMAL.replaceAll('RIPPLE_TILT', RIPPLE_TILT))
-        .replace('#include <emissivemap_fragment>', FRAGMENT_GLOW)
-        .replace('#include <lights_fragment_end>', FRAGMENT_SPECULAR_CLAMP)
-        .replace('#include <opaque_fragment>', FRAGMENT_HORIZON);
-    };
-    material.customProgramCacheKey = () => `${fieldKey()}:liquid-depth:${palette.deep}:${palette.shallow}:${palette.glow}:${palette.foam}`;
+    const material = liquidMaterial(palette, time);
     const mesh = new Mesh(geometry, material);
     mesh.renderOrder = 1;
     mesh.name = 'liquid';
