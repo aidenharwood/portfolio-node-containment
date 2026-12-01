@@ -56,7 +56,7 @@ export const FAR_SPAN_QUESTS: readonly QuestDefinition[] = [
     recommendedLevel: 32,
     steps: [
       { id: 'misprints', journal: 'Put down five misprints in Site Tallow. Do not read their name tapes.', objectives: [{ type: 'defeat', creatureId: 'misprint', count: 5, label: 'Defeat misprints' }] },
-      { id: 'board', journal: 'Read the casualty board on the wall of the Tallow yard.', objectives: [{ type: 'interactWith', objectId: 'casualty-board', label: 'Read the casualty board' }], onComplete: [{ type: 'grantExperience', skill: 'research', amount: 150 }] },
+      { id: 'board', journal: 'Read the casualty board in the Tallow yard.', objectives: [{ type: 'interactWith', objectId: 'casualty-board', label: 'Read the casualty board' }], onComplete: [{ type: 'grantExperience', skill: 'research', amount: 150 }] },
       { id: 'osei', journal: 'Tell Lieutenant Osei whose name is on the board.', objectives: [{ type: 'talkTo', npcId: 'lt-osei', label: 'Tell Lieutenant Osei' }] },
       {
         id: 'steady',
@@ -543,8 +543,8 @@ export const FAR_SPAN_DIALOGUES: readonly DialogueDefinition[] = [
     npc: 'lt-osei',
     questId: 'name-tape',
     notes: [
-      { stepId: 'misprints', text: 'The uniforms in the yard are misprints. That’s the Kestrel word for a reprint that came out with nobody inside. Thin them out, then read the casualty board on the yard wall. I can’t. I’ve tried.' },
-      { stepId: 'board', text: 'The casualty board. Yard wall. Read it and come back. Take your time. It took me a week.' },
+      { stepId: 'misprints', text: 'The uniforms in the yard are misprints. That’s the Kestrel word for a reprint that came out with nobody inside. Thin them out, then read the casualty board in the yard. I can’t. I’ve tried.' },
+      { stepId: 'board', text: 'The casualty board. In the yard. Read it and come back. Take your time. It took me a week.' },
       { stepId: 'osei', text: 'Your name. Yes. Mine is on there too, two lines up. We died here, operative, the both of us, and then we got our jobs back. Containment by employment.' },
       { stepId: 'steady', text: 'I need a bilge wraith alive. They were crew once. They answer roll call too. Get your Containment up before you try it; they drown the careless.' },
       { stepId: 'wraith', text: 'One bilge wraith, sealed dry. Drive it out of the water first, or it will just pour itself back into the floor.' },
@@ -854,7 +854,7 @@ export const FAR_SPAN_OBJECTS: readonly WorldObjectDefinition[] = [
     'casualty-board',
     'Casualty Board',
     'The Tallow casualty board. Intake Cohort 41, thirty-one names, chalked in a careful hand and never rubbed out.',
-    'noticeBoard',
+    'chalkBoard',
     'Read',
     [],
     '',
@@ -874,7 +874,7 @@ export const FAR_SPAN_OBJECTS: readonly WorldObjectDefinition[] = [
     'vesper-recorder',
     'Shift Recorder',
     'A Directorate shift recorder lying face-up in the Vesper yard, still running. The tape counter reads a little over one year.',
-    'keycardReader',
+    'shiftRecorder',
     'Play back',
     [],
     '',

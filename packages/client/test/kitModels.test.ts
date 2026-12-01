@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { GAME_CONTENT, type WorldObjectModel } from '@containment/shared';
 import { CITY_BUILDERS } from '../src/render/models/cityModels.ts';
 import { CONTAINMENT_BUILDERS } from '../src/render/models/containmentModels.ts';
+import { QUEST_PROP_BUILDERS } from '../src/render/models/questPropModels.ts';
 import { STREET_BUILDERS } from '../src/render/models/streetModels.ts';
 import { columnCells, columnHeight, glyphInterior, glyphOutline, KANA, LETTERS, SYMBOLS, textCells, textWidth } from '../src/render/models/glyphs.ts';
 import type { ObjectModelParts } from '../src/render/models/objectModels.ts';
@@ -78,4 +79,27 @@ test('the most placed street pieces and landmarks vary in shape with their place
     const shapes = new Set(Array.from({ length: VARIANTS }, (_, seed) => CITY_BUILDERS[model](seed)).map((parts) => [parts.base, ...parts.animated.map((part) => part.model)].map((each) => each.occupied().sort().join(' ')).join('|')));
     assert.ok(shapes.size >= 3, model + ' has only ' + shapes.size + ' silhouettes across ' + VARIANTS + ' variants');
   }
+});
+
+test('every quest prop model is used and stands on the ground', () => {
+  for (const [model, build] of Object.entries(QUEST_PROP_BUILDERS)) {
+    assert.ok([...GAME_CONTENT.worldObjects.values()].some((object) => object.model === model), model + ' is not used');
+    assert.equal(build(0).base.bounds?.min[1], 0, model);
+  }
+});
+
+test('nothing that should hang on a wall hangs in the air', () => {
+  const standing = new Set(['storageLocker', 'contractBoard', 'liftDoor']);
+  const hung = new Set([...GAME_CONTENT.worldObjects.values()].flatMap(({ furnishing, model }) => (furnishing?.mount === 'wall' && !standing.has(model) ? [model] : [])));
+  let checked = 0;
+  for (const level of GAME_CONTENT.levels.values()) {
+    for (const { objectId, instanceId, position } of level.objects) {
+      const object = GAME_CONTENT.worldObjects.get(objectId);
+      if (!object || object.furnishing?.mount !== 'free' || !hung.has(object.model)) continue;
+      checked++;
+      const beside = [[0, -1], [1, 0], [0, 1], [-1, 0]].some(([dx, dy]) => level.layout.tileAt({ x: position.x + dx!, y: position.y + dy! }) === 'wall');
+      assert.ok(beside, instanceId + ' hangs in the air');
+    }
+  }
+  assert.ok(checked > 0);
 });

@@ -7,6 +7,7 @@ import { CITY_BUILDERS } from './cityModels.ts';
 import { CONTAINMENT_BUILDERS } from './containmentModels.ts';
 import { MEGA_BUILDERS } from './megaModels.ts';
 import { NATURE_BUILDERS } from './natureModels.ts';
+import { QUEST_PROP_BUILDERS } from './questPropModels.ts';
 import { STREET_BUILDERS } from './streetModels.ts';
 import { TRANSIT_BUILDERS } from './transitModels.ts';
 
@@ -33,6 +34,6 @@ const placeholder: ObjectBuilder = () => {
   return { base: model, animated: [], heightVoxels: PLACEHOLDER_HEIGHT + 1 };
 };
 
-const BUILDERS: Readonly<Record<WorldObjectModel, ObjectBuilder>> = { placeholder, ...CITY_BUILDERS, ...TRANSIT_BUILDERS, ...MEGA_BUILDERS, ...NATURE_BUILDERS, ...STREET_BUILDERS, ...CONTAINMENT_BUILDERS };
+const BUILDERS: Readonly<Record<WorldObjectModel, ObjectBuilder>> = { placeholder, ...CITY_BUILDERS, ...TRANSIT_BUILDERS, ...MEGA_BUILDERS, ...NATURE_BUILDERS, ...STREET_BUILDERS, ...CONTAINMENT_BUILDERS, ...QUEST_PROP_BUILDERS };
 
 export const buildObjectModel = (model: WorldObjectModel, seed: number): ObjectModelParts => BUILDERS[model](seed);

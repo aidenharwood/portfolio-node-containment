@@ -31,6 +31,7 @@
 | Add a recipe, material or resource node | `shared/src/content/{recipes,craftingItems,craftingObjects}.ts` |
 | Change a game rule                 | `shared/src/{character,gear,quests,rules}`          |
 | Add a client→server command        | `shared/src/protocol/clientMessages.ts` → `server/src/gameplay/gameplay.ts` |
+| Give a quest prop its own look | a builder in `client/src/render/models/questPropModels.ts`; a model made to hang on a wall may not stand in the open (`kitModels.test.ts`) |
 | Change how something looks         | `client/src/render/*` (voxel models in `render/models`, levels in `render/world`) |
 | Change the HUD                     | `client/src/hud/*`, `client/src/styles/hud.css`     |
 
