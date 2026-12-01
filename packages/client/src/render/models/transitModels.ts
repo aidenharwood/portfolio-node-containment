@@ -3,11 +3,12 @@ import type { Object3D } from 'three';
 import { jitter, noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE, VOXEL_GLASS, type VoxelKind } from '../voxel/voxelKinds.ts';
 import { VoxelModel, type Paint } from '../voxel/voxelModel.ts';
+import { textCells, textWidth } from './glyphs.ts';
 import type { AnimatedPart, ObjectModelParts } from './objectModels.ts';
 
 export type TransitModel = Extract<
   WorldObjectModel,
-  'tramNoseLeft' | 'tramNoseRight' | 'tramDoor' | 'tramWindow' | 'bridgeSpan' | 'bridgeEndLeft' | 'bridgeEndRight' | 'catwalkSpan' | 'catwalkEnd' | 'departureBoard'
+  'tramNoseLeft' | 'tramNoseRight' | 'tramDoor' | 'tramWindow' | 'bridgeSpan' | 'bridgeEndLeft' | 'bridgeEndRight' | 'catwalkSpan' | 'catwalkEnd' | 'departureBoard' | 'bufferStopLeft' | 'bufferStopRight' | 'trackEndBoard'
 >;
 
 const TILE_MIN = -8;
@@ -302,6 +303,42 @@ const departureBoard = (): ObjectModelParts => {
   return parts(model, 32, [{ model: rows, animate: blink(0.7, 0) }, { model: status, animate: blink(2.2, 1) }]);
 };
 
+const STOP_RED = 0xc0302a;
+const STOP_WHITE = 0xe8e4d8;
+const END_LAMP = 0xff3a2a;
+const BEAM_TOP_Y = 12;
+const END_LAMP_TOP_Y = 25;
+
+const bufferStop = (mirrored: boolean): ObjectModelParts => {
+  const model = new VoxelModel();
+  const canvas = canvasOf(model, mirrored);
+  canvas.fill(TILE_MIN, 0, -7, TILE_MAX, 1, -4, GIRDER);
+  for (const x of [-4, 2]) {
+    canvas.fill(x, 0, -7, x + 1, 1, 6, GIRDER);
+    canvas.fill(x, 2, 2, x + 1, BEAM_TOP_Y, 3, RAIL_STEEL);
+    for (let step = 0; step <= 8; step++) canvas.fill(x, 1 + step, step - 7, x + 1, 2 + step, step - 7, RAIL_STEEL);
+    canvas.fill(x - 1, 8, 6, x + 2, 11, 7, HAZARD_BLACK);
+  }
+  canvas.fill(TILE_MIN, 7, 4, TILE_MAX, BEAM_TOP_Y, 5, (x) => (Math.floor((x + 16) / 4) % 2 === 0 ? STOP_RED : STOP_WHITE));
+  canvas.fill(6, 0, 1, TILE_MAX, END_LAMP_TOP_Y - 6, 3, UNDERFRAME);
+  canvas.fill(5, END_LAMP_TOP_Y - 5, 0, TILE_MAX, END_LAMP_TOP_Y, 4, HAZARD_BLACK);
+  for (const z of [-1, 5]) canvas.fill(6, END_LAMP_TOP_Y - 4, z, TILE_MAX, END_LAMP_TOP_Y - 1, z, END_LAMP, VOXEL_EMISSIVE);
+  return parts(model, END_LAMP_TOP_Y + 1);
+};
+
+const trackEndBoard = (): ObjectModelParts => {
+  const model = new VoxelModel();
+  for (const x of [-6, 4]) model.fill(x, 0, -1, x + 1, 12, 0, UNDERFRAME);
+  model.fill(TILE_MIN, 13, -1, TILE_MAX, 23, 0, STOP_WHITE);
+  for (const y of [13, 23]) model.fill(TILE_MIN, y, -1, TILE_MAX, y, 0, (x) => (Math.floor((x + 16) / 2) % 2 === 0 ? HAZARD_YELLOW : HAZARD_BLACK));
+  const left = -Math.floor(textWidth('STOP') / 2);
+  for (const cell of textCells('STOP')) {
+    model.set(left + cell.x, 16 + cell.y, 1, STOP_RED);
+    model.set(-1 - left - cell.x, 16 + cell.y, -2, STOP_RED);
+  }
+  return parts(model, 24);
+};
+
 export const TRANSIT_BUILDERS: Readonly<Record<TransitModel, (seed: number) => ObjectModelParts>> = {
   tramNoseLeft: () => tramNose(false),
   tramNoseRight: () => tramNose(true),
@@ -313,4 +350,7 @@ export const TRANSIT_BUILDERS: Readonly<Record<TransitModel, (seed: number) => O
   catwalkSpan,
   catwalkEnd,
   departureBoard,
+  bufferStopLeft: () => bufferStop(false),
+  bufferStopRight: () => bufferStop(true),
+  trackEndBoard,
 };

@@ -15,7 +15,10 @@
     { "kind": "patch", "rect": { "x": 23, "y": 34, "width": 2, "height": 2 }, "tile": "paving" },
     { "kind": "patch", "rect": { "x": 17, "y": 35, "width": 8, "height": 2 }, "tile": "paving" },
     { "kind": "patch", "rect": { "x": 16, "y": 23, "width": 2, "height": 14 }, "tile": "paving" },
-    { "kind": "patch", "rect": { "x": 16, "y": 22, "width": 8, "height": 2 }, "tile": "paving" }
+    { "kind": "patch", "rect": { "x": 16, "y": 22, "width": 8, "height": 2 }, "tile": "paving" },
+    { "kind": "patch", "rect": { "x": 42, "y": 50, "width": 3, "height": 6 }, "tile": "gravel" },
+    { "kind": "patch", "rect": { "x": 39, "y": 50, "width": 3, "height": 2 }, "tile": "gravel" },
+    { "kind": "patch", "rect": { "x": 39, "y": 54, "width": 3, "height": 2 }, "tile": "gravel" }
   ],
   "tiles": [],
   "areas": [
@@ -200,11 +203,15 @@
     { "id": "lower-lawns-w153", "object": "tall-grass", "at": { "room": "ground", "dx": 7, "dy": 9 }, "facing": "east" },
     { "id": "lower-lawns-w154", "object": "tall-grass", "at": { "room": "ground", "dx": 7, "dy": 4 }, "facing": "east" },
     { "id": "lower-lawns-w155", "object": "tall-grass", "at": { "room": "ground", "dx": 7, "dy": 6 } },
-    { "id": "lower-lawns-w156", "object": "bush", "at": { "room": "ground", "dx": 4, "dy": 3 }, "facing": "north" }
+    { "id": "lower-lawns-w156", "object": "bush", "at": { "room": "ground", "dx": 4, "dy": 3 }, "facing": "north" },
+    { "id": "lower-lawns-rail-end-barrier", "object": "jersey-barrier", "at": { "room": "ground", "dx": 43, "dy": 52 }, "facing": "west" },
+    { "id": "lower-lawns-track-end-board-0", "object": "track-end-board", "at": { "room": "ground", "dx": 42, "dy": 50 }, "facing": "west" },
+    { "id": "lower-lawns-track-end-board-1", "object": "track-end-board", "at": { "room": "ground", "dx": 42, "dy": 55 }, "facing": "west" }
   ],
   "assemblies": [
     { "id": "lower-lawns-bridge-0", "assembly": "bridge", "at": { "room": "ground", "dx": 6, "dy": 51 }, "span": 2 },
-    { "id": "lower-lawns-bridge-1", "assembly": "bridge", "at": { "room": "ground", "dx": 30, "dy": 51 }, "span": 2 }
+    { "id": "lower-lawns-bridge-1", "assembly": "bridge", "at": { "room": "ground", "dx": 30, "dy": 51 }, "span": 2 },
+    { "id": "lower-lawns-buffer-stop", "assembly": "buffer-stop", "at": { "room": "ground", "dx": 41, "dy": 52 }, "facing": "west" }
   ],
   "npcs": [],
   "creatures": [
