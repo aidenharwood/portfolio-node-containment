@@ -1,12 +1,11 @@
 import { Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Material } from 'three';
-import { receiveAir } from '../sky/air.ts';
+import { receiveGlowAir } from '../sky/air.ts';
 import { receiveFieldLights } from './fieldLights.ts';
 import type { VoxelMeshes } from './voxelMesher.ts';
 
 const EMISSIVE_GAIN = 1.15;
 const EMISSIVE_CHROMA_GAIN = 1.5;
 const ACTOR_FILL = 0.22;
-const EMISSIVE_FOG = 0.35;
 
 const CHROMA_GAIN_FRAGMENT = `#include <color_fragment>
 float emissivePeak = max( max( diffuseColor.r, diffuseColor.g ), diffuseColor.b );
@@ -15,10 +14,10 @@ diffuseColor.rgb *= 1.0 + ${(EMISSIVE_CHROMA_GAIN / EMISSIVE_GAIN).toFixed(4)} *
 
 function thinFog(material: MeshBasicMaterial, chromaGain = false): MeshBasicMaterial {
   material.onBeforeCompile = (shader) => {
-    receiveAir(shader, EMISSIVE_FOG);
+    receiveGlowAir(shader);
     if (chromaGain) shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', CHROMA_GAIN_FRAGMENT);
   };
-  material.customProgramCacheKey = () => `air-${EMISSIVE_FOG}${chromaGain ? `-chroma-${EMISSIVE_CHROMA_GAIN}` : ''}`;
+  material.customProgramCacheKey = () => `air-glow${chromaGain ? `-chroma-${EMISSIVE_CHROMA_GAIN}` : ''}`;
   return material;
 }
 

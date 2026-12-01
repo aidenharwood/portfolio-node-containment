@@ -11,7 +11,6 @@ const LIT_KNEE = 0.5;
 const LIT_CEILING = 0.85;
 const EMISSIVE_GAIN = 1.15;
 const EMISSIVE_CHROMA_GAIN = 1.5;
-const EMISSIVE_FOG = 0.35;
 const KEY_DIRECTION = new Vector3(...KEY_LIGHT_OFFSET).normalize();
 const KEY_FACING = new Vector2(KEY_LIGHT_OFFSET[0], KEY_LIGHT_OFFSET[2]).normalize();
 
@@ -53,8 +52,7 @@ export const EMISSIVE_PARS = `vec3 farEmissive( vec3 glow ) {
 	float peak = max( max( glow.r, glow.g ), glow.b );
 	float chroma = peak > 0.0 ? 1.0 - min( min( glow.r, glow.g ), glow.b ) / peak : 0.0;
 	return glow * ( 1.0 + ${(EMISSIVE_CHROMA_GAIN / EMISSIVE_GAIN).toFixed(4)} * chroma * chroma );
-}
-const float FAR_EMISSIVE_FOG = ${EMISSIVE_FOG.toFixed(3)};`;
+}`;
 
 export const LIGHT_PARS = `uniform vec3 nearSky;
 uniform vec3 nearGround;
@@ -135,7 +133,7 @@ void main() {
 	if ( vFarFacade.x > 0.5 ) {
 		float blur = ${TILE_RESOLUTION.toFixed(1)} * max( max( fwidth( vFarWorld.x ), fwidth( vFarWorld.z ) ), fwidth( vFarWorld.y ) );
 		FacadeLook look = facadeLook( int( vFarFacade.x + 0.5 ), vFarWorld, normalize( vFarNormal ), vFarFacade.y, vFarFacade.z, vFarFacade.w, blur );
-		color = mix( airApply( farKnee( look.body * vFarRadiance ), vFarDepth, 1.0 ), airApply( farEmissive( look.glow ), vFarDepth, FAR_EMISSIVE_FOG ), look.cover );
+		color = mix( airApply( farKnee( look.body * vFarRadiance ), vFarDepth, 1.0 ), airGlow( farEmissive( look.glow ), vFarDepth ), look.cover );
 	}
 	gl_FragColor = vec4( color, 1.0 );
 	#include <tonemapping_fragment>
