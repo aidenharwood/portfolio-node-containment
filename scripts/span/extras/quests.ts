@@ -65,7 +65,7 @@ export const QUEST_PLACEMENTS: Readonly<Record<string, QuestPlacements>> = {
   },
   'glasshouse-alley': {
     npcs: [
-      { id: 'glasshouse-alley-quest-reprint-sola', npc: 'reprint-sola', at: { room: 'ground', dx: 41, dy: 37 } },
+      { id: 'glasshouse-alley-quest-reprint-sola', npc: 'reprint-sola', at: { room: 'glasshouse-bar', dx: 6, dy: 5 } },
     ],
   },
   harrowgate: {
@@ -85,7 +85,7 @@ export const QUEST_PLACEMENTS: Readonly<Record<string, QuestPlacements>> = {
   },
   'kestrel-commons': {
     objects: [
-      { id: 'kestrel-commons-quest-returns-board', object: 'returns-board', at: { room: 'ground', dx: 41, dy: 39 } },
+      { id: 'kestrel-commons-quest-returns-board', object: 'returns-board', at: { room: 'commons-stores', dx: 4, dy: 0 } },
     ],
   },
   'kestrel-intake': {
@@ -150,8 +150,8 @@ export const QUEST_PLACEMENTS: Readonly<Record<string, QuestPlacements>> = {
   },
   rustwater: {
     npcs: [
-      { id: 'rustwater-quest-reprint-marek', npc: 'reprint-marek', at: { room: 'ground', dx: 48, dy: 39 } },
-      { id: 'rustwater-quest-archivist-okafor', npc: 'archivist-okafor', at: { room: 'ground', dx: 41, dy: 39 } },
+      { id: 'rustwater-quest-reprint-marek', npc: 'reprint-marek', at: { room: 'hallam-breakers', dx: 6, dy: 5 } },
+      { id: 'rustwater-quest-archivist-okafor', npc: 'archivist-okafor', at: { room: 'rustwater-post', dx: 6, dy: 5 } },
     ],
   },
   'sealed-ground': {
@@ -164,7 +164,7 @@ export const QUEST_PLACEMENTS: Readonly<Record<string, QuestPlacements>> = {
       { id: 'site-kestrel-quest-sulking-coat-cell', object: 'sulking-coat-cell', at: { room: 'holding-block-k', dx: 6, dy: 4 } },
     ],
     npcs: [
-      { id: 'site-kestrel-quest-range-master-brandt', npc: 'range-master-brandt', at: { room: 'ground', dx: 41, dy: 39 } },
+      { id: 'site-kestrel-quest-range-master-brandt', npc: 'range-master-brandt', at: { room: 'ground', dx: 34, dy: 41 } },
     ],
   },
   'spire-plaza': {
@@ -179,7 +179,7 @@ export const QUEST_PLACEMENTS: Readonly<Record<string, QuestPlacements>> = {
   },
   'the-choir': {
     npcs: [
-      { id: 'the-choir-quest-reprint-yusuf', npc: 'reprint-yusuf', at: { room: 'ground', dx: 48, dy: 39 } },
+      { id: 'the-choir-quest-reprint-yusuf', npc: 'reprint-yusuf', at: { room: 'choir-chapel', dx: 10, dy: 2 } },
       { id: 'the-choir-quest-surveyor-idris', npc: 'surveyor-idris', at: { room: 'ground', dx: 41, dy: 39 } },
     ],
   },

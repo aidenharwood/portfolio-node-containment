@@ -1,0 +1,26 @@
+# Handoff: story flow and world coherence
+
+Written 2026-12-01. Picks up `2026-12-01-object-workers.md` after `3cc0ace`. The owner asked for world coherence and gameplay flow. Every quest step was dumped with its journal, its target and where the target stands, and checked against the map. The performance items of the previous handoff were not touched and still stand.
+
+## What changed
+
+- **The story leads on between acts.** Four acts ended with nothing tracked. The tracker and route now lead to whoever offers the next main quest, and name that lead under a side quest (`storyLead`).
+- **Item objectives point where the text does.** "Recover fittings from the crawlers" in Halcyon led to Harrow's scrap nodes, rag bundles to shops, the training wisp's dust to trace nodes. `obtainItem` takes `from`: the creatures that carry it.
+- **The map** no longer outlines shops for something to equip or use that is already held.
+- **Mr Brightly can be ended or contained** (`either` and `outcomes` on a step, flags `brightly:ended` and `brightly:contained`), and Mercer reports on what was done. This closes that item of `2026-11-22-the-span.md`.
+- **Directions.** Seven places in quest text and dialogue pointed the wrong way (Site Orchard, the Tithe Barns, the scarecoats, the Lens, Ballast Strand, Vigil Fields, White Noise). A test now checks the "X, south of Y" form in journals; dialogue is not checked.
+- **People stand where the story puts them.** Sola in the Glasshouse, Marek in Hallam's Breakers, Nell Okafor in Mags' Post, Yusuf in the Choir House, Brandt by the yard gate, Okonkwo's returns board in the Commons Stores. Regenerating shuffled some stalls and growth in those squares.
+
+## Looked at
+
+In the live game on the real GPU: Brandt, the Stores, the Glasshouse, the Breakers and the Choir House; the tracker between acts I/II, III/IV and IV/V, under a side quest and on the either-step; the route to the undercity lift. The fight itself was run only in server tests.
+
+## Open
+
+- `site-orchard`'s seed drawer, the bunk frame, the fridge and the casualty board still stand outdoors. Their text says so, so they were left.
+- About 30 quest props stand at (41, 39) or near it in their square, the generator's default spot. They are reachable and correct, but read alike from square to square.
+- Nothing but Mercer's report reads the Brightly flags. Vance, Juno and the reruns in `off-the-books` could.
+- The other bosses that are asked for dead can take the same choice.
+- The tram ride, most interiors and the facility levels below Gallowglass, Tallow, Vesper and Null have still not been walked.
+- Site Orchard has no level below ground. The Ring Line is not a ring.
+- The performance list of `2026-12-01-object-workers.md`.

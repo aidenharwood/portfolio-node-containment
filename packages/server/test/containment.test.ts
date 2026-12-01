@@ -9,6 +9,7 @@ import {
   type CharacterRecord,
   type QuestProgress,
 } from '@containment/shared';
+import { FIXTURE_CONTENT } from '@containment/shared/fixtures';
 import { createHarness, inRoom, type Harness } from './support/testHarness.ts';
 
 const NEAR_WARDEN = inRoom('fx-arena', 'arena');
@@ -108,6 +109,34 @@ describe('containment', () => {
     assert.ok(notices(harness).some((text) => text.includes('your orders are to contain it') && text.includes('Containment level 3')));
     assert.equal(harness.player.record.quests['vault-run']?.stepIndex, 4);
   });
+
+  for (const [how, interactionIndex, flag] of [['contained', 1, 'warden:contained'], ['finished', 0, 'warden:ended']] as const) {
+    test(`a boss that may be ended or contained records that it was ${how}`, () => {
+      const run = FIXTURE_CONTENT.quests.get('vault-run');
+      assert.ok(run);
+      const creatureId = 'hollow-warden';
+      const steps = run.steps.map((step, index) =>
+        index === 4
+          ? {
+              ...step,
+              either: true,
+              objectives: [{ type: 'defeat' as const, creatureId, count: 1, label: '' }, { type: 'contain' as const, creatureId, count: 1, label: '' }],
+              outcomes: [[{ type: 'setFlag' as const, flag: 'warden:ended' }], [{ type: 'setFlag' as const, flag: 'warden:contained' }]],
+            }
+          : step,
+      );
+      const content = { ...FIXTURE_CONTENT, quests: new Map(FIXTURE_CONTENT.quests).set(run.id, { ...run, steps }) };
+      const harness = createHarness({ content, prepare: onTheWardenStep(operative(6)) });
+      const creature = warden(harness);
+      assert.equal(creature.definition.id, creatureId);
+      harness.send({ type: 'world.interact', targetKind: 'creature', instanceId: 'arena-warden', interactionIndex: 0 });
+      harness.ticksUntil(() => harness.player.heldFireOn === creature.entityId, 2000);
+      harness.send({ type: 'world.interact', targetKind: 'creature', instanceId: 'arena-warden', interactionIndex });
+      harness.ticksUntil(() => !creature.isAlive, 200);
+      assert.deepEqual(harness.player.record.flags.filter((entry) => entry.startsWith('warden:')), [flag]);
+      assert.equal(harness.player.record.quests['vault-run']?.stepIndex, 5);
+    });
+  }
 
   test('containment is refused below the specimen level', () => {
     const harness = createHarness({ prepare: operative(2) });

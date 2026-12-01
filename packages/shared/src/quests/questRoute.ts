@@ -78,6 +78,7 @@ function goalsForObjective(objective: QuestObjective, scene: RouteScene, content
       return [...npcIdsForObjective(objective, content.npcs, content.dialogues, content.shops)].flatMap((npcId) => npcGoals(npcId, scene));
     case 'obtainItem':
       return [
+        ...creatureIdsForObjective(objective).flatMap((creatureId) => creatureGoals(creatureId, scene)),
         ...objectGoals(objective, scene, content),
         ...[...npcIdsForObjective(objective, content.npcs, content.dialogues, content.shops, log)].flatMap((npcId) => npcGoals(npcId, scene)),
       ];

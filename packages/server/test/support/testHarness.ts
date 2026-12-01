@@ -61,6 +61,7 @@ export interface Harness {
 }
 
 export interface HarnessOptions {
+  readonly content?: typeof FIXTURE_CONTENT;
   readonly prepare?: (record: CharacterRecord) => CharacterRecord;
   readonly combatRandom?: () => number;
   readonly gatheringRandom?: () => number;
@@ -74,7 +75,7 @@ export function districtOf(player: Player): DistrictId | undefined {
 
 export function createHarness(options: HarnessOptions = {}): Harness {
   const saved: CharacterRecord[] = [];
-  const gameplay = new Gameplay(CONTENT, { save: (record) => saved.push(record), findByName: () => null }, {
+  const gameplay = new Gameplay(options.content ?? CONTENT, { save: (record) => saved.push(record), findByName: () => null }, {
     tickMs: 300,
     autosaveIntervalMs: 60_000,
     random: () => 0.99,

@@ -45,7 +45,7 @@
     "start": { "room": "ground", "dx": 22, "dy": 24 }
   },
   "objects": [
-    { "id": "kestrel-commons-quest-returns-board", "object": "returns-board", "at": { "room": "ground", "dx": 41, "dy": 39 } },
+    { "id": "kestrel-commons-quest-returns-board", "object": "returns-board", "at": { "room": "commons-stores", "dx": 4, "dy": 0 } },
     { "id": "kestrel-commons-departure-board", "object": "departure-board", "at": { "room": "tram-terminal", "dx": 4, "dy": 0 }, "facing": "south" },
     { "id": "kestrel-commons-terminal-bench", "object": "street-bench", "at": { "room": "tram-terminal", "dx": 26, "dy": 0 }, "facing": "south" },
     { "id": "commons-stores-shelving-0", "object": "shelving", "at": { "room": "commons-stores", "dx": 1, "dy": 0 }, "facing": "south" },
@@ -144,9 +144,9 @@
     { "id": "kestrel-commons-d9", "object": "wall-vent", "at": { "room": "ground", "dx": 39, "dy": 14 }, "facing": "west" },
     { "id": "kestrel-commons-d10", "object": "class-placard", "at": { "room": "ground", "dx": 12, "dy": 40 } },
     { "id": "kestrel-commons-d11", "object": "class-placard", "at": { "room": "ground", "dx": 28, "dy": 40 } },
-    { "id": "kestrel-commons-d12", "object": "street-stall", "at": { "room": "ground", "dx": 55, "dy": 11 } },
-    { "id": "kestrel-commons-d13", "object": "street-stall", "at": { "room": "ground", "dx": 58, "dy": 11 } },
-    { "id": "kestrel-commons-d14", "object": "litter-bin", "at": { "room": "ground", "dx": 61, "dy": 11 } },
+    { "id": "kestrel-commons-d12", "object": "street-stall", "at": { "room": "ground", "dx": 54, "dy": 32 } },
+    { "id": "kestrel-commons-d13", "object": "street-stall", "at": { "room": "ground", "dx": 57, "dy": 32 } },
+    { "id": "kestrel-commons-d14", "object": "trash-bags", "at": { "room": "ground", "dx": 60, "dy": 32 } },
     { "id": "kestrel-commons-w0", "object": "broadleaf-tree", "at": { "room": "ground", "dx": 3, "dy": 29 }, "facing": "north" },
     { "id": "kestrel-commons-w1", "object": "broadleaf-tree", "at": { "room": "ground", "dx": 3, "dy": 26 } },
     { "id": "kestrel-commons-w2", "object": "bush", "at": { "room": "ground", "dx": 3, "dy": 32 } },

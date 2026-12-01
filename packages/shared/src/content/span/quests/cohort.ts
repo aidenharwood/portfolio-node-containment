@@ -17,7 +17,7 @@ export const COHORT_QUESTS: readonly QuestDefinition[] = [
     offerRequires: ['paper-trail'],
     recommendedLevel: 6,
     steps: [
-      { id: 'board', journal: 'Read Okonkwo’s returns board on Kestrel Commons.', objectives: [{ type: 'interactWith', objectId: 'returns-board', label: 'Read the returns board' }] },
+      { id: 'board', journal: 'Read Okonkwo’s returns board in the Commons Stores.', objectives: [{ type: 'interactWith', objectId: 'returns-board', label: 'Read the returns board' }] },
       { id: 'lune', journal: 'Ask Registrar Lune in Kestrel Records whether the returns match her files.', objectives: [{ type: 'talkTo', npcId: 'registrar-lune', label: 'Ask Registrar Lune' }] },
       { id: 'dace', journal: 'Tell Recruit Dace, in Barracks 41, that some of the cohort came back somewhere else.', objectives: [{ type: 'talkTo', npcId: 'recruit-dace', label: 'Talk to Dace' }] },
     ],
@@ -117,7 +117,7 @@ export const COHORT_QUESTS: readonly QuestDefinition[] = [
     steps: [
       { id: 'cass', journal: 'Find Corporal Cass Moreno at Last Post.', objectives: [{ type: 'talkTo', npcId: 'reprint-cass', label: 'Find Corporal Moreno' }] },
       { id: 'stalkers', journal: 'The null stalkers took Moreno’s roll on their rounds. Discharge four.', objectives: [{ type: 'defeat', creatureId: 'null-stalker', count: 4, label: 'Defeat null stalkers' }] },
-      { id: 'roll', journal: 'Recover the cohort roll from Moreno’s old sentry locker on White Noise, south of Last Post.', objectives: [{ type: 'obtainItem', itemId: 'cohort-roll', count: 1, label: 'Recover the cohort roll' }] },
+      { id: 'roll', journal: 'Recover the cohort roll from Moreno’s old sentry locker on White Noise, south-west of Last Post.', objectives: [{ type: 'obtainItem', itemId: 'cohort-roll', count: 1, label: 'Recover the cohort roll' }] },
       { id: 'hand', journal: 'Give Corporal Moreno the roll.', objectives: [handTo('cohort-roll-returned', 'reprint-cass', 'Give Moreno the roll')] },
     ],
     ...paid([scrip(600), styleQuestPay(54, 2), questPay('research', 54, 1)]),
@@ -280,7 +280,7 @@ export const COHORT_DIALOGUES: readonly DialogueDefinition[] = [
       npc: 'reprint-cass',
       questId: 'the-count',
       notes: [{ stepId: 'cass', text: 'You are counting Forty-one too? I had the roll in my sentry locker, on White Noise, before the stalkers walked off with the whole post. They do rounds. They took my count with them. Get it back.' }],
-      waiting: 'White Noise, south of here. My locker says MORENO. The stalkers will be checking on it.',
+      waiting: 'White Noise, south-west of here. My locker says MORENO. The stalkers will be checking on it.',
       hand: { stepId: 'hand', text: 'My roll? Give it here. I will count it in front of you.', option: 'The cohort roll.', items: [], signal: 'cohort-roll-returned', thanks: 'Thirty-one. Red tick, blue tick, every one. Dead and back. I kept getting thirty because I was not counting myself. There. Thirty-one.' },
       done: 'Thirty-one. I count it every night. It comes out right every night.',
       chat: 'Thirty-one went into Tallow. I have been counting the ones who came back out. I keep getting a number I do not like.',

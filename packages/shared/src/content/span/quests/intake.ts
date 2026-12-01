@@ -64,7 +64,7 @@ export const INTAKE_QUESTS: readonly QuestDefinition[] = [
       {
         id: 'wisp',
         journal: 'Wear down a sim-wisp in the Training Yard and contain it before it fades. Pick up the trace dust it leaves.',
-        objectives: [{ type: 'contain', creatureId: 'sim-wisp', count: 1, label: 'Contain a sim-wisp' }, { type: 'obtainItem', itemId: 'trace-dust', count: 2, label: 'Pick up trace dust' }],
+        objectives: [{ type: 'contain', creatureId: 'sim-wisp', count: 1, label: 'Contain a sim-wisp' }, { type: 'obtainItem', itemId: 'trace-dust', count: 2, label: 'Pick up trace dust', from: ['sim-wisp'] }],
         onComplete: [{ type: 'grantExperience', skill: 'containment', amount: 50 }],
       },
       { id: 'debrief', journal: 'Report back to Sergeant Vale in the Intake Office.', objectives: [{ type: 'talkTo', npcId: 'sergeant-vale', label: 'Report to Sergeant Vale' }] },

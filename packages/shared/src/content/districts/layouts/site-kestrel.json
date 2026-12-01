@@ -223,14 +223,14 @@
     { "id": "site-kestrel-d101", "object": "razor-wire", "at": { "room": "training-yard", "dx": 43, "dy": 9 }, "facing": "west" },
     { "id": "site-kestrel-d102", "object": "sentry-tower", "at": { "room": "ground", "dx": 14, "dy": 6 }, "facing": "east" },
     { "id": "site-kestrel-d103", "object": "sentry-tower", "at": { "room": "ground", "dx": 48, "dy": 6 } },
-    { "id": "site-kestrel-d104", "object": "jersey-barrier", "at": { "room": "ground", "dx": 55, "dy": 14 }, "facing": "east" },
-    { "id": "site-kestrel-d105", "object": "jersey-barrier", "at": { "room": "ground", "dx": 12, "dy": 27 } },
-    { "id": "site-kestrel-d106", "object": "jersey-barrier", "at": { "room": "ground", "dx": 15, "dy": 27 } },
-    { "id": "site-kestrel-d107", "object": "decon-tent", "at": { "room": "ground", "dx": 50, "dy": 25 } },
-    { "id": "site-kestrel-d108", "object": "cordon-post", "at": { "room": "ground", "dx": 48, "dy": 28 } },
-    { "id": "site-kestrel-d109", "object": "cordon-post", "at": { "room": "ground", "dx": 50, "dy": 28 } },
-    { "id": "site-kestrel-d110", "object": "cordon-post", "at": { "room": "ground", "dx": 52, "dy": 28 } },
-    { "id": "site-kestrel-d111", "object": "cordon-post", "at": { "room": "ground", "dx": 54, "dy": 28 } },
+    { "id": "site-kestrel-d104", "object": "jersey-barrier", "at": { "room": "ground", "dx": 56, "dy": 14 }, "facing": "east" },
+    { "id": "site-kestrel-d105", "object": "jersey-barrier", "at": { "room": "ground", "dx": 14, "dy": 27 } },
+    { "id": "site-kestrel-d106", "object": "jersey-barrier", "at": { "room": "ground", "dx": 17, "dy": 27 } },
+    { "id": "site-kestrel-d107", "object": "decon-tent", "at": { "room": "ground", "dx": 52, "dy": 25 } },
+    { "id": "site-kestrel-d108", "object": "cordon-post", "at": { "room": "ground", "dx": 50, "dy": 28 } },
+    { "id": "site-kestrel-d109", "object": "cordon-post", "at": { "room": "ground", "dx": 52, "dy": 28 } },
+    { "id": "site-kestrel-d110", "object": "cordon-post", "at": { "room": "ground", "dx": 54, "dy": 28 } },
+    { "id": "site-kestrel-d111", "object": "cordon-post", "at": { "room": "ground", "dx": 56, "dy": 28 } },
     { "id": "site-kestrel-d112", "object": "containment-crate", "at": { "room": "ground", "dx": 37, "dy": 23 } },
     { "id": "site-kestrel-d113", "object": "containment-crate", "at": { "room": "ground", "dx": 40, "dy": 23 } },
     { "id": "site-kestrel-w0", "object": "broadleaf-tree", "at": { "room": "ground", "dx": 60, "dy": 9 } },
@@ -272,7 +272,7 @@
   ],
   "assemblies": [],
   "npcs": [
-    { "id": "site-kestrel-quest-range-master-brandt", "npc": "range-master-brandt", "at": { "room": "ground", "dx": 41, "dy": 39 } },
+    { "id": "site-kestrel-quest-range-master-brandt", "npc": "range-master-brandt", "at": { "room": "ground", "dx": 34, "dy": 41 } },
     { "id": "kestrel-headhouse-lift-warden-ama", "npc": "lift-warden-ama", "at": { "room": "kestrel-headhouse", "dx": 8, "dy": 5 } },
     { "id": "intake-office-sergeant-vale", "npc": "sergeant-vale", "at": { "room": "intake-office", "dx": 8, "dy": 3 } },
     { "id": "holding-block-k-warden-achebe", "npc": "warden-achebe", "at": { "room": "holding-block-k", "dx": 9, "dy": 5 } },
@@ -296,7 +296,7 @@
     { "kind": "stencil", "pattern": "border", "tint": "#e8b81c", "at": { "room": "ground", "dx": 13, "dy": 40 }, "width": 4, "height": 2 },
     { "kind": "stencil", "pattern": "border", "tint": "#e8b81c", "at": { "room": "ground", "dx": 29, "dy": 40 }, "width": 4, "height": 2 },
     { "kind": "stencil", "pattern": "compass", "tint": "#e8e4d8", "at": { "room": "ground", "dx": 56, "dy": 45 }, "width": 4, "height": 4 },
-    { "kind": "stencil", "pattern": "stripe", "tint": "#e8b81c", "at": { "room": "ground", "dx": 10, "dy": 23 }, "width": 5, "height": 2 }
+    { "kind": "stencil", "pattern": "stripe", "tint": "#e8b81c", "at": { "room": "ground", "dx": 11, "dy": 23 }, "width": 5, "height": 2 }
   ],
   "setPieces": [
     { "id": "site-kestrel-landmark", "prefab": "landmark-kestrel-headframe", "at": { "room": "ground", "dx": 45, "dy": 33 }, "facing": "south" }

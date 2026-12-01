@@ -1,5 +1,6 @@
 import { heightShade, shadeHex } from './heightShade.ts';
 import {
+  countItem,
   trackedQuest,
   GAME_CONTENT,
   salvageGuide,
@@ -180,8 +181,9 @@ export class WorldMap {
       const locations = SALVAGE_GUIDE.find((entry) => entry.objectId === resourceId)?.locations ?? [];
       return new Set(locations.flatMap((location) => (location.districtId ? [location.districtId] : [])));
     }
-    const quest = trackedQuest(self.quests, GAME_CONTENT.quests, this.questTracking.questId);
-    return quest ? objectiveDistricts(quest.objectives, GAME_CONTENT) : new Set();
+    const quest = trackedQuest(self.quests, GAME_CONTENT.quests, this.questTracking.questId, GAME_CONTENT.npcs);
+    const holds = (itemId: string): boolean => countItem(self.inventory, itemId) > 0 || Object.values(self.equipment).some((worn) => worn === itemId);
+    return quest ? objectiveDistricts(quest.objectives, GAME_CONTENT, holds) : new Set();
   }
 
   private shownLevel(): ResolvedLevel | undefined {

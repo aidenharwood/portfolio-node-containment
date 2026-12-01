@@ -414,13 +414,13 @@ export class CombatController implements EncounterHost {
     creature.contributors.clear();
     for (const entityId of credited) {
       const player = level.players.get(entityId);
-      if (player) this.rewardDefeat(player, creature, nearestFootprintTile(creature.position, creature.size, player.position));
+      if (player) this.rewardDefeat(player, creature, nearestFootprintTile(creature.position, creature.size, player.position), container !== null);
     }
-    this.creditPartyMates(credited, creature, level);
+    this.creditPartyMates(credited, creature, level, container !== null);
     if (container) this.rewardContainment(container, creature, nearestFootprintTile(creature.position, creature.size, container.position));
   }
 
-  private creditPartyMates(credited: ReadonlySet<string>, creature: Creature, level: LevelInstance): void {
+  private creditPartyMates(credited: ReadonlySet<string>, creature: Creature, level: LevelInstance, contained: boolean): void {
     const shared = new Set<string>();
     for (const entityId of credited) {
       const player = level.players.get(entityId);
@@ -429,7 +429,7 @@ export class CombatController implements EncounterHost {
         if (credited.has(mate.entityId) || shared.has(mate.entityId)) continue;
         if (level.players.get(mate.entityId) !== mate || !level.isInterestOf(mate, creature.position)) continue;
         shared.add(mate.entityId);
-        this.host.raiseQuestEvent(mate, { type: 'defeated', creatureId: creature.definition.id });
+        this.host.raiseQuestEvent(mate, { type: 'defeated', creatureId: creature.definition.id, contained });
       }
     }
   }
@@ -461,7 +461,7 @@ export class CombatController implements EncounterHost {
     });
   }
 
-  private rewardDefeat(player: Player, creature: Creature, position: TilePoint): void {
+  private rewardDefeat(player: Player, creature: Creature, position: TilePoint, contained: boolean): void {
     const style = playerAttackProfile(player.record.skills, player.record.equipment, this.content.items).style;
     for (const award of defeatExperience(style, creature.definition.experience)) {
       this.effects.awardExperience(player, award.skill, award.amount, false);
@@ -472,7 +472,7 @@ export class CombatController implements EncounterHost {
       const names = loot.map((entry) => `${entry.count > 1 ? `${entry.count} × ` : ''}${this.content.items.get(entry.itemId)?.name ?? entry.itemId}`);
       player.send({ type: 'chat.message', channel: 'system', text: `Loot dropped: ${names.join(', ')}` });
     }
-    this.host.raiseQuestEvent(player, { type: 'defeated', creatureId: creature.definition.id, style });
+    this.host.raiseQuestEvent(player, { type: 'defeated', creatureId: creature.definition.id, style, contained });
   }
 
   recover(player: Player): void {

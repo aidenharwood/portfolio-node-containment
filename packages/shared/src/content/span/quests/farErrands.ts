@@ -92,7 +92,7 @@ export const FAR_ERRAND_QUESTS: readonly QuestDefinition[] = [
     offerRequires: ['sternward'],
     recommendedLevel: 35,
     steps: [
-      { id: 'containers', journal: 'Crack three containers: two on the Cargo Spill and one washed up on Ballast Strand, east of Site Tallow.', objectives: [{ type: 'interactWith', objectId: 'spill-container', count: 3, label: 'Crack the containers' }] },
+      { id: 'containers', journal: 'Crack three containers: two on the Cargo Spill and one washed up on Ballast Strand, south-east of Site Tallow.', objectives: [{ type: 'interactWith', objectId: 'spill-container', count: 3, label: 'Crack the containers' }] },
       {
         id: 'skill',
         journal: 'The good stuff is riveted. Cut rivet seams and wreck plate until your Salvage reaches 35.',
@@ -113,7 +113,7 @@ export const FAR_ERRAND_QUESTS: readonly QuestDefinition[] = [
     recommendedLevel: 42,
     steps: [
       { id: 'stalkers', journal: 'Clear five glass stalkers off the pylon line.', objectives: [{ type: 'defeat', creatureId: 'glass-stalker', count: 5, label: 'Defeat glass stalkers' }] },
-      { id: 'tune', journal: 'Strike the tuners on three pylons: at Hollow Pylons, on the Pylon Walk and on Vigil Fields, south of the Choir.', objectives: [{ type: 'interactWith', objectId: 'pylon-tuner', count: 3, label: 'Strike pylon tuners' }] },
+      { id: 'tune', journal: 'Strike the tuners on three pylons: on Vigil Fields, south-east of the Choir, at Hollow Pylons, south of the Choir, and on the Pylon Walk beyond them.', objectives: [{ type: 'interactWith', objectId: 'pylon-tuner', count: 3, label: 'Strike pylon tuners' }] },
       { id: 'idris', journal: 'Tell Idris Vell the line is singing in tune.', objectives: [{ type: 'talkTo', npcId: 'surveyor-idris', label: 'Talk to Idris Vell' }] },
     ],
     ...paid([scrip(400), questPay('research', 42, 2), styleQuestPay(42, 1)]),
@@ -133,7 +133,7 @@ export const FAR_ERRAND_QUESTS: readonly QuestDefinition[] = [
         objectives: [{ type: 'reach', measure: 'engineering', level: 35, label: 'Reach Engineering 35', toward: { objects: ['ward-fabricator'] } }],
       },
       { id: 'grind', journal: 'Assemble a pylon lens at a fabricator, from two red traces and two breached fittings.', objectives: [{ type: 'craft', itemId: 'pylon-lens', count: 1, label: 'Assemble a pylon lens' }] },
-      { id: 'mount', journal: 'Seat the lens in the empty ring at the Lens, north of the Choir.', objectives: [{ type: 'interactWith', objectId: 'lens-mount', label: 'Seat the pylon lens' }] },
+      { id: 'mount', journal: 'Seat the lens in the empty ring at the Lens, north-west of the Choir.', objectives: [{ type: 'interactWith', objectId: 'lens-mount', label: 'Seat the pylon lens' }] },
       { id: 'idris', journal: 'Tell Idris Vell what the Lens showed you.', objectives: [{ type: 'talkTo', npcId: 'surveyor-idris', label: 'Talk to Idris Vell' }] },
     ],
     ...paid([scrip(450), questPay('engineering', 44, 2), questPay('research', 44, 1)]),
@@ -350,7 +350,7 @@ export const FAR_ERRAND_DIALOGUES: readonly DialogueDefinition[] = [
       { stepId: 'hounds', text: 'The prism hounds bend light the way the Quiet bent it. Watch how they break. That is the angle I need.' },
       { stepId: 'skill', text: 'A lens wants Engineering 35. Do not grind glass of the Quiet with recruit hands. It remembers.' },
       { stepId: 'grind', text: 'Two red traces, two breached fittings, one fabricator. Oro will lend you his. He will also lecture.' },
-      { stepId: 'mount', text: 'The Lens is north of here, on its own ground. Seat it and look through. Tell me what you see. Do not tell Ruth first.' },
+      { stepId: 'mount', text: 'The Lens is north-west of here, on its own ground. Seat it and look through. Tell me what you see. Do not tell Ruth first.' },
       { stepId: 'idris', text: 'Something at the bottom of the Drop, looking up the line. Well. That is a survey result. I hate it. Go to the Edge.' },
     ],
     waiting: '',

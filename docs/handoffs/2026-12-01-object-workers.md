@@ -21,6 +21,8 @@ RTX 2080 Ti, 1920 × 1080, High, dev build, cap off, 14 s settle, unprofiled, on
 
 Screenshots at Neon Row, the Choir and Rustwater match apart from weather, wandering creatures and blinking signs. Harrowgate's windpumps turn. Final Seam's and Seam Wood's buildings and the first level under Site Kestrel were looked at for the first time and are sound.
 
+The work continues in `2026-12-01-story-flow.md`. The list below still stands.
+
 ## Open
 
 - **What is left in a slow frame** has not been profiled since this change. Before it, the rest was the sliced route search (8 to 16 % of slow stretches), the portrait studio and the minimap (3 to 4 % each) and picking under the cursor (`pickAll`, 4 %, which raycasts every interactive object on every refresh).

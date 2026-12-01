@@ -575,7 +575,8 @@ test('a storyline never hides a Containment wall inside a contain step: a reach 
       let gated = 0;
       for (const step of quest.steps) {
         for (const objective of step.objectives) {
-          if (objective.type === 'contain') {
+          const optional = objective.type === 'contain' && step.either && step.objectives.some((other) => other.type === 'defeat' && other.creatureId === objective.creatureId);
+          if (objective.type === 'contain' && !optional) {
             const creature = GAME_CONTENT.creatures.get(objective.creatureId);
             assert.ok(creature, objective.creatureId);
             const level = containmentLevelFor(creature);

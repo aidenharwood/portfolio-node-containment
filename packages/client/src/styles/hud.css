@@ -193,6 +193,8 @@
   font-size: var(--text-small);
 }
 
+.objective-lead,
+.objective-either,
 .objective-via {
   margin: 4px 0 0;
   font-size: var(--text-small);

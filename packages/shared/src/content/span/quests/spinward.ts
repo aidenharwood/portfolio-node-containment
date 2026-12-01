@@ -4,9 +4,13 @@ import type { ItemDefinition } from '../../../gear/items.ts';
 import type { QuestDefinition } from '../../../quests/questDefinition.ts';
 import type { QuestlineDefinition } from '../../../quests/questline.ts';
 import type { WorldObjectDefinition } from '../../../world/entities.ts';
+import type { Condition } from '../../../rules/conditions.ts';
 import { active, bye, questItem, questObject, questTalk, say, shop } from '../../catalog/dialogueKit.ts';
 import { questPay, styleQuestPay, type QuestPay } from '../../catalog/questPay.ts';
 import { CLEARANCE_GALLOWGLASS } from '../clearance.ts';
+
+export const BRIGHTLY_CONTAINED = 'brightly:contained';
+export const BRIGHTLY_ENDED = 'brightly:ended';
 
 const scrip = (count: number): QuestPay => ({ effect: { type: 'giveItem', itemId: 'meridian-scrip', count }, line: `${count} Scrip` });
 
@@ -26,7 +30,7 @@ export const SPINWARD_QUESTS: readonly QuestDefinition[] = [
       { id: 'fields', journal: 'Seed mites are sprouting in the terraces around Harrowgate. Put down six of them.', objectives: [{ type: 'defeat', creatureId: 'seed-mite', count: 6, label: 'Defeat seed mites' }] },
       {
         id: 'fenn',
-        journal: 'Walk north up the terraces to Site Orchard and report to Corporal Fenn in the Orchard Gatehouse.',
+        journal: 'Walk east over the Mill Steps to Site Orchard and report to Corporal Fenn in the Orchard Gatehouse.',
         objectives: [
           { type: 'enterArea', districtId: 'site-orchard', areaId: 'orchard-gatehouse', label: 'Reach the Orchard Gatehouse' },
           { type: 'talkTo', npcId: 'corporal-fenn', label: 'Report to Corporal Fenn' },
@@ -127,7 +131,7 @@ export const SPINWARD_QUESTS: readonly QuestDefinition[] = [
       { id: 'cellblock', journal: 'Push through to Cellblock Glass, where the hounds were kept.', objectives: [{ type: 'enterArea', districtId: 'gallowglass-undercity', areaId: 'cellblock', label: 'Reach Cellblock Glass' }] },
       { id: 'reel', journal: 'Find the reel still running in the Control Room and watch it.', objectives: [{ type: 'interactWith', objectId: 'brightly-reel', label: 'Watch the Brightly reel' }], onComplete: [questPay('research', 25, 1).effect] },
       { id: 'studio', journal: 'Mr Brightly is filming in the Studio. Go in. Bring friends; the Studio takes all comers.', objectives: [{ type: 'enterArea', districtId: 'gallowglass-undercity', areaId: 'breach-ward', label: 'Enter the Studio' }] },
-      { id: 'brightly', journal: 'End Mr Brightly. Cut the static, then the focus group, then the smile.', objectives: [{ type: 'defeat', creatureId: 'mr-brightly', count: 1, label: 'Defeat Mr Brightly' }] },
+      { id: 'brightly', journal: 'Deal with Mr Brightly. Cut the static, then the focus group, then the smile. End him, or wear him down and contain him, which takes Containment 25.', either: true, objectives: [{ type: 'defeat', creatureId: 'mr-brightly', count: 1, label: 'End Mr Brightly' }, { type: 'contain', creatureId: 'mr-brightly', count: 1, label: 'Contain Mr Brightly' }], outcomes: [[{ type: 'setFlag', flag: BRIGHTLY_ENDED }], [{ type: 'setFlag', flag: BRIGHTLY_CONTAINED }]] },
       { id: 'mercer', journal: 'Go back up and tell Agent Mercer the screens are dark.', objectives: [{ type: 'talkTo', npcId: 'agent-mercer', label: 'Report to Agent Mercer' }] },
     ],
     ...paid([scrip(600), styleQuestPay(28, 3), questPay('containment', 28, 2), questPay('fortitude', 28, 1)], [
@@ -200,7 +204,7 @@ export const SPINWARD_QUESTS: readonly QuestDefinition[] = [
     offerRequires: ['harrow-call'],
     recommendedLevel: 13,
     steps: [
-      { id: 'coats', journal: 'Contain three scarecoats on the terraces. They walk the fields north of the Lanes.', objectives: [{ type: 'contain', creatureId: 'scarecoat', count: 3, label: 'Contain scarecoats' }] },
+      { id: 'coats', journal: 'Contain three scarecoats on the terraces. They walk the Bramble Steps, west of the Lanes, and the Mill Steps, north-east of the Lanes.', objectives: [{ type: 'contain', creatureId: 'scarecoat', count: 3, label: 'Contain scarecoats' }] },
       { id: 'greaves', journal: 'Tell Farmer Greaves at Furrow Hab that his field is standing still.', objectives: [{ type: 'talkTo', npcId: 'farmer-greaves', label: 'Talk to Farmer Greaves' }] },
     ],
     ...paid([scrip(120), questPay('containment', 13, 2)]),
@@ -397,11 +401,25 @@ const MAIN_DIALOGUES: readonly DialogueDefinition[] = [
       ['dead-air', 'mercer', 'The Studio. Of course it is the Studio. Sign here. Your name is already printed in the book, which I am choosing not to think about. The lift will take you now.'],
       ['breach', 'descend', 'The lift goes down. What comes up is your problem and mine.'],
       ['breach', 'brightly', 'Cut every screen you pass. He is in all of them.'],
-      ['breach', 'mercer', 'The screens went dark at once, all over Halcyon. Vance is on the line calling it a scheduled outage. The reel? Show me. Tallow. Cohort 41. Right. You had better sit down, operative. Then you had better go to Rustwater.'],
     ],
     'Gallowglass is breached. The Combine says it isn’t. One of us is lying, and I am standing in the breach.',
   ),
 ];
+
+const REEL = 'The reel? Show me. Tallow. Cohort 41. Right. You had better sit down, operative. Then you had better go to Rustwater.';
+const atMercer: Condition = { type: 'questActive', questId: 'breach', stepId: 'mercer' };
+
+const BREACH_REPORT: DialogueDefinition = {
+  id: 'agent-mercer',
+  entries: [
+    { node: 'contained', conditions: [atMercer, { type: 'hasFlag', flag: BRIGHTLY_CONTAINED }] },
+    { node: 'ended', conditions: [atMercer, { type: 'lacksFlag', flag: BRIGHTLY_CONTAINED }] },
+  ],
+  nodes: {
+    contained: { speaker: 'npc', text: `You contained him. Both halves, one suit, still smiling. I had a body form filled in. The cell goes back where the Directorate kept him for thirty years, and this time nobody gives him a camera. ${REEL}`, next: null },
+    ended: { speaker: 'npc', text: `The screens went dark at once, all over Halcyon. Vance is on the line calling it a scheduled outage. ${REEL}`, next: null },
+  },
+};
 
 const SIDE_DIALOGUES: readonly DialogueDefinition[] = [
   questTalk({
@@ -562,7 +580,7 @@ const SIDE_DIALOGUES: readonly DialogueDefinition[] = [
   }),
 ];
 
-export const SPINWARD_DIALOGUES: readonly DialogueDefinition[] = [...MAIN_DIALOGUES, ...SIDE_DIALOGUES];
+export const SPINWARD_DIALOGUES: readonly DialogueDefinition[] = [...MAIN_DIALOGUES, BREACH_REPORT, ...SIDE_DIALOGUES];
 
 export const SPINWARD_ITEMS: readonly ItemDefinition[] = [
   questItem('hale-seed-tin', 'Hale’s Seed Tin', 'A rusted tin of runner bean seed. The label is in a boy’s handwriting and dated the spring after he died.', 'cell', ['#8a5a2a', '#3a2a1a']),

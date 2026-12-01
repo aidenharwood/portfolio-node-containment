@@ -15,7 +15,7 @@ export interface ReachHint {
 export type QuestObjective =
   | { readonly type: 'talkTo'; readonly npcId: NpcId; readonly label: string }
   | { readonly type: 'enterArea'; readonly districtId: DistrictId; readonly areaId: AreaId; readonly label: string }
-  | { readonly type: 'obtainItem'; readonly itemId: ItemId; readonly count: number; readonly label: string }
+  | { readonly type: 'obtainItem'; readonly itemId: ItemId; readonly count: number; readonly label: string; readonly from?: readonly CreatureId[] }
   | { readonly type: 'equipItem'; readonly itemId: ItemId; readonly label: string }
   | { readonly type: 'interactWith'; readonly objectId: WorldObjectId; readonly count?: number; readonly label: string }
   | { readonly type: 'signal'; readonly signal: string; readonly label: string; readonly npcId?: NpcId }
@@ -31,6 +31,8 @@ export interface QuestStepDefinition {
   readonly journal: string;
   readonly objectives: readonly QuestObjective[];
   readonly onComplete?: readonly GameEffect[];
+  readonly either?: boolean;
+  readonly outcomes?: readonly (readonly GameEffect[])[];
 }
 
 export type QuestCategory = 'tutorial' | 'main' | 'side';

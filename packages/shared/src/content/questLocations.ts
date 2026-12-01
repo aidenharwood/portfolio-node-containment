@@ -22,7 +22,10 @@ function itemSourceDistricts(content: GameContent, itemId: ItemId): DistrictId[]
   );
 }
 
-function districtsForObjective(content: GameContent, { objective, done }: ActiveObjective): DistrictId[] {
+const creatureDistricts = (content: GameContent, creatureIds: readonly string[]): DistrictId[] =>
+  districtsWhere(content, (district) => (district.creatures ?? []).some((creature) => creatureIds.includes(creature.creatureId)));
+
+function districtsForObjective(content: GameContent, { objective, done }: ActiveObjective, holds: (itemId: ItemId) => boolean): DistrictId[] {
   if (done) return [];
   switch (objective.type) {
     case 'enterArea':
@@ -33,10 +36,10 @@ function districtsForObjective(content: GameContent, { objective, done }: Active
       return districtsWhere(content, (district) => district.npcs.some((npc) => npcIds.has(npc.npcId)));
     }
     case 'obtainItem':
-      return itemSourceDistricts(content, objective.itemId);
+      return objective.from ? creatureDistricts(content, objective.from) : itemSourceDistricts(content, objective.itemId);
     case 'useItem':
     case 'equipItem':
-      return itemSourceDistricts(content, objective.itemId);
+      return holds(objective.itemId) ? [] : itemSourceDistricts(content, objective.itemId);
     case 'craft': {
       const objectIds = objectIdsForObjective(objective, content.worldObjects, content.recipes);
       return districtsWhere(content, (district) => districtObjects(district, content.assemblies).some((object) => objectIds.has(object.objectId)));
@@ -47,7 +50,7 @@ function districtsForObjective(content: GameContent, { objective, done }: Active
       );
     case 'defeat':
     case 'contain':
-      return districtsWhere(content, (district) => (district.creatures ?? []).some((creature) => creature.creatureId === objective.creatureId));
+      return creatureDistricts(content, [objective.creatureId]);
     case 'reach': {
       const objectIds = objectIdsForObjective(objective, content.worldObjects, content.recipes);
       const creatureIds = new Set(creatureIdsForObjective(objective));
@@ -69,6 +72,6 @@ function districtsForObjective(content: GameContent, { objective, done }: Active
   }
 }
 
-export function objectiveDistricts(objectives: readonly ActiveObjective[], content: GameContent): Set<DistrictId> {
-  return new Set(objectives.flatMap((objective) => districtsForObjective(content, objective)));
+export function objectiveDistricts(objectives: readonly ActiveObjective[], content: GameContent, holds: (itemId: ItemId) => boolean = () => false): Set<DistrictId> {
+  return new Set(objectives.flatMap((objective) => districtsForObjective(content, objective, holds)));
 }

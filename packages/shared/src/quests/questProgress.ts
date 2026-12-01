@@ -21,7 +21,7 @@ export type QuestEvent =
   | { readonly type: 'signal'; readonly signal: string }
   | { readonly type: 'loadoutChanged' }
   | { readonly type: 'standingChanged' }
-  | { readonly type: 'defeated'; readonly creatureId: CreatureId; readonly style?: CombatStyle }
+  | { readonly type: 'defeated'; readonly creatureId: CreatureId; readonly style?: CombatStyle; readonly contained?: boolean }
   | { readonly type: 'contained'; readonly creatureId: CreatureId }
   | { readonly type: 'usedItem'; readonly itemId: ItemId }
   | { readonly type: 'gathered'; readonly itemId: ItemId; readonly count: number }
@@ -81,6 +81,22 @@ function progressFromState(objective: QuestObjective, current: number, probe: Qu
   }
 }
 
+const eventFor = (step: QuestStepDefinition, event: QuestEvent): QuestEvent =>
+  step.either && event.type === 'defeated' && event.contained && step.objectives.some((objective) => objective.type === 'contain' && objective.creatureId === event.creatureId)
+    ? { type: 'contained', creatureId: event.creatureId }
+    : event;
+
+export const stepMet = (step: QuestStepDefinition, counts: readonly number[]): boolean => {
+  const met = (objective: QuestObjective, index: number): boolean => (counts[index] ?? 0) >= objectiveGoal(objective);
+  return step.either ? step.objectives.some(met) : step.objectives.every(met);
+};
+
+const completedStep = (step: QuestStepDefinition, counts: readonly number[]): QuestStepDefinition => {
+  const chosen = step.objectives.findIndex((objective, index) => (counts[index] ?? 0) >= objectiveGoal(objective));
+  const outcome = step.either ? step.outcomes?.[chosen] : undefined;
+  return outcome ? { ...step, onComplete: [...(step.onComplete ?? []), ...outcome] } : step;
+};
+
 const freshCounts = (step: QuestStepDefinition | undefined): number[] => step?.objectives.map(() => 0) ?? [];
 
 export function startQuest(definition: QuestDefinition, probe: QuestStateProbe): QuestAdvance {
@@ -98,6 +114,7 @@ export function awaitsContainment(log: QuestLog, quests: ReadonlyMap<QuestId, Qu
   return Object.values(log).some((progress) => {
     if (progress.status !== 'active') return false;
     const step = quests.get(progress.questId)?.steps[progress.stepIndex];
+    if (step?.either) return false;
     return (
       step?.objectives.some(
         (objective, index) => objective.type === 'contain' && objective.creatureId === creatureId && (progress.objectiveProgress[index] ?? 0) < objective.count,
@@ -123,15 +140,14 @@ export function advanceQuest(
     const eventForStep = pendingEvent;
     counts = step.objectives.map((objective, index) => {
       const current = counts[index] ?? 0;
-      const afterEvent = eventForStep ? progressFromEvent(objective, current, eventForStep) : current;
+      const afterEvent = eventForStep ? progressFromEvent(objective, current, eventFor(step, eventForStep)) : current;
       return Math.min(objectiveGoal(objective), progressFromState(objective, afterEvent, probe));
     });
     pendingEvent = null;
 
-    const stepDone = step.objectives.every((objective, index) => (counts[index] ?? 0) >= objectiveGoal(objective));
-    if (!stepDone) break;
+    if (!stepMet(step, counts)) break;
 
-    completedSteps.push(step);
+    completedSteps.push(completedStep(step, counts));
     stepIndex++;
     counts = freshCounts(definition.steps[stepIndex]);
   }

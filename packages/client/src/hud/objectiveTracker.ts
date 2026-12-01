@@ -1,4 +1,4 @@
-import { combatLevel, countItem, experienceForLevel, GAME_CONTENT, SKILL_INFO, type QuestObjective, levelForExperience, salvageSourceOf, trackedQuest, type SelfState, type WorldObjectId } from '@containment/shared';
+import { combatLevel, countItem, experienceForLevel, GAME_CONTENT, SKILL_INFO, type QuestObjective, levelForExperience, salvageSourceOf, objectiveDistricts, storyLead, trackedQuest, type ActiveQuest, type SelfState, type WorldObjectId } from '@containment/shared';
 import type { GuidanceTracking } from '../state/guidanceTracking.ts';
 import { h, replaceChildren } from '../ui/dom.ts';
 
@@ -10,6 +10,11 @@ interface RouteStatus {
 
 const showsExperience = (objective: QuestObjective, progress: number, goal: number): boolean =>
   objective.type === 'reach' && objective.measure in SKILL_INFO && progress < goal;
+
+const placeOf = ({ objectives }: ActiveQuest): string => {
+  const [first] = objectiveDistricts(objectives, GAME_CONTENT);
+  return (first && GAME_CONTENT.districts.get(first)?.name) ?? '';
+};
 
 export class ObjectiveTracker {
   readonly element = h('aside', { className: 'hud-objectives' });
@@ -53,12 +58,14 @@ export class ObjectiveTracker {
   private questBlock(self: SelfState): HTMLElement | null {
     const tracked = trackedQuest(self.quests, GAME_CONTENT.quests, this.tracking.questId, GAME_CONTENT.npcs);
     if (!tracked) return null;
-    const { quest, objectives } = tracked;
+    const { quest, step, objectives } = tracked;
+    const lead = quest.category === 'side' ? storyLead(self.quests, GAME_CONTENT.quests, GAME_CONTENT.npcs) : undefined;
     const yours = combatLevel(self.skills);
     const underLevel = quest.recommendedLevel !== undefined && yours < quest.recommendedLevel;
     return h('div', { className: `objective-quest category-${quest.category}` },
       h('p', { className: 'objective-quest-name' }, quest.name),
       underLevel && h('p', { className: 'objective-level' }, `Recommended combat level ${quest.recommendedLevel} · yours ${yours}`),
+      step.either && h('p', { className: 'objective-either' }, 'Either of these:'),
       h('ul', {},
         ...objectives.map(({ objective, progress, goal, done }) =>
           h('li', { className: done ? 'done' : '' },
@@ -68,7 +75,9 @@ export class ObjectiveTracker {
           ),
         ),
       ),
+      !self.quests[quest.id] && placeOf(tracked) && h('p', { className: 'objective-lead' }, `In ${placeOf(tracked)}`),
       this.route.via && h('p', { className: 'objective-via' }, `Next: ${this.route.via}`),
+      lead && lead.quest.id !== quest.id && h('p', { className: 'objective-lead' }, `Story: ${lead.quest.name}. ${lead.step.journal} (${placeOf(lead)})`),
     );
   }
 

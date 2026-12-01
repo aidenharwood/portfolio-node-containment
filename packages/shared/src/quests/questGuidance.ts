@@ -70,11 +70,25 @@ export function trackedQuest(
   npcs?: ReadonlyMap<NpcId, { readonly name: string }>,
 ): ActiveQuest | undefined {
   const active = activeQuests(log, quests);
-  return active.find(({ quest }) => quest.id === preferred) ?? pendingQuest(log, quests, preferred, npcs) ?? active[0];
+  return active.find(({ quest }) => quest.id === preferred) ?? pendingQuest(log, quests, preferred, npcs) ?? active[0] ?? storyLead(log, quests, npcs);
+}
+
+export function storyLead(
+  log: QuestLog,
+  quests: ReadonlyMap<QuestId, QuestDefinition>,
+  npcs?: ReadonlyMap<NpcId, { readonly name: string }>,
+): ActiveQuest | undefined {
+  if (activeQuests(log, quests).some(({ quest }) => quest.category !== 'side')) return undefined;
+  const next = [...quests.values()].find((quest) => quest.category === 'main' && quest.offeredBy && quest.offerRequires?.length && !log[quest.id] && isOfferUnlocked(quest, log));
+  return next && pendingQuest(log, quests, next.id, npcs);
 }
 
 const openObjectives = (log: QuestLog, quests: ReadonlyMap<QuestId, QuestDefinition>, preferred: QuestId | null): QuestObjective[] =>
-  (trackedQuest(log, quests, preferred)?.objectives ?? []).flatMap(({ objective, done }) => (done ? [] : [objective]));
+{
+  const tracked = trackedQuest(log, quests, preferred);
+  const held = tracked && (log[tracked.quest.id] || tracked.quest.id === preferred);
+  return held ? tracked.objectives.flatMap(({ objective, done }) => (done ? [] : [objective])) : [];
+};
 
 export const isOfferUnlocked = (quest: QuestDefinition, log: QuestLog): boolean =>
   (quest.offerRequires ?? []).every((questId) => log[questId]?.status === 'completed');
@@ -97,6 +111,7 @@ export function npcQuestMarker(
 
 export function creatureIdsForObjective(objective: QuestObjective, studied: ReadonlySet<string> = new Set()): CreatureId[] {
   if (objective.type === 'defeat' || objective.type === 'contain') return [objective.creatureId];
+  if (objective.type === 'obtainItem') return [...(objective.from ?? [])];
   if (objective.type !== 'reach' || !objective.toward) return [];
   return [...(objective.toward.creatures ?? []), ...(objective.toward.study ?? []).filter((creatureId) => !studied.has(creatureId))];
 }
@@ -131,6 +146,7 @@ export function objectIdsForObjective(
     return new Set([objective.objectId, ...[...objects.values()].filter((object) => object.countsAs === objective.objectId).map((object) => object.id)]);
   }
   if (objective.type === 'obtainItem') {
+    if (objective.from) return new Set();
     const itemId = objective.itemId;
     return new Set(
       [...objects.values()]
@@ -166,7 +182,7 @@ export function npcIdsForObjective(
 ): Set<NpcId> {
   if (objective.type === 'talkTo') return new Set([objective.npcId]);
   if (objective.type === 'signal') return new Set(objective.npcId ? [objective.npcId] : []);
-  if (objective.type !== 'obtainItem') return new Set();
+  if (objective.type !== 'obtainItem' || objective.from) return new Set();
   const itemId = objective.itemId;
   return new Set(
     [...npcs.values()]

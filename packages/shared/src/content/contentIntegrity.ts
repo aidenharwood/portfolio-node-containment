@@ -190,6 +190,7 @@ export function findContentIssues(content: GameContent): string[] {
     for (const step of quest.steps) {
       for (const objective of step.objectives) checkObjective(`quest ${quest.id}/${step.id}`, objective);
       checkEffects(`quest ${quest.id}/${step.id}`, step.onComplete);
+      for (const outcome of step.outcomes ?? []) checkEffects(`quest ${quest.id}/${step.id}`, outcome);
     }
   }
 
