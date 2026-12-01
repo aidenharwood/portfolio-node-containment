@@ -181,6 +181,7 @@ export function combineDialogues(dialogues: readonly DialogueDefinition[], quest
     const nodes: Record<string, DialogueNode> = {};
     const ranked: { readonly entry: Entry; readonly rank: number; readonly order: number }[] = [];
     const topics: Topic[] = [];
+    const lastFallback = group.findLastIndex((dialogue) => dialogue.entries.some((entry) => rank(entry, dialogue.nodes[entry.node]) === 5));
     group.forEach((dialogue, index) => {
       const rename = (node: string | null | undefined): string | null | undefined => (node === null || node === undefined ? node : `q${index}-${node}`);
       for (const [name, node] of Object.entries(dialogue.nodes)) {
@@ -192,7 +193,7 @@ export function combineDialogues(dialogues: readonly DialogueDefinition[], quest
       }
       for (const entry of dialogue.entries) {
         const entryRank = rank(entry, dialogue.nodes[entry.node]);
-        if (entryRank === 5 && index < group.length - 1) continue;
+        if (entryRank === 5 && index < lastFallback) continue;
         const renamed = { ...entry, node: `q${index}-${entry.node}` };
         ranked.push({ entry: renamed, rank: entryRank, order: entryRank === 4 ? -index : index });
         const questId = entryRank === 0 ? activeQuest(entry) : entryRank === 1 ? offeredQuest(dialogue.nodes[entry.node]) : undefined;

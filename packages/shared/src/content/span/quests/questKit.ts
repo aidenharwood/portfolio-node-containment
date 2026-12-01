@@ -1,9 +1,9 @@
 import type { DialogueDefinition, DialogueNode, DialogueOption } from '../../../dialogue/dialogue.ts';
-import type { QuestDefinition, QuestObjective } from '../../../quests/questDefinition.ts';
+import type { QuestDefinition, QuestObjective, QuestStepDefinition } from '../../../quests/questDefinition.ts';
 import type { Condition } from '../../../rules/conditions.ts';
 import type { GameEffect } from '../../../rules/effects.ts';
 import type { WorldObjectDefinition } from '../../../world/entities.ts';
-import { active, questObject, questTalk, say, type QuestTalk } from '../../catalog/dialogueKit.ts';
+import { active, bye, completed, questObject, questTalk, say, type QuestTalk } from '../../catalog/dialogueKit.ts';
 import type { QuestPay } from '../../catalog/questPay.ts';
 
 export type Counted = readonly (readonly [itemId: string, count: number])[];
@@ -68,6 +68,45 @@ export function withFlagLines(dialogue: DialogueDefinition, lines: readonly (rea
   const entries = doneAt < 0 ? [...dialogue.entries, ...flagged] : [...dialogue.entries.slice(0, doneAt), ...flagged, ...dialogue.entries.slice(doneAt)];
   return { ...dialogue, entries, nodes };
 }
+
+export interface Fate {
+  readonly questId: string;
+  readonly creatureId: string;
+  readonly ended: string;
+  readonly contained: string;
+}
+
+export const fateOf = (name: string, questId: string, creatureId: string): Fate => ({ questId, creatureId, ended: `${name}:ended`, contained: `${name}:contained` });
+
+export const endOrContain = ({ creatureId, ended, contained }: Fate, endLabel: string, containLabel: string): Pick<QuestStepDefinition, 'either' | 'objectives' | 'outcomes'> => ({
+  either: true,
+  objectives: [
+    { type: 'defeat', creatureId, count: 1, label: endLabel },
+    { type: 'contain', creatureId, count: 1, label: containLabel },
+  ],
+  outcomes: [[{ type: 'setFlag', flag: ended }], [{ type: 'setFlag', flag: contained }]],
+});
+
+export const fateReport = (id: string, fate: Fate, at: Condition, contained: string, ended: string, next: string | null = null, rest: Readonly<Record<string, DialogueNode>> = {}): DialogueDefinition => ({
+  id,
+  entries: [
+    { node: 'contained', conditions: [at, { type: 'hasFlag', flag: fate.contained }] },
+    { node: 'ended', conditions: [at, { type: 'lacksFlag', flag: fate.contained }] },
+  ],
+  nodes: { contained: say(contained, next), ended: say(ended, next), ...rest },
+});
+
+export const fateAftermath = (id: string, fate: Fate, contained: string, ended: string, options: readonly DialogueOption[] = [], until?: string): DialogueDefinition => ({
+  id,
+  entries: [
+    { node: 'contained', conditions: [completed(fate.questId), ...(until ? [{ type: 'questNotStarted' as const, questId: until }] : []), { type: 'hasFlag', flag: fate.contained }] },
+    { node: 'ended', conditions: [completed(fate.questId), ...(until ? [{ type: 'questNotStarted' as const, questId: until }] : []), { type: 'hasFlag', flag: fate.ended }] },
+  ],
+  nodes: {
+    contained: { speaker: 'npc', text: contained, options: [...options, bye] },
+    ended: { speaker: 'npc', text: ended, options: [...options, bye] },
+  },
+});
 
 export interface FieldObject {
   readonly id: string;

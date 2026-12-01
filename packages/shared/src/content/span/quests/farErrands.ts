@@ -223,7 +223,7 @@ export const FAR_ERRAND_QUESTS: readonly QuestDefinition[] = [
     offerRequires: ['end-of-file'],
     recommendedLevel: 58,
     steps: [
-      { id: 'keeper', journal: 'The Orchard Keeper has grown back in the Mother Rows at Site Orchard. Prune it.', objectives: [{ type: 'defeat', creatureId: 'orchard-keeper', count: 1, label: 'Defeat the Orchard Keeper' }] },
+      { id: 'keeper', journal: 'The Orchard Keeper is loose in the Mother Rows at Site Orchard again. Prune it.', objectives: [{ type: 'defeat', creatureId: 'orchard-keeper', count: 1, label: 'Defeat the Orchard Keeper' }] },
       { id: 'precentor', journal: 'The Precentor leads the hymn again in the Nave of Site Vesper. Break it.', objectives: [{ type: 'defeat', creatureId: 'the-precentor', count: 1, label: 'Defeat the Precentor' }] },
       { id: 'warden', journal: 'The Warden of Null has reopened your case in the Review. Close it.', objectives: [{ type: 'defeat', creatureId: 'warden-of-null', count: 1, label: 'Defeat the Warden of Null' }] },
       { id: 'halloran', journal: 'Bring the tour report to Captain Halloran at Last Post.', objectives: [{ type: 'talkTo', npcId: 'captain-halloran', label: 'Report to Captain Halloran' }] },
@@ -398,7 +398,7 @@ export const FAR_ERRAND_DIALOGUES: readonly DialogueDefinition[] = [
     npc: 'captain-halloran',
     questId: 'directorate-commendation',
     offer: {
-      text: 'Commendation form, operative. Every box ticked but the last: proof. The Keeper, the Precentor and the Warden have all grown back. Put them down again, one tour, and I sign.',
+      text: 'Commendation form, operative. Every box ticked but the last: proof. The Keeper, the Precentor and the Warden are all loose again: grown back, or let out, depending whose report you read. Put them down again, one tour, and I sign.',
       accept: 'One tour. Three Sites.',
       requires: ['end-of-file'],
       conditions: [{ type: 'questPoints', atLeast: COMMENDATION_QUEST_POINTS }],

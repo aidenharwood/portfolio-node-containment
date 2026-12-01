@@ -9,12 +9,15 @@ import type { WorldObjectDefinition } from '../../../world/entities.ts';
 import { active, bye, questItem, questObject, questTalk, say, shop, type QuestTalk } from '../../catalog/dialogueKit.ts';
 import { questPay, styleQuestPay, type QuestPay } from '../../catalog/questPay.ts';
 import { CLEARANCE_NULL } from '../clearance.ts';
+import { endOrContain, fateAftermath, fateOf, fateReport } from './questKit.ts';
 
 const ACT_THREE_END = 'breach';
 const SCRIP = 'meridian-scrip';
 const ENDING_RESEALED = 'ending:resealed';
 const ENDING_SIGNED_OUT = 'ending:signed-out';
 const FILE_CLOSED = 'end-of-file-closed';
+const PRECENTOR = fateOf('precentor', 'the-last-hymn', 'the-precentor');
+const WARDEN = fateOf('warden', 'the-review', 'warden-of-null');
 
 const pays = (scrip: number, list: readonly QuestPay[], extra: readonly GameEffect[] = [], lines: readonly string[] = []) => ({
   rewards: [{ type: 'giveItem', itemId: SCRIP, count: scrip } as GameEffect, ...list.map((pay) => pay.effect), ...extra],
@@ -156,7 +159,7 @@ export const FAR_SPAN_QUESTS: readonly QuestDefinition[] = [
           { type: 'enterArea', districtId: 'site-vesper', areaId: 'vesper-nave', label: 'Enter the Nave' },
         ],
       },
-      { id: 'precentor', journal: 'Defeat the Precentor. Never strike on the beat.', objectives: [{ type: 'defeat', creatureId: 'the-precentor', count: 1, label: 'Defeat the Precentor' }] },
+      { id: 'precentor', journal: 'Deal with the Precentor. Never strike on the beat. Break it, or wear it down and contain it in silence, which takes Containment 45.', ...endOrContain(PRECENTOR, 'Break the Precentor', 'Contain the Precentor') },
       { id: 'nakamura', journal: 'Tell Dr Nakamura that Vesper is quiet in the ordinary way now.', objectives: [{ type: 'talkTo', npcId: 'dr-nakamura', label: 'Report to Dr Nakamura' }] },
     ],
     ...pays(
@@ -222,7 +225,7 @@ export const FAR_SPAN_QUESTS: readonly QuestDefinition[] = [
         objectives: [{ type: 'reach', measure: 'combat', level: 55, label: 'Reach combat level 55', toward: { creatures: ['null-stalker', 'cell-breaker'] } }],
       },
       { id: 'heart', journal: 'Enter the Review, at the heart of Null.', objectives: [{ type: 'enterArea', districtId: 'null-below', areaId: 'heart', label: 'Enter the Review' }] },
-      { id: 'warden', journal: 'Defeat the Warden of Null.', objectives: [{ type: 'defeat', creatureId: 'warden-of-null', count: 1, label: 'Defeat the Warden of Null' }] },
+      { id: 'warden', journal: 'Deal with the Warden of Null. End it, or wear it down and contain the officer that contains you, which takes Containment 50.', ...endOrContain(WARDEN, 'End the Warden of Null', 'Contain the Warden of Null') },
       { id: 'console', journal: 'Read the review console the Warden was guarding.', objectives: [{ type: 'interactWith', objectId: 'null-console', label: 'Read the review console' }] },
     ],
     ...pays(800, [styleQuestPay(58, 3), questPay('fortitude', 58, 2)]),
@@ -445,6 +448,51 @@ const ending = (text: string, flag: string, signal: string, next: string): Dialo
   next,
 });
 
+const LULLABY = 'I have been reading the transcript again. It is not a hymn, it is a lullaby. The Quiet wrote it for the Span. The Span was the child. Which raises the question of what it was being kept from. Captain Halloran at Last Post asks that question for a living.';
+
+const FATE_REPORTS: readonly DialogueDefinition[] = [
+  fateReport(
+    'dr-nakamura',
+    PRECENTOR,
+    active('the-last-hymn', 'nakamura'),
+    `You sealed it. In silence? And it is still holding the note in there, with nobody to hear it. I know that is safe. I will need a moment to feel that it is. ${LULLABY}`,
+    `Quiet. The ordinary kind. Thank you. ${LULLABY}`,
+  ),
+  fateReport(
+    'sergeant-vale-null',
+    WARDEN,
+    active('end-of-file', 'vale'),
+    'So. You locked up the Warden. The Span files people as the breach, its own officer is in a cell, and Lune still keeps the file. She can re-seal Null and put you back on the Roster: you die, it prints you, you serve forever. Or she can sign you out. One life. No reprint.',
+    'So. The Span files people as the breach, and Lune keeps the file. She can re-seal Null and put you back on the Roster: you die, it prints you, you serve forever. Or she can sign you out. One life. No reprint.',
+    'choice-2',
+    { 'choice-2': say('I’ve been printed four times. I’d like to tell you which I picked. I don’t remember. Go and see Lune.') },
+  ),
+];
+
+export const FAR_SPAN_AFTERMATH: readonly DialogueDefinition[] = [
+  fateAftermath(
+    'dr-nakamura',
+    PRECENTOR,
+    'They let me look at the cell gauge. The needle moves in four-four time. I have asked them to turn the gauge to the wall.',
+    'A lullaby for a ring of glass. I keep wondering what it dreams about. I suspect it dreams about us.',
+  ),
+  fateAftermath(
+    'cantor-ysolde',
+    PRECENTOR,
+    'Our first singer sits in a cell that swallows sound, mouth open, keeping time. We leave a rest in the hymn for it now. One bar. Nobody fills it.',
+    'We sang tonight and nothing sang back. The Choir has never been so pleased to be ignored.',
+    [SHOPS.ysolde],
+  ),
+  fateAftermath(
+    'captain-halloran',
+    WARDEN,
+    'You put the Warden in a cell. In Null, that makes it the only thing on the inside. I have posted two on the door and told them not to answer if it asks for their files.',
+    'The Warden is down and the Review is adjourned. The lift still comes up on its own some nights. Empty. I check.',
+    [SHOPS.halloran],
+    'directorate-commendation',
+  ),
+];
+
 export const FAR_SPAN_DIALOGUES: readonly DialogueDefinition[] = [
   questTalk({
     npc: 'scav-boss-mags',
@@ -590,7 +638,7 @@ export const FAR_SPAN_DIALOGUES: readonly DialogueDefinition[] = [
   questTalk({
     npc: 'cantor-ysolde',
     questId: 'the-last-hymn',
-    notes: [{ stepId: 'ysolde', text: 'You are going into the Nave. The Precentor was the first of us. It led the hymn for a hundred years and then the hymn led it. Ring Ruth’s bell. Never strike on the beat. And if you start to hum, stop.' }],
+    notes: [{ stepId: 'ysolde', text: 'You are going into the Nave. The Precentor was the first of us. It led the hymn for a hundred years and then the hymn led it. Ring Ruth’s bell. Never strike on the beat. Break it, or seal it where it can hear nothing. And if you start to hum, stop.' }],
     waiting: 'The Nave, at Site Vesper. The bell, and no rhythm. You have none? Good.',
     done: 'We sang tonight and nothing sang back. The Choir has never been so pleased to be ignored.',
     chat: 'Welcome back, pilgrim. Your silence is very good. Practised.',
@@ -610,7 +658,6 @@ export const FAR_SPAN_DIALOGUES: readonly DialogueDefinition[] = [
   questTalk({
     npc: 'dr-nakamura',
     questId: 'the-last-hymn',
-    notes: [{ stepId: 'nakamura', text: 'Quiet. The ordinary kind. Thank you. I have been reading the transcript again. It is not a hymn, it is a lullaby. The Quiet wrote it for the Span. The Span was the child. Which raises the question of what it was being kept from. Captain Halloran at Last Post asks that question for a living.' }],
     waiting: 'The Precentor is in the Nave. I would come, but I would only clap on the beat.',
     done: 'A lullaby for a ring of glass. I keep wondering what it dreams about. I suspect it dreams about us.',
     chat: 'I hum now, sometimes. Badly. On purpose.',
@@ -703,10 +750,8 @@ export const FAR_SPAN_DIALOGUES: readonly DialogueDefinition[] = [
   }),
   {
     id: 'sergeant-vale-null',
-    entries: [{ node: 'choice', conditions: [active('end-of-file', 'vale')] }, { node: 'resealed', conditions: [{ type: 'hasFlag', flag: ENDING_RESEALED }] }, { node: 'signed-out', conditions: [{ type: 'hasFlag', flag: ENDING_SIGNED_OUT }] }, { node: 'chat' }],
+    entries: [{ node: 'resealed', conditions: [{ type: 'hasFlag', flag: ENDING_RESEALED }] }, { node: 'signed-out', conditions: [{ type: 'hasFlag', flag: ENDING_SIGNED_OUT }] }, { node: 'chat' }],
     nodes: {
-      choice: say('So. The Span files people as the breach, and Lune keeps the file. She can re-seal Null and put you back on the Roster: you die, it prints you, you serve forever. Or she can sign you out. One life. No reprint.', 'choice-2'),
-      'choice-2': say('I’ve been printed four times. I’d like to tell you which I picked. I don’t remember. Go and see Lune.'),
       resealed: { speaker: 'npc', text: 'Back on the Roster. Same as me. See you next time, recruit. And the time after.', options: [bye] },
       'signed-out': { speaker: 'npc', text: 'Signed out. One life. Don’t waste it standing in my bunkhouse.', options: [bye] },
       chat: { speaker: 'npc', text: 'Don’t look at me like that, recruit. You were printed too.', options: [bye] },
@@ -796,6 +841,7 @@ export const FAR_SPAN_DIALOGUES: readonly DialogueDefinition[] = [
     },
     [['vault-bloom', 3]],
   ),
+  ...FATE_REPORTS,
 ];
 
 export const FAR_SPAN_ITEMS: readonly ItemDefinition[] = [

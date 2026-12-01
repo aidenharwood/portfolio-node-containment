@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LAYOUT_SOURCES } from '../src/content/districts/layouts/index.ts';
 import { DISTRICT_LAYOUT_SCHEMA } from '../src/world/layoutSchema.ts';
-import { advanceQuest, awaitsContainment, creatureIdsForObjective, GAME_CONTENT, npcIdsForObjective, objectIdsForObjective, objectiveDistricts, startQuest, storyLead, trackedQuest, type QuestEvent, type QuestLog, type QuestObjective, type QuestStateProbe } from '../src/index.ts';
+import { advanceQuest, awaitsContainment, creatureIdsForObjective, GAME_CONTENT, npcIdsForObjective, objectIdsForObjective, objectiveDistricts, selectEntryNode, SKILL_IDS, startQuest, storyLead, trackedQuest, type ConditionContext, type QuestEvent, type QuestLog, type QuestObjective, type QuestStateProbe, type SkillExperience } from '../src/index.ts';
 
 const { quests, npcs, creatures, districts, levels } = GAME_CONTENT;
 const probe: QuestStateProbe = { countItem: () => 0, isEquipped: () => false, levelOf: () => 0 };
@@ -54,33 +54,114 @@ test('the map stops pointing at shops once the thing to equip is held', () => {
   assert.equal(objectiveDistricts(active, GAME_CONTENT, () => true).size, 0);
 });
 
-const atBrightly = () => {
-  const breach = quests.get('breach');
-  assert.ok(breach);
-  const stepIndex = breach.steps.findIndex(({ id }) => id === 'brightly');
-  return { breach, progress: { ...startQuest(breach, probe).progress, stepIndex, stepId: 'brightly', objectiveProgress: [0, 0] } };
-};
+const FATES = [
+  { questId: 'the-keeper', stepId: 'keeper', nextStepId: 'kessel', creatureId: 'orchard-keeper', name: 'keeper', reporter: 'dr-kessel', told: ['dr-kessel', 'corporal-fenn'] },
+  { questId: 'breach', stepId: 'brightly', nextStepId: 'mercer', creatureId: 'mr-brightly', name: 'brightly', reporter: 'agent-mercer', told: ['agent-mercer', 'liaison-vance', 'fixer-juno', 'tenant-roux'] },
+  { questId: 'the-last-hymn', stepId: 'precentor', nextStepId: 'nakamura', creatureId: 'the-precentor', name: 'precentor', reporter: 'dr-nakamura', told: ['dr-nakamura', 'cantor-ysolde'] },
+  { questId: 'the-review', stepId: 'warden', nextStepId: 'console', creatureId: 'warden-of-null', name: 'warden', reporter: null, told: ['captain-halloran'] },
+] as const;
 
-const flagsAfter = (...events: QuestEvent[]): string[] => {
-  const { breach, progress } = atBrightly();
-  let current = progress;
+const flagsAfter = ({ questId, stepId, nextStepId }: (typeof FATES)[number], ...events: QuestEvent[]): string[] => {
+  const quest = quests.get(questId);
+  assert.ok(quest);
+  const stepIndex = quest.steps.findIndex(({ id }) => id === stepId);
+  let current = { ...startQuest(quest, probe).progress, stepIndex, stepId: stepId as string, objectiveProgress: [0, 0] };
   const flags: string[] = [];
   for (const event of events) {
-    const advance = advanceQuest(breach, current, event, probe);
+    const advance = advanceQuest(quest, current, event, probe);
     current = { ...current, ...advance.progress, stepId: advance.progress.stepId ?? '', objectiveProgress: [...advance.progress.objectiveProgress] };
     for (const effect of advance.completedSteps.flatMap(({ onComplete }) => onComplete ?? [])) if (effect.type === 'setFlag') flags.push(effect.flag);
   }
-  assert.equal(current.stepId, 'mercer');
+  assert.equal(current.stepId, nextStepId);
   return flags;
 };
 
-test('Mr Brightly can be ended or contained, and the story knows which', () => {
-  const creatureId = 'mr-brightly';
-  assert.deepEqual(flagsAfter({ type: 'defeated', creatureId, contained: false }), ['brightly:ended']);
-  assert.deepEqual(flagsAfter({ type: 'defeated', creatureId, contained: true }, { type: 'contained', creatureId }), ['brightly:contained']);
-  assert.deepEqual(flagsAfter({ type: 'defeated', creatureId, contained: true }), ['brightly:contained']);
-  const { progress } = atBrightly();
-  assert.equal(awaitsContainment({ breach: progress }, quests, creatureId), false);
+const NOVICE = Object.fromEntries(SKILL_IDS.map((skill) => [skill, 0])) as unknown as SkillExperience;
+
+const speaks = (npcId: string, flags: readonly string[], standing: ConditionContext['questStanding']): string => {
+  const dialogue = GAME_CONTENT.dialogues.get(npcId);
+  assert.ok(dialogue, npcId);
+  const node = selectEntryNode(dialogue, { countItem: () => 0, questPoints: () => 0, skills: NOVICE, hasFlag: (flag) => flags.includes(flag), questStanding: standing });
+  assert.ok(node, npcId + ' has nothing to say');
+  return dialogue.nodes[node]?.text ?? '';
+};
+
+const storyReached = (questId: string): number => {
+  const quest = quests.get(questId);
+  return Math.max(story.indexOf(questId), ...(quest?.offerRequires ?? []).map(storyReached));
+};
+
+const havingDoneEverythingUpTo = (questId: string): ConditionContext['questStanding'] => (id) => ({ status: storyReached(id) <= story.indexOf(questId) ? 'completed' : 'notStarted' });
+
+const upTo = (questId: string, stepId?: string): ConditionContext['questStanding'] => (id) => {
+  const at = story.indexOf(id);
+  if (id === questId) return stepId ? { status: 'active', stepId } : { status: 'completed' };
+  return at >= 0 && at < story.indexOf(questId) ? { status: 'completed' } : { status: 'notStarted' };
+};
+
+for (const fate of FATES) {
+  const { questId, creatureId, name, reporter, told, nextStepId } = fate;
+  const [ended, contained] = [name + ':ended', name + ':contained'];
+
+  test(`${creatureId} can be ended or contained, and the story knows which`, () => {
+    assert.deepEqual(flagsAfter(fate, { type: 'defeated', creatureId, contained: false }), [ended]);
+    assert.deepEqual(flagsAfter(fate, { type: 'defeated', creatureId, contained: true }, { type: 'contained', creatureId }), [contained]);
+    assert.deepEqual(flagsAfter(fate, { type: 'defeated', creatureId, contained: true }), [contained]);
+    const stepIndex = quests.get(questId)!.steps.findIndex(({ id }) => id === fate.stepId);
+    assert.equal(awaitsContainment({ [questId]: { questId, status: 'active', stepIndex, objectiveProgress: [0, 0] } }, quests, creatureId), false);
+  });
+
+  test(`the journal names the Containment level ${creatureId} takes`, () => {
+    const step = quests.get(questId)!.steps.find(({ id }) => id === fate.stepId);
+    assert.ok(step?.journal.includes('Containment ' + creatures.get(creatureId)?.containment?.requiredLevel));
+  });
+
+  if (reporter) {
+    test(`${reporter} reports on ${creatureId} with one true line, and an old save hears the usual one`, () => {
+      const at = upTo(questId, nextStepId);
+      const [whenEnded, whenContained, before] = [[ended], [contained], []].map((flags) => speaks(reporter, flags, at));
+      assert.notEqual(whenEnded, whenContained);
+      assert.equal(before, whenEnded);
+    });
+  }
+
+  test(`people say what became of ${creatureId} once it has, and speak before it`, () => {
+    for (const npcId of told) {
+      const standing = havingDoneEverythingUpTo(questId);
+      const [whenEnded, whenContained] = [speaks(npcId, [ended], standing), speaks(npcId, [contained], standing)];
+      assert.notEqual(whenEnded, whenContained, npcId);
+      assert.ok(speaks(npcId, [], standing) && speaks(npcId, [], () => ({ status: 'notStarted' })), npcId);
+      assert.notEqual(speaks(npcId, [contained], () => ({ status: 'notStarted' })), whenContained, npcId);
+    }
+  });
+}
+
+test('Vale knows whether the Warden was locked up when the file is closed', () => {
+  const at = upTo('end-of-file', 'vale');
+  assert.match(speaks('sergeant-vale-null', ['warden:contained'], at), /locked up the Warden/);
+  assert.equal(speaks('sergeant-vale-null', ['warden:ended'], at), speaks('sergeant-vale-null', [], at));
+});
+
+test('Halloran still speaks of the commendation, before it and after it', () => {
+  const ended = havingDoneEverythingUpTo('end-of-file');
+  const uncommended: ConditionContext['questStanding'] = (id) => (id === 'directorate-commendation' ? { status: 'notStarted' } : ended(id));
+  for (const flags of [['warden:ended'], ['warden:contained']]) {
+    assert.match(speaks('captain-halloran', flags, uncommended), /fifty quest points/);
+    assert.match(speaks('captain-halloran', flags, ended), /commendation hangs/);
+  }
+});
+
+test('every boss the story asks for that can be contained may be', () => {
+  for (const quest of quests.values()) {
+    if (quest.category !== 'main') continue;
+    for (const step of quest.steps) {
+      for (const objective of step.objectives) {
+        if (objective.type !== 'defeat') continue;
+        const creature = creatures.get(objective.creatureId);
+        if (creature?.encounter && creature.containment) assert.ok(step.either, quest.id + '/' + step.id);
+      }
+    }
+  }
 });
 
 test('a containment still counts as a defeat where only a defeat is asked for', () => {
@@ -89,13 +170,6 @@ test('a containment still counts as a defeat where only a defeat is asked for', 
   const stepIndex = quest.steps.findIndex(({ id }) => id === 'reruns');
   const advance = advanceQuest(quest, { questId: quest.id, status: 'active', stepIndex, objectiveProgress: [0] }, { type: 'defeated', creatureId: 'mr-brightly', contained: true }, probe);
   assert.deepEqual(advance.completedSteps.map(({ id }) => id), ['reruns']);
-});
-
-test('Agent Mercer says one thing about Mr Brightly, the true one', () => {
-  const dialogue = GAME_CONTENT.dialogues.get('agent-mercer');
-  const reports = dialogue?.entries.filter(({ conditions }) => conditions?.some((c) => c.type === 'questActive' && c.questId === 'breach' && c.stepId === 'mercer')) ?? [];
-  assert.equal(reports.length, 2);
-  for (const type of ['hasFlag', 'lacksFlag']) assert.equal(reports.filter(({ conditions }) => conditions?.some((c) => (c.type === 'hasFlag' || c.type === 'lacksFlag') && c.type === type && c.flag === 'brightly:contained')).length, 1);
 });
 
 const VECTORS: Readonly<Record<string, readonly [number, number]>> = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], 'north-east': [1, -1], 'north-west': [-1, -1], 'south-east': [1, 1], 'south-west': [-1, 1] };
@@ -130,16 +204,6 @@ test('people the story puts indoors are indoors', () => {
     const at = overworld?.npcs.find((npc) => npc.npcId === npcId)?.position;
     const area = overworld?.areas.find(({ id }) => id === areaId)?.rect;
     assert.ok(at && area && at.x >= area.x && at.y >= area.y && at.x < area.x + area.width && at.y < area.y + area.height, npcId);
-  }
-});
-
-test('people in Halcyon say what became of Mr Brightly, and only once it has', () => {
-  for (const npcId of ['agent-mercer', 'liaison-vance', 'fixer-juno', 'tenant-roux']) {
-    const dialogue = GAME_CONTENT.dialogues.get(npcId);
-    const said = ['brightly:contained', 'brightly:ended'].map((flag) => dialogue?.entries.filter(({ conditions }) => conditions?.some((c) => c.type === 'hasFlag' && c.flag === flag) && conditions.some((c) => c.type === 'questCompleted' && c.questId === 'breach')) ?? []);
-    assert.deepEqual(said.map(({ length }) => length), [1, 1], npcId);
-    assert.notEqual(dialogue?.nodes[said[0]![0]!.node]?.text, dialogue?.nodes[said[1]![0]!.node]?.text, npcId);
-    assert.ok(dialogue?.entries.some(({ conditions }) => !conditions?.length), npcId + ' has nothing to say before it');
   }
 });
 

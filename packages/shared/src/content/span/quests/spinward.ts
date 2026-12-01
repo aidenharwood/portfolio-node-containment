@@ -4,13 +4,13 @@ import type { ItemDefinition } from '../../../gear/items.ts';
 import type { QuestDefinition } from '../../../quests/questDefinition.ts';
 import type { QuestlineDefinition } from '../../../quests/questline.ts';
 import type { WorldObjectDefinition } from '../../../world/entities.ts';
-import type { Condition } from '../../../rules/conditions.ts';
 import { active, bye, completed, questItem, questObject, questTalk, say, shop } from '../../catalog/dialogueKit.ts';
 import { questPay, styleQuestPay, type QuestPay } from '../../catalog/questPay.ts';
 import { CLEARANCE_GALLOWGLASS } from '../clearance.ts';
+import { endOrContain, fateAftermath, fateOf, fateReport } from './questKit.ts';
 
-export const BRIGHTLY_CONTAINED = 'brightly:contained';
-export const BRIGHTLY_ENDED = 'brightly:ended';
+const KEEPER = fateOf('keeper', 'the-keeper', 'orchard-keeper');
+const BRIGHTLY = fateOf('brightly', 'breach', 'mr-brightly');
 
 const scrip = (count: number): QuestPay => ({ effect: { type: 'giveItem', itemId: 'meridian-scrip', count }, line: `${count} Scrip` });
 
@@ -70,7 +70,7 @@ export const SPINWARD_QUESTS: readonly QuestDefinition[] = [
     steps: [
       { id: 'ready', journal: 'The Keeper is level 15 and brings friends. Kessel will not let you into the Rows below combat level 14.', objectives: [{ type: 'reach', measure: 'combat', level: 14, label: 'Reach combat level 14', toward: { creatures: ['seed-mite', 'scarecoat'] } }] },
       { id: 'rows', journal: 'Go through the fence into the Mother Rows, south of the Orchard compound.', objectives: [{ type: 'enterArea', districtId: 'site-orchard', areaId: 'orchard-rows', label: 'Enter the Mother Rows' }] },
-      { id: 'keeper', journal: 'Put down the Orchard Keeper. When it plants its lamp, kill the mites first.', objectives: [{ type: 'defeat', creatureId: 'orchard-keeper', count: 1, label: 'Defeat the Orchard Keeper' }] },
+      { id: 'keeper', journal: 'Deal with the Orchard Keeper. When it plants its lamp, kill the mites first. Prune it, or wear it down and contain it, which takes Containment 15.', ...endOrContain(KEEPER, 'Prune the Orchard Keeper', 'Contain the Orchard Keeper') },
       { id: 'kessel', journal: 'Report to Dr Kessel in the Orchard Laboratory.', objectives: [{ type: 'talkTo', npcId: 'dr-kessel', label: 'Report to Dr Kessel' }] },
     ],
     ...paid([scrip(300), styleQuestPay(15, 3), questPay('containment', 15, 2), questPay('fortitude', 15, 1)], [
@@ -131,7 +131,7 @@ export const SPINWARD_QUESTS: readonly QuestDefinition[] = [
       { id: 'cellblock', journal: 'Push through to Cellblock Glass, where the hounds were kept.', objectives: [{ type: 'enterArea', districtId: 'gallowglass-undercity', areaId: 'cellblock', label: 'Reach Cellblock Glass' }] },
       { id: 'reel', journal: 'Find the reel still running in the Control Room and watch it.', objectives: [{ type: 'interactWith', objectId: 'brightly-reel', label: 'Watch the Brightly reel' }], onComplete: [questPay('research', 25, 1).effect] },
       { id: 'studio', journal: 'Mr Brightly is filming in the Studio. Go in. Bring friends; the Studio takes all comers.', objectives: [{ type: 'enterArea', districtId: 'gallowglass-undercity', areaId: 'breach-ward', label: 'Enter the Studio' }] },
-      { id: 'brightly', journal: 'Deal with Mr Brightly. Cut the static, then the focus group, then the smile. End him, or wear him down and contain him, which takes Containment 25.', either: true, objectives: [{ type: 'defeat', creatureId: 'mr-brightly', count: 1, label: 'End Mr Brightly' }, { type: 'contain', creatureId: 'mr-brightly', count: 1, label: 'Contain Mr Brightly' }], outcomes: [[{ type: 'setFlag', flag: BRIGHTLY_ENDED }], [{ type: 'setFlag', flag: BRIGHTLY_CONTAINED }]] },
+      { id: 'brightly', journal: 'Deal with Mr Brightly. Cut the static, then the focus group, then the smile. End him, or wear him down and contain him, which takes Containment 25.', ...endOrContain(BRIGHTLY, 'End Mr Brightly', 'Contain Mr Brightly') },
       { id: 'mercer', journal: 'Go back up and tell Agent Mercer the screens are dark.', objectives: [{ type: 'talkTo', npcId: 'agent-mercer', label: 'Report to Agent Mercer' }] },
     ],
     ...paid([scrip(600), styleQuestPay(28, 3), questPay('containment', 28, 2), questPay('fortitude', 28, 1)], [
@@ -362,8 +362,7 @@ const MAIN_DIALOGUES: readonly DialogueDefinition[] = [
       ['seed-stock', 'report', 'Lot 41, re-sown. Lot 41, re-sown. Lot 41, re-sown. The Keeper is not stealing the seed. It is reprinting what died. That is a Kestrel trick. I did not know the Quiet had taught it to anyone else.'],
       ['the-keeper', 'ready', 'Not yet. The Keeper is fifteen of something and you are not. Come back at combat level 14.'],
       ['the-keeper', 'rows', 'South fence. The Mother Rows. Take it out in the open, away from the beds.'],
-      ['the-keeper', 'keeper', 'When it plants the lamp, the mites come up out of the soil. Kill the mites. Then the gardener.'],
-      ['the-keeper', 'kessel', 'The rows have stopped moving. For a gardener it was very tidy. I have wired Halcyon: Site Gallowglass has gone quiet, and quiet there means loud. Go spinward, round the Massif to Halcyon, operative. Ask for Mercer.'],
+      ['the-keeper', 'keeper', 'When it plants the lamp, the mites come up out of the soil. Kill the mites. Then prune the gardener, or seal it if you have the hands for it. A dry cell, and nobody waters it.'],
     ],
     'Site Orchard holds a gardener. The gardener has decided we are weeds. I need operatives, not opinions.',
   ),
@@ -407,51 +406,63 @@ const MAIN_DIALOGUES: readonly DialogueDefinition[] = [
 ];
 
 const REEL = 'The reel? Show me. Tallow. Cohort 41. Right. You had better sit down, operative. Then you had better go to Rustwater.';
-const atMercer: Condition = { type: 'questActive', questId: 'breach', stepId: 'mercer' };
 
-const BREACH_REPORT: DialogueDefinition = {
-  id: 'agent-mercer',
-  entries: [
-    { node: 'contained', conditions: [atMercer, { type: 'hasFlag', flag: BRIGHTLY_CONTAINED }] },
-    { node: 'ended', conditions: [atMercer, { type: 'lacksFlag', flag: BRIGHTLY_CONTAINED }] },
-  ],
-  nodes: {
-    contained: { speaker: 'npc', text: `You contained him. Both halves, one suit, still smiling. I had a body form filled in. The cell goes back where the Directorate kept him for thirty years, and this time nobody gives him a camera. ${REEL}`, next: null },
-    ended: { speaker: 'npc', text: `The screens went dark at once, all over Halcyon. Vance is on the line calling it a scheduled outage. ${REEL}`, next: null },
-  },
-};
+const BREACH_REPORT = fateReport(
+  'agent-mercer',
+  BRIGHTLY,
+  active('breach', 'mercer'),
+  `You contained him. Both halves, one suit, still smiling. I had a body form filled in. The cell goes back where the Directorate kept him for thirty years, and this time nobody gives him a camera. ${REEL}`,
+  `The screens went dark at once, all over Halcyon. Vance is on the line calling it a scheduled outage. ${REEL}`,
+);
 
-const aftermath = (id: string, contained: string, ended: string, options: readonly DialogueOption[] = []): DialogueDefinition => ({
-  id,
-  entries: [
-    { node: 'contained', conditions: [completed('breach'), { type: 'hasFlag', flag: BRIGHTLY_CONTAINED }] },
-    { node: 'ended', conditions: [completed('breach'), { type: 'hasFlag', flag: BRIGHTLY_ENDED }] },
-  ],
-  nodes: {
-    contained: { speaker: 'npc', text: contained, options: [...options, bye] },
-    ended: { speaker: 'npc', text: ended, options: [...options, bye] },
-  },
-});
+const HALCYON = 'I have wired Halcyon: Site Gallowglass has gone quiet, and quiet there means loud. Go spinward, round the Massif to Halcyon, operative. Ask for Mercer.';
+
+const KEEPER_REPORT = fateReport(
+  'dr-kessel',
+  KEEPER,
+  active('the-keeper', 'kessel'),
+  `You brought it in alive. It is in the dry cell, holding its lamp over the floor, waiting for something to come up. I find I am sorry for it. Do not write that down. ${HALCYON}`,
+  `The rows have stopped moving. For a gardener it was very tidy. ${HALCYON}`,
+);
+
+const KEEPER_AFTERMATH: readonly DialogueDefinition[] = [
+  fateAftermath(
+    'dr-kessel',
+    KEEPER,
+    'It has not moved from the middle of the cell. It tends the drain. I have told the night shift that anyone who brings it a pot plant is dismissed.',
+    'I slept. Four hours. Then I went out to count the rows, and there were as many as I left. You have no idea what that is like.',
+  ),
+  fateAftermath(
+    'corporal-fenn',
+    KEEPER,
+    'So the gardener is in the cell and the seed is in the vault. First time since I got here I could tell you which is containing which.',
+    'You cut it down. I walked the fence after, and all the rows were just rows. I keep walking it. Habit.',
+  ),
+];
 
 const BREACH_AFTERMATH: readonly DialogueDefinition[] = [
-  aftermath(
+  fateAftermath(
     'agent-mercer',
+    BRIGHTLY,
     'Both halves of him are behind glass, smiling at the wall. I check the seal every hour. He says good evening. I do not say it back.',
     'The Studio is empty. I sign for an empty cell every morning, and I have never liked a signature more.',
   ),
-  aftermath(
+  fateAftermath(
     'liaison-vance',
+    BRIGHTLY,
     'The Combine understands its spokesman is resting in Directorate custody. The Combine would like him back. The Combine would also like it noted that he was never out.',
     'The Combine regrets to announce that its spokesman has retired to spend more time off the air. Auditions are open. Please do not apply.',
   ),
-  aftermath(
+  fateAftermath(
     'fixer-juno',
+    BRIGHTLY,
     'You put the smile in a box. Word is the Combine has offered for the box. Name a price and I will tell you who they asked first.',
     'Thirty years of one face, and you switched it off. Half the Row could not sleep without it. The other half bought you a drink.',
     [shop('halcyon-stores')],
   ),
-  aftermath(
+  fateAftermath(
     'tenant-roux',
+    BRIGHTLY,
     'You caught him? Caught, not killed. So somewhere he is still smiling. I will keep the tape up, if it is all the same to you.',
     'He is gone? All of him? I keep waiting for somebody to ask whether I am satisfied. I think I might be.',
   ),
@@ -616,7 +627,9 @@ const SIDE_DIALOGUES: readonly DialogueDefinition[] = [
   }),
 ];
 
-export const SPINWARD_DIALOGUES: readonly DialogueDefinition[] = [...MAIN_DIALOGUES, BREACH_REPORT, ...BREACH_AFTERMATH, ...SIDE_DIALOGUES];
+export const SPINWARD_DIALOGUES: readonly DialogueDefinition[] = [...MAIN_DIALOGUES, KEEPER_REPORT, BREACH_REPORT, ...SIDE_DIALOGUES];
+
+export const SPINWARD_AFTERMATH: readonly DialogueDefinition[] = [...KEEPER_AFTERMATH, ...BREACH_AFTERMATH];
 
 export const SPINWARD_ITEMS: readonly ItemDefinition[] = [
   questItem('hale-seed-tin', 'Hale’s Seed Tin', 'A rusted tin of runner bean seed. The label is in a boy’s handwriting and dated the spring after he died.', 'cell', ['#8a5a2a', '#3a2a1a']),
