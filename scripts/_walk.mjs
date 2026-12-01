@@ -1,0 +1,73 @@
+import { spawn, execSync } from 'node:child_process';
+import { writeFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+const ROOT=process.env.WALK_ROOT ?? process.cwd().replaceAll('\\','/'), SP=process.argv[3] ?? ROOT+'/data/walk';
+const cfg=JSON.parse(readFileSync(process.argv[2],'utf8')); const out=SP+'/'+cfg.out; mkdirSync(out,{recursive:true});
+const P=cfg.port??7431, V=cfg.vite??5191, C=cfg.cdp??9341; const DB=out+'/game.sqlite';
+const { GAME_CONTENT, createDefaultDraft, createObjectWalkabilityGrid } = await import('file:///'+ROOT+'/packages/shared/src/index.ts');
+const kids=[]; const go=(cmd,args,o={})=>{const k=spawn(cmd,args,{stdio:['ignore','pipe','pipe'],...o});kids.push(k);let t='';k.stdout.on('data',d=>t+=d);k.stderr.on('data',d=>t+=d);k.txt=()=>t;return k;};
+const done=(c)=>{try{db.close()}catch{}for(const k of kids){try{execSync('taskkill /pid '+k.pid+' /T /F',{stdio:'ignore'})}catch{}}try{execSync('ping -n 3 127.0.0.1',{stdio:'ignore'});for(const x of ['profile','game.sqlite','game.sqlite-wal','game.sqlite-shm'])rmSync(out+'/'+x,{recursive:true,force:true})}catch(e){console.log('CLEAN',e.message)}process.exit(c)};
+process.on('uncaughtException',e=>{console.log('ERR',e.stack);for(const k of kids)console.log(k.txt().slice(-800));done(1)});process.on('unhandledRejection',e=>{throw e});
+setTimeout(()=>{console.log('TIMEOUT');done(2)},cfg.limit??570000);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const env={...process.env,GAME_SERVER_PORT:String(P),DATABASE_PATH:DB,GAME_SERVER_URL:'http://localhost:'+P};
+const srv=go('node',['--no-warnings','src/main.ts'],{cwd:ROOT+'/packages/server',env});
+const vite=go('node',[ROOT+'/node_modules/vite/bin/vite.js','--port',String(V),'--strictPort'],{cwd:ROOT+'/packages/client',env});
+for(let i=0;i<120;i++){await sleep(500);try{await fetch('http://localhost:'+V+'/');await fetch('http://localhost:'+P+'/');break}catch{}}
+let token,cid;const db=new DatabaseSync(DB);
+const recruit=async(n)=>{const w=new WebSocket('ws://localhost:'+P+'/ws');const msgs=[];w.onmessage=e=>msgs.push(JSON.parse(e.data));await new Promise((r,j)=>{w.onopen=r;w.onerror=()=>j(new Error('server ws failed'))});
+const until=async(t)=>{for(let i=0;i<60;i++){const m=msgs.find(m=>m.type===t);if(m)return m;await sleep(100)}throw new Error('no '+t+' '+JSON.stringify(msgs).slice(0,600))};
+w.send(JSON.stringify({type:'auth.register',username:'walker'+String(Date.now()%1e9),password:'throwaway-pass-1'}));token=(await until('auth.accepted')).token;
+const name='Wa '+Array.from({length:8},()=>'abcdefghij'[Math.floor(Math.random()*10)]).join('');w.send(JSON.stringify({type:'character.create',draft:{...createDefaultDraft(),name}}));await sleep(900);w.close();
+cid=db.prepare('SELECT id FROM characters WHERE name=? COLLATE NOCASE').get(name)?.id;if(!cid)throw new Error('no char '+JSON.stringify(msgs).slice(-800))};
+const level=GAME_CONTENT.levels.get(cfg.level??'the-span')??[...GAME_CONTENT.levels.values()].find(l=>l.definition?.land)??[...GAME_CONTENT.levels.values()][0];
+console.log('level',level.id,[...GAME_CONTENT.levels.keys()].join(','));
+const grid=createObjectWalkabilityGrid(level.layout,level.objects,id=>GAME_CONTENT.worldObjects.get(id));
+const near=p=>{for(let r=0;r<40;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const q={x:p.x+dx,y:p.y+dy};if(grid.isWalkable(q)&&[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>grid.isWalkable({x:q.x+a,y:q.y+b})))return q}return p};
+const place=(p)=>{const r=JSON.parse(db.prepare('SELECT record FROM characters WHERE id=?').get(cid).record);const loc=level.layout.toLocalPoint(p);r.location=loc;r.quests={};for(const q of GAME_CONTENT.quests.values())if(q.category==='tutorial')r.quests[q.id]={questId:q.id,status:'completed',stepIndex:0,objectiveProgress:[]};for(const k of Object.keys(r.skills))r.skills[k]=5e6;r.vitals={...r.vitals,integrity:90};if(r.vitals)r.vitals={...r.vitals};db.prepare('UPDATE characters SET record=? WHERE id=?').run(JSON.stringify(r),cid)};
+const stopSrv=k=>{try{execSync('taskkill /pid '+k.pid+' /T /F',{stdio:'ignore'})}catch{}};for(const s of cfg.spots){await recruit();s.token=token;s.cid=cid}await sleep(500);stopSrv(srv);await sleep(800);for(const s of cfg.spots){cid=s.cid;place(near(s))}go('node',['--no-warnings','src/main.ts'],{cwd:ROOT+'/packages/server',env});for(let i=0;i<60;i++){await sleep(500);try{await fetch('http://localhost:'+P+'/');break}catch{}}
+const chrome=go('C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--remote-debugging-port='+C,'--user-data-dir='+out+'/profile','--window-size=1920,1080','--use-angle=d3d11','--ignore-gpu-blocklist','--disable-frame-rate-limit','--disable-gpu-vsync','--no-first-run','--mute-audio','--disk-cache-size=1048576','--gpu-disk-cache-size-kb=1024','--disable-background-timer-throttling','about:blank']);
+let target;for(let i=0;i<60&&!target;i++){await sleep(250);try{target=(await(await fetch('http://127.0.0.1:'+C+'/json')).json()).find(t=>t.type==='page')}catch{}}
+const ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const pend=new Map();
+ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){pend.get(m.id)?.(m);pend.delete(m.id)}if(m.method==='Runtime.exceptionThrown')console.log('EXC',JSON.stringify(m.params.exceptionDetails).slice(0,500));if(m.method==='Runtime.consoleAPICalled'&&['error','warning'].includes(m.params.type))console.log(m.params.type,JSON.stringify(m.params.args.map(a=>a.value??a.description)).slice(0,400))};
+const send=(method,params={})=>new Promise(r=>{const n=++id;pend.set(n,r);ws.send(JSON.stringify({id:n,method,params}))});
+const run=async x=>{const r=await send('Runtime.evaluate',{expression:x,awaitPromise:true,returnByValue:true});return r.result?.result?.value??r.result?.exceptionDetails?.exception?.description};
+await send('Runtime.enable');await send('Page.enable');await send('Profiler.enable');await send('Profiler.setSamplingInterval',{interval:500});
+await send('Emulation.setDeviceMetricsOverride',{width:cfg.width??1920,height:cfg.height??1080,deviceScaleFactor:1,mobile:false});
+await send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{try{localStorage.setItem('containment.settings',JSON.stringify(${JSON.stringify(cfg.settings??{})}))}catch{}
+const S=window.__s={on:false,f:[],cpu:[],gpu:[],calls:[],tris:[],c:0,t:0,fin:0,up:0};let gl=null,ext=null,q=[];
+const ow=window.WebSocket;window.WebSocket=class extends ow{constructor(...a){super(...a);if(String(a[0]).includes('/ws')){window.__ws=this;this.addEventListener('message',e=>{try{const m=JSON.parse(e.data);if(m.type==='world.entered'){window.__me=m.selfEntityId;window.__pos=JSON.stringify(m.entities.find(x=>x.id===m.selfEntityId)??null).slice(0,400)}if(m.type==='world.tick'){const y=m.movements.find(x=>x.entityId===window.__me||x.id===window.__me);if(y)window.__last=JSON.stringify(y)}}catch{}})}}};
+const og=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){const g=og.call(this,k,...a);return g};
+window.__links=[];{const P=WebGL2RenderingContext.prototype,tags=new WeakMap(),cs=P.shaderSource;P.shaderSource=function(s,t){tags.set(s,t);return cs.call(this,s,t)};const at=P.attachShader;P.attachShader=function(p,s){p.__t=(p.__t||'')+(tags.get(s)||'');return at.call(this,p,s)};for(const n of ['getProgramInfoLog','getProgramParameter']){const o=P[n];P[n]=function(p,...a){const t=performance.now(),r=o.call(this,p,...a),d=performance.now()-t;if(d>15){const T=p.__t||'';__links.push([Math.round(t),Math.round(d),n,this.canvas.width,(T.match(/SHADER_(NAME|TYPE) \\w+/g)||[]).slice(0,2).join(','),(T.match(/#define (USE_\\w+|OPAQUE|NUM_\\w+ \\d+|DOUBLE_SIDED)/g)||[]).filter((v,i,a)=>a.indexOf(v)===i).map(x=>x.slice(8)).join(' ').slice(0,260),T.length])}return r}}}const G=WebGL2RenderingContext.prototype;const ad=(c)=>{if(c!==gl&&c.canvas.width>=1200&&c.canvas.id!=='x'){gl=c;window.__gl=c;ext=c.getExtension('EXT_disjoint_timer_query_webgl2')}};for(const [n,i] of [['drawElements',1],['drawArrays',2]]){const o=G[n];G[n]=function(...a){ad(this);if(this===gl){S.c++;S.t+=(a[i])/3}return o.apply(this,a)}}
+for(const [n,i,k] of [['drawElementsInstanced',1,4],['drawArraysInstanced',2,3]]){const o=G[n];G[n]=function(...a){ad(this);if(this===gl){S.c++;S.t+=a[i]/3*a[k]}return o.apply(this,a)}}
+let last=0;const or=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=cb=>or(t=>{const a=performance.now();let x=null;S.c=0;S.t=0;
+if(gl&&ext&&S.on&&q.length<8){x=gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,x)}
+cb(t);if(x){gl.endQuery(ext.TIME_ELAPSED_EXT);q.push(x)}
+while(q.length&&gl.getQueryParameter(q[0],gl.QUERY_RESULT_AVAILABLE)){const y=q.shift();S.gpu.push(gl.getQueryParameter(y,gl.QUERY_RESULT)/1e6);gl.deleteQuery(y)}
+if(S.on&&S.c){S.cpu.push(performance.now()-a);S.f.push(a-last);last=a;S.calls.push(S.c);S.tris.push(S.t)}else if(S.c)last=a;});
+window.__take=()=>{const st=a=>{const b=[...a].sort((x,y)=>x-y),p=k=>+(b[Math.min(b.length-1,Math.floor(b.length*k))]??0).toFixed(2);return{p50:p(.5),p95:p(.95),p99:p(.99),max:p(1)}};const r={n:S.f.length,frame:st(S.f),cpu:st(S.cpu),gpu:st(S.gpu),calls:st(S.calls).p50,tris:Math.round(st(S.tris).p50),over33:S.f.filter(x=>x>33).length,over50:S.f.filter(x=>x>50).length,heap:Math.round((performance.memory?.usedJSHeapSize??0)/1e6)};return JSON.stringify(r)};
+window.__go=()=>{for(const k of ['f','cpu','gpu','calls','tris'])S[k].length=0;S.on=true}})()`});
+const shot=async n=>{const r=await send('Page.captureScreenshot',{format:'jpeg',quality:88});writeFileSync(out+'/'+n+'.jpg',Buffer.from(r.result.data,'base64'))};
+const drag=async(dx,dy)=>{const b={button:'middle',buttons:4};await send('Input.dispatchMouseEvent',{type:'mousePressed',x:900,y:500,clickCount:1,...b});for(let i=1;i<=10;i++)await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:900+dx*i/10,y:500+dy*i/10,...b});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:900+dx,y:500+dy,clickCount:1,...b})};
+const wheel=async(d,n)=>{for(let i=0;i<n;i++){await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:900,y:500,deltaX:0,deltaY:d});await sleep(30)}};
+const hot=(prof)=>{const self=new Map(),by=new Map(prof.nodes.map(n=>[n.id,n]));prof.samples.forEach((s,i)=>{const n=by.get(s),f=n.callFrame;const k=f.functionName+' '+f.url.split('/').slice(-1)[0].split('?')[0]+':'+f.lineNumber;self.set(k,(self.get(k)??0)+prof.timeDeltas[i])});const tot=prof.timeDeltas.reduce((a,b)=>a+b,0);return [...self].sort((a,b)=>b[1]-a[1]).slice(0,16).map(([k,v])=>(v/tot*100).toFixed(1)+'% '+k).join(' | ')};
+const longs=prof=>{const by=new Map(prof.nodes.map(n=>[n.id,n])),par=new Map();for(const n of prof.nodes)for(const c of n.children??[])par.set(c,n.id);const nm=n=>n.callFrame.functionName+'@'+n.callFrame.url.split('/').pop().split('?')[0]+':'+n.callFrame.lineNumber;let runs=[],cur=null;prof.samples.forEach((s,i)=>{const dt=prof.timeDeltas[i+1]??0,idle=['(idle)','(program)'].includes(by.get(s).callFrame.functionName);if(idle){if(cur&&cur.t>35000)runs.push(cur);if(dt>400||by.get(s).callFrame.functionName==='(idle)')cur=null;return}cur??={t:0,incl:new Map(),self:new Map()};cur.t+=dt;const seen=new Set();for(let k=s;k;k=par.get(k)){const x=nm(by.get(k));if(!seen.has(x)){seen.add(x);cur.incl.set(x,(cur.incl.get(x)??0)+dt)}}const x=nm(by.get(s));cur.self.set(x,(cur.self.get(x)??0)+dt)});const I=new Map(),S=new Map();let T=0;for(const r of runs){T+=r.t;for(const[k,v]of r.incl)I.set(k,(I.get(k)??0)+v);for(const[k,v]of r.self)S.set(k,(S.get(k)??0)+v)}const top=(m,n)=>[...m].sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k,v])=>(v/T*100).toFixed(0)+'% '+k).join(' | ');const W=[...runs].sort((a,b)=>b.t-a.t).slice(0,3).map(r=>(r.t/1000|0)+'ms: '+[...r.incl].sort((a,b)=>b[1]-a[1]).slice(0,26).map(([k,v])=>(v/r.t*100).toFixed(0)+'% '+k).join(' | ')+' SELF '+[...r.self].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>(v/r.t*100).toFixed(0)+'% '+k).join(' | ')).join('\nWORST ');return 'WORST '+W+'\nLONG runs '+runs.length+' total '+(T/1000|0)+'ms\nINCL '+top(I,45)+'\nSELF '+top(S,22)};
+const measure=async(ms)=>{await run('__go()');await sleep(ms);const r=await run('__take()');await run('__s.on=false');return r};
+for(const s of cfg.spots){
+  await send('Page.navigate',{url:'about:blank'});await sleep(500);const p=near(s);({token}=s);await run('0');if(cfg.prof!==undefined||1)await send('Runtime.enable');
+  await send('Page.navigate',{url:'http://localhost:'+V+'/'});await sleep(900);await run("localStorage.setItem('containment.sessionToken',"+JSON.stringify(token)+")");await send('Page.navigate',{url:'http://localhost:'+V+'/?n='+Date.now()});
+  let ok=false;const t0=Date.now();for(let i=0;i<40&&!ok;i++){await sleep(300);ok=await run("(()=>{const b=[...document.querySelectorAll('button')].find(b=>/deploy/i.test(b.textContent));b?.click();return !!b})()")===true}
+  let drawn=null;for(let i=0;i<100;i++){await sleep(100);if(await run('__s.t>1000')===true){drawn=Date.now()-t0;break}}
+  await sleep(cfg.settle??9000);
+  if(cfg.css)await run("(()=>{const s=document.createElement('style');s.textContent="+JSON.stringify(cfg.css)+";document.head.append(s)})()");
+  console.log('##',s.name,JSON.stringify(p),'deploy',ok,'firstDraw',drawn,s===cfg.spots[0]?await run("(()=>{const e=__gl?.getExtension('WEBGL_debug_renderer_info');return e&&__gl.getParameter(e.UNMASKED_RENDERER_WEBGL)+' '+__gl.canvas.width+'x'+__gl.canvas.height})()"):'');
+  if(!s.skipDefault){{const at=await run('__pos');if(!String(at).includes('"x":'+p.x+',"y":'+p.y)){console.log('WRONG SPAWN',at);continue}}console.log('default',await measure(3000));await shot(s.name+'-1default')}
+  if(s.turn)await drag(s.turn,0);
+  await wheel(120,14);await drag(0,-400);await sleep(2500);
+  if(cfg.prof)await send('Profiler.start');console.log('low',await measure(3000));if(cfg.prof)console.log('HOT',hot((await send('Profiler.stop')).result.profile));
+  await shot(s.name+'-2low');
+  for(const a of s.angles??[]){await drag(a,0);await sleep(1500);await shot(s.name+'-a'+a)}
+  if(s.walk){if(cfg.prof)await send('Profiler.start');await run('__go()');for(const [dx,dy] of s.walk){const q=near({x:p.x+dx,y:p.y+dy});await run('__ws.send('+JSON.stringify(JSON.stringify({type:'world.walk',target:q}))+')');await sleep(cfg.leg??5000)}
+   console.log('walk',await run('__take()'),await run('__last'));if(cfg.prof){const pr=(await send('Profiler.stop')).result.profile;console.log('HOT',hot(pr));console.log(longs(pr))}await shot(s.name+'-3walk');console.log('LINKS',await run('JSON.stringify(__links)'))}
+}
+done(0);

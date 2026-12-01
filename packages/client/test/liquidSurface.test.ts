@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SHORE_REACH, shoreDepths } from '../src/render/world/liquidSurface.ts';
+import { COOLANT_PALETTE, liquidMaterial, SHORE_REACH, shoreDepths } from '../src/render/world/liquidSurface.ts';
 
 const close = (actual: number | undefined, expected: number): void => assert.ok(actual !== undefined && Math.abs(actual - expected) < 1e-5, `${actual} is not ${expected}`);
 
@@ -24,4 +24,11 @@ test('a pond is deepest in its middle and neighbouring chunks agree on the corne
   for (const depth of west) assert.ok(depth <= middle + 1e-5);
   assert.ok(middle > 6);
   close(west[16 * 17 + 3], 0);
+});
+
+test('water draws in one pass and every palette shares one program', () => {
+  const coolant = liquidMaterial();
+  const other = liquidMaterial({ ...COOLANT_PALETTE, deep: 0x102030, foam: 0xffffff });
+  assert.equal(coolant.forceSinglePass, true);
+  assert.equal(coolant.customProgramCacheKey(), other.customProgramCacheKey());
 });

@@ -1,5 +1,5 @@
 import { CHUNK_SIZE, type ChunkCoord, type ResolvedLevel, type SceneLayout, type ZoneAmbience } from '@containment/shared';
-import { BufferAttribute, BufferGeometry, Color, Group, Mesh, Sphere, Vector3, type ShaderMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Group, Mesh, Sphere, type Object3D, Vector3, type ShaderMaterial } from 'three';
 import { viewReachFor, type GameSettings } from '../../state/gameSettings.ts';
 import { createAmbienceLight, lightAmbience, nightOf, type AmbienceLight } from '../sceneLook.ts';
 import { createBlendedAmbience, type BlendedAmbience } from '../world/ambienceBlend.ts';
@@ -128,33 +128,34 @@ export class FarView {
     const moodGround = this.uniforms.moodGround.value;
     const moodKey = this.uniforms.moodKey.value;
     build.moods.slice(0, FAR_MOODS).forEach((ambience, index) => lightColors(lightAmbience(blendedOf(ambience), light), moodSky[index]!, moodGround[index]!, moodKey[index]!));
-    const land = new Group();
+    const land: Object3D[] = [];
     for (const tile of build.tiles) {
       const mesh = new Mesh(farGeometry(tile), this.terrain);
       mesh.name = 'farTerrain';
       mesh.matrixAutoUpdate = false;
       this.meshes.push(mesh);
-      land.add(mesh);
+      land.push(mesh);
     }
     build.moods.slice(0, FAR_MOODS).forEach((ambience, index) => {
       this.uniforms.moodNight.value[index] = nightOf(ambience.darkness);
     });
     this.props = new FarProps(build.props, this.uniforms);
-    for (const mesh of this.props.meshes) land.add(mesh);
+    land.push(...this.props.meshes);
     this.lights = new FarLights(build.lights, this.uniforms);
-    land.add(this.lights.pools, this.lights.heads);
+    land.push(this.lights.pools, this.lights.heads);
     this.reveal(land);
     this.built = true;
   }
 
-  private reveal(land: Group): void {
-    this.root.add(land);
+  private reveal(land: readonly Object3D[]): void {
+    this.root.add(...land);
     if (!this.prepare) return;
-    land.visible = false;
-    const show = (): void => {
-      land.visible = true;
+    const show = (visible: boolean): void => {
+      for (const object of land) object.visible = visible;
     };
-    void this.prepare(land).then(show, show);
+    show(false);
+    const shown = (): void => show(true);
+    void this.prepare(this.root).then(shown, shown);
   }
 
   private acceptLandmarks(landmarks: readonly Landmark[]): void {

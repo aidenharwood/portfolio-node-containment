@@ -80,7 +80,8 @@ test('a night city keeps its lit skyline, a dusk viewer sees it dimmed and dayli
     }
     for (const past of [0, 20, 48]) assert.equal(glowAirAt(past, day).share, GLOW_SHARE);
     assert.ok(glowAirAt(260, dusk).kept < glowAirAt(260, night).kept * 0.6);
-    assert.ok(glowAirAt(260, dusk).kept > 0.1);
+    assert.ok(glowAirAt(100, dusk).kept > 0.5);
+    for (const past of [200, 260]) assert.ok(glowAirAt(past, dusk).kept <= 1 - fogAt(past, dusk).total);
     for (const air of [day, rust]) {
       assert.equal(glowAirAt(220, air).share, 1);
       assert.ok(glowAirAt(220, air).gain <= 0.51);
