@@ -74,6 +74,8 @@ const OUT_OF_COMBAT_TICKS = 16;
 const ENGAGEMENT_TICKS = 12;
 const ENGAGED_CHASE_EXTRA_TILES = 10;
 
+const sameEncounter = (one: Creature, other: Creature): boolean => (one.summoner ?? one.entityId) === (other.summoner ?? other.entityId);
+
 export const SINGLE_WAY_TARGET_TAKEN = 'Someone else is already fighting that.';
 export const SINGLE_WAY_UNDER_ATTACK = "You're already under attack.";
 
@@ -103,11 +105,12 @@ export class CombatController implements EncounterHost {
       this.host.notify(player, 'warning', refusal);
       return;
     }
+    const finishing = player.heldFireOn === creature.entityId && isWeakenedFor(creature.definition, creature.integrity, player.record.skills);
     player.pendingInteraction = null;
     player.combatTargetId = creature.entityId;
     player.containTargetId = null;
     player.heldFireOn = null;
-    player.finishingTargetId = isWeakenedFor(creature.definition, creature.integrity, player.record.skills) ? creature.entityId : null;
+    player.finishingTargetId = finishing ? creature.entityId : null;
     player.lastChaseTarget = null;
     player.sendVitals();
   }
@@ -548,7 +551,8 @@ export class CombatController implements EncounterHost {
     if (this.isMultiCombat(level, creature.position)) return false;
     const other = player.engagedWith;
     if (!other || other === creature.entityId || tick >= player.engagedUntilTick) return false;
-    return level.creatures.get(other)?.isAlive === true;
+    const rival = level.creatures.get(other);
+    return rival?.isAlive === true && !sameEncounter(rival, creature);
   }
 
   private engageBoth(player: Player, creature: Creature, tick: number): void {

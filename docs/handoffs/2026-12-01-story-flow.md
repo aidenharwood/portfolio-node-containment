@@ -30,9 +30,37 @@ In the live game on the real GPU: Brandt, the Stores, the Glasshouse, the Breake
 
 Looked at in the live game: all 37 quest props on the overworld, Adebayo, Cass and Idris, the either-step in the tracker, and the new lines of Kessel, Fenn, Nakamura, Ysolde and Vale. All six fights (each boss ended and contained) were run through a real server on shipped content, with an operative far above their level, and set the right flag. Halloran's new line, the lines about the bosses being ended, and Mercer's, Vance's, Juno's and Roux's lines are only covered by tests. The party-credit path was not run live.
 
+## Update (2026-12-02): the bosses at their own level, aiming to contain
+
+`scripts/_bossfights.ts` runs a boss fight in-process on the shipped content. The operative is at the quest's recommended level in that level's armour line and best weapon, has `typicalFortitude`, exactly the Containment the boss needs, Research 1 and 10 of the food sold at that point. The bot policies are: `naive` (only attacks), `plain` (eats under 45%), `dodge` (also steps out of telegraphs and hazards), `adds` (also kills adds first) and `smart` (both). Usage: `node scripts/_bossfights.ts runs=8 boss=keeper,brightly policies=plain,dodge offset=0` (add `trace=1 why=1` to see each tick and every boss reset).
+
+Two server bugs came out of it, both fixed, each with a test:
+
+- **A boss dropped the player when its own add hit them outside its arena, then went home at full health.** Every boss can chase 17 tiles (leash 7 plus 10 while engaged), but the multi-combat arenas end 6 to 14 tiles out. Out there, an add's hit marked the player "busy elsewhere" and the boss let go. A boss and its adds now count as one fight (`sameEncounter` in `combatController.ts`).
+- **Stepping out of a telegraph and attacking again could finish a boss the player meant to contain.** `engage` treated any attack on a weakened specimen as "finish it", even when the player had never been told it was weakened. Now finishing needs an attack while fire is held. Otherwise fire is held again with the notice.
+
+Results after the fixes, 8 fights each (contained out of 8; the rest were knocked out, none killed by mistake):
+
+| Boss (level, quest level, Containment) | plain melee / ranged / psionic | dodge melee / ranged / psionic | adds first |
+| --- | --- | --- | --- |
+| Orchard Keeper (19, 15, 15) | 8 / 8 / 8 | 8 / 8 / 8 | 0 in every style |
+| Mr Brightly (29, 27, 25) | 6 / 5 / 8 | 8 / 8 / 8 | 0 / 0 / 8 |
+| The Precentor (49, 46, 45) | 4 / 4 / 8 | 3 / 1 / 4 | 0 in every style |
+| The Warden of Null (58, 56, 50) | 5 / 7 / 8 | 7 / 5 / 8 | 0 in every style |
+
+What this says, for the owner to decide (nothing changed for these):
+
+- **Killing the adds first is fatal.** Seed mites, choir echoes and Null staff come back every 40 to 60 ticks, up to 3 at a time, as long as the fight lasts. They are on-level regular creatures, so an operative who fights them never gets to the boss. Only Brightly's focus group (summoned once) can be cleared. Yet the Keeper's journal says "kill the mites first", and Brightly's says "cut the static, then the focus group, then the smile".
+- **The Precentor is a coin flip for melee and ranged** at its quest level with 10 moss pasties, and dodging its ring and descant with this bot makes it worse. All four bosses strike psionically, so psionic operatives in warden armour win every fight, and win comfortably.
+- **Containment gates.** Quest rewards alone reach Containment 12 by the end of the story. The main story requires 10 (`seed-stock`), 25 (`name-tape`) and 35 (`countersong`), and the bosses ask for 15, 25, 45 and 50. Containing the Keeper on schedule means about 1,470 XP past Containment 10, which is roughly 170 scarecoats at 8.6 XP each.
+- The bot is not a player. It dodges to the nearest safe tile and does not kite, so the dodge column is a lower bound.
+
+Also: `ARCHITECTURE.md` still described containment seals, which were replaced by clearance on 2026-11-10. The containment section now matches the code.
+
 ## Open
 
-- The fights have not been played at their proper level with containment as the aim.
+- The boss findings above: the endless adds versus the journals' advice, the Precentor for melee and ranged, the psionic edge on every boss, and the Containment grind before the Keeper.
+- The bosses have been run only by the simulation bot, not played live at their level.
 
 - `site-orchard`'s seed drawer, the bunk frame, the fridge and the casualty board still stand outdoors. Their text says so, so they were left.
 - The tram ride, most interiors and the facility levels below Gallowglass, Tallow, Vesper and Null have still not been walked.

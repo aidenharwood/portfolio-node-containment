@@ -12,7 +12,7 @@ import {
   type TilePoint,
 } from '@containment/shared';
 import { Creature } from '../src/world/creature.ts';
-import { anchor, createHarness, inRoom, type Harness } from './support/testHarness.ts';
+import { anchor, createHarness, inRoom, levelPoint, localInRoom, type Harness } from './support/testHarness.ts';
 
 const veteran = (record: CharacterRecord): CharacterRecord => {
   const skills = createStartingSkills({ fortitude: experienceForLevel(60) });
@@ -96,6 +96,27 @@ describe('boss encounters', () => {
     harness.gameplay.teleport(harness.player, anchor('fx-hub', 'recovery'));
     harness.ticksUntil(() => boss.encounter?.engaged === false, 20);
     assert.equal(summonsOf(harness, boss).length, 0);
+  });
+
+  test('a boss keeps its target when its own adds engage the player outside a multi-combat area', () => {
+    const { harness, boss } = stage({ mechanics: [{ kind: 'summon', id: 'mites', creatureId: 'gloam-mite', count: 2, maxAlive: 2 }] });
+    const level = harness.gameplay.world.levelOf(harness.player);
+    harness.gameplay.teleport(harness.player, inRoom('fx-arena', 'nook', { x: 0, y: 1 }));
+    level.vacate(boss);
+    boss.position = levelPoint('fx-arena', localInRoom('fx-arena', 'nook', { x: 1, y: 1 }));
+    level.occupy(boss);
+    boss.targetId = harness.player.entityId;
+    boss.engagedWith = harness.player.entityId;
+    boss.engagedUntilTick = Number.MAX_SAFE_INTEGER;
+    assert.ok(!harness.gameplay.combatIsMulti(level, boss.position));
+    for (let tick = 0; tick < 120; tick++) {
+      harness.player.setIntegrity(harness.player.maxIntegrity);
+      harness.gameplay.tick();
+      assert.equal(boss.targetId, harness.player.entityId, `the boss lost its target at tick ${tick}`);
+      assert.ok(!boss.returningHome, `the boss went home at tick ${tick}`);
+    }
+    const adds = new Set(summonsOf(harness, boss).map((add) => add.entityId));
+    assert.ok(harness.sink.messages.some((message) => message.type === 'combat.hit' && adds.has(message.attackerId)), 'the adds attacked the player');
   });
 
   test('adds vanish when the boss falls', () => {

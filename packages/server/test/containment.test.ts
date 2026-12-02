@@ -157,6 +157,21 @@ describe('containment', () => {
     assert.ok(!harness.sink.messages.some((message) => message.type === 'combat.death' && message.containedBy !== undefined));
   });
 
+  test('attacking a weakened specimen again after stepping away holds fire before it finishes it', () => {
+    const harness = createHarness({ prepare: operative(6) });
+    const creature = warden(harness);
+    harness.send({ type: 'world.interact', targetKind: 'creature', instanceId: 'arena-warden', interactionIndex: 0 });
+    harness.ticksUntil(() => harness.player.heldFireOn === creature.entityId, 2000);
+    harness.send({ type: 'world.walk', target: harness.player.position });
+    assert.equal(harness.player.heldFireOn, null);
+    harness.send({ type: 'world.interact', targetKind: 'creature', instanceId: 'arena-warden', interactionIndex: 0 });
+    harness.ticksUntil(() => harness.player.heldFireOn === creature.entityId, 200);
+    assert.ok(creature.isAlive);
+    harness.send({ type: 'world.interact', targetKind: 'creature', instanceId: 'arena-warden', interactionIndex: 1 });
+    harness.ticksUntil(() => !creature.isAlive, 200);
+    assert.ok(harness.sink.messages.some((message) => message.type === 'combat.death' && message.containedBy !== undefined));
+  });
+
   test('below the containment level an operative fights a boss to the end as before', () => {
     const harness = createHarness({ prepare: operative(2) });
     const creature = warden(harness);
