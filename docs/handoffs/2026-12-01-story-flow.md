@@ -63,7 +63,7 @@ The owner said to keep going, so these were decided here, each one checked in th
 
 - **The journals no longer say to kill the adds first.** The Keeper's journal and Kessel's line now say the mites keep coming and to stay on the Keeper. Brightly's journal now says to keep out of the static and the jingle and to keep at the smile. The adds are unchanged: they are there to pile on pressure, not to be cleared.
 - **The Precentor.** With `dmg=1` its choir echoes dealt as much damage as the boss itself. The chorus now comes one echo every 60 ticks with at most 2 alive (it was 2 at a time, up to 3), and the cantus and descant come every 22 and 20 ticks (they were every 16 and 12).
-- **Not psionic every time.** The Keeper's root snare and the Warden's lockdown now strike as melee. The bosses' basic attacks are still psionic, so psionic operatives still eat about half the food. Making them fully even would mean changing what the bosses are, which is left to the owner.
+- **Not psionic every time.** The Keeper's root snare and the Warden's lockdown now strike as melee. Each boss also switches its basic attack in a late phase, as the Precentor already did with ranged: the Keeper (below 50%) and the Warden (below 33%) to melee, Mr Brightly (below 30%) to ranged. Each announcement says so. Psionic operatives used to eat about half the food the others did; now the gap is small, except at the Precentor.
 - **The Containment gates were left alone.** The requirements follow the quest level all the way through, which looks deliberate: containing a boss is the optional, harder path, and Containment is trained on its own.
 
 Results, 16 fights each (contained out of 16):
@@ -71,15 +71,17 @@ Results, 16 fights each (contained out of 16):
 | Boss | plain melee / ranged / psionic | dodge melee / ranged / psionic | adds first |
 | --- | --- | --- | --- |
 | Orchard Keeper | 16 / 16 / 16 | 16 / 16 / 16 | 0 in every style |
-| Mr Brightly | 15 / 14 / 16 | 14 / 16 / 16 | 0 / 0 / 13 |
-| The Precentor | 15 / 15 / 16 | 11 / 7 / 15 | 0 in every style |
-| The Warden of Null | 12 / 14 / 16 | 14 / 14 / 16 | 0 in every style |
+| Mr Brightly | 14 / 14 / 16 | 15 / 16 / 16 | 0 / 0 / 13 |
+| The Precentor | 16 / 15 / 16 | 7 / 9 / 12 | 0 in every style |
+| The Warden of Null | 15 / 16 / 15 | 16 / 14 / 16 | 0 in every style |
+
+The "adds first" column was run before the phase changes. Food eaten per fight, plain policy, melee / ranged / psionic: Keeper 3.9 / 4.7 / 3.0, Brightly 9.0 / 6.8 / 4.0, Precentor 7.6 / 8.2 / 4.8, Warden 7.6 / 8.1 / 4.5.
 
 Melee and ranged still do worse at the Precentor when they dodge. The bot steps to the nearest safe tile and loses time while the echoes keep hitting it, so this column is for a better player to judge.
 
 ## Open
 
-- The psionic edge from the bosses' basic attacks. Whether the Containment gates on the bosses should come down.
+- Psionic is still the easiest style against Brightly, the Precentor and the Warden, though the gap is smaller. Dodging at the Precentor costs more than it saves for this bot. Whether the Containment gates on the bosses should come down.
 - The bosses have been run only by the simulation bot, not played live at their level.
 
 - `site-orchard`'s seed drawer, the bunk frame, the fridge and the casualty board still stand outdoors. Their text says so, so they were left.
