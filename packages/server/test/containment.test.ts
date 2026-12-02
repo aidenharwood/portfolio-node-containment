@@ -172,6 +172,19 @@ describe('containment', () => {
     assert.ok(harness.sink.messages.some((message) => message.type === 'combat.death' && message.containedBy !== undefined));
   });
 
+  test('stepping away from a specimen one meant to finish forgets that intent', () => {
+    const harness = createHarness({ prepare: operative(6) });
+    const creature = warden(harness);
+    harness.send({ type: 'world.interact', targetKind: 'creature', instanceId: 'arena-warden', interactionIndex: 0 });
+    harness.ticksUntil(() => harness.player.heldFireOn === creature.entityId, 2000);
+    harness.send({ type: 'world.interact', targetKind: 'creature', instanceId: 'arena-warden', interactionIndex: 0 });
+    assert.equal(harness.player.finishingTargetId, creature.entityId);
+    harness.send({ type: 'world.walk', target: harness.player.position });
+    assert.equal(harness.player.finishingTargetId, null);
+    for (let tick = 0; tick < 60; tick++) harness.gameplay.tick();
+    assert.ok(creature.isAlive);
+  });
+
   test('below the containment level an operative fights a boss to the end as before', () => {
     const harness = createHarness({ prepare: operative(2) });
     const creature = warden(harness);

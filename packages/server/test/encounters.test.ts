@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
+  createDefaultDraft,
   createStartingSkills,
   experienceForLevel,
   isInFootprint,
@@ -12,7 +13,8 @@ import {
   type TilePoint,
 } from '@containment/shared';
 import { Creature } from '../src/world/creature.ts';
-import { anchor, createHarness, inRoom, levelPoint, localInRoom, type Harness } from './support/testHarness.ts';
+import { createCharacterRecord } from '../src/characters/characterFactory.ts';
+import { anchor, CONTENT, createHarness, inRoom, levelPoint, localInRoom, RecordingSink, type Harness } from './support/testHarness.ts';
 
 const veteran = (record: CharacterRecord): CharacterRecord => {
   const skills = createStartingSkills({ fortitude: experienceForLevel(60) });
@@ -117,6 +119,38 @@ describe('boss encounters', () => {
     }
     const adds = new Set(summonsOf(harness, boss).map((add) => add.entityId));
     assert.ok(harness.sink.messages.some((message) => message.type === 'combat.hit' && adds.has(message.attackerId)), 'the adds attacked the player');
+  });
+
+  test('an add a second operative engages outside a multi-combat area turns on that operative', () => {
+    const { harness, boss } = stage({ mechanics: [{ kind: 'summon', id: 'mites', creatureId: 'gloam-mite', count: 1, maxAlive: 1 }] });
+    const level = harness.gameplay.world.levelOf(harness.player);
+    harness.gameplay.teleport(harness.player, inRoom('fx-arena', 'nook', { x: 0, y: 1 }));
+    level.vacate(boss);
+    boss.position = levelPoint('fx-arena', localInRoom('fx-arena', 'nook', { x: 1, y: 1 }));
+    level.occupy(boss);
+    boss.targetId = harness.player.entityId;
+    boss.engagedWith = harness.player.entityId;
+    boss.engagedUntilTick = Number.MAX_SAFE_INTEGER;
+    harness.gameplay.tick();
+    const [add] = summonsOf(harness, boss);
+    assert.ok(add);
+    const second = new RecordingSink();
+    const record = veteran(createCharacterRecord({ ...createDefaultDraft(), name: 'Second Operative' }, { id: 'character-2', accountId: 'account-2' }, CONTENT));
+    const other = harness.gameplay.enterWorld({ ...record, location: inRoom('fx-arena', 'nook', { x: 0, y: 2 }) }, second);
+    assert.ok(!harness.gameplay.combatIsMulti(level, add.position));
+    add.engagedWith = null;
+    add.nextAttackTick = Number.MAX_SAFE_INTEGER;
+    harness.gameplay.handle(other, { type: 'world.interact', targetKind: 'creature', instanceId: add.placement.instanceId, interactionIndex: 0 });
+    harness.ticksUntil(() => add.engagedWith === other.entityId, 40);
+    assert.equal(add.targetId, harness.player.entityId);
+    add.nextAttackTick = 0;
+    for (let tick = 0; tick < 40 && add.isAlive; tick++) {
+      harness.player.setIntegrity(harness.player.maxIntegrity);
+      other.setIntegrity(other.maxIntegrity);
+      harness.gameplay.tick();
+    }
+    assert.ok(!second.messages.some((message) => message.type === 'notice' && /already fighting/.test(message.text)), 'the second operative was refused');
+    assert.ok(!add.isAlive || add.targetId === other.entityId, 'the add kept attacking the first operative');
   });
 
   test('adds vanish when the boss falls', () => {

@@ -179,8 +179,11 @@ export function findContentIssues(content: GameContent): string[] {
       if (entry.chance <= 0 || entry.chance > 1) report(where, `loot chance for "${entry.itemId}" must be in (0, 1]`);
     }
     if (creature.integrity <= 0) report(where, 'integrity must be positive');
-    if (creature.attack.maxHit < 1) report(where, 'attack maxHit must be at least 1');
-    if (creature.attack.projectile && creature.attack.style === 'melee') report(where, 'a melee attack cannot have a projectile');
+    for (const attack of [creature.attack, ...(creature.encounter?.phases ?? []).flatMap((phase) => (phase.attack ? [phase.attack] : []))]) {
+      if (attack.maxHit < 1) report(where, 'attack maxHit must be at least 1');
+      if (attack.projectile && attack.style === 'melee') report(where, 'a melee attack cannot have a projectile');
+      if (attack.style !== 'melee' && attack.range < 2) report(where, `a ${attack.style} attack must reach further than 1 tile`);
+    }
   }
 
   for (const quest of content.quests.values()) {

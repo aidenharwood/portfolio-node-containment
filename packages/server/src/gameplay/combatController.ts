@@ -139,6 +139,7 @@ export class CombatController implements EncounterHost {
   disengage(player: Player): void {
     player.containTargetId = null;
     player.heldFireOn = null;
+    player.finishingTargetId = null;
     if (player.combatTargetId === null) return;
     player.combatTargetId = null;
     player.lastChaseTarget = null;
@@ -311,6 +312,8 @@ export class CombatController implements EncounterHost {
       return;
     }
 
+    const rival = this.engagedRival(creature, level, tick);
+    if (rival) creature.targetId = rival.entityId;
     let target = creature.targetId ? level.players.get(creature.targetId) : undefined;
     if (target && this.playerBusyElsewhere(target, creature, level, tick)) target = undefined;
     if (creature.targetId && (!target || target.isIncapacitated || target.isRidingTram)) {
@@ -356,7 +359,7 @@ export class CombatController implements EncounterHost {
 
   scorch(creature: Creature, player: Player, damage: number, level: LevelInstance, tick: number): void {
     const resistance = deriveCombatProfile(player.record.skills, player.combatStats(this.content.items)).hazardResistance;
-    this.landOnPlayer(creature, player, { hit: true, damage: shieldedHazardDamage(damage, resistance) }, creature.attackProfile().style, level, tick);
+    this.landOnPlayer(creature, player, { hit: true, damage: shieldedHazardDamage(damage, resistance) }, creature.definition.attack.style, level, tick);
   }
 
   private resolveCreatureAttack(creature: Creature, player: Player, attack: AttackProfile, level: LevelInstance, tick: number, engage: boolean): void {
@@ -389,6 +392,8 @@ export class CombatController implements EncounterHost {
     const idle = player.combatTargetId === null && player.path.length === 0 && !player.pendingInteraction && !player.dialogue;
     if (idle) {
       player.combatTargetId = creature.entityId;
+      player.heldFireOn = null;
+      player.finishingTargetId = null;
       player.sendVitals();
     }
   }
@@ -410,8 +415,8 @@ export class CombatController implements EncounterHost {
 
     for (const player of level.players.values()) {
       if (player.combatTargetId === creature.entityId) this.disengage(player);
-      if (player.finishingTargetId === creature.entityId) player.finishingTargetId = null;
     }
+    this.forgetFinishing(creature, level);
 
     const credited = new Set([...creature.contributors, killer.entityId]);
     creature.contributors.clear();
@@ -490,6 +495,9 @@ export class CombatController implements EncounterHost {
       if (creature.targetId === player.entityId) this.sendHome(creature, level);
     }
     player.combatTargetId = null;
+    player.containTargetId = null;
+    player.heldFireOn = null;
+    player.finishingTargetId = null;
     player.lastChaseTarget = null;
     player.path = [];
     player.pendingInteraction = null;
@@ -512,6 +520,7 @@ export class CombatController implements EncounterHost {
 
   private resetHome(creature: Creature, level: LevelInstance): void {
     this.encounters.reset(creature, level);
+    this.forgetFinishing(creature, level);
     creature.targetId = null;
     creature.engagedWith = null;
     creature.contributors.clear();
@@ -523,8 +532,16 @@ export class CombatController implements EncounterHost {
     level.occupy(creature);
   }
 
+  private forgetFinishing(creature: Creature, level: LevelInstance): void {
+    for (const player of level.players.values()) {
+      if (player.finishingTargetId === creature.entityId) player.finishingTargetId = null;
+      if (player.heldFireOn === creature.entityId) player.heldFireOn = null;
+    }
+  }
+
   private sendHome(creature: Creature, level: LevelInstance): void {
     this.encounters.reset(creature, level);
+    this.forgetFinishing(creature, level);
     creature.targetId = null;
     creature.engagedWith = null;
     creature.contributors.clear();
@@ -553,6 +570,14 @@ export class CombatController implements EncounterHost {
     if (!other || other === creature.entityId || tick >= player.engagedUntilTick) return false;
     const rival = level.creatures.get(other);
     return rival?.isAlive === true && !sameEncounter(rival, creature);
+  }
+
+  private engagedRival(creature: Creature, level: LevelInstance, tick: number): Player | undefined {
+    if (creature.engagedWith === null || creature.engagedWith === creature.targetId || tick >= creature.engagedUntilTick) return undefined;
+    if (this.isMultiCombat(level, creature.position)) return undefined;
+    const rival = level.players.get(creature.engagedWith);
+    if (!rival || rival.isIncapacitated || rival.isRidingTram || level.isSafe(rival.position) || !level.isInterestOf(rival, creature.position)) return undefined;
+    return this.playerBusyElsewhere(rival, creature, level, tick) ? undefined : rival;
   }
 
   private engageBoth(player: Player, creature: Creature, tick: number): void {
