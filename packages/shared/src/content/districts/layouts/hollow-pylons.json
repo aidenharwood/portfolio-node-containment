@@ -30,13 +30,17 @@
     { "id": "hollow-pylons-flood-mast-3", "object": "flood-mast", "at": { "room": "ground", "dx": 49, "dy": 45 } },
     { "id": "hollow-pylons-barricade-4", "object": "barricade", "at": { "room": "ground", "dx": 52, "dy": 23 } },
     { "id": "hollow-pylons-red-moss-6", "object": "red-moss", "at": { "room": "ground", "dx": 60, "dy": 55 } },
-    { "id": "tuning-station-lab-bench-0", "object": "lab-bench", "at": { "room": "tuning-station", "dx": 2, "dy": 3 } },
-    { "id": "tuning-station-lab-bench-1", "object": "lab-bench", "at": { "room": "tuning-station", "dx": 3, "dy": 3 } },
-    { "id": "tuning-station-lab-bench-2", "object": "lab-bench", "at": { "room": "tuning-station", "dx": 4, "dy": 3 } },
-    { "id": "tuning-station-lab-bench-3", "object": "lab-bench", "at": { "room": "tuning-station", "dx": 5, "dy": 3 } },
-    { "id": "tuning-station-shelving-4", "object": "shelving", "at": { "room": "tuning-station", "dx": 9, "dy": 0 }, "facing": "south" },
-    { "id": "tuning-station-shelving-5", "object": "shelving", "at": { "room": "tuning-station", "dx": 10, "dy": 0 }, "facing": "south" },
-    { "id": "tuning-station-shelving-6", "object": "shelving", "at": { "room": "tuning-station", "dx": 11, "dy": 0 }, "facing": "south" },
+    { "id": "tuning-station-radio-set-0", "object": "radio-set", "at": { "room": "tuning-station", "dx": 1, "dy": 0 }, "facing": "south" },
+    { "id": "tuning-station-radio-set-1", "object": "radio-set", "at": { "room": "tuning-station", "dx": 2, "dy": 0 }, "facing": "south" },
+    { "id": "tuning-station-filing-cabinet-2", "object": "filing-cabinet", "at": { "room": "tuning-station", "dx": 9, "dy": 0 }, "facing": "south" },
+    { "id": "tuning-station-filing-cabinet-3", "object": "filing-cabinet", "at": { "room": "tuning-station", "dx": 10, "dy": 0 }, "facing": "south" },
+    { "id": "tuning-station-map-table-4", "object": "map-table", "at": { "room": "tuning-station", "dx": 4, "dy": 3 } },
+    { "id": "tuning-station-map-table-5", "object": "map-table", "at": { "room": "tuning-station", "dx": 5, "dy": 3 } },
+    { "id": "tuning-station-desk-6", "object": "desk", "at": { "room": "tuning-station", "dx": 8, "dy": 3 } },
+    { "id": "tuning-station-desk-7", "object": "desk", "at": { "room": "tuning-station", "dx": 9, "dy": 3 } },
+    { "id": "tuning-station-chair-8", "object": "chair", "at": { "room": "tuning-station", "dx": 8, "dy": 2 }, "facing": "south" },
+    { "id": "tuning-station-chair-9", "object": "chair", "at": { "room": "tuning-station", "dx": 9, "dy": 2 }, "facing": "south" },
+    { "id": "tuning-station-lab-bench-10", "object": "lab-bench", "at": { "room": "tuning-station", "dx": 1, "dy": 3 } },
     { "id": "hollow-pylons-poi-steppe-reliquary-0", "object": "steppe-reliquary", "at": { "room": "ground", "dx": 30, "dy": 56 } },
     { "id": "hollow-pylons-path-light-0", "object": "path-light", "at": { "room": "ground", "dx": 22, "dy": 40 }, "facing": "east" },
     { "id": "hollow-pylons-path-light-1", "object": "path-light", "at": { "room": "ground", "dx": 31, "dy": 40 }, "facing": "west" },
@@ -160,7 +164,7 @@
   ],
   "assemblies": [],
   "npcs": [
-    { "id": "tuning-station-tuner-anwen", "npc": "tuner-anwen", "at": { "room": "tuning-station", "dx": 7, "dy": 2 } }
+    { "id": "tuning-station-tuner-anwen", "npc": "tuner-anwen", "at": { "room": "tuning-station", "dx": 6, "dy": 2 } }
   ],
   "creatures": [
     { "id": "hollow-pylons-shard-wisp-0", "creature": "shard-wisp", "at": { "room": "ground", "dx": 3, "dy": 55 } },

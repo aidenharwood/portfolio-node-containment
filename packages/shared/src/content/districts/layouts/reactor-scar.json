@@ -33,13 +33,17 @@
     { "id": "reactor-scar-barricade-4", "object": "barricade", "at": { "room": "ground", "dx": 46, "dy": 22 } },
     { "id": "reactor-scar-wreck-plate-6", "object": "wreck-plate", "at": { "room": "ground", "dx": 10, "dy": 48 } },
     { "id": "reactor-scar-tide-weed-7", "object": "tide-weed", "at": { "room": "ground", "dx": 54, "dy": 57 } },
-    { "id": "scar-watch-station-lab-bench-0", "object": "lab-bench", "at": { "room": "scar-watch-station", "dx": 2, "dy": 3 } },
-    { "id": "scar-watch-station-lab-bench-1", "object": "lab-bench", "at": { "room": "scar-watch-station", "dx": 3, "dy": 3 } },
-    { "id": "scar-watch-station-lab-bench-2", "object": "lab-bench", "at": { "room": "scar-watch-station", "dx": 4, "dy": 3 } },
-    { "id": "scar-watch-station-lab-bench-3", "object": "lab-bench", "at": { "room": "scar-watch-station", "dx": 5, "dy": 3 } },
-    { "id": "scar-watch-station-shelving-4", "object": "shelving", "at": { "room": "scar-watch-station", "dx": 9, "dy": 0 }, "facing": "south" },
-    { "id": "scar-watch-station-shelving-5", "object": "shelving", "at": { "room": "scar-watch-station", "dx": 10, "dy": 0 }, "facing": "south" },
-    { "id": "scar-watch-station-shelving-6", "object": "shelving", "at": { "room": "scar-watch-station", "dx": 11, "dy": 0 }, "facing": "south" },
+    { "id": "scar-watch-station-radio-set-0", "object": "radio-set", "at": { "room": "scar-watch-station", "dx": 1, "dy": 0 }, "facing": "south" },
+    { "id": "scar-watch-station-radio-set-1", "object": "radio-set", "at": { "room": "scar-watch-station", "dx": 2, "dy": 0 }, "facing": "south" },
+    { "id": "scar-watch-station-filing-cabinet-2", "object": "filing-cabinet", "at": { "room": "scar-watch-station", "dx": 9, "dy": 0 }, "facing": "south" },
+    { "id": "scar-watch-station-filing-cabinet-3", "object": "filing-cabinet", "at": { "room": "scar-watch-station", "dx": 10, "dy": 0 }, "facing": "south" },
+    { "id": "scar-watch-station-map-table-4", "object": "map-table", "at": { "room": "scar-watch-station", "dx": 4, "dy": 3 } },
+    { "id": "scar-watch-station-map-table-5", "object": "map-table", "at": { "room": "scar-watch-station", "dx": 5, "dy": 3 } },
+    { "id": "scar-watch-station-desk-6", "object": "desk", "at": { "room": "scar-watch-station", "dx": 8, "dy": 3 } },
+    { "id": "scar-watch-station-desk-7", "object": "desk", "at": { "room": "scar-watch-station", "dx": 9, "dy": 3 } },
+    { "id": "scar-watch-station-chair-8", "object": "chair", "at": { "room": "scar-watch-station", "dx": 8, "dy": 2 }, "facing": "south" },
+    { "id": "scar-watch-station-chair-9", "object": "chair", "at": { "room": "scar-watch-station", "dx": 9, "dy": 2 }, "facing": "south" },
+    { "id": "scar-watch-station-lab-bench-10", "object": "lab-bench", "at": { "room": "scar-watch-station", "dx": 1, "dy": 3 } },
     { "id": "reactor-scar-poi-wreck-strongroom-0", "object": "wreck-strongroom", "at": { "room": "ground", "dx": 49, "dy": 25 } },
     { "id": "reactor-scar-path-light-0", "object": "path-light", "at": { "room": "ground", "dx": 31, "dy": 38 }, "facing": "east" },
     { "id": "reactor-scar-path-light-1", "object": "path-light", "at": { "room": "ground", "dx": 40, "dy": 38 }, "facing": "west" },
@@ -163,7 +167,7 @@
   ],
   "assemblies": [],
   "npcs": [
-    { "id": "scar-watch-station-reactor-watch-ilse", "npc": "reactor-watch-ilse", "at": { "room": "scar-watch-station", "dx": 7, "dy": 2 } }
+    { "id": "scar-watch-station-reactor-watch-ilse", "npc": "reactor-watch-ilse", "at": { "room": "scar-watch-station", "dx": 6, "dy": 2 } }
   ],
   "creatures": [
     { "id": "reactor-scar-bilge-wraith-0", "creature": "bilge-wraith", "at": { "room": "ground", "dx": 28, "dy": 12 } },

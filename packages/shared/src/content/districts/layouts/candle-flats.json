@@ -32,14 +32,20 @@
     { "id": "candle-flats-precursor-pylon-1", "object": "precursor-pylon", "at": { "room": "ground", "dx": 46, "dy": 30 } },
     { "id": "candle-flats-flood-mast-2", "object": "flood-mast", "at": { "room": "ground", "dx": 57, "dy": 44 } },
     { "id": "candle-flats-barricade-4", "object": "barricade", "at": { "room": "ground", "dx": 13, "dy": 21 } },
-    { "id": "vigil-house-notice-board-0", "object": "notice-board", "at": { "room": "vigil-house", "dx": 5, "dy": 0 }, "facing": "south" },
-    { "id": "vigil-house-table-1", "object": "table", "at": { "room": "vigil-house", "dx": 6, "dy": 1 } },
-    { "id": "vigil-house-street-bench-2", "object": "street-bench", "at": { "room": "vigil-house", "dx": 2, "dy": 4 }, "facing": "north" },
-    { "id": "vigil-house-street-bench-3", "object": "street-bench", "at": { "room": "vigil-house", "dx": 3, "dy": 4 }, "facing": "north" },
-    { "id": "vigil-house-street-bench-4", "object": "street-bench", "at": { "room": "vigil-house", "dx": 9, "dy": 4 }, "facing": "north" },
-    { "id": "vigil-house-street-bench-5", "object": "street-bench", "at": { "room": "vigil-house", "dx": 10, "dy": 4 }, "facing": "north" },
-    { "id": "vigil-house-street-bench-6", "object": "street-bench", "at": { "room": "vigil-house", "dx": 2, "dy": 6 }, "facing": "north" },
-    { "id": "vigil-house-street-bench-7", "object": "street-bench", "at": { "room": "vigil-house", "dx": 9, "dy": 6 }, "facing": "north" },
+    { "id": "vigil-house-altar-0", "object": "altar", "at": { "room": "vigil-house", "dx": 5, "dy": 0 }, "facing": "south" },
+    { "id": "vigil-house-notice-board-1", "object": "notice-board", "at": { "room": "vigil-house", "dx": 10, "dy": 0 }, "facing": "south" },
+    { "id": "vigil-house-candle-stand-2", "object": "candle-stand", "at": { "room": "vigil-house", "dx": 3, "dy": 0 } },
+    { "id": "vigil-house-candle-stand-3", "object": "candle-stand", "at": { "room": "vigil-house", "dx": 8, "dy": 0 } },
+    { "id": "vigil-house-candle-stand-4", "object": "candle-stand", "at": { "room": "vigil-house", "dx": 1, "dy": 1 } },
+    { "id": "vigil-house-candle-stand-5", "object": "candle-stand", "at": { "room": "vigil-house", "dx": 10, "dy": 1 } },
+    { "id": "vigil-house-candle-stand-6", "object": "candle-stand", "at": { "room": "vigil-house", "dx": 2, "dy": 2 } },
+    { "id": "vigil-house-candle-stand-7", "object": "candle-stand", "at": { "room": "vigil-house", "dx": 9, "dy": 2 } },
+    { "id": "vigil-house-pew-8", "object": "pew", "at": { "room": "vigil-house", "dx": 1, "dy": 5 }, "facing": "north" },
+    { "id": "vigil-house-pew-9", "object": "pew", "at": { "room": "vigil-house", "dx": 2, "dy": 5 }, "facing": "north" },
+    { "id": "vigil-house-pew-10", "object": "pew", "at": { "room": "vigil-house", "dx": 3, "dy": 5 }, "facing": "north" },
+    { "id": "vigil-house-pew-11", "object": "pew", "at": { "room": "vigil-house", "dx": 8, "dy": 5 }, "facing": "north" },
+    { "id": "vigil-house-pew-12", "object": "pew", "at": { "room": "vigil-house", "dx": 9, "dy": 5 }, "facing": "north" },
+    { "id": "vigil-house-pew-13", "object": "pew", "at": { "room": "vigil-house", "dx": 10, "dy": 5 }, "facing": "north" },
     { "id": "candle-flats-poi-steppe-reliquary-0", "object": "steppe-reliquary", "at": { "room": "ground", "dx": 50, "dy": 41 } },
     { "id": "candle-flats-poi-red-trace-1", "object": "red-trace", "at": { "room": "ground", "dx": 25, "dy": 7 } },
     { "id": "candle-flats-poi-sprung-cell-door-2", "object": "sprung-cell-door", "at": { "room": "ground", "dx": 29, "dy": 24 } },
@@ -197,7 +203,7 @@
   ],
   "dressing": {
     "ground": { "theme": "street", "people": 0 },
-    "vigil-house": { "theme": "civic", "people": 0 }
+    "vigil-house": { "theme": "chapel", "people": 0 }
   },
   "furnish": { "landmarks": ["ground"] }
 }

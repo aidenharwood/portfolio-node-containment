@@ -10,7 +10,7 @@
   "square": { "column": 8, "row": 1 },
   "steps": [
     { "kind": "rise", "rect": { "x": 26, "y": 25, "width": 14, "height": 10 }, "height": 4 },
-    { "kind": "building", "id": "stacks-reading-room", "rect": { "x": 27, "y": 26, "width": 12, "height": 8 }, "floor": "ceramic", "wall": "wall", "doors": [{ "side": "south", "width": 2 }] },
+    { "kind": "building", "id": "stacks-reading-room", "rect": { "x": 27, "y": 26, "width": 12, "height": 8 }, "floor": "carpet", "wall": "wall", "doors": [{ "side": "south", "width": 2 }] },
     { "kind": "patch", "rect": { "x": 29, "y": 35, "width": 8, "height": 2 }, "tile": "concrete" },
     { "kind": "patch", "rect": { "x": 32, "y": 35, "width": 2, "height": 2 }, "tile": "concrete" },
     { "kind": "patch", "rect": { "x": 32, "y": 36, "width": 11, "height": 2 }, "tile": "concrete" },
@@ -29,13 +29,21 @@
     { "id": "the-stacks-bollard-1", "object": "bollard", "at": { "room": "ground", "dx": 29, "dy": 53 } },
     { "id": "the-stacks-litter-bin-2", "object": "litter-bin", "at": { "room": "ground", "dx": 4, "dy": 27 } },
     { "id": "the-stacks-scrap-heap-5", "object": "scrap-heap", "at": { "room": "ground", "dx": 18, "dy": 58 } },
-    { "id": "stacks-reading-room-lab-bench-0", "object": "lab-bench", "at": { "room": "stacks-reading-room", "dx": 2, "dy": 3 } },
-    { "id": "stacks-reading-room-lab-bench-1", "object": "lab-bench", "at": { "room": "stacks-reading-room", "dx": 3, "dy": 3 } },
-    { "id": "stacks-reading-room-lab-bench-2", "object": "lab-bench", "at": { "room": "stacks-reading-room", "dx": 4, "dy": 3 } },
-    { "id": "stacks-reading-room-lab-bench-3", "object": "lab-bench", "at": { "room": "stacks-reading-room", "dx": 5, "dy": 3 } },
+    { "id": "stacks-reading-room-shelving-0", "object": "shelving", "at": { "room": "stacks-reading-room", "dx": 1, "dy": 0 }, "facing": "south" },
+    { "id": "stacks-reading-room-shelving-1", "object": "shelving", "at": { "room": "stacks-reading-room", "dx": 2, "dy": 0 }, "facing": "south" },
+    { "id": "stacks-reading-room-shelving-2", "object": "shelving", "at": { "room": "stacks-reading-room", "dx": 3, "dy": 0 }, "facing": "south" },
+    { "id": "stacks-reading-room-shelving-3", "object": "shelving", "at": { "room": "stacks-reading-room", "dx": 8, "dy": 0 }, "facing": "south" },
     { "id": "stacks-reading-room-shelving-4", "object": "shelving", "at": { "room": "stacks-reading-room", "dx": 9, "dy": 0 }, "facing": "south" },
     { "id": "stacks-reading-room-shelving-5", "object": "shelving", "at": { "room": "stacks-reading-room", "dx": 10, "dy": 0 }, "facing": "south" },
-    { "id": "stacks-reading-room-shelving-6", "object": "shelving", "at": { "room": "stacks-reading-room", "dx": 11, "dy": 0 }, "facing": "south" },
+    { "id": "stacks-reading-room-table-6", "object": "table", "at": { "room": "stacks-reading-room", "dx": 3, "dy": 4 } },
+    { "id": "stacks-reading-room-table-7", "object": "table", "at": { "room": "stacks-reading-room", "dx": 4, "dy": 4 } },
+    { "id": "stacks-reading-room-chair-8", "object": "chair", "at": { "room": "stacks-reading-room", "dx": 3, "dy": 3 }, "facing": "south" },
+    { "id": "stacks-reading-room-chair-9", "object": "chair", "at": { "room": "stacks-reading-room", "dx": 4, "dy": 3 }, "facing": "south" },
+    { "id": "stacks-reading-room-chair-10", "object": "chair", "at": { "room": "stacks-reading-room", "dx": 3, "dy": 5 }, "facing": "north" },
+    { "id": "stacks-reading-room-table-11", "object": "table", "at": { "room": "stacks-reading-room", "dx": 8, "dy": 4 } },
+    { "id": "stacks-reading-room-chair-12", "object": "chair", "at": { "room": "stacks-reading-room", "dx": 8, "dy": 3 }, "facing": "south" },
+    { "id": "stacks-reading-room-filing-cabinet-13", "object": "filing-cabinet", "at": { "room": "stacks-reading-room", "dx": 11, "dy": 3 }, "facing": "west" },
+    { "id": "stacks-reading-room-filing-cabinet-14", "object": "filing-cabinet", "at": { "room": "stacks-reading-room", "dx": 11, "dy": 4 }, "facing": "west" },
     { "id": "the-stacks-poi-halcyon-lockbox-0", "object": "halcyon-lockbox", "at": { "room": "ground", "dx": 53, "dy": 34 } },
     { "id": "the-stacks-poi-crusher-housing-1", "object": "crusher-housing", "at": { "room": "ground", "dx": 33, "dy": 42 } },
     { "id": "the-stacks-poi-scrap-heap-2", "object": "scrap-heap", "at": { "room": "ground", "dx": 17, "dy": 32 } },
@@ -153,7 +161,7 @@
   ],
   "assemblies": [],
   "npcs": [
-    { "id": "stacks-reading-room-archivist-quell", "npc": "archivist-quell", "at": { "room": "stacks-reading-room", "dx": 7, "dy": 2 } }
+    { "id": "stacks-reading-room-archivist-quell", "npc": "archivist-quell", "at": { "room": "stacks-reading-room", "dx": 6, "dy": 2 } }
   ],
   "creatures": [
     { "id": "the-stacks-ad-wraith-0", "creature": "ad-wraith", "at": { "room": "ground", "dx": 46, "dy": 56 } },
@@ -187,7 +195,7 @@
   ],
   "dressing": {
     "ground": { "theme": "street", "people": 0 },
-    "stacks-reading-room": { "theme": "lab", "people": 0 }
+    "stacks-reading-room": { "theme": "office", "people": 0 }
   },
   "furnish": { "landmarks": ["ground"] }
 }

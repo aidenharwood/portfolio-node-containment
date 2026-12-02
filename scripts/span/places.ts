@@ -1,5 +1,7 @@
 import type { TileKindId } from '../../packages/shared/src/world/tiles.ts';
 
+export type Fit = 'bar' | 'arcade' | 'bakery' | 'records' | 'lobby' | 'courier' | 'command' | 'fixer' | 'salvage' | 'chapel' | 'vigil' | 'watch' | 'reading';
+
 export type RecipeName = 'outpost' | 'shop' | 'canteen' | 'workshop' | 'clinic' | 'dormitory' | 'containment' | 'headhouse' | 'lab' | 'office' | 'home' | 'hall' | 'yard';
 
 export interface BuildingSpec {
@@ -18,6 +20,7 @@ export interface BuildingSpec {
   readonly safe: boolean;
   readonly multiCombat?: boolean;
   readonly recipe: RecipeName;
+  readonly fit?: Fit;
   readonly npcs?: readonly string[];
   readonly creatures?: readonly string[];
   readonly nodes?: readonly string[];
@@ -63,6 +66,12 @@ const office = (npcs: readonly string[], safe = true, creatures: readonly string
 const lab = (npcs: readonly string[], safe = true, nodes: readonly string[] = [], creatures: readonly string[] = []): Kind => ({ floor: 'ceramic', wall: 'wall', theme: 'lab', safe, recipe: 'lab', npcs, nodes, creatures });
 const home = (npcs: readonly string[] = [], wall: BuildingSpec['wall'] = 'blockwork'): Kind => ({ floor: 'boards', wall, theme: 'home', safe: true, recipe: 'home', npcs, w: 8, h: 6 });
 const hall = (npcs: readonly string[], wall: BuildingSpec['wall'] = 'blockwork'): Kind => ({ floor: 'terrazzo', wall, theme: 'civic', safe: true, recipe: 'hall', npcs });
+const fitted = (kind: Kind, fit: Fit): Kind => {
+  if (fit === 'chapel' || fit === 'vigil') return { ...kind, fit, theme: 'chapel', also: ['civic'] };
+  if (fit === 'command' && kind.recipe === 'office') return { ...kind, fit, floor: 'plating' };
+  if (fit === 'bar' && kind.wall === 'brick') return { ...kind, fit, floor: 'boards' };
+  return { ...kind, fit };
+};
 const yard = (id: string, name: string, x: number, y: number, w: number, h: number, creatures: readonly string[], options: Partial<BuildingSpec> = {}): BuildingSpec => ({ id, name, x, y, w, h, floor: 'gravel', wall: 'wall', edge: 'fence', door: 'north', theme: 'street', safe: false, recipe: 'yard', creatures, ...options });
 
 export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
@@ -76,7 +85,7 @@ export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
       b('kestrel-headhouse', 'Kestrel Headhouse', [0, 0], headhouse('kestrel-lift-down', ['lift-warden-ama'])),
       b('intake-office', 'Intake Office', [1, 0], office(['sergeant-vale'])),
       b('holding-block-k', 'Holding Block K', [2, 0], holding(['warden-achebe'])),
-      b('kestrel-records', 'Kestrel Records', [0, 1], office(['registrar-lune'])),
+      b('kestrel-records', 'Kestrel Records', [0, 1], fitted(office(['registrar-lune']), 'records')),
       b('kestrel-armoury', 'Armoury', [1, 1], shop(['armourer-kade'], 'wall')),
       yard('training-yard', 'Training Yard', 9, 43, 44, 12, ['training-drone', 'training-drone', 'echo-decoy', 'echo-decoy', 'plated-drone', 'plated-drone', 'sim-wisp']),
     ],
@@ -103,7 +112,7 @@ export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
     subtitle: 'Kestrel Reach · married quarters and the chapel',
     groundSafe: true,
     buildings: [
-      b('cohort-hall', 'Cohort Hall', [0, 0], hall(['chaplain-marr'])),
+      b('cohort-hall', 'Cohort Hall', [0, 0], fitted(hall(['chaplain-marr']), 'chapel')),
       b('lines-cottage-1', 'Number Four', [1, 0], home(['widow-hale'])),
       b('lines-cottage-2', 'Number Nine', [2, 0], home()),
       b('lines-store', 'Lines Store', [0, 1], shop(['storekeeper-pim'])),
@@ -120,7 +129,7 @@ export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
       b('coop-stores', 'Co-op Stores', [0, 0], outpost('steward-tull', 'market-mailbox', 'brick')),
       b('harrow-apothecary', 'Wynn’s Dispensary', [1, 0], shop(['apothecary-wynn'], 'brick')),
       b('harrow-smithy', 'Co-op Fab Shop', [2, 0], workshop(['smith-keane'], 'brick')),
-      b('the-plough', 'The Plough', [0, 1], canteen(['publican-dorrit'], 'brick')),
+      b('the-plough', 'The Plough', [0, 1], fitted(canteen(['publican-dorrit'], 'brick'), 'bar')),
       b('coop-hall', 'Co-op Hall', [1, 1], hall(['reeve-halvard'], 'brick')),
     ],
     landmark: { prefab: 'landmark-harrow-windpump', at: { x: 45, y: 33 } },
@@ -131,7 +140,7 @@ export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
     subtitle: 'Harrow Terraces · habs and the bakery',
     groundSafe: true,
     buildings: [
-      b('harrow-bakery', 'Ostrowski’s Protein Bakery', [0, 0], shop(['baker-ostrowski'], 'brick')),
+      b('harrow-bakery', 'Ostrowski’s Protein Bakery', [0, 0], fitted(shop(['baker-ostrowski'], 'brick'), 'bakery')),
       b('lanes-cottage-1', 'Furrow Hab', [1, 0], home(['farmer-greaves'], 'brick')),
       b('lanes-cottage-2', 'Sluice Hab', [2, 0], home(['farmer-adaeze'], 'brick')),
       b('lanes-cottage-3', 'Mill Hab', [0, 1], home([], 'brick')),
@@ -146,7 +155,7 @@ export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
     groundSafe: false,
     condition: 'overgrown',
     buildings: [
-      b('orchard-gatehouse', 'Orchard Gatehouse', [0, 1], office(['corporal-fenn']), 10, 31),
+      b('orchard-gatehouse', 'Orchard Gatehouse', [0, 1], fitted(office(['corporal-fenn']), 'command'), 10, 31),
       b('orchard-lab', 'Orchard Laboratory', [1, 1], lab(['dr-kessel']), 10, 31),
       b('seed-vault', 'Seed Vault', [2, 1], { ...holding([], false, ['scarecoat', 'seed-mite']), multiCombat: true, elite: 'thornback-matriarch' }, 10, 31),
       yard('orchard-rows', 'The Mother Rows', 9, 43, 30, 13, ['orchard-keeper', 'seed-mite'], { floor: 'soil', multiCombat: true }),
@@ -161,8 +170,8 @@ export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
     groundSafe: true,
     condition: 'worn',
     buildings: [
-      b('neon-row-post', 'Juno’s', [0, 0], outpost('fixer-juno', 'market-mailbox', 'cladding')),
-      b('static-bloom', 'The Static Bloom', [1, 0], canteen(['bartender-kit'], 'cladding', true)),
+      b('neon-row-post', 'Juno’s', [0, 0], fitted(outpost('fixer-juno', 'market-mailbox', 'cladding'), 'fixer')),
+      b('static-bloom', 'The Static Bloom', [1, 0], fitted(canteen(['bartender-kit'], 'cladding', true), 'bar')),
       b('sato-clinic', 'Sato Clinic', [2, 0], clinic(['ripperdoc-sato'], 'cladding')),
       b('neon-works', 'Neon Works', [0, 1], workshop(['tinker-ash'], 'cladding')),
       b('night-market', 'Night Market', [1, 1], shop(['vendor-lin'], 'cladding', true)),
@@ -176,9 +185,9 @@ export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
     groundSafe: true,
     condition: 'worn',
     buildings: [
-      b('aurelian-lobby', 'Aurelian Lobby', [0, 0], office(['liaison-vance'], true, [], 'cladding')),
+      b('aurelian-lobby', 'Aurelian Lobby', [0, 0], fitted(office(['liaison-vance'], true, [], 'cladding'), 'lobby')),
       b('capsule-flats', 'Capsule Flats', [1, 0], dorm([])),
-      b('plaza-arcade', 'Plaza Arcade', [2, 0], shop(['arcade-keeper-mo'], 'cladding', true)),
+      b('plaza-arcade', 'Plaza Arcade', [2, 0], fitted(shop(['arcade-keeper-mo'], 'cladding', true), 'arcade')),
       b('plaza-flat-1', 'Flat 9C', [0, 1], home(['tenant-roux'], 'cladding')),
     ],
     landmark: { prefab: 'landmark-aurelian-spire', at: { x: 30, y: 33 } },
@@ -204,7 +213,7 @@ export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
     groundSafe: true,
     condition: 'worn',
     buildings: [
-      b('glasshouse-bar', 'The Glasshouse', [0, 0], canteen(['bartender-reza'], 'cladding', true)),
+      b('glasshouse-bar', 'The Glasshouse', [0, 0], fitted(canteen(['bartender-reza'], 'cladding', true), 'bar')),
       b('alley-clinic', 'Back-alley Clinic', [1, 0], clinic(['doc-esperanza'], 'cladding')),
       b('alley-flat', 'Flat 3', [2, 0], home(['runner-tam'], 'cladding')),
     ],
@@ -231,7 +240,7 @@ export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
     groundSafe: true,
     condition: 'breached',
     buildings: [
-      b('rustwater-post', 'Mags’ Post', [0, 0], outpost('scav-boss-mags', 'market-mailbox', 'cladding')),
+      b('rustwater-post', 'Mags’ Post', [0, 0], fitted(outpost('scav-boss-mags', 'market-mailbox', 'cladding'), 'salvage')),
       b('hallam-breakers', 'Hallam’s Breakers', [1, 0], shop(['scrapper-hallam'], 'cladding')),
       b('rust-kitchen', 'Rust Kitchen', [2, 0], canteen(['cook-bello'], 'cladding')),
       b('rustwater-works', 'Rustwater Works', [0, 1], workshop(['rigger-faye'], 'cladding')),
@@ -246,7 +255,7 @@ export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
     groundSafe: false,
     condition: 'breached',
     buildings: [
-      b('tallow-forward-post', 'Tallow Forward Post', [0, 0], { ...office(['lt-osei']), lift: 'tallow-lift-down' }),
+      b('tallow-forward-post', 'Tallow Forward Post', [0, 0], { ...fitted(office(['lt-osei']), 'command'), lift: 'tallow-lift-down' }),
       b('tallow-holding', 'Tallow Holding', [1, 0], { ...holding([], false, ['bilge-wraith', 'misprint'], 'secure-cell'), multiCombat: true, elite: 'the-bosun' }),
       b('tallow-barracks', 'Tallow Barracks', [2, 0], dorm([], false, ['misprint', 'misprint'])),
       yard('tallow-parade', 'The Parade Ground', 9, 31, 30, 14, ['the-cohort', 'misprint'], { multiCombat: true, door: 'north' }),
@@ -262,7 +271,7 @@ export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
     condition: 'alien',
     buildings: [
       b('choir-post', 'Pilgrims’ Rest', [0, 0], outpost('cantor-ysolde', 'market-mailbox', 'blockwork')),
-      b('choir-chapel', 'The Choir House', [1, 0], hall(['pilgrim-ruth'], 'blockwork')),
+      b('choir-chapel', 'The Choir House', [1, 0], fitted(hall(['pilgrim-ruth'], 'blockwork'), 'chapel')),
       b('choir-infirmary', 'Choir Infirmary', [2, 0], clinic(['dr-nakamura'], 'blockwork')),
       b('choir-works', 'Glassworks', [0, 1], workshop(['glazier-oro'], 'blockwork')),
       b('choir-refectory', 'Refectory', [1, 1], canteen(['brother-ansel'], 'blockwork')),
@@ -277,7 +286,7 @@ export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
     condition: 'alien',
     buildings: [
       b('vesper-headhouse', 'Vesper Headhouse', [0, 0], headhouse('vesper-lift-down', [], false, ['choir-echo'])),
-      b('vesper-records', 'Vesper Records', [1, 0], office([], false, ['choir-echo', 'red-twin'])),
+      b('vesper-records', 'Vesper Records', [1, 0], fitted(office([], false, ['choir-echo', 'red-twin']), 'records')),
       b('vesper-holding', 'Vesper Holding', [2, 0], { ...holding([], false, ['red-twin', 'choir-echo'], 'secure-cell'), multiCombat: true, elite: 'prism-alpha' }),
       yard('vesper-nave', 'The Nave', 9, 31, 30, 14, ['the-precentor', 'choir-echo'], { multiCombat: true, floor: 'grate' }),
     ],
@@ -291,7 +300,7 @@ export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
     groundSafe: true,
     condition: 'alien',
     buildings: [
-      b('last-post-hq', 'Last Post HQ', [0, 0], outpost('captain-halloran')),
+      b('last-post-hq', 'Last Post HQ', [0, 0], fitted(outpost('captain-halloran'), 'command')),
       b('last-post-mess', 'Last Post Mess', [1, 0], canteen(['cook-perpetua'], 'wall')),
       b('last-post-aid', 'Aid Station', [2, 0], clinic(['medic-quill'])),
       b('last-post-works', 'Field Workshop', [0, 1], workshop(['engineer-saoirse'], 'wall')),
@@ -308,7 +317,7 @@ export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
     buildings: [
       b('null-headhouse', 'Null Headhouse', [0, 0], headhouse('null-lift-down', ['registrar-lune-null'])),
       b('null-holding', 'The Outside', [1, 0], { ...holding([], false, ['null-echo', 'null-stalker'], 'secure-cell'), multiCombat: true, elite: 'null-auditor' }),
-      b('null-records', 'Null Records', [2, 0], office([], false, ['null-echo'])),
+      b('null-records', 'Null Records', [2, 0], fitted(office([], false, ['null-echo']), 'records')),
     ],
     landmark: { prefab: 'landmark-spindle-light', at: { x: 28, y: 34 } },
     creatures: ['null-echo', 'null-stalker', 'cell-breaker'],
