@@ -43,7 +43,7 @@ const MARKS: readonly Mark[] = [
   ['crater-light', 'Crater Light', 'A scavenger lighthouse on the crater’s rim, lit with ship lamps, warning nobody off the water.', 'lighthouse', 3, 1, '#ffb35a'],
   ['vigil-bell', 'Vigil Bell', 'A bell of precursor glass hung for the vigil. It rings when nobody touches it.', 'glassBell', 2],
   ['pilgrim-beacon', 'Pilgrim Beacon', 'A beacon the pilgrims built so the road could be walked at night. It burns violet.', 'lighthouse', 3, 1, '#c79bff'],
-  ['glass-spire', 'Grown Spire', 'A spire of glass that was not built. It was here last year at half the height.', 'directorateSpire', 3, 0.9, '#b48cff'],
+  ['glass-spire', 'Grown Spire', 'A spire of glass that was not built. It was here last year at half the height.', 'precursorNeedle', 3, 0.9, '#b48cff'],
   ['drop-light', 'Drop Light', 'A Directorate light over the edge of the Drop. Its beam goes down into the inlet and does not seem to reach the water.', 'lighthouse', 3, 1, '#7fd8ff'],
   ['cantor-bell', 'Cantor’s Bell', 'A small bell on a tall frame. The pilgrims say it was rung once, at the landing, and has been ringing since.', 'glassBell', 2],
   ['tuning-pylon', 'Tuning Pylon', 'A tall precursor pylon with a fork at the top. Struck, it gives the note the whole Steppe hums.', 'precursorPylon', 1, 2.8, '#b8f0ff'],

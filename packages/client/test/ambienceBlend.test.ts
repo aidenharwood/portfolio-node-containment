@@ -4,10 +4,10 @@ import { GAME_CONTENT } from '@containment/shared';
 import { createBlendedAmbience, easeAmbience, sampleAmbience } from '../src/render/world/ambienceBlend.ts';
 
 const overworld = GAME_CONTENT.levels.get('overworld')!;
-const vault = GAME_CONTENT.levels.get('null-b1')!;
+const vault = GAME_CONTENT.levels.get('vesper-b1')!;
 const fringeYard = overworld.layout.toLevelPoint('arcade-mile', { x: 20, y: 20 });
 
-test('Halcyon rains on open ground and Null Below grows spores under cover', () => {
+test('Halcyon rains on open ground and Vesper Deep grows spores under cover', () => {
   const fringe = sampleAmbience(overworld, fringeYard);
   assert.equal(fringe.weather.rain, 1);
   assert.ok(fringe.exposure > 0.5);

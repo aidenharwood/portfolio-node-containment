@@ -79,12 +79,24 @@ The "adds first" column was run before the phase changes. Food eaten per fight, 
 
 Melee and ranged still do worse at the Precentor when they dodge. The bot steps to the nearest safe tile and loses time while the echoes keep hitting it, so this column is for a better player to judge.
 
+## Update (2026-12-02): the facility levels walked, and a review loop on the boss changes
+
+**Review.** Opus subagents reviewed the three boss commits. They found that the intent to finish a weakened specimen outlived a step away, a knockout and a boss reset; that an add kept hitting the boss's target after a second operative engaged it and then took the engagement back; that phase attacks were not validated; and that hazard ticks were shown in the phase's style. All four are fixed in `6026476`, with tests that fail without the fix. A second review of that fix found one narrow edge, also closed: a creature only turns on a rival who is not on a safe tile, is in its interest and is not busy elsewhere.
+
+**Walked on the real GPU** (`scripts/_walk.mjs` with `"level"`, four spots each, default and low camera): Gallowglass Undercity, Tallow Holding, Vesper Deep and Null Below. Every spot drew at a median of 2 to 4 ms with no frame over 33 ms. One subagent per level reviewed the 32 screenshots, and the claims were checked against the images before anything was changed.
+
+- **Null Below was Vesper Deep.** Both are `retitle(vault, …)` in `scripts/span/below.ts`, and Null set no ambience of its own, so the two looked the same, floor for floor. `retitle` takes `floors` now. Null Below has terrazzo rooms and grated walks, with cold, working lights and mist. Only `null-below.json` was regenerated (`node scripts/span/writeBelow.ts null-below`). The client's spores test now samples Vesper Deep.
+- **The Grown Spire was an office tower.** Its model was `directorateSpire`, lit windows and all, standing in Vesper Deep's Cradle and on the Glass Steppe. It is a `precursorNeedle` now, which matches "a spire of glass that was not built". The new model was looked at in Vesper Deep only, not on the overworld.
+- A capture at Tallow's south spot showed the character select screen. A rerun at the same spot was clean, and the cause is not known.
+
+Left as they are: Tallow Holding shares Kestrel Intake's blueprint, but has its own ambience, furnace and props. Gallowglass has a walled pit open to the void beside its hall. Null's `vault-bloom` nodes look like reeds on a ward floor. Every level below ground floats over the night sky when the camera is pulled back.
+
 ## Open
 
 - Psionic is still the easiest style against Brightly, the Precentor and the Warden, though the gap is smaller. Dodging at the Precentor costs more than it saves for this bot. Whether the Containment gates on the bosses should come down.
 - The bosses have been run only by the simulation bot, not played live at their level.
 
 - `site-orchard`'s seed drawer, the bunk frame, the fridge and the casualty board still stand outdoors. Their text says so, so they were left.
-- The tram ride, most interiors and the facility levels below Gallowglass, Tallow, Vesper and Null have still not been walked.
+- The tram ride and most interiors have still not been walked.
 - Site Orchard has no level below ground. The Ring Line is not a ring.
 - The performance list of `2026-12-01-object-workers.md`.

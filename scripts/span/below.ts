@@ -4,7 +4,7 @@ type Json = Record<string, any>;
 
 const source = (name: string): Json => JSON.parse(readFileSync(new URL('./source/meridian-' + name + '.json', import.meta.url), 'utf8'));
 
-function retitle(layout: Json, options: { id: string; name: string; subtitle: string; tier: number; region: string; condition: string; objects: Record<string, string | null>; creatures: Record<string, string>; areas: Record<string, string>; npcs: Json[]; multiCombat?: readonly string[]; elites?: Json[]; recast?: Record<number, string>; ambience?: Json; extraCreatures?: Json[]; extraObjects?: Json[]; setPieces?: Json[]; landmarks?: string[] }): Json {
+function retitle(layout: Json, options: { id: string; name: string; subtitle: string; tier: number; region: string; condition: string; objects: Record<string, string | null>; creatures: Record<string, string>; areas: Record<string, string>; npcs: Json[]; multiCombat?: readonly string[]; elites?: Json[]; recast?: Record<number, string>; ambience?: Json; extraCreatures?: Json[]; extraObjects?: Json[]; setPieces?: Json[]; landmarks?: string[]; floors?: Record<string, string> }): Json {
   return {
     ...layout,
     id: options.id,
@@ -14,6 +14,7 @@ function retitle(layout: Json, options: { id: string; name: string; subtitle: st
     region: options.region,
     condition: options.condition,
     ...(options.ambience ? { ambience: options.ambience } : {}),
+    ...(options.floors ? { steps: layout.steps.map((step: Json) => (step.floor && options.floors?.[step.floor] ? { ...step, floor: options.floors[step.floor] } : step)) } : {}),
     areas: layout.areas.map((area: Json) => ({ ...area, name: options.areas[area.room] ?? area.name, ...(options.multiCombat?.includes(area.room) ? { multiCombat: true } : {}) })),
     objects: layout.objects.flatMap((object: Json) => {
       const replacement = options.objects[object.object];
@@ -83,6 +84,8 @@ export const BELOW: readonly Json[] = [
     npcs: [],
     multiCombat: ['heart'],
     recast: { 1: 'cell-breaker' },
+    floors: { concrete: 'terrazzo', plating: 'grate' },
+    ambience: { darkness: 0.82, tint: '#2a4a5c', fog: '#0a1a24', fixtures: 'working', weather: ['mist'], haze: 1.2 },
   }),
   retitle({ ...intake, creatures: tallowCreatures }, {
     id: 'tallow-holding',
