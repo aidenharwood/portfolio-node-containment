@@ -60,7 +60,7 @@ function fight(boss, { style, level, policy, food, contLevel, research }) {
   attack(creature);
   const telegraphs = new Map(); let hazard = new Set();
   let tick = 0, eaten = 0, minFrac = 1, downs = 0, contained = false, killed = false, contained_tried = false, phases = [], lastAttackTarget = creature, dodges = 0, heldAt = null;
-  const notices = new Set();
+  const notices = new Set(); const dmg = {};
   for (; tick < 4000; tick++) {
     gp.tick();
     for (const m of msgs.splice(0)) {
@@ -68,6 +68,7 @@ function fight(boss, { style, level, policy, food, contLevel, research }) {
       if (m.type === 'encounter.resolved') telegraphs.delete(m.mechanicId);
       if (m.type === 'encounter.hazard') hazard = new Set(m.tiles.map(tileKey));
       if (m.type === 'encounter.phase') phases.push(tick);
+      if (m.type === 'combat.hit' && m.targetId === player.entityId && m.damage > 0) { const a = inst.creatures.get(m.attackerId); const k = (a ? a.definition.id : String(m.attackerId)) + ':' + (m.mechanicId ?? m.style ?? '?'); dmg[k] = (dmg[k] ?? 0) + m.damage; }
       if (m.type === 'notice') { notices.add(m.text.slice(0, 90)); if (args.trace) console.log('NOTICE', tick, m.text); }
       if (m.type === 'combat.death' && m.entityId === creature.entityId) { if (m.containedBy) contained = true; else killed = true; }
     }
@@ -103,7 +104,7 @@ function fight(boss, { style, level, policy, food, contLevel, research }) {
     } else if (weak) containNow();
     else if (player.combatTargetId === null) attack(creature);
   }
-  return { tick, contained, killed, down: downs > 0, eaten, minFrac, phases: phases.length, heldAt, dodges, notices: [...notices] };
+  return { tick, contained, killed, down: downs > 0, eaten, minFrac, phases: phases.length, heldAt, dodges, notices: [...notices], dmg };
 }
 
 const styles = (args.styles ?? 'melee,ranged,psionic').split(',');
@@ -118,5 +119,6 @@ for (const boss of BOSSES.filter((b) => !args.boss || args.boss.split(',').inclu
     const avg = (f) => (rs.reduce((s, r) => s + f(r), 0) / rs.length).toFixed(1);
     console.log(`${boss.name.padEnd(9)} L${level} cont${contLevel} ${style.padEnd(7)} ${policy.padEnd(5)} contained ${n((r) => r.contained)}/${RUNS} killed ${n((r) => r.killed)} down ${n((r) => r.down)} timeout ${n((r) => !r.contained && !r.killed && !r.down)} | ticks ${avg((r) => r.tick)} food ${avg((r) => r.eaten)} minHP ${avg((r) => r.minFrac * 100)}% dodges ${avg((r) => r.dodges)}`);
     if (args.verbose) console.log('   ', JSON.stringify(rs.slice(0, 2)));
+    if (args.dmg) { const t = {}; for (const r of rs) for (const [k, v] of Object.entries(r.dmg)) t[k] = (t[k] ?? 0) + v / RUNS; console.log('    dmg', JSON.stringify(Object.fromEntries(Object.entries(t).map(([k, v]) => [k, Math.round(v)])))); }
   }
 }

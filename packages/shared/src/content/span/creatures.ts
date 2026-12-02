@@ -109,7 +109,7 @@ export const SPAN_CREATURES: readonly CreatureDefinition[] = [
     respawnTicks: 300,
     encounter: {
       mechanics: [
-        { kind: 'telegraph', id: 'root-snare', shape: 'circleOnTarget', reach: 1, windupTicks: 5, cooldownTicks: 18, style: 'psionic', accuracy: 16, maxHit: 11 },
+        { kind: 'telegraph', id: 'root-snare', shape: 'circleOnTarget', reach: 1, windupTicks: 5, cooldownTicks: 18, style: 'melee', accuracy: 16, maxHit: 11 },
         { kind: 'summon', id: 'seedfall', creatureId: 'seed-mite', count: 2, everyTicks: 40, maxAlive: 3 },
       ],
       phases: [{ belowIntegrity: 0.5, announce: 'The Keeper plants its lamp. The rows begin to move.', enables: ['seedfall'] }],
@@ -172,9 +172,9 @@ export const SPAN_CREATURES: readonly CreatureDefinition[] = [
     respawnTicks: 480,
     encounter: {
       mechanics: [
-        { kind: 'telegraph', id: 'cantus', shape: 'ring', reach: 2, windupTicks: 5, cooldownTicks: 16, style: 'psionic', accuracy: 36, maxHit: 18 },
-        { kind: 'telegraph', id: 'descant', shape: 'circleOnTarget', reach: 1, windupTicks: 4, cooldownTicks: 12, style: 'psionic', accuracy: 36, maxHit: 15 },
-        { kind: 'summon', id: 'chorus', creatureId: 'choir-echo', count: 2, everyTicks: 60, maxAlive: 3 },
+        { kind: 'telegraph', id: 'cantus', shape: 'ring', reach: 2, windupTicks: 5, cooldownTicks: 22, style: 'psionic', accuracy: 36, maxHit: 18 },
+        { kind: 'telegraph', id: 'descant', shape: 'circleOnTarget', reach: 1, windupTicks: 4, cooldownTicks: 20, style: 'psionic', accuracy: 36, maxHit: 15 },
+        { kind: 'summon', id: 'chorus', creatureId: 'choir-echo', count: 1, everyTicks: 60, maxAlive: 2 },
       ],
       phases: [
         { belowIntegrity: 0.5, announce: 'The Precentor raises the lamp. The chorus answers from the dark.', enables: ['chorus'] },
@@ -195,7 +195,7 @@ export const SPAN_CREATURES: readonly CreatureDefinition[] = [
     respawnTicks: 600,
     encounter: {
       mechanics: [
-        { kind: 'telegraph', id: 'lockdown', shape: 'ring', reach: 2, windupTicks: 5, cooldownTicks: 16, style: 'psionic', accuracy: 44, maxHit: 26 },
+        { kind: 'telegraph', id: 'lockdown', shape: 'ring', reach: 2, windupTicks: 5, cooldownTicks: 16, style: 'melee', accuracy: 44, maxHit: 26 },
         { kind: 'telegraph', id: 'sentence', shape: 'line', reach: 7, windupTicks: 4, cooldownTicks: 14, style: 'psionic', accuracy: 44, maxHit: 24 },
         { kind: 'hazard', id: 'coolant-flood', hazard: 'coolant', seedTiles: 4, spreadEveryTicks: 6, damagePerTick: 4, maxTiles: 30 },
         { kind: 'summon', id: 'staff', creatureId: 'null-echo', count: 2, everyTicks: 60, maxAlive: 3 },

@@ -70,7 +70,7 @@ export const SPINWARD_QUESTS: readonly QuestDefinition[] = [
     steps: [
       { id: 'ready', journal: 'The Keeper is level 15 and brings friends. Kessel will not let you into the Rows below combat level 14.', objectives: [{ type: 'reach', measure: 'combat', level: 14, label: 'Reach combat level 14', toward: { creatures: ['seed-mite', 'scarecoat'] } }] },
       { id: 'rows', journal: 'Go through the fence into the Mother Rows, south of the Orchard compound.', objectives: [{ type: 'enterArea', districtId: 'site-orchard', areaId: 'orchard-rows', label: 'Enter the Mother Rows' }] },
-      { id: 'keeper', journal: 'Deal with the Orchard Keeper. When it plants its lamp, kill the mites first. Prune it, or wear it down and contain it, which takes Containment 15.', ...endOrContain(KEEPER, 'Prune the Orchard Keeper', 'Contain the Orchard Keeper') },
+      { id: 'keeper', journal: 'Deal with the Orchard Keeper. When it plants its lamp, the soil keeps giving up mites: leave them, step out of its roots and keep at the Keeper. Prune it, or wear it down and contain it, which takes Containment 15.', ...endOrContain(KEEPER, 'Prune the Orchard Keeper', 'Contain the Orchard Keeper') },
       { id: 'kessel', journal: 'Report to Dr Kessel in the Orchard Laboratory.', objectives: [{ type: 'talkTo', npcId: 'dr-kessel', label: 'Report to Dr Kessel' }] },
     ],
     ...paid([scrip(300), styleQuestPay(15, 3), questPay('containment', 15, 2), questPay('fortitude', 15, 1)], [
@@ -131,7 +131,7 @@ export const SPINWARD_QUESTS: readonly QuestDefinition[] = [
       { id: 'cellblock', journal: 'Push through to Cellblock Glass, where the hounds were kept.', objectives: [{ type: 'enterArea', districtId: 'gallowglass-undercity', areaId: 'cellblock', label: 'Reach Cellblock Glass' }] },
       { id: 'reel', journal: 'Find the reel still running in the Control Room and watch it.', objectives: [{ type: 'interactWith', objectId: 'brightly-reel', label: 'Watch the Brightly reel' }], onComplete: [questPay('research', 25, 1).effect] },
       { id: 'studio', journal: 'Mr Brightly is filming in the Studio. Go in. Bring friends; the Studio takes all comers.', objectives: [{ type: 'enterArea', districtId: 'gallowglass-undercity', areaId: 'breach-ward', label: 'Enter the Studio' }] },
-      { id: 'brightly', journal: 'Deal with Mr Brightly. Cut the static, then the focus group, then the smile. End him, or wear him down and contain him, which takes Containment 25.', ...endOrContain(BRIGHTLY, 'End Mr Brightly', 'Contain Mr Brightly') },
+      { id: 'brightly', journal: 'Deal with Mr Brightly. Keep out of the static and out of the jingle’s path. The focus group only fills the room for him, so keep at the smile. End him, or wear him down and contain him, which takes Containment 25.', ...endOrContain(BRIGHTLY, 'End Mr Brightly', 'Contain Mr Brightly') },
       { id: 'mercer', journal: 'Go back up and tell Agent Mercer the screens are dark.', objectives: [{ type: 'talkTo', npcId: 'agent-mercer', label: 'Report to Agent Mercer' }] },
     ],
     ...paid([scrip(600), styleQuestPay(28, 3), questPay('containment', 28, 2), questPay('fortitude', 28, 1)], [
@@ -362,7 +362,7 @@ const MAIN_DIALOGUES: readonly DialogueDefinition[] = [
       ['seed-stock', 'report', 'Lot 41, re-sown. Lot 41, re-sown. Lot 41, re-sown. The Keeper is not stealing the seed. It is reprinting what died. That is a Kestrel trick. I did not know the Quiet had taught it to anyone else.'],
       ['the-keeper', 'ready', 'Not yet. The Keeper is fifteen of something and you are not. Come back at combat level 14.'],
       ['the-keeper', 'rows', 'South fence. The Mother Rows. Take it out in the open, away from the beds.'],
-      ['the-keeper', 'keeper', 'When it plants the lamp, the mites come up out of the soil. Kill the mites. Then prune the gardener, or seal it if you have the hands for it. A dry cell, and nobody waters it.'],
+      ['the-keeper', 'keeper', 'When it plants the lamp, the mites come up out of the soil, and they keep coming. Do not chase them. Prune the gardener, or seal it if you have the hands for it. A dry cell, and nobody waters it.'],
     ],
     'Site Orchard holds a gardener. The gardener has decided we are weeds. I need operatives, not opinions.',
   ),
