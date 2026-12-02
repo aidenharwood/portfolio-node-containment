@@ -91,12 +91,26 @@ Melee and ranged still do worse at the Precentor when they dodge. The bot steps 
 
 Left as they are: Tallow Holding shares Kestrel Intake's blueprint, but has its own ambience, furnace and props. Gallowglass has a walled pit open to the void beside its hall. Null's `vault-bloom` nodes look like reeds on a ward floor. Every level below ground floats over the night sky when the camera is pulled back.
 
+## Update (2026-12-02): the interiors and the tram ride walked
+
+**Walked on the real GPU** (`scripts/_walk.mjs`, default, low and rotated camera): 28 interiors where people work, chosen by standing next to the NPCs inside buildings (90 of the 94 on the overworld stand indoors), and the tram from Kestrel Commons to the Choir. `_walk.mjs` takes `flags` (added to the character) and per-spot `steps` (`{ ws, wait, shot, log }`), which is how the ride was boarded. Four Opus subagents reviewed the screenshots, and their claims were checked against the images and the layouts before anything was changed.
+
+- **The tram ride works**: boarding, the ride card ("Ring Line · Next stop: the Choir"), arrival on the Choir platform with the car there.
+- **Rendering inside was sound everywhere**: no holes, floating props, dark rooms or roofs left over the player.
+- **Rooms did not read as what they were.** Twelve recipes furnished every building, so the Plough, the Static Bloom and Ninth Street Noodles were one kitchen with a stove, offices and lobbies read as break rooms with a "fridge" (the storage locker), and Last Post HQ was a shop. A building now has a `fit` (`places.ts`, `wilds.ts`): bar, arcade, bakery, records, lobby, courier, command, fixer, salvage, chapel, vigil, watch or reading. It swaps in furniture for that purpose and keeps every locker, contract board, mailbox, cooker and lift. Eighteen new pieces: back bar, bar stool, bar sign, arcade cabinet, bread oven, bread rack, filing cabinet, desk, pew, altar, candle stand, map table, radio set, weapon rack, sofa, pot plant, parcel shelves, crates. The storage locker is a three-door locker bank now. 37 squares were regenerated; outside the refitted rooms only generated ids were renumbered and a few street stalls moved.
+- **Neon.** The generic neon sign no longer shows BAR or a cocktail glass, which had turned up on the arcade, a flat and the noodle bar; `bar-sign` does, on bars only. The rigged cabinet in the Plaza Arcade (quest `high-score`) uses the arcade cabinet model.
+- **Dismissed after checking**: "street lamps in doorways" (no lamp stands within 2 tiles of any of the 4,208 building openings; the flagged ones are kerb pairs 4 tiles out seen at a low angle), "pews face away from the altar" (they face it; the ends were as tall as the back, so the back was raised), the Gallowglass "sign in the doorway" (a wall sign on the cut-away near wall).
+
+An Opus review of the diff found Dune Watch Post carrying a `watch` fit on an office (only the lab recipe has it); it is a lab now. Twenty refitted rooms were walked again after the fixes.
+
+Left as they are: rooms with the same fit share one layout (the three bars, the two lobbies, Kestrel Records and the Tithe Office, the Orchard Gatehouse and Tallow Forward Post), the low camera ends up behind towers, decks and rock at the Stacks, Heights, Courier Office, Mags' Post and Holding Block K, and Halcyon's blade signs still say BAR, HOTEL, RAMEN or CLUB at random.
+
 ## Open
 
 - Psionic is still the easiest style against Brightly, the Precentor and the Warden, though the gap is smaller. Dodging at the Precentor costs more than it saves for this bot. Whether the Containment gates on the bosses should come down.
 - The bosses have been run only by the simulation bot, not played live at their level.
 
 - `site-orchard`'s seed drawer, the bunk frame, the fridge and the casualty board still stand outdoors. Their text says so, so they were left.
-- The tram ride and most interiors have still not been walked.
+- About 60 interiors with people in them have still not been walked, nor any building without people. Only one tram ride was taken.
 - Site Orchard has no level below ground. The Ring Line is not a ring.
 - The performance list of `2026-12-01-object-workers.md`.
