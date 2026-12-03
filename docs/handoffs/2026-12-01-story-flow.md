@@ -139,3 +139,20 @@ An Opus review of the range found no regressions and two faults, both fixed, eac
 - **Why `_walk.mjs` landed on the character select screen:** Vite's HMR reloads the page whenever another agent edits a client file, which drops the session back to character select. A walk run with `server: { hmr: false, watch: null }` (a Vite config passed with `--config`) and a deploy loop that waits for `world.entered` never missed.
 
 Open from this pass: the network is a tree (no ring road), some Halcyon links are a few tiles long because the pads are close, and Harrow's dirt track looks like a muddy smear where it is wide.
+
+## Update (2026-12-03): roads, rock below ground, second prop pass
+
+- **Roads join the towns across all five Seams** (`23318dd`, `d2505a9`). `scripts/span/roads.ts` routes 16 town-to-town roads, 5 tiles wide, laid as patch steps before street dressing and growth, so the land plan is untouched. They cross the track only on footbridges and the Spill at its plank fords, and change surface at each Seam: paving in Kestrel, dirt in Harrow, kerbed asphalt in Halcyon, rust in the Wreckfield, grating on the Steppe, asphalt in the Spindle. 52 squares were regenerated. `spanRoads.test.ts` checks a road meets every Seam from both sides.
+- **Levels below ground are enclosed in rock** (`bad0b43`, `0920300`). `render/world/enclosingRock.ts` builds one rock mesh for any level without land below depth 0 (Kestrel Intake, Gallowglass, Tallow, Vesper, Null), rising to cave walls that fade into fog. Rock near the line from the camera is cut away. Every level, the overworld included, fades in from black on arrival (at most 1.5 s).
+- **Second prop pass** (`d35e298`, `c75843a`): bollard, hatch, eel trap, warning sign, bush, wrecked panel, stump, street lamp, path light, flood mast, AC unit, motorbike, dumpster, vending machine, security camera, siren beacon, litter bin, burn barrel, bar stool, pot plant, planter.
+- **Why `drawLand.ts` no longer matches the land plan:** `db35681` moved quest props, and drawLand keeps a 12×12 area clear around each one when it places wild buildings. Nothing is broken; the plan was never redrawn.
+- **`_walk.mjs` landing on character select** happens when Vite reloads the page because a client file changed while the walk ran.
+- An Opus review of these commits found no bugs. Frame times measured again on a quiet machine: medians 2.5–3.9 ms and p95 at or under 6 ms everywhere. Each level still has a few hitches of 35–150 ms, on the overworld as well, from outside the frame callback (at most 12 ms CPU and 3.2 ms GPU in any one frame).
+- **Accident:** a subagent removed git worktrees whose `node_modules` linked to the repo's, which wiped `node_modules` and the `packages/` contents. Tracked files were restored from git. Subagents must not use worktrees or symlinks here. 14 files still show as modified with no content diff (line endings only).
+
+Open from this round:
+- The 35–150 ms hitches outside the frame callback; their cause is not known.
+- At Glass Steppe (768,400), (930,470) and Harrowgate the deploy button never appeared during walks.
+- Harrow's dirt road and the Wreckfield's rust road have ragged edges from ground blending. Some Halcyon roads are only a few tiles long.
+- Dust specks drift over the rock below ground. Only the Kestrel lift was ridden.
+- Props still to redo: wall vent, cable run, trash bags, tall grass, wildflowers. The motorbike and AC unit are still blocky.
