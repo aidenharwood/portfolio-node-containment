@@ -285,6 +285,8 @@ export interface WildOverride {
 }
 
 export const WILD_OVERRIDES: Readonly<Record<string, WildOverride>> = {
+  'chrome-quay': { pond: { x: 9, y: 37, r: 6 }, landmarkAt: { x: 20, y: 30 } },
+  'data-docks': { pond: { x: 8, y: 54, r: 4 }, landmarkAt: { x: 20, y: 55 } },
   'kestrel-lake': { pond: { x: 22, y: 31, r: 6 }, landmarkAt: { x: 21, y: 18 } },
   'ballast-strand': { packFirst: true },
   'bramble-steps': { omit: ['bramble-steps-poi-reed-bed-1'] },
@@ -301,7 +303,7 @@ export const WILD_OVERRIDES: Readonly<Record<string, WildOverride>> = {
       'crater-shore-poi-hull-knocker-2': { x: 16, y: 40 },
     },
   },
-  'halcyon-strand': { packFirst: true },
+  'halcyon-strand': { packFirst: true, pond: { x: 33, y: 13, r: 5 }, landmarkAt: { x: 43, y: 14 } },
   'hull-shadow': { topUp: true },
   'hollow-pylons': {
     packFirst: true,
