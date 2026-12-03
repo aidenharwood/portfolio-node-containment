@@ -16,9 +16,10 @@
     { "kind": "patch", "rect": { "x": 35, "y": 40, "width": 10, "height": 2 }, "tile": "gravel" },
     { "kind": "patch", "rect": { "x": 44, "y": 26, "width": 2, "height": 16 }, "tile": "gravel" },
     { "kind": "patch", "rect": { "x": 43, "y": 25, "width": 3, "height": 2 }, "tile": "gravel" },
-    { "kind": "patch", "rect": { "x": 54, "y": 49, "width": 10, "height": 3 }, "tile": "gravel" },
-    { "kind": "patch", "rect": { "x": 54, "y": 54, "width": 3, "height": 6 }, "tile": "gravel" },
-    { "kind": "patch", "rect": { "x": 54, "y": 60, "width": 10, "height": 3 }, "tile": "gravel" }
+    { "kind": "patch", "rect": { "x": 53, "y": 45, "width": 11, "height": 5 }, "tile": "dirt" },
+    { "kind": "patch", "rect": { "x": 53, "y": 50, "width": 5, "height": 2 }, "tile": "dirt" },
+    { "kind": "patch", "rect": { "x": 53, "y": 54, "width": 5, "height": 6 }, "tile": "dirt" },
+    { "kind": "patch", "rect": { "x": 53, "y": 60, "width": 11, "height": 4 }, "tile": "dirt" }
   ],
   "tiles": [],
   "areas": [

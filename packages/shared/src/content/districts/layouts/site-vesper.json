@@ -21,7 +21,7 @@
     { "kind": "patch", "rect": { "x": 40, "y": 20, "width": 14, "height": 1 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 8, "y": 28, "width": 32, "height": 1 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 8, "y": 29, "width": 32, "height": 1 }, "tile": "plating" },
-    { "kind": "patch", "rect": { "x": 17, "y": 0, "width": 3, "height": 6 }, "tile": "gravel" }
+    { "kind": "patch", "rect": { "x": 16, "y": 0, "width": 5, "height": 6 }, "tile": "grate" }
   ],
   "tiles": [],
   "areas": [
@@ -156,7 +156,7 @@
     { "id": "site-vesper-d56", "object": "razor-wire", "at": { "room": "vesper-nave", "dx": 29, "dy": 11 }, "facing": "west" },
     { "id": "site-vesper-d57", "object": "sentry-tower", "at": { "room": "ground", "dx": 15, "dy": 48 } },
     { "id": "site-vesper-d58", "object": "sentry-tower", "at": { "room": "ground", "dx": 51, "dy": 48 }, "facing": "west" },
-    { "id": "site-vesper-d59", "object": "jersey-barrier", "at": { "room": "ground", "dx": 23, "dy": 22 } },
+    { "id": "site-vesper-d59", "object": "jersey-barrier", "at": { "room": "ground", "dx": 24, "dy": 22 } },
     { "id": "site-vesper-d60", "object": "jersey-barrier", "at": { "room": "ground", "dx": 9, "dy": 49 } },
     { "id": "site-vesper-d61", "object": "jersey-barrier", "at": { "room": "ground", "dx": 12, "dy": 49 } },
     { "id": "site-vesper-d62", "object": "decon-tent", "at": { "room": "ground", "dx": 24, "dy": 49 } },
@@ -230,7 +230,7 @@
     { "kind": "stencil", "pattern": "border", "tint": "#e8b81c", "at": { "room": "ground", "dx": 13, "dy": 19 }, "width": 4, "height": 2 },
     { "kind": "stencil", "pattern": "border", "tint": "#e8b81c", "at": { "room": "ground", "dx": 29, "dy": 19 }, "width": 4, "height": 2 },
     { "kind": "stencil", "pattern": "border", "tint": "#e8b81c", "at": { "room": "ground", "dx": 45, "dy": 19 }, "width": 4, "height": 2 },
-    { "kind": "stencil", "pattern": "compass", "tint": "#e8e4d8", "at": { "room": "ground", "dx": 49, "dy": 44 }, "width": 4, "height": 4 },
+    { "kind": "stencil", "pattern": "compass", "tint": "#e8e4d8", "at": { "room": "ground", "dx": 50, "dy": 44 }, "width": 4, "height": 4 },
     { "kind": "stencil", "pattern": "stripe", "tint": "#e8b81c", "at": { "room": "ground", "dx": 33, "dy": 54 }, "width": 5, "height": 2 }
   ],
   "setPieces": [

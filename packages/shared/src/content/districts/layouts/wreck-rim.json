@@ -14,7 +14,8 @@
     { "kind": "patch", "rect": { "x": 30, "y": 38, "width": 8, "height": 2 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 33, "y": 38, "width": 2, "height": 2 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 33, "y": 39, "width": 9, "height": 2 }, "tile": "plating" },
-    { "kind": "patch", "rect": { "x": 41, "y": 35, "width": 2, "height": 6 }, "tile": "plating" }
+    { "kind": "patch", "rect": { "x": 41, "y": 35, "width": 2, "height": 6 }, "tile": "plating" },
+    { "kind": "patch", "rect": { "x": 0, "y": 0, "width": 18, "height": 2 }, "tile": "rust" }
   ],
   "tiles": [],
   "areas": [
@@ -122,7 +123,7 @@
     { "id": "wreck-rim-w72", "object": "tyre-heap", "at": { "room": "ground", "dx": 32, "dy": 23 }, "facing": "north" },
     { "id": "wreck-rim-w73", "object": "tyre-heap", "at": { "room": "ground", "dx": 32, "dy": 25 }, "facing": "west" },
     { "id": "wreck-rim-w74", "object": "tyre-heap", "at": { "room": "ground", "dx": 31, "dy": 21 }, "facing": "east" },
-    { "id": "wreck-rim-w75", "object": "dead-tree", "at": { "room": "ground", "dx": 5, "dy": 3 }, "facing": "west" },
+    { "id": "wreck-rim-w75", "object": "dead-tree", "at": { "room": "ground", "dx": 6, "dy": 4 }, "facing": "north" },
     { "id": "wreck-rim-w76", "object": "dead-tree", "at": { "room": "ground", "dx": 3, "dy": 4 }, "facing": "west" },
     { "id": "wreck-rim-w77", "object": "tree-stump", "at": { "room": "ground", "dx": 8, "dy": 4 }, "facing": "east" },
     { "id": "wreck-rim-w78", "object": "tall-grass", "at": { "room": "ground", "dx": 3, "dy": 10 } },
@@ -145,11 +146,7 @@
     { "id": "wreck-rim-w95", "object": "tree-stump", "at": { "room": "ground", "dx": 37, "dy": 26 }, "facing": "west" },
     { "id": "wreck-rim-w96", "object": "tall-grass", "at": { "room": "ground", "dx": 38, "dy": 27 }, "facing": "west" },
     { "id": "wreck-rim-w97", "object": "tall-grass", "at": { "room": "ground", "dx": 39, "dy": 25 }, "facing": "west" },
-    { "id": "wreck-rim-w98", "object": "tall-grass", "at": { "room": "ground", "dx": 41, "dy": 25 }, "facing": "west" },
-    { "id": "wreck-rim-w99", "object": "scrap-mound", "at": { "room": "ground", "dx": 51, "dy": 21 }, "facing": "west" },
-    { "id": "wreck-rim-w100", "object": "scrap-mound", "at": { "room": "ground", "dx": 54, "dy": 21 } },
-    { "id": "wreck-rim-w101", "object": "scrap-mound", "at": { "room": "ground", "dx": 56, "dy": 20 }, "facing": "west" },
-    { "id": "wreck-rim-w102", "object": "wrecked-panel", "at": { "room": "ground", "dx": 49, "dy": 20 }, "facing": "east" }
+    { "id": "wreck-rim-w98", "object": "tall-grass", "at": { "room": "ground", "dx": 41, "dy": 25 }, "facing": "west" }
   ],
   "assemblies": [],
   "npcs": [],

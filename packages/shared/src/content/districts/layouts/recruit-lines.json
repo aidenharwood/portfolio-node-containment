@@ -24,8 +24,8 @@
     { "kind": "patch", "rect": { "x": 8, "y": 41, "width": 14, "height": 1 }, "tile": "concrete" },
     { "kind": "patch", "rect": { "x": 24, "y": 38, "width": 10, "height": 1 }, "tile": "concrete" },
     { "kind": "patch", "rect": { "x": 24, "y": 39, "width": 10, "height": 1 }, "tile": "concrete" },
-    { "kind": "patch", "rect": { "x": 8, "y": 0, "width": 3, "height": 6 }, "tile": "paving" },
-    { "kind": "patch", "rect": { "x": 58, "y": 15, "width": 6, "height": 3 }, "tile": "paving" }
+    { "kind": "patch", "rect": { "x": 26, "y": 0, "width": 5, "height": 6 }, "tile": "paving" },
+    { "kind": "patch", "rect": { "x": 58, "y": 15, "width": 6, "height": 5 }, "tile": "paving" }
   ],
   "tiles": [],
   "areas": [
@@ -155,9 +155,9 @@
     { "id": "recruit-lines-d37", "object": "cable-run", "at": { "room": "ground", "dx": 39, "dy": 11 }, "facing": "west" },
     { "id": "recruit-lines-d38", "object": "ac-unit", "at": { "room": "ground", "dx": 39, "dy": 14 }, "facing": "west" },
     { "id": "recruit-lines-d39", "object": "wall-vent", "at": { "room": "ground", "dx": 39, "dy": 16 }, "facing": "west" },
-    { "id": "recruit-lines-d40", "object": "street-stall", "at": { "room": "ground", "dx": 44, "dy": 25 }, "facing": "north" },
-    { "id": "recruit-lines-d41", "object": "street-stall", "at": { "room": "ground", "dx": 47, "dy": 25 }, "facing": "north" },
-    { "id": "recruit-lines-d42", "object": "litter-bin", "at": { "room": "ground", "dx": 50, "dy": 25 }, "facing": "north" },
+    { "id": "recruit-lines-d40", "object": "street-stall", "at": { "room": "ground", "dx": 46, "dy": 25 }, "facing": "north" },
+    { "id": "recruit-lines-d41", "object": "street-stall", "at": { "room": "ground", "dx": 49, "dy": 25 }, "facing": "north" },
+    { "id": "recruit-lines-d42", "object": "litter-bin", "at": { "room": "ground", "dx": 52, "dy": 25 }, "facing": "north" },
     { "id": "recruit-lines-w0", "object": "tall-grass", "at": { "room": "ground", "dx": 3, "dy": 6 }, "facing": "east" },
     { "id": "recruit-lines-w1", "object": "broadleaf-tree", "at": { "room": "ground", "dx": 31, "dy": 60 }, "facing": "west" },
     { "id": "recruit-lines-w2", "object": "broadleaf-tree", "at": { "room": "ground", "dx": 34, "dy": 60 }, "facing": "east" },

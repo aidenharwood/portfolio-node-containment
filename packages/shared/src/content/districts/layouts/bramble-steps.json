@@ -15,7 +15,8 @@
     { "kind": "patch", "rect": { "x": 35, "y": 38, "width": 2, "height": 2 }, "tile": "gravel" },
     { "kind": "patch", "rect": { "x": 35, "y": 39, "width": 10, "height": 2 }, "tile": "gravel" },
     { "kind": "patch", "rect": { "x": 44, "y": 25, "width": 2, "height": 16 }, "tile": "gravel" },
-    { "kind": "patch", "rect": { "x": 38, "y": 24, "width": 8, "height": 2 }, "tile": "gravel" }
+    { "kind": "patch", "rect": { "x": 38, "y": 24, "width": 8, "height": 2 }, "tile": "gravel" },
+    { "kind": "patch", "rect": { "x": 53, "y": 0, "width": 11, "height": 1 }, "tile": "dirt" }
   ],
   "tiles": [],
   "areas": [

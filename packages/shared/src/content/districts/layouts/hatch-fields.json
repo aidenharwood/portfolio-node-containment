@@ -14,7 +14,8 @@
     { "kind": "patch", "rect": { "x": 33, "y": 39, "width": 8, "height": 2 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 36, "y": 39, "width": 2, "height": 2 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 36, "y": 40, "width": 12, "height": 2 }, "tile": "plating" },
-    { "kind": "patch", "rect": { "x": 47, "y": 39, "width": 2, "height": 3 }, "tile": "plating" }
+    { "kind": "patch", "rect": { "x": 47, "y": 39, "width": 2, "height": 3 }, "tile": "plating" },
+    { "kind": "patch", "rect": { "x": 1, "y": 0, "width": 63, "height": 2 }, "tile": "rust" }
   ],
   "tiles": [],
   "areas": [
@@ -120,9 +121,7 @@
     { "id": "hatch-fields-w73", "object": "rubble-heap", "at": { "room": "ground", "dx": 17, "dy": 15 }, "facing": "west" },
     { "id": "hatch-fields-w74", "object": "tall-grass", "at": { "room": "ground", "dx": 11, "dy": 9 }, "facing": "west" },
     { "id": "hatch-fields-w75", "object": "tall-grass", "at": { "room": "ground", "dx": 17, "dy": 11 }, "facing": "north" },
-    { "id": "hatch-fields-w76", "object": "tall-grass", "at": { "room": "ground", "dx": 11, "dy": 12 }, "facing": "east" },
-    { "id": "hatch-fields-w77", "object": "scrap-mound", "at": { "room": "ground", "dx": 26, "dy": 39 }, "facing": "west" },
-    { "id": "hatch-fields-w78", "object": "scrap-mound", "at": { "room": "ground", "dx": 25, "dy": 36 } }
+    { "id": "hatch-fields-w76", "object": "tall-grass", "at": { "room": "ground", "dx": 11, "dy": 12 }, "facing": "east" }
   ],
   "assemblies": [],
   "npcs": [],

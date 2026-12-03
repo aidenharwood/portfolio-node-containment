@@ -129,7 +129,13 @@ An Opus review of the range found no regressions and two faults, both fixed, eac
 - Site Orchard has no level below ground. The Ring Line is not a ring.
 - The performance list of `2026-12-01-object-workers.md`.
 - Levels below ground float over fog when the camera is pulled back. That is in the renderer.
-- No roads join the towns across the Seams.
-- `scripts/span/drawLand.ts` no longer reproduces the committed land plan: 76 lines differ.
-- `scripts/_walk.mjs` sometimes lands on the character select screen. The cause is not known.
 - Props not yet redesigned: the bollard, hatch, eel trap, warning sign, bush and wrecked panel.
+
+## Update (2026-12-03): roads
+
+- **Roads join the towns across every Seam** (`scripts/span/roads.ts`). `ROADS` names 16 pairs of towns, Sites and hubs. `planRoads` routes each one five tiles wide over the whole Span. It goes round buildings, doors, props, nodes, footings and rail ends, crosses the track only on its footbridges and the Spill only at its plank fords, and keeps off the Seam strip and the track sides. Each square paints its stretch as `patch` steps in its region's surface: paving in Kestrel, a dirt track in Harrow, asphalt between paving kerbs in Halcyon, rust plates in the Wreckfield, grating on the Steppe and asphalt up to the Spindle. So the surface changes at the Seam, whose plating stays showing. Street dressing and growth keep off the road. Only the 52 squares the roads cross were regenerated. `spanRoads.test.ts` requires a road up to every Seam from both sides.
+- The renderer blends natural ground into natural ground (dirt, gravel, soil, rust, grass) with broad noise. Dirt and rust roads read as tracks with ragged edges. Gravel on the Steppe and plating in the Spindle were too close to the ground and the Seam, and were changed after the walk.
+- **Why `drawLand.ts` no longer reproduces the land plan:** `db35681` moved quest props, and `drawLand` keeps 12 × 12 tiles clear round every quest placement when it picks the flattened site for each wild building. The sites, their `rise` polygons and the frontier fills moved with them. The committed plan was drawn before that commit. Nothing is broken, but redrawing the land would move wild building sites. Do not redraw it without cutting every square again.
+- **Why `_walk.mjs` landed on the character select screen:** Vite's HMR reloads the page whenever another agent edits a client file, which drops the session back to character select. A walk run with `server: { hmr: false, watch: null }` (a Vite config passed with `--config`) and a deploy loop that waits for `world.entered` never missed.
+
+Open from this pass: the network is a tree (no ring road), some Halcyon links are a few tiles long because the pads are close, and Harrow's dirt track looks like a muddy smear where it is wide.

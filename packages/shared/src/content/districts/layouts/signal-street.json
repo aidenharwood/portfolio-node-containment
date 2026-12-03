@@ -15,12 +15,9 @@
     { "kind": "patch", "rect": { "x": 35, "y": 39, "width": 2, "height": 2 }, "tile": "concrete" },
     { "kind": "patch", "rect": { "x": 35, "y": 40, "width": 11, "height": 2 }, "tile": "concrete" },
     { "kind": "patch", "rect": { "x": 45, "y": 35, "width": 2, "height": 7 }, "tile": "concrete" },
-    { "kind": "patch", "rect": { "x": 53, "y": 49, "width": 11, "height": 3 }, "tile": "asphalt" },
-    { "kind": "patch", "rect": { "x": 53, "y": 54, "width": 3, "height": 10 }, "tile": "asphalt" },
-    { "kind": "patch", "rect": { "x": 52, "y": 48, "width": 12, "height": 1 }, "tile": "paving" },
-    { "kind": "patch", "rect": { "x": 52, "y": 49, "width": 1, "height": 3 }, "tile": "paving" },
-    { "kind": "patch", "rect": { "x": 52, "y": 54, "width": 1, "height": 10 }, "tile": "paving" },
-    { "kind": "patch", "rect": { "x": 56, "y": 54, "width": 1, "height": 10 }, "tile": "paving" }
+    { "kind": "patch", "rect": { "x": 51, "y": 61, "width": 13, "height": 3 }, "tile": "asphalt" },
+    { "kind": "patch", "rect": { "x": 50, "y": 60, "width": 14, "height": 1 }, "tile": "paving" },
+    { "kind": "patch", "rect": { "x": 50, "y": 61, "width": 1, "height": 3 }, "tile": "paving" }
   ],
   "tiles": [],
   "areas": [
@@ -156,12 +153,13 @@
     { "id": "signal-street-w28", "object": "tall-grass", "at": { "room": "ground", "dx": 58, "dy": 31 } },
     { "id": "signal-street-w29", "object": "tall-grass", "at": { "room": "ground", "dx": 58, "dy": 33 } },
     { "id": "signal-street-w30", "object": "rubble-heap", "at": { "room": "ground", "dx": 48, "dy": 57 }, "facing": "east" },
-    { "id": "signal-street-w31", "object": "tall-grass", "at": { "room": "ground", "dx": 48, "dy": 55 }, "facing": "north" },
-    { "id": "signal-street-w32", "object": "tall-grass", "at": { "room": "ground", "dx": 43, "dy": 49 } },
-    { "id": "signal-street-w33", "object": "tall-grass", "at": { "room": "ground", "dx": 41, "dy": 49 } },
-    { "id": "signal-street-w34", "object": "tall-grass", "at": { "room": "ground", "dx": 44, "dy": 49 }, "facing": "west" },
-    { "id": "signal-street-w35", "object": "bush", "at": { "room": "ground", "dx": 41, "dy": 48 }, "facing": "east" },
-    { "id": "signal-street-w36", "object": "bush", "at": { "room": "ground", "dx": 43, "dy": 48 } }
+    { "id": "signal-street-w31", "object": "tall-grass", "at": { "room": "ground", "dx": 51, "dy": 56 }, "facing": "east" },
+    { "id": "signal-street-w32", "object": "tall-grass", "at": { "room": "ground", "dx": 18, "dy": 39 }, "facing": "east" },
+    { "id": "signal-street-w33", "object": "tall-grass", "at": { "room": "ground", "dx": 18, "dy": 41 } },
+    { "id": "signal-street-w34", "object": "tall-grass", "at": { "room": "ground", "dx": 20, "dy": 44 }, "facing": "west" },
+    { "id": "signal-street-w35", "object": "tall-grass", "at": { "room": "ground", "dx": 15, "dy": 41 }, "facing": "west" },
+    { "id": "signal-street-w36", "object": "tall-grass", "at": { "room": "ground", "dx": 19, "dy": 43 }, "facing": "west" },
+    { "id": "signal-street-w37", "object": "tall-grass", "at": { "room": "ground", "dx": 19, "dy": 41 }, "facing": "east" }
   ],
   "assemblies": [
     { "id": "signal-street-bridge-0", "assembly": "bridge", "at": { "room": "ground", "dx": 6, "dy": 51 }, "span": 2 },

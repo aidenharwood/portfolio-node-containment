@@ -24,9 +24,10 @@
     { "kind": "patch", "rect": { "x": 8, "y": 39, "width": 10, "height": 1 }, "tile": "paving" },
     { "kind": "patch", "rect": { "x": 24, "y": 40, "width": 14, "height": 1 }, "tile": "paving" },
     { "kind": "patch", "rect": { "x": 24, "y": 41, "width": 14, "height": 1 }, "tile": "paving" },
-    { "kind": "patch", "rect": { "x": 8, "y": 0, "width": 3, "height": 6 }, "tile": "gravel" },
-    { "kind": "patch", "rect": { "x": 58, "y": 53, "width": 6, "height": 3 }, "tile": "gravel" },
-    { "kind": "patch", "rect": { "x": 63, "y": 56, "width": 1, "height": 8 }, "tile": "gravel" }
+    { "kind": "patch", "rect": { "x": 0, "y": 0, "width": 13, "height": 1 }, "tile": "dirt" },
+    { "kind": "patch", "rect": { "x": 8, "y": 1, "width": 5, "height": 5 }, "tile": "dirt" },
+    { "kind": "patch", "rect": { "x": 58, "y": 51, "width": 6, "height": 5 }, "tile": "dirt" },
+    { "kind": "patch", "rect": { "x": 61, "y": 56, "width": 3, "height": 8 }, "tile": "dirt" }
   ],
   "tiles": [],
   "areas": [
@@ -118,8 +119,7 @@
     { "id": "harrow-lanes-d8", "object": "wall-vent", "at": { "room": "ground", "dx": 7, "dy": 31 }, "facing": "west" },
     { "id": "harrow-lanes-d9", "object": "wall-vent", "at": { "room": "ground", "dx": 23, "dy": 38 }, "facing": "west" },
     { "id": "harrow-lanes-d10", "object": "wall-vent", "at": { "room": "ground", "dx": 39, "dy": 9 }, "facing": "west" },
-    { "id": "harrow-lanes-d11", "object": "street-stall", "at": { "room": "ground", "dx": 28, "dy": 21 }, "facing": "north" },
-    { "id": "harrow-lanes-d12", "object": "street-stall", "at": { "room": "ground", "dx": 31, "dy": 21 }, "facing": "north" },
+    { "id": "harrow-lanes-d11", "object": "street-stall", "at": { "room": "ground", "dx": 29, "dy": 21 }, "facing": "north" },
     { "id": "harrow-lanes-w0", "object": "tall-grass", "at": { "room": "ground", "dx": 3, "dy": 51 }, "facing": "west" },
     { "id": "harrow-lanes-w1", "object": "bush", "at": { "room": "ground", "dx": 3, "dy": 53 }, "facing": "west" },
     { "id": "harrow-lanes-w2", "object": "tall-grass", "at": { "room": "ground", "dx": 3, "dy": 54 }, "facing": "north" },

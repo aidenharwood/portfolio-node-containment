@@ -14,7 +14,7 @@ import { WILD_KIT } from '../../packages/shared/src/content/span/wilds.ts';
 import { SPAN_QUEST_OBJECTS } from '../../packages/shared/src/content/span/quests/index.ts';
 import { HEIGHT, padOf, PLACES, placeById, SQUARE, WIDTH } from './atlas.ts';
 import { BRIDGE_PLANS_FOR_LAND, BRIDGE_WIDTH } from './bridges.ts';
-import { freeRailEnds, isSeamTile, TRACK_GAUGE } from './plan.ts';
+import { freeRailEnds, isSeamTile, nearSeam, TRACK_GAUGE } from './plan.ts';
 import { megastructureGround } from './megastructures.ts';
 
 type Step = DistrictLayout['steps'][number];
@@ -26,11 +26,11 @@ export interface RoadSurface {
 
 export const ROAD_SURFACES: Readonly<Record<string, RoadSurface>> = {
   'kestrel-reach': { tile: 'paving' },
-  'harrow-terraces': { tile: 'gravel' },
+  'harrow-terraces': { tile: 'dirt' },
   halcyon: { tile: 'asphalt', kerb: 'paving' },
-  wreckfield: { tile: 'plating' },
-  'glass-steppe': { tile: 'gravel' },
-  'the-spindle': { tile: 'plating' },
+  wreckfield: { tile: 'rust' },
+  'glass-steppe': { tile: 'grate' },
+  'the-spindle': { tile: 'asphalt' },
 };
 
 export const ROADS: readonly (readonly [string, string])[] = [
@@ -52,7 +52,7 @@ export const ROADS: readonly (readonly [string, string])[] = [
   ['last-post', 'site-null'],
 ];
 
-const HALF = 1;
+const HALF = 2;
 const TURN_COST = 8;
 const CLIMB_COST = 3;
 const SHARED = 0.6;
@@ -60,6 +60,10 @@ const DOOR_RING = 4;
 const LANDMARK_RING = 3;
 const FOOTING_RING = 2;
 const RAIL_END_RING = 6;
+const SEAM_REACH = 5;
+const SEAM_COST = 4;
+const TRACK_REACH = 4;
+const TRACK_COST = 3;
 
 const OBJECTS = new Map<string, WorldObjectDefinition>([...CITY_KIT_OBJECTS, ...LANDMARK_OBJECTS, ...TRANSIT_OBJECTS, ...WARD_SPOTS, ...WARD_STATIONS, ...SPAN_KIT.objects, ...WILD_KIT.objects, ...SPAN_QUEST_OBJECTS].map((object) => [object.id, object]));
 
@@ -127,7 +131,7 @@ export function planRoads(layouts: readonly DistrictLayout[], land: LandMap): Ro
     height[at(x, y)] = land.heightAt({ x, y });
   }
   for (const plan of BRIDGE_PLANS_FOR_LAND) {
-    for (let along = -1; along <= BRIDGE_WIDTH; along++) for (let across = 0; across < TRACK_GAUGE; across++) {
+    for (let along = -HALF; along < BRIDGE_WIDTH + HALF; along++) for (let across = 0; across < TRACK_GAUGE; across++) {
       const x = plan.horizontal ? plan.x + along : plan.x + across;
       const y = plan.horizontal ? plan.y + across : plan.y + along;
       bridge[at(x, y)] = along < 0 || along >= BRIDGE_WIDTH ? 2 : 1;
@@ -201,8 +205,15 @@ export function planRoads(layouts: readonly DistrictLayout[], land: LandMap): Ro
     }
     mains.push(main);
   });
-  const tileOpen = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT && pads[at(x, y)] < 0 && !blocked[at(x, y)] && (passable[at(x, y)] === 1 || bridge[at(x, y)] > 0);
+  const tileOpen = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT && pads[at(x, y)]! < 0 && !blocked[at(x, y)] && (passable[at(x, y)] === 1 || bridge[at(x, y)]! > 0);
   const open = new Uint8Array(WIDTH * HEIGHT);
+  const seamSide = new Uint8Array(WIDTH * HEIGHT);
+  const trackSide = new Uint8Array(WIDTH * HEIGHT);
+  for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+    seamSide[at(x, y)] = nearSeam(x, y, SEAM_REACH) ? 1 : 0;
+    if (land.tileAt({ x, y }) !== 'track') continue;
+    for (let dy = -TRACK_REACH; dy <= TRACK_REACH; dy++) for (let dx = -TRACK_REACH; dx <= TRACK_REACH; dx++) trackSide[at(Math.max(0, Math.min(WIDTH - 1, x + dx)), Math.max(0, Math.min(HEIGHT - 1, y + dy)))] = 1;
+  }
   for (let y = HALF; y < HEIGHT - HALF; y++) for (let x = HALF; x < WIDTH - HALF; x++) {
     if (bridge[at(x, y)] === 2) continue;
     let ok = true;
@@ -254,7 +265,7 @@ export function planRoads(layouts: readonly DistrictLayout[], land: LandMap): Ro
         if (!open[next]) continue;
         const climb = Math.abs(height[next]! - height[index]!);
         if (climb > 1 && !bridge[next] && !bridge[index]) continue;
-        const step = (used[next] ? SHARED : 1) + climb * CLIMB_COST + (turn === heading ? 0 : TURN_COST);
+        const step = (used[next] ? SHARED : 1) + climb * CLIMB_COST + (turn === heading ? 0 : TURN_COST) + (seamSide[next] ? SEAM_COST : 0) + (trackSide[next] ? TRACK_COST : 0);
         const nextState = next * 4 + turn;
         if (here + step >= cost[nextState]!) continue;
         cost[nextState] = here + step;
@@ -291,7 +302,7 @@ export function planRoads(layouts: readonly DistrictLayout[], land: LandMap): Ro
       const y = oy + ly;
       const index = at(x, y);
       const kind = land.tileAt({ x, y });
-      if (passable[index] !== 1 || bridge[index] || kind === 'boards' || map.tileAt({ x: lx, y: ly }) !== kind || pads[index] >= 0 || isSeamTile(x, y)) continue;
+      if (passable[index] !== 1 || bridge[index] || kind === 'boards' || map.tileAt({ x: lx, y: ly }) !== kind || pads[index]! >= 0 || isSeamTile(x, y)) continue;
       if (road[index]) tiles.set(ly * SQUARE + lx, surface.tile);
       else if (surface.kerb && !occupied[index] && nextToRoad(x, y)) tiles.set(ly * SQUARE + lx, surface.kerb);
     }
