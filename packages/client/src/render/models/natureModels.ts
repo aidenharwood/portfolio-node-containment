@@ -1,5 +1,5 @@
 import type { WorldObjectModel } from '@containment/shared';
-import { darken, lighten, mix, noise3 } from '../voxel/palette.ts';
+import { darken, jitter, lighten, mix, noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE } from '../voxel/voxelKinds.ts';
 import { VoxelModel } from '../voxel/voxelModel.ts';
 import type { ObjectModelParts } from './objectModels.ts';
@@ -271,14 +271,28 @@ const bush: Builder = (seed) => {
 };
 
 const hedgerow: Builder = (seed) => {
-  const tones: Tones = { light: 0x547a38, base: 0x3c5c2a, dark: 0x284020 };
+  const tones: Tones = of(seed, [
+    { light: 0x5c8240, base: 0x3e602c, dark: 0x284020 },
+    { light: 0x668a3e, base: 0x48682e, dark: 0x2e4622 },
+    { light: 0x58803c, base: 0x3a5c2a, dark: 0x263c1e },
+  ]);
   const height = of(seed, [7, 6, 8, 7, 6, 5, 8, 7]);
   const model = new VoxelModel();
   for (let x = -4; x <= 3; x++) {
     for (let z = -2; z <= 1; z++) {
       const edge = z === -2 || z === 1;
-      const top = height + (noise3(x >> 1, seed, 3, 91) > 0.55 ? 1 : 0) - (edge ? 1 : 0) - (seed === 5 && Math.abs(x) <= 1 ? 2 : 0);
-      for (let y = 0; y < top; y++) model.set(x, y, z, y >= top - 1 ? tones.light : y <= 1 ? tones.dark : tones.base);
+      const lump = noise3(x, seed, z, 93);
+      const top = height + (noise3(x >> 1, seed, 3, 91) > 0.55 ? 1 : 0) - (edge ? 1 : 0) - (edge && lump > 0.62 ? 1 : 0) - (seed === 5 && Math.abs(x) <= 1 ? 2 : 0);
+      for (let y = 0; y < top; y++) {
+        const n = noise3(x, y, z, seed + 17);
+        if (y === 0 && edge && n > 0.55) {
+          model.set(x, y, z, 0x4a3a28);
+          continue;
+        }
+        const color = y >= top - 1 ? (n > 0.3 ? tones.light : tones.base) : y <= 1 ? tones.dark : n > 0.8 ? tones.light : n < 0.24 ? tones.dark : tones.base;
+        model.set(x, y, z, color);
+      }
+      if (!edge && lump > 0.72) model.set(x, top, z, tones.light);
     }
   }
   if (seed === 2 || seed === 6) dots(model, 0, height * 0.6, -0.5, 4.2, height * 0.5, 2.2, 6, 0xf0ece4, seed, 0.1, 0.9);
@@ -309,6 +323,11 @@ const fieldWall: Builder = (seed) => {
   return parts(model, height + 2);
 };
 
+function straw(tones: Tones, x: number, y: number, z: number, salt: number): number {
+  const n = noise3(x, y, z, salt);
+  return n > 0.78 ? tones.light : n < 0.2 ? tones.dark : jitter(tones.base, 0.04, n);
+}
+
 function roundBale(model: VoxelModel, z: number, radius: number, tones: Tones, wrap?: number): void {
   const reach = Math.ceil(radius);
   for (let y = 0; y <= reach * 2; y++) {
@@ -317,11 +336,41 @@ function roundBale(model: VoxelModel, z: number, radius: number, tones: Tones, w
       if (d > radius) continue;
       for (let x = -2; x <= 2; x++) {
         const end = x === -2 || x === 2;
-        const color = wrap !== undefined ? (x === 0 ? CITY_BAND : wrap) : end ? (d > radius - 1 || Math.abs(d - radius * 0.5) < 0.5 ? tones.dark : tones.base) : y + 0.5 > radius * 1.4 ? tones.light : tones.base;
+        const shell = d > radius - 1;
+        const color =
+          wrap !== undefined
+            ? x === 0 && shell
+              ? CITY_BAND
+              : end
+                ? (Math.floor(d * 1.4) % 2 === 0 ? darken(wrap, 0.12) : wrap)
+                : y + 0.5 > radius * 1.5
+                  ? lighten(wrap, 0.12)
+                  : wrap
+            : end
+              ? Math.floor(d * 1.3 + 0.4) % 2 === 0
+                ? tones.dark
+                : straw(tones, x, y, dz + z, 7)
+              : shell && (x === -1 || x === 1)
+                ? 0xb8a670
+                : y + 0.5 > radius * 1.45
+                  ? (noise3(x, y, dz + z, 5) > 0.4 ? tones.light : tones.base)
+                  : straw(tones, x, y, dz + z, 5);
         model.set(x, y, z + dz, color);
       }
     }
   }
+}
+
+function squareBale(model: VoxelModel, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, tones: Tones): void {
+  model.fill(x0, y0, z0, x1, y1, z1, (x, y, z) => {
+    const end = x === x0 || x === x1;
+    const rim = (y === y1 || y === y0) && (z === z0 || z === z1);
+    if (end) return noise3(x, y, z, 23) > 0.5 ? tones.dark : straw(tones, x, y, z, 21);
+    if (x === x0 + 1 || x === x1 - 1) return darken(tones.base, 0.32);
+    if (rim) return y === y1 ? tones.base : tones.dark;
+    return y === y1 ? (noise3(x, y, z, 19) > 0.3 ? tones.light : tones.base) : straw(tones, x, y, z, 17);
+  });
+  for (let x = x0 + 2; x <= x1 - 2; x++) if (noise3(x, y1, z0, 29) > 0.7) model.set(x, y1 + 1, z0 + 1 + (x % 2), tones.light);
 }
 
 const hayBale: Builder = (seed) => {
@@ -334,9 +383,8 @@ const hayBale: Builder = (seed) => {
   }
   if (kind === 'wrapped') roundBale(model, 0, 3.2, STRAW, seed === 2 ? 0xe4e2da : 0x2a2c2a);
   if (kind === 'square' || kind === 'stack') {
-    model.fill(-3, 0, -2, 2, 2, 1, STRAW.base).fill(-3, 2, -2, 2, 2, 1, STRAW.light);
-    model.fill(-2, 0, -2, -2, 2, 1, STRAW.dark).fill(1, 0, -2, 1, 2, 1, STRAW.dark);
-    if (kind === 'stack') model.fill(-2, 3, -1, 3, 5, 2, STRAW.base).fill(-2, 5, -1, 3, 5, 2, STRAW.light).fill(0, 3, -1, 0, 5, 2, STRAW.dark);
+    squareBale(model, -3, 0, -2, 2, 2, 1, STRAW);
+    if (kind === 'stack') squareBale(model, -2, 3, -1, 3, 5, 2, STRAW);
   }
   return parts(model, 8);
 };
@@ -371,7 +419,21 @@ function slab(model: VoxelModel, x: number, z: number, width: number, depth: num
     const band = Math.floor((y + strata) / 3) % 3;
     const color = top ? tones.light : band === 0 ? tones.base : band === 1 ? mix(tones.base, tones.light, 0.4) : tones.dark;
     const inset = y > height * 0.7 ? 1 : 0;
-    model.fill(x + ox + inset, y, z + inset, x + ox + width - 1 - inset, y, z + depth - 1 - inset, color);
+    const xa = x + ox + inset;
+    const xb = x + ox + width - 1 - inset;
+    const za = z + inset;
+    const zb = z + depth - 1 - inset;
+    for (let vx = xa; vx <= xb; vx++) {
+      for (let vz = za; vz <= zb; vz++) {
+        const rim = vx === xa || vx === xb || vz === za || vz === zb;
+        const corner = (vx === xa || vx === xb) && (vz === za || vz === zb);
+        const chip = noise3(vx, y, vz, strata + 31);
+        if (y > 0 && corner && chip > 0.35) continue;
+        if (top && rim && chip > 0.72) continue;
+        const crack = !top && rim && (vx * 3 + vz * 5 + strata) % 7 === 0 && noise3(vx >> 1, y >> 2, vz >> 1, strata + 37) > 0.5;
+        model.set(vx, y, vz, crack ? darken(tones.dark, 0.15) : jitter(color, 0.05, chip));
+      }
+    }
   }
 }
 
@@ -494,9 +556,10 @@ function tyre(model: VoxelModel, cx: number, cy: number, cz: number, upright: bo
     for (let b = -3; b <= 3; b++) {
       const d = Math.hypot(a, b);
       if (d > 3.2 || d < 1.4) continue;
-      const color = d < 2 ? rim : RUBBER;
-      if (upright) model.fill(cx + a, cy + b, cz, cx + a, cy + b, cz + 1, color);
-      else model.fill(cx + a, cy, cz + b, cx + a, cy + 1, cz + b, color);
+      const tread = Math.floor((Math.atan2(b, a) + Math.PI) * 2.5) % 2 === 0;
+      const outer = d > 2.6 ? (tread ? 0x26262a : 0x36363b) : d < 2 ? rim : 0x48484e;
+      if (upright) model.fill(cx + a, cy + b, cz, cx + a, cy + b, cz + 1, outer);
+      else model.set(cx + a, cy, cz + b, d > 2.6 ? outer : darken(outer, 0.15)).set(cx + a, cy + 1, cz + b, d > 2.6 ? outer : d < 2 ? rim : 0x56565c);
     }
   }
 }
@@ -618,7 +681,22 @@ function log(model: VoxelModel, x0: number, x1: number, radius: number, z: numbe
       if (d > radius) continue;
       for (let x = x0; x <= x1; x++) {
         const end = x === x0 || x === x1;
-        const color = end ? (d < 0.9 ? WOOD.core : d > radius - 0.9 ? BARK.dark : WOOD.face) : y > radius * 0.5 ? BARK.light : y < -radius * 0.4 ? BARK.dark : BARK.base;
+        const groove = (dz * 2 + y * 3 + Math.floor(x / 3)) % 4 === 0;
+        const n = noise3(x >> 1, y, dz, 3);
+        const side = y > radius * 0.5 ? BARK.light : y < -radius * 0.4 ? BARK.dark : BARK.base;
+        const color = end
+          ? d < 0.9
+            ? WOOD.core
+            : d > radius - 0.9
+              ? BARK.dark
+              : Math.floor(d * 1.6) % 2 === 0
+                ? WOOD.ring
+                : WOOD.face
+          : y > radius * 0.5 && n > 0.82
+            ? MOSS
+            : groove
+              ? darken(side, 0.22)
+              : jitter(side, 0.05, n);
         model.set(x, y + lift, z + dz, color);
       }
     }
@@ -647,7 +725,7 @@ const treeStump: Builder = (seed) => {
 
 const fallenLog: Builder = (seed) => {
   const length = of(seed, [14, 12, 15, 11, 13, 14, 12, 15]);
-  const radius = of(seed, [2.2, 2, 2.6, 2.4]);
+  const radius = of(seed, [2.6, 2.4, 2.8, 2.6]);
   const model = new VoxelModel();
   const x0 = -Math.floor(length / 2);
   const x1 = x0 + length - 1;

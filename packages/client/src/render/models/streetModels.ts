@@ -1,5 +1,5 @@
 import type { WorldObjectModel } from '@containment/shared';
-import { darken, lighten, mix } from '../voxel/palette.ts';
+import { darken, lighten, mix, noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE, VOXEL_GLASS } from '../voxel/voxelKinds.ts';
 import { VoxelModel } from '../voxel/voxelModel.ts';
 import { CITY, cylinder, grain, holoFrame, NEON, parts, rise } from './cityModels.ts';
@@ -259,14 +259,18 @@ const BAGS = [0x1c1e20, 0x26332a, 0x1f2a3a, 0x2a2624, 0x6e706a] as const;
 
 function bag(model: VoxelModel, x: number, z: number, y: number, size: number, tone: number): void {
   for (let dy = 0; dy < size; dy++) {
-    const reach = size / 2 - Math.max(0, dy - size + 3) * 0.7;
+    const reach = size / 2 - Math.max(0, dy - size + 3) * 0.7 - (dy === 0 ? 0.5 : 0);
     for (let dx = -Math.ceil(reach); dx <= Math.ceil(reach); dx++) {
       for (let dz = -Math.ceil(reach); dz <= Math.ceil(reach); dz++) {
-        if (Math.hypot(dx, dz) <= reach) model.set(x + dx, y + dy, z + dz, dy === size - 1 ? lighten(tone, 0.18) : tone);
+        if (Math.hypot(dx, dz) > reach) continue;
+        const fold = noise3(x + dx, y + dy, z + dz, 13);
+        const sheen = dy >= size / 2 && dx >= 0 && (dx - dz + dy) % 5 === 0;
+        const color = dy === 0 ? darken(tone, 0.25) : sheen ? lighten(tone, 0.14) : dy === size - 1 ? lighten(tone, 0.12) : fold > 0.8 ? darken(tone, 0.18) : tone;
+        model.set(x + dx, y + dy, z + dz, color);
       }
     }
   }
-  model.set(x, y + size, z, lighten(tone, 0.3));
+  model.set(x, y + size, z, lighten(tone, 0.1)).set(x, y + size + 1, z, lighten(tone, 0.2)).set(x + 1, y + size + 1, z, lighten(tone, 0.2));
 }
 
 const trashBags: Builder = (seed) => {
@@ -277,7 +281,12 @@ const trashBags: Builder = (seed) => {
     const [x, z, y, size] = spots[(i + seed) % spots.length] as readonly [number, number, number, number];
     bag(model, x, z, i === count - 1 && count > 4 ? 5 : y, size, of(seed, BAGS, i * 2));
   }
-  if (seed % 3 === 0) model.fill(-7, 0, 1, -2, 4, 6, 0x8a6a42).fill(-7, 5, 1, -2, 5, 6, lighten(0x8a6a42, 0.15));
+  if (seed % 3 === 0) {
+    const card = 0x8a6a42;
+    model.fill(-7, 0, 1, -2, 4, 6, (x, y, z) => (y === 0 ? darken(card, 0.2) : x === -7 || x === -2 ? darken(card, 0.08) : mix(card, 0x9a7a4e, noise3(x, y, z, 15) * 0.6)));
+    model.fill(-7, 5, 1, -2, 5, 6, (_x, _y, z) => (z === 3 || z === 4 ? 0xc8b48a : lighten(card, 0.14)));
+    model.fill(-6, 2, 6, -5, 3, 6, CITY.ink);
+  }
   return parts(model, 13);
 };
 
