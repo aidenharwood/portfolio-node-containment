@@ -105,6 +105,20 @@ An Opus review of the diff found Dune Watch Post carrying a `watch` fit on an of
 
 Left as they are: rooms with the same fit share one layout (the three bars, the two lobbies, Kestrel Records and the Tithe Office, the Orchard Gatehouse and Tallow Forward Post), the low camera ends up behind towers, decks and rock at the Stacks, Heights, Courier Office, Mags' Post and Holding Block K, and Halcyon's blade signs still say BAR, HOTEL, RAMEN or CLUB at random.
 
+## Update (2026-12-03): seams and props
+
+Two subagents worked in parallel, one on props and one on the Seams and the water (`afaed0b..HEAD`).
+
+- **21 props have real shapes** (`bd2a161`, `8a64c70`): the car, counter, lab bench, table, chair, bed, washer, notice board, bales, hedges, field walls, rocks, logs, tyres, scrap, rubble, sandbags, barricade and tripod. The scrap, rubble and field walls are shaded, the beds dressed and the tripod's legs closed.
+- **Ambience shades across the Seams** (`9cdb129`). Light, fog, sky and weather blend from one region into the next over about 36 tiles either side of a border, so no border flips in a step.
+- **Ground keeps its region's colours across a Seam** (`fee1c39`, `groundRegionsOf`). The land's noisy frontier puts one region's ground over the line into the next, and that ground is now coloured as the region it belongs to.
+- **Ponds in five squares named for water** (`b2a2faa`, `2983d60`): Kestrel Lake, the Crater Shore, and Halcyon's quay, docks and strand. Their names, gauges, lights, cranes and gantries have water next to them now.
+
+An Opus review of the range found no regressions and two faults, both fixed, each with a test that fails without the fix:
+
+- **Ground took the other region's colours when it only lay near it** (`6dda754`). The search reached 24 tiles in eight straight lines, so any patch of the same kind nearby was recoloured. Now only ground joined to the other region's own ground takes its colours: contiguous through the same kind, with the Seam the only gap allowed. 250 tiles of gravel in Halcyon and the Steppe went back to their own region, such as the gravel ringing a rock outcrop near the Halcyon–Wreckfield Seam. The review also named concrete in the Steppe and asphalt in Harrow and the Wreckfield. Those are wedges of the Spindle's and Halcyon's ground, from `FRONTIER_SWAY` in `drawLand.ts`, joined to it across the Seam, so they keep that region's colours. Small islands of the frontier that do not touch the rest now keep the colours of the ward they are in.
+- **Fallen logs of radius 2.4 had a side branch floating one voxel clear of the trunk** (`37890f3`). The branch and the bracket fungus are now placed against the trunk's edge, and a test requires every piece of every log to rest on the ground.
+
 ## Open
 
 - Psionic is still the easiest style against Brightly, the Precentor and the Warden, though the gap is smaller. Dodging at the Precentor costs more than it saves for this bot. Whether the Containment gates on the bosses should come down.
@@ -114,3 +128,8 @@ Left as they are: rooms with the same fit share one layout (the three bars, the 
 - About 60 interiors with people in them have still not been walked, nor any building without people. Only one tram ride was taken.
 - Site Orchard has no level below ground. The Ring Line is not a ring.
 - The performance list of `2026-12-01-object-workers.md`.
+- Levels below ground float over fog when the camera is pulled back. That is in the renderer.
+- No roads join the towns across the Seams.
+- `scripts/span/drawLand.ts` no longer reproduces the committed land plan: 76 lines differ.
+- `scripts/_walk.mjs` sometimes lands on the character select screen. The cause is not known.
+- Props not yet redesigned: the bollard, hatch, eel trap, warning sign, bush and wrecked panel.
