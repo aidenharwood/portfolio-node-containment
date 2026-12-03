@@ -1,4 +1,4 @@
-import { isBuildingWall, TILE_KINDS, TRACK_GAUGE, type DecalCell, type ResolvedLevel, type SceneLayout, type TileLayout, type TilePoint, type TileRect } from '@containment/shared';
+import { GAME_CONTENT, isBuildingWall, TILE_KINDS, TRACK_GAUGE, type DecalCell, type ResolvedLevel, type SceneLayout, type TileLayout, type TilePoint, type TileRect } from '@containment/shared';
 import { Box3, BufferAttribute, BufferGeometry, Color, Sphere, SRGBColorSpace, Vector3 } from 'three';
 import { VOXEL_EMPTY, VOXEL_SOLID, type VoxelGrid, type VoxelSource } from '../voxel/voxelKinds.ts';
 import type { DenseVolume } from '../voxel/denseVolume.ts';
@@ -11,6 +11,7 @@ import type { LandPalette } from './landPalette.ts';
 import { peakFieldOf, type PeakField } from './peaks.ts';
 import { paintRoof, roofPlanOf, type RoofBox } from './roofs.ts';
 import { joinMeshes, towerShellAt } from './towerMassing.ts';
+import { groundRegionsOf } from './groundFrontier.ts';
 import { FLOOR_LAYERS, TILE_RESOLUTION, ZONE_MESH_ORIGIN, ZONE_VOLUME_HEIGHT, ZONE_VOXEL_SIZE } from './worldScale.ts';
 
 export const STRIP_ROWS = 2;
@@ -140,6 +141,7 @@ export function ownedLayoutOf(definition: ResolvedLevel, layout: SceneLayout): O
   const known = OWNED.get(layout);
   if (known?.definition === definition) return known.owned;
   const owners = definition.layout;
+  const grounds = new Map([...GAME_CONTENT.regions.values()].flatMap((region) => (region.ground ? [[region.id, region.ground] as const] : [])));
   const owned: OwnedLayout = {
     width: layout.width,
     height: layout.height,
@@ -148,6 +150,7 @@ export function ownedLayoutOf(definition: ResolvedLevel, layout: SceneLayout): O
     ownerAt: (point) => owners.districtAt(point) ?? owners.connectorAt(point),
     interiorAt: interiorMaskOf(layout),
     regionAt: (point) => land.wardAt(point),
+    paletteRegionAt: groundRegionsOf({ width: layout.width, height: layout.height, tileAt: (point) => layout.tileAt(point), wardAt: (point) => land.wardAt(point), grounds }),
   };
   OWNED.set(layout, { definition, owned });
   return owned;

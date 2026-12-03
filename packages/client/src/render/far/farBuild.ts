@@ -38,7 +38,7 @@ export function farLevelOf(level: ResolvedLevel, content: GameContent = GAME_CON
   const indoors = owned?.interiorAt;
   return {
     ambienceAt: (point) => level.ambienceAt(point),
-    regionAt: (point) => land?.wardAt(point),
+    regionAt: (point) => (owned?.paletteRegionAt ?? land?.wardAt)?.(point),
     objects: level.objects,
     worldObjects: content.worldObjects,
     indoorsAt: (point) => indoors?.(point) ?? false,

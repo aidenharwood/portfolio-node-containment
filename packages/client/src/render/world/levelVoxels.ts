@@ -94,6 +94,7 @@ export interface OwnedLayout extends TileLayout {
   readonly ownerAt?: (point: TilePoint) => string | undefined;
   readonly interiorAt?: (point: TilePoint) => boolean;
   readonly regionAt?: (point: TilePoint) => RegionId | undefined;
+  readonly paletteRegionAt?: (point: TilePoint) => RegionId | undefined;
 }
 
 const besideKind = (layout: OwnedLayout, tx: number, ty: number, x: number, y: number): TileKindId => {
@@ -148,7 +149,7 @@ export function paintTileRows(volume: DenseVolume, layout: OwnedLayout, region: 
       const kind = layout.tileAt({ x: tx, y: ty });
       if (kind === 'void') continue;
       const base = tileBase(layout, tx, ty);
-      const land = landSpotOf(layout.regionAt, tx, ty);
+      const land = landSpotOf(layout.paletteRegionAt ?? layout.regionAt, tx, ty);
       const palette = dominantLand(land);
       canvas.lift = base;
       const massing = isBuildingWall(kind) ? massingAt(layout, tx, ty) : null;
@@ -196,7 +197,7 @@ function rockColor(vx: number, vy: number, vz: number, land: LandPalette): numbe
 
 export const rockFace = (vx: number, vy: number, vz: number, land: LandPalette, ledge: boolean): number => (ledge ? mossy(rockColor(vx, vy, vz, land), vx, vz, land) : rockColor(vx, vy, vz, land));
 
-export const landPaletteAt = (layout: OwnedLayout, tx: number, ty: number): LandPalette => dominantLand(landSpotOf(layout.regionAt, tx, ty));
+export const landPaletteAt = (layout: OwnedLayout, tx: number, ty: number): LandPalette => dominantLand(landSpotOf(layout.paletteRegionAt ?? layout.regionAt, tx, ty));
 
 export const rockCrest = (vx: number, vz: number, outer: boolean): number => WALL_LAYERS - 1 - 2 * Math.floor(smoothNoise(vx, vz, 9, 101) * 4) - (outer ? 1 : 0);
 
