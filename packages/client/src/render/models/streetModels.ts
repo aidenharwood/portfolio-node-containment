@@ -1,5 +1,5 @@
 import type { WorldObjectModel } from '@containment/shared';
-import { darken, lighten, mix, noise3 } from '../voxel/palette.ts';
+import { darken, jitter, lighten, mix, noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE, VOXEL_GLASS } from '../voxel/voxelKinds.ts';
 import { VoxelModel } from '../voxel/voxelModel.ts';
 import { CITY, cylinder, grain, holoFrame, NEON, parts, rise } from './cityModels.ts';
@@ -49,18 +49,25 @@ const AC_BODY = [0xc8c4b8, 0x9aa0a2, 0xb8b0a0, 0x7e8a8c] as const;
 function airUnit(model: VoxelModel, x0: number, y0: number, width: number, height: number, body: number): void {
   const x1 = x0 + width - 1;
   const y1 = y0 + height - 1;
-  model.fill(x0, y0, -8, x1, y1, -2, grain(body, 0.015));
+  model.fill(x0, y0, -8, x1, y1, -2, (x, y, z) => (x === x0 || x === x1 ? darken(body, 0.1) : jitter(body, 0.015, noise3(x, y, z, 5))));
   model.fill(x0, y1, -8, x1, y1, -2, lighten(body, 0.12));
   model.fill(x0, y0, -2, x1, y0, -2, darken(body, 0.25));
-  const cx = x0 + Math.floor(width / 2) - 1;
+  const fanW = Math.max(6, width - 4);
+  const cx = x0 + Math.floor(fanW / 2);
   const cy = y0 + Math.floor(height / 2);
-  const radius = Math.min(width, height) / 2 - 1;
+  const radius = Math.min(fanW, height) / 2 - 0.6;
   for (let y = y0 + 1; y < y1; y++) {
-    for (let x = x0 + 1; x < x1; x++) {
-      const r = Math.hypot(x - cx - 0.5, y - cy);
-      if (r <= radius) model.set(x, y, -1, r < 1.2 ? CITY.steel : Math.abs(x - cx - 0.5) < 0.8 || Math.abs(y - cy) < 0.6 ? darken(body, 0.45) : 0x14181a);
+    for (let x = x0 + 1; x < x0 + fanW; x++) {
+      const r = Math.hypot(x - cx + 0.5, y - cy);
+      if (r > radius + 0.4) continue;
+      const ring = r > radius - 0.5 || (radius >= 3 && Math.abs(r - radius * 0.55) < 0.35);
+      const spoke = radius >= 3 && (Math.abs(x - cx + 0.5) < 0.6 || Math.abs(y - cy) < 0.5);
+      model.set(x, y, -1, r < 1.1 ? CITY.steel : ring ? CITY.steel : spoke ? 0x2a2e31 : 0x14181a);
     }
   }
+  for (let y = y0 + 1; y < y1; y++) for (let x = x0 + fanW; x < x1; x++) model.set(x, y, -1, y % 2 === 0 ? darken(body, 0.32) : lighten(body, 0.04));
+  if (width >= 10) model.fill(x1 - 2, y0 + 1, -1, x1 - 1, y0 + 1, -1, CITY.panelJoint);
+  if (x1 < 7) model.fill(x1 + 1, y0 + 1, -6, x1 + 1, y0 + 2, -5, 0xb8703a).fill(x1 + 1, y0 + 1, -8, x1 + 1, y0 + 2, -7, CITY.ink);
   for (const x of [x0 + 1, x1 - 1]) model.fill(x, y0 - 2, -8, x, y0 - 1, -4, CITY.iron).fill(x, y0 - 1, -4, x, y0 - 1, -3, CITY.iron);
 }
 
@@ -305,30 +312,52 @@ const parkedBike: Builder = (seed) => {
   const body = of(seed, BIKES);
   const style = seed % 4;
   const model = new VoxelModel();
-  const radius = style === 2 ? 2 : 3;
-  wheel(model, -5, radius);
-  wheel(model, 5, radius);
-  if (style === 0) {
-    model.fill(-4, 4, -1, 4, 6, 0, CITY.darkSteel);
-    model.fill(-1, 6, -2, 4, 9, 1, grain(body, 0.02)).fill(4, 7, -2, 6, 10, 1, darken(body, 0.2));
-    model.fill(-5, 8, -1, -1, 8, 0, CITY.rubber).fill(-6, 7, -1, -5, 7, 0, body);
-    model.fill(5, 11, -3, 5, 11, 2, CITY.iron);
-  } else if (style === 1) {
-    model.fill(-5, 4, -1, 5, 5, 0, CITY.darkSteel);
-    model.fill(-1, 6, -2, 2, 8, 1, grain(body, 0.02)).fill(-5, 7, -2, -2, 7, 1, CITY.rubber);
-    model.fill(4, 6, -1, 5, 13, 0, CITY.steel).fill(3, 13, -4, 5, 13, 3, CITY.steel);
-  } else if (style === 2) {
-    model.fill(-5, 3, -2, 3, 5, 1, grain(body, 0.02)).fill(-5, 6, -2, -1, 7, 1, grain(body, 0.02));
-    model.fill(-4, 8, -1, -1, 8, 0, CITY.rubber);
-    model.fill(3, 3, -2, 4, 11, 1, body).fill(4, 12, -3, 4, 12, 2, CITY.iron);
-  } else {
-    model.fill(-4, 4, -1, 4, 6, 0, CITY.darkSteel).fill(0, 6, -2, 4, 8, 1, grain(body, 0.02));
-    model.fill(-8, 7, -3, -3, 12, 2, grain(darken(body, 0.15), 0.02)).fill(-8, 12, -3, -3, 12, 2, lighten(body, 0.1));
-    model.fill(5, 9, -3, 5, 9, 2, CITY.iron);
+  const radius = style === 2 ? 2.6 : 3.4;
+  const rear = -7;
+  const front = 7;
+  const hub = Math.round(radius);
+  for (const cx of [rear, front]) {
+    for (let x = -4; x <= 4; x++) for (let y = 0; y <= 7; y++) {
+      const r = Math.hypot(x, y - radius);
+      if (r > radius + 0.3) continue;
+      const color = r < 0.9 ? CITY.steel : r > radius - 0.9 ? CITY.rubber : (x + y) % 3 === 0 ? CITY.steel : null;
+      if (color !== null) model.fill(cx + x, y, -1, cx + x, y, 0, color);
+    }
+    model.fill(cx, hub, -2, cx, hub, 1, CITY.steel);
   }
-  model.set(radius === 2 ? 5 : 6, style === 1 ? 12 : 9, 0, CITY.lamp, VOXEL_EMISSIVE).set(-7, 7, 0, CITY.red, VOXEL_EMISSIVE);
-  if (seed >= 4) model.fill(-3, 2, 1, 3, 2, 1, glowOf(seed), VOXEL_EMISSIVE);
-  return parts(model, 14);
+  const shine = lighten(body, 0.16);
+  const frame = style === 2 ? body : CITY.darkSteel;
+  for (let k = 0; k <= 5; k++) model.fill(rear + 1 + k, hub + Math.round(k * 0.5), -1, rear + 1 + k, hub + Math.round(k * 0.5), 0, frame);
+  model.fill(-2, hub - 1, -2, 2, hub + 2, 1, (x, y) => (y === hub - 1 ? CITY.iron : (x + y) % 2 === 0 ? CITY.steel : CITY.darkSteel));
+  model.fill(-5, 2, 2, 1, 2, 2, lighten(CITY.steel, 0.2)).fill(-7, 3, 2, -6, 3, 2, CITY.steel);
+  for (let k = 0; k <= 6; k++) model.fill(front - Math.round(k * 0.45), hub + k, -2, front - Math.round(k * 0.45), hub + k, -2, CITY.steel).set(front - Math.round(k * 0.45), hub + k, 1, CITY.steel);
+  const bar = hub + 7;
+  const barX = front - 3;
+  if (style === 0) {
+    model.fill(0, hub + 3, -2, 4, hub + 5, 1, (_x, y) => (y === hub + 5 ? shine : body));
+    model.fill(-5, hub + 4, -2, -1, hub + 4, 1, CITY.rubber).fill(-8, hub + 3, -1, -5, hub + 4, 0, body);
+    model.fill(rear - 3, hub + 2, -1, rear, hub + 2, 0, body);
+  } else if (style === 1) {
+    model.fill(-1, hub + 3, -2, 3, hub + 5, 1, (_x, y) => (y === hub + 5 ? shine : body));
+    model.fill(-6, hub + 4, -2, -2, hub + 5, 1, (_x, y) => (y === hub + 5 ? 0x3a2a20 : CITY.rubber));
+    model.fill(-9, hub + 2, -2, -6, hub + 3, 1, CITY.iron);
+  } else if (style === 2) {
+    model.fill(-6, 2, -2, 3, 3, 1, body).fill(-7, 4, -2, -1, 6, 1, (_x, y) => (y === 6 ? shine : body));
+    model.fill(-6, 7, -2, -2, 7, 1, CITY.rubber).fill(3, 3, -2, 4, bar - 1, 1, (_x, y) => (y > bar - 3 ? shine : body));
+  } else {
+    model.fill(0, hub + 3, -2, 4, hub + 4, 1, body);
+    model.fill(-5, hub + 4, -2, -1, hub + 4, 1, CITY.rubber);
+    model.fill(-10, hub + 3, -3, -4, hub + 8, 2, (x, y, z) => (y === hub + 8 ? lighten(CITY.paper, 0.05) : x === -10 || x === -4 || z === -3 || z === 2 ? darken(0xb8925a, 0.12) : 0xb8925a));
+    model.fill(-8, hub + 5, 3, -6, hub + 6, 3, CITY.paper);
+  }
+  model.fill(barX, bar, -4, barX, bar, 3, CITY.iron).set(barX, bar, -4, CITY.rubber).set(barX, bar, 3, CITY.rubber);
+  model.fill(barX + 1, bar - 2, -1, barX + 2, bar - 1, 0, CITY.darkSteel).fill(barX + 3, bar - 2, -1, barX + 3, bar - 1, 0, CITY.lamp, VOXEL_EMISSIVE);
+  model.set(barX, bar + 1, -4, CITY.steel).set(barX, bar + 1, 3, CITY.steel);
+  model.set(rear - 2, hub + 2, -1, CITY.red, VOXEL_EMISSIVE).set(rear - 2, hub + 2, 0, CITY.red, VOXEL_EMISSIVE);
+  model.fill(-1, 0, 2, -1, hub - 1, 2, CITY.steel);
+  if (seed >= 4) model.fill(-3, hub - 2, 2, 2, hub - 2, 2, glowOf(seed), VOXEL_EMISSIVE);
+  const top = model.bounds?.max[1] ?? 14;
+  return parts(model, top + 1);
 };
 
 export const STREET_BUILDERS: Readonly<Record<StreetModel, Builder>> = {

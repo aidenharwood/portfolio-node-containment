@@ -224,18 +224,31 @@ const razorWire: Builder = (seed) => {
 const sirenBeacon: Builder = (seed) => {
   const model = new VoxelModel();
   const glow = of(seed, [CITY.amber, HAZARD.red, 0x4f8aff, CITY.amber]);
-  model.fill(-1, 24, -8, 0, 25, -1, CITY.iron).fill(-2, 26, -2, 1, 27, 1, CITY.darkSteel);
-  if (seed % 2 === 0) model.fill(-3, 18, -7, 2, 23, -4, grain(0x8a9296, 0.02)).fill(-2, 19, -3, 1, 22, -3, 0x2a2e31).fill(-1, 20, -2, 0, 21, -2, 0x1a1c1e);
-  if (seed % 4 === 1) model.fill(-4, 10, -8, 3, 17, -7, HAZARD.yellow).fill(-3, 11, -6, 2, 16, -6, HAZARD.black);
-  const dome = new VoxelModel();
-  for (let y = 28; y <= 31; y++) {
-    const radius = y === 31 ? 1.4 : 2.4;
-    for (let x = -3; x <= 2; x++) for (let z = -3; z <= 2; z++) {
-      if (Math.hypot(x + 0.5, z + 0.5) > radius) continue;
-      dome.set(x, y, z, x + 0.5 > 0 ? glow : darken(glow, 0.55), x + 0.5 > 0 ? VOXEL_EMISSIVE : VOXEL_GLASS);
+  model.fill(-2, 21, -8, 1, 26, -8, CITY.iron).set(-2, 21, -8, CITY.steel).set(1, 26, -8, CITY.steel);
+  model.fill(-1, 24, -7, 0, 25, -3, CITY.darkSteel).fill(-1, 22, -7, 0, 23, -7, CITY.darkSteel).fill(-1, 23, -6, 0, 23, -6, CITY.darkSteel);
+  cylinder(model, 0, 0, 2.9, 25, 25, darken(CITY.darkSteel, 0.2));
+  cylinder(model, 0, 0, 2.6, 26, 26, CITY.darkSteel);
+  ringAt(model, 0, 0, 2.6, 0.8, 26, lighten(CITY.darkSteel, 0.2));
+  if (seed % 2 === 0) {
+    model.fill(-2, 18, -7, 1, 22, -5, (_x, y) => (y === 22 ? lighten(0x8a9296, 0.1) : 0x8a9296));
+    for (let y = 17; y <= 23; y++) for (let x = -3; x <= 2; x++) {
+      const r = Math.max(Math.abs(x + 0.5), Math.abs(y - 20));
+      if (r <= 3) model.set(x, y, -4, r > 2.5 ? CITY.steel : r > 1.5 ? 0x3a3e42 : 0x1a1c1e);
     }
   }
-  return parts(model, 32, [{ model: dome, animate: spin(4) }]);
+  if (seed % 4 === 1) model.fill(-4, 10, -8, 3, 17, -7, HAZARD.yellow).fill(-3, 11, -6, 2, 16, -6, HAZARD.black).fill(-2, 12, -6, 1, 15, -6, HAZARD.yellow).fill(-1, 13, -6, 0, 14, -6, HAZARD.black);
+  const dome = new VoxelModel();
+  for (let y = 27; y <= 31; y++) {
+    const radius = y === 31 ? 1.2 : y === 30 ? 2 : 2.4;
+    for (let x = -3; x <= 2; x++) for (let z = -3; z <= 2; z++) {
+      const d = Math.hypot(x + 0.5, z + 0.5);
+      if (d > radius) continue;
+      const lit = x + 0.5 > 0 && y < 31;
+      dome.set(x, y, z, lit ? (d < 1.2 ? lighten(glow, 0.4) : glow) : y === 31 ? darken(glow, 0.3) : darken(glow, 0.55), lit ? VOXEL_EMISSIVE : VOXEL_GLASS);
+    }
+  }
+  model.fill(-1, 32, -1, 0, 32, 0, CITY.darkSteel);
+  return parts(model, 33, [{ model: dome, animate: spin(4) }]);
 };
 
 const TENTS = [0xd8d6c8, 0xd8c87a, 0xc8d0c8, 0xd89a5a] as const;

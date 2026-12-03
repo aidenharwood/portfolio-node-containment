@@ -650,19 +650,23 @@ const overgrownPlanter: Builder = (seed) => {
   const kind = of(seed, ['shrub', 'sapling', 'weeds', 'shrub', 'spill', 'sapling', 'cracked', 'weeds']);
   const tones = of(seed, LEAF);
   const model = new VoxelModel();
-  model.fill(-3, 0, -3, 2, 2, 2, CONCRETE.base).fill(-3, 2, -3, 2, 2, 2, CONCRETE.light).fill(-2, 2, -2, 1, 2, 1, 0x3a2e22);
-  model.fill(-3, 0, -3, 2, 0, 2, CONCRETE.dark);
+  model.fill(-3, 0, -3, 2, 2, 2, (x, y, z) => (y === 0 ? CONCRETE.dark : jitter(CONCRETE.base, 0.05, noise3(x, y, z, 11))));
+  model.fill(-4, 3, -4, 3, 3, 3, (x, _y, z) => (x === -4 || x === 3 || z === -4 || z === 3 ? CONCRETE.light : 0x3a2e22));
+  model.fill(-3, 3, -3, 2, 3, 2, (x, _y, z) => (noise3(x, z, seed, 13) > 0.6 ? 0x4a3a2a : 0x3a2e22));
+  for (const [x, z] of [[-4, -4], [3, -4], [-4, 3], [3, 3]] as const) model.set(x, 3, z, mix(CONCRETE.light, CONCRETE.base, 0.5));
+  for (let x = -3; x <= 2; x++) for (const z of [-3, 2]) if (noise3(x, z, seed, 17) > 0.62) model.fill(x, 1, z, x, 2, z, mix(CONCRETE.base, MOSS, 0.45));
+  model.set(-3, 1, 1, CONCRETE.dark).set(-3, 2, 0, CONCRETE.dark);
   if (kind === 'cracked') {
-    for (let x = 1; x <= 2; x++) for (let z = 1; z <= 2; z++) for (let y = 1; y <= 2; y++) model.remove(x, y, z);
-    model.set(3, 0, 3, CONCRETE.light);
+    for (let x = 1; x <= 3; x++) for (let z = 1; z <= 3; z++) for (let y = 1; y <= 3; y++) model.remove(x, y, z);
+    model.set(3, 0, 3, CONCRETE.light).set(3, 0, 2, CONCRETE.dark);
   }
   if (kind === 'shrub' || kind === 'cracked' || kind === 'spill') ellipsoid(model, kind === 'spill' ? 1 : 0, 5, 0, 3.2, 2.6, 3.2, tones, seed + 31, 0.5, 3);
   if (kind === 'spill') model.fill(3, 1, -1, 3, 3, -1, tones.dark).fill(3, 0, 1, 3, 3, 1, tones.base);
   if (kind === 'sapling') {
-    model.fill(0, 3, 0, 0, 8, 0, BARK.base);
+    model.fill(0, 4, 0, 0, 8, 0, BARK.base);
     ellipsoid(model, 0.5, 9.5, 0.5, 2.6, 2.4, 2.6, tones, seed + 33, 0.4);
   }
-  if (kind === 'weeds') for (let i = 0; i < 6; i++) model.fill(-2 + (i % 4), 3, -2 + Math.floor(i * 0.7), -2 + (i % 4), 3 + ((i + seed) % 3), -2 + Math.floor(i * 0.7), i % 2 === 0 ? tones.base : tones.light);
+  if (kind === 'weeds') for (let i = 0; i < 6; i++) model.fill(-2 + (i % 4), 4, -2 + Math.floor(i * 0.7), -2 + (i % 4), 4 + ((i + seed) % 3), -2 + Math.floor(i * 0.7), i % 2 === 0 ? tones.base : tones.light);
   if (seed === 1 || seed === 4) model.fill(-1, 1, 3, 0, 1, 3, seed === 1 ? 0xff4fa8 : 0x4fe3ff);
   return parts(model, kind === 'sapling' ? 13 : 9);
 };
