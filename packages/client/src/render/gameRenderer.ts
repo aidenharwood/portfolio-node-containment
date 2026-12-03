@@ -28,6 +28,7 @@ import { createShaderWarmup } from './world/shaderWarmup.ts';
 import { chunkMesherPool } from './world/chunkMesher.ts';
 import { WeatherLayer } from './world/weatherLayer.ts';
 import { SkyMask } from './world/skyMask.ts';
+import { buildEnclosingRock, cutRockAlong, isEnclosedLevel, type EnclosingRock } from './world/enclosingRock.ts';
 import { setFieldSkyMask } from './voxel/fieldLights.ts';
 import { objectModelOrigin } from './world/chunkView.ts';
 import { groundAt, rayGround } from './world/ground.ts';
@@ -49,6 +50,8 @@ export interface ScreenAnchor {
 }
 
 const GROUND_EASE = 14;
+const ARRIVAL_HOLD = 1.5;
+const ARRIVAL_FADE = 0.7;
 const FOCUS_HEIGHT = 0.8;
 const GROUND_SNAP = 2;
 
@@ -140,6 +143,8 @@ export class GameRenderer {
   private readonly groundPlane = new Plane(new Vector3(0, 1, 0), 0);
   private zone: LevelScene | null = null;
   private far: FarView | null = null;
+  private rock: EnclosingRock | null = null;
+  private arrival = Infinity;
   private farReach = farReachFor(DEFAULT_SETTINGS);
   private readonly weather: WeatherLayer;
   private readonly skyMask = new SkyMask();
@@ -218,6 +223,9 @@ export class GameRenderer {
     }
     this.far?.dispose();
     this.far = null;
+    this.rock?.dispose();
+    this.rock = null;
+    this.arrival = 0;
     for (const view of this.entities.values()) this.scene.remove(view.rig.root);
     this.entities.clear();
     const active = this.world.zone;
@@ -227,6 +235,10 @@ export class GameRenderer {
     if (active.definition.definition.land) {
       this.far = new FarView(active.definition, active.layout, this.farReach, (root) => this.look.prepare(root, this.scene, this.cameraRig.camera));
       this.scene.add(this.far.root);
+    }
+    if (isEnclosedLevel(active.definition)) {
+      this.rock = buildEnclosingRock(active.definition);
+      this.scene.add(this.rock.mesh);
     }
     this.look.reachTo(this.far ? this.farReach : null);
     this.look.resetLights();
@@ -269,7 +281,7 @@ export class GameRenderer {
     } else {
       this.selfRing.visible = false;
     }
-    this.cameraRig.update(delta, this.groundOfTile);
+    this.cameraRig.update(delta, this.rock ? this.eyeGroundOfTile : this.groundOfTile);
 
     const focus = this.cameraRig.focusPoint;
     this.zone.stream({ x: focus.x, y: focus.z });
@@ -281,6 +293,7 @@ export class GameRenderer {
     this.look.matchBloomToDistance(viewDistance);
     this.zone.update(time, overlay.objectiveObjectIds, this.world.depletedObjects, this.world.usedObjects, { open: this.world.openDoors, self: this.world.selfEntity?.to ?? null });
     this.zone.updateCutaway(this.cameraRig.camera.position, focus, this.world.selfEntity?.to ?? null);
+    if (this.rock) cutRockAlong(this.cameraRig.camera.position, focus);
     this.look.updateLights(this.zone.lights, delta, time, focus);
     if (this.skyMask.follow(this.world.zone?.definition, focus.x, focus.z)) setFieldSkyMask(this.skyMask.texture, this.skyMask.originX, this.skyMask.originZ);
     this.weather.update({
@@ -303,6 +316,8 @@ export class GameRenderer {
     this.route.update(overlay.guidanceRoute, time, this.groundOfTile);
     this.encounters.update(this.world.telegraphs.values(), this.world.hazards.values(), now, this.groundOfTile);
 
+    this.arrival = this.zone.loading && this.arrival < ARRIVAL_HOLD ? this.arrival + delta : Math.max(this.arrival, ARRIVAL_HOLD) + delta;
+    this.look.veil = 1 - MathUtils.smoothstep(this.arrival, ARRIVAL_HOLD, ARRIVAL_HOLD + ARRIVAL_FADE);
     this.look.render(this.cameraRig.camera, delta);
   }
 
@@ -756,6 +771,8 @@ export class GameRenderer {
   }
 
   private readonly groundOfTile = (x: number, y: number): number => this.groundOf(x, y);
+
+  private readonly eyeGroundOfTile = (x: number, y: number): number => Math.max(this.groundOf(x, y), this.rock?.topAt(x, y) ?? 0);
 
   private groundOf(x: number, y: number): number {
     const layout = this.world.zone?.layout;

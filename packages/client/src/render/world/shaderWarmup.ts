@@ -2,6 +2,7 @@ import { BoxGeometry, BufferAttribute, DataTexture, Group, Mesh, SRGBColorSpace,
 import { VOXEL_MATERIALS } from '../voxel/voxelMaterials.ts';
 import { createTopMaterial, SCATTER_MATERIAL } from './chunkView.ts';
 import { liquidMaterial } from './liquidSurface.ts';
+import { ROCK_MATERIAL } from './enclosingRock.ts';
 
 export function createShaderWarmup(): Group {
   const geometry = new BoxGeometry(1, 1, 1);
@@ -10,7 +11,7 @@ export function createShaderWarmup(): Group {
   geometry.setAttribute('depth', new BufferAttribute(new Float32Array(vertices), 1));
   const texture = new DataTexture(new Uint8Array(4), 1, 1);
   texture.colorSpace = SRGBColorSpace;
-  const materials: readonly Material[] = [...Object.values(VOXEL_MATERIALS), SCATTER_MATERIAL, createTopMaterial(texture, false), createTopMaterial(texture, true), liquidMaterial()];
+  const materials: readonly Material[] = [...Object.values(VOXEL_MATERIALS), SCATTER_MATERIAL, createTopMaterial(texture, false), createTopMaterial(texture, true), liquidMaterial(), ROCK_MATERIAL];
   const root = new Group();
   for (const material of materials) {
     const mesh = new Mesh(geometry, material);
