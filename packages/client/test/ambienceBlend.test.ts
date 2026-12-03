@@ -23,3 +23,21 @@ test('weather eases in rather than snapping', () => {
   easeAmbience(current, sampleAmbience(overworld, fringeYard), 0.25);
   assert.equal(current.weather.rain, 0.25);
 });
+
+test('ambience shades from one region into the next instead of flipping at the border', () => {
+  const harrow = overworld.layout.toLevelPoint('wheat-steps', { x: 32, y: 40 });
+  const halcyon = overworld.layout.toLevelPoint('low-arcology', { x: 32, y: 24 });
+  const near = sampleAmbience(overworld, harrow);
+  const far = sampleAmbience(overworld, halcyon);
+  assert.ok(Math.abs(near.darkness - overworld.ambienceAt(harrow).darkness) < 1e-9);
+  assert.ok(Math.abs(far.darkness - overworld.ambienceAt(halcyon).darkness) < 1e-9);
+  assert.notEqual(overworld.ambienceAt(harrow).darkness, overworld.ambienceAt(halcyon).darkness);
+  let last = near.darkness;
+  let biggest = 0;
+  for (let y = harrow.y; y >= halcyon.y; y--) {
+    const darkness = sampleAmbience(overworld, { x: harrow.x, y }).darkness;
+    biggest = Math.max(biggest, Math.abs(darkness - last));
+    last = darkness;
+  }
+  assert.ok(biggest < 0.02, 'darkness changed by ' + biggest + ' in one step');
+});
