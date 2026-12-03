@@ -17,7 +17,7 @@ import { SPAN_QUEST_OBJECTS } from '../../packages/shared/src/content/span/quest
 import { SPAN_REGIONS } from '../../packages/shared/src/content/span/people.ts';
 import { placeAt, random, SQUARE, type PlaceSpec } from './atlas.ts';
 import { megastructureGround } from './megastructures.ts';
-import { nearSeam } from './plan.ts';
+import { freeRailEnds, nearSeam } from './plan.ts';
 import { hasRhythm } from './wildGrowth.ts';
 
 type Placement = DistrictLayout['objects'][number];
@@ -43,6 +43,7 @@ const FACADES: ReadonlySet<TileKindId> = new Set<TileKindId>(['wall', 'brick', '
 const TOWERS: ReadonlySet<TileKindId> = new Set<TileKindId>(['blockwork', 'cladding']);
 const NEONS = ['neon-sign', 'neon-sign-cyan', 'neon-sign-acid'] as const;
 const MARGIN = 2;
+const RAIL_END_KEEP = 4;
 const LAMP_GAP = 3;
 
 export const KERB_PITCH: readonly [number, number] = [10, 12];
@@ -200,7 +201,7 @@ interface Context {
   readonly site: boolean;
 }
 
-export function dressStreets(layout: DistrictLayout, land: LandMap): DistrictLayout {
+export function dressStreets(layout: DistrictLayout, land: LandMap, keepOff: ReadonlySet<number> = new Set()): DistrictLayout {
   if (!layout.square) return layout;
   const size = layout.size.width;
   const { column, row } = layout.square;
@@ -254,6 +255,8 @@ export function dressStreets(layout: DistrictLayout, land: LandMap): DistrictLay
     if (kind !== base.tiles[index] && TILE_KINDS[kind].walkable && !buildings.some((building) => within(ringOf(building), { x, y }))) keep(x, y, 1, -1, -1);
     if (nearSeam(originX + x, originY + y, 3)) keep(x, y, 0, 0, 0);
   }
+  for (const index of keepOff) keep(index % size, Math.floor(index / size), 1, -1, -1);
+  for (const end of freeRailEnds()) keep(end.at.x - originX, end.at.y - originY, RAIL_END_KEEP, RAIL_END_KEEP, RAIL_END_KEEP);
   for (const building of buildings) keepRect(ringOf(building), 0, building.edge ? 0 : -1, 0);
   const lights: TilePoint[] = [];
   for (const placement of built.objects) {

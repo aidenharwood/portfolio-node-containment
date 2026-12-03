@@ -27,7 +27,9 @@
     { "kind": "patch", "rect": { "x": 8, "y": 40, "width": 14, "height": 1 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 8, "y": 41, "width": 14, "height": 1 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 24, "y": 40, "width": 14, "height": 1 }, "tile": "plating" },
-    { "kind": "patch", "rect": { "x": 24, "y": 41, "width": 14, "height": 1 }, "tile": "plating" }
+    { "kind": "patch", "rect": { "x": 24, "y": 41, "width": 14, "height": 1 }, "tile": "plating" },
+    { "kind": "patch", "rect": { "x": 0, "y": 10, "width": 6, "height": 3 }, "tile": "plating" },
+    { "kind": "patch", "rect": { "x": 58, "y": 12, "width": 6, "height": 3 }, "tile": "plating" }
   ],
   "tiles": [],
   "areas": [
@@ -164,12 +166,12 @@
     { "id": "last-post-d43", "object": "cable-run", "at": { "room": "ground", "dx": 23, "dy": 35 }, "facing": "west" },
     { "id": "last-post-d44", "object": "siren-beacon", "at": { "room": "ground", "dx": 39, "dy": 10 }, "facing": "west" },
     { "id": "last-post-d45", "object": "cable-run", "at": { "room": "ground", "dx": 39, "dy": 11 }, "facing": "west" },
-    { "id": "last-post-d46", "object": "jersey-barrier", "at": { "room": "ground", "dx": 28, "dy": 27 } },
-    { "id": "last-post-d47", "object": "jersey-barrier", "at": { "room": "ground", "dx": 31, "dy": 27 } },
-    { "id": "last-post-d48", "object": "containment-crate", "at": { "room": "ground", "dx": 46, "dy": 44 } },
-    { "id": "last-post-d49", "object": "street-stall", "at": { "room": "ground", "dx": 36, "dy": 27 }, "facing": "north" },
-    { "id": "last-post-d50", "object": "street-stall", "at": { "room": "ground", "dx": 39, "dy": 27 }, "facing": "north" },
-    { "id": "last-post-d51", "object": "trash-bags", "at": { "room": "ground", "dx": 42, "dy": 27 }, "facing": "north" },
+    { "id": "last-post-d46", "object": "jersey-barrier", "at": { "room": "ground", "dx": 33, "dy": 27 } },
+    { "id": "last-post-d47", "object": "jersey-barrier", "at": { "room": "ground", "dx": 36, "dy": 27 } },
+    { "id": "last-post-d48", "object": "containment-crate", "at": { "room": "ground", "dx": 48, "dy": 44 } },
+    { "id": "last-post-d49", "object": "street-stall", "at": { "room": "ground", "dx": 41, "dy": 27 }, "facing": "north" },
+    { "id": "last-post-d50", "object": "street-stall", "at": { "room": "ground", "dx": 44, "dy": 27 }, "facing": "north" },
+    { "id": "last-post-d51", "object": "trash-bags", "at": { "room": "ground", "dx": 47, "dy": 27 }, "facing": "north" },
     { "id": "last-post-w0", "object": "windbent-pine", "at": { "room": "ground", "dx": 60, "dy": 30 }, "facing": "east" },
     { "id": "last-post-w1", "object": "windbent-pine", "at": { "room": "ground", "dx": 60, "dy": 27 }, "facing": "east" },
     { "id": "last-post-w2", "object": "tree-stump", "at": { "room": "ground", "dx": 60, "dy": 25 }, "facing": "east" },
@@ -177,11 +179,10 @@
     { "id": "last-post-w4", "object": "boulder", "at": { "room": "ground", "dx": 3, "dy": 29 } },
     { "id": "last-post-w5", "object": "boulder", "at": { "room": "ground", "dx": 3, "dy": 26 }, "facing": "east" },
     { "id": "last-post-w6", "object": "windbent-pine", "at": { "room": "ground", "dx": 45, "dy": 3 }, "facing": "east" },
-    { "id": "last-post-w7", "object": "windbent-pine", "at": { "room": "ground", "dx": 60, "dy": 16 }, "facing": "east" },
-    { "id": "last-post-w8", "object": "windbent-pine", "at": { "room": "ground", "dx": 60, "dy": 20 }, "facing": "east" },
+    { "id": "last-post-w7", "object": "windbent-pine", "at": { "room": "ground", "dx": 60, "dy": 20 }, "facing": "east" },
+    { "id": "last-post-w8", "object": "windbent-pine", "at": { "room": "ground", "dx": 60, "dy": 17 }, "facing": "east" },
     { "id": "last-post-w9", "object": "windbent-pine", "at": { "room": "ground", "dx": 3, "dy": 15 }, "facing": "east" },
-    { "id": "last-post-w10", "object": "windbent-pine", "at": { "room": "ground", "dx": 3, "dy": 17 }, "facing": "east" },
-    { "id": "last-post-w11", "object": "boulder", "at": { "room": "ground", "dx": 3, "dy": 12 }, "facing": "east" }
+    { "id": "last-post-w10", "object": "windbent-pine", "at": { "room": "ground", "dx": 3, "dy": 17 }, "facing": "east" }
   ],
   "assemblies": [
     { "id": "last-post-tram-car", "assembly": "tram-car", "at": { "room": "tram-terminal", "dx": 14, "dy": 3 } }

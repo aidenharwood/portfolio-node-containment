@@ -20,7 +20,10 @@
     { "kind": "patch", "rect": { "x": 40, "y": 17, "width": 10, "height": 1 }, "tile": "paving" },
     { "kind": "patch", "rect": { "x": 40, "y": 18, "width": 10, "height": 1 }, "tile": "paving" },
     { "kind": "patch", "rect": { "x": 8, "y": 38, "width": 10, "height": 1 }, "tile": "paving" },
-    { "kind": "patch", "rect": { "x": 8, "y": 39, "width": 10, "height": 1 }, "tile": "paving" }
+    { "kind": "patch", "rect": { "x": 8, "y": 39, "width": 10, "height": 1 }, "tile": "paving" },
+    { "kind": "patch", "rect": { "x": 0, "y": 17, "width": 6, "height": 3 }, "tile": "asphalt" },
+    { "kind": "patch", "rect": { "x": 0, "y": 16, "width": 6, "height": 1 }, "tile": "paving" },
+    { "kind": "patch", "rect": { "x": 0, "y": 20, "width": 6, "height": 1 }, "tile": "paving" }
   ],
   "tiles": [],
   "areas": [
@@ -149,21 +152,21 @@
     { "id": "ninth-street-d58", "object": "cable-run", "at": { "room": "ground", "dx": 39, "dy": 11 }, "facing": "west" },
     { "id": "ninth-street-d59", "object": "wall-vent", "at": { "room": "ground", "dx": 39, "dy": 14 }, "facing": "west" },
     { "id": "ninth-street-d60", "object": "ac-unit", "at": { "room": "ground", "dx": 39, "dy": 16 }, "facing": "west" },
-    { "id": "ninth-street-d61", "object": "street-stall", "at": { "room": "ground", "dx": 40, "dy": 36 } },
-    { "id": "ninth-street-d62", "object": "street-stall", "at": { "room": "ground", "dx": 43, "dy": 36 } },
-    { "id": "ninth-street-d63", "object": "litter-bin", "at": { "room": "ground", "dx": 46, "dy": 36 } },
-    { "id": "ninth-street-d64", "object": "street-stall", "at": { "room": "ground", "dx": 47, "dy": 23 } },
-    { "id": "ninth-street-d65", "object": "street-stall", "at": { "room": "ground", "dx": 50, "dy": 23 } },
-    { "id": "ninth-street-d66", "object": "trash-bags", "at": { "room": "ground", "dx": 53, "dy": 23 } },
-    { "id": "ninth-street-d67", "object": "street-stall", "at": { "room": "ground", "dx": 32, "dy": 52 } },
-    { "id": "ninth-street-d68", "object": "street-stall", "at": { "room": "ground", "dx": 35, "dy": 52 } },
-    { "id": "ninth-street-d69", "object": "litter-bin", "at": { "room": "ground", "dx": 38, "dy": 52 } },
+    { "id": "ninth-street-d61", "object": "street-stall", "at": { "room": "ground", "dx": 44, "dy": 36 } },
+    { "id": "ninth-street-d62", "object": "street-stall", "at": { "room": "ground", "dx": 47, "dy": 36 } },
+    { "id": "ninth-street-d63", "object": "litter-bin", "at": { "room": "ground", "dx": 50, "dy": 36 } },
+    { "id": "ninth-street-d64", "object": "street-stall", "at": { "room": "ground", "dx": 52, "dy": 23 } },
+    { "id": "ninth-street-d65", "object": "street-stall", "at": { "room": "ground", "dx": 55, "dy": 23 } },
+    { "id": "ninth-street-d66", "object": "trash-bags", "at": { "room": "ground", "dx": 58, "dy": 23 } },
+    { "id": "ninth-street-d67", "object": "street-stall", "at": { "room": "ground", "dx": 33, "dy": 52 } },
+    { "id": "ninth-street-d68", "object": "street-stall", "at": { "room": "ground", "dx": 36, "dy": 52 } },
+    { "id": "ninth-street-d69", "object": "litter-bin", "at": { "room": "ground", "dx": 39, "dy": 52 } },
     { "id": "ninth-street-d70", "object": "parked-bike", "at": { "room": "ground", "dx": 56, "dy": 57 } },
     { "id": "ninth-street-d71", "object": "parked-bike", "at": { "room": "ground", "dx": 59, "dy": 57 } },
     { "id": "ninth-street-d72", "object": "parked-bike", "at": { "room": "ground", "dx": 56, "dy": 7 } },
     { "id": "ninth-street-d73", "object": "parked-bike", "at": { "room": "ground", "dx": 59, "dy": 7 } },
-    { "id": "ninth-street-d74", "object": "steam-vent", "at": { "room": "ground", "dx": 42, "dy": 39 } },
-    { "id": "ninth-street-d75", "object": "steam-vent", "at": { "room": "ground", "dx": 44, "dy": 40 } },
+    { "id": "ninth-street-d74", "object": "steam-vent", "at": { "room": "ground", "dx": 45, "dy": 39 } },
+    { "id": "ninth-street-d75", "object": "steam-vent", "at": { "room": "ground", "dx": 47, "dy": 40 } },
     { "id": "ninth-street-w0", "object": "overgrown-planter", "at": { "room": "ground", "dx": 60, "dy": 52 }, "facing": "east" },
     { "id": "ninth-street-w1", "object": "overgrown-planter", "at": { "room": "ground", "dx": 60, "dy": 54 }, "facing": "north" },
     { "id": "ninth-street-w2", "object": "overgrown-planter", "at": { "room": "ground", "dx": 60, "dy": 50 }, "facing": "east" },
@@ -193,9 +196,9 @@
   "creatures": [],
   "lights": [],
   "decals": [
-    { "kind": "water-stain", "at": { "room": "ground", "dx": 49, "dy": 26 }, "width": 3, "height": 1 },
-    { "kind": "water-stain", "at": { "room": "ground", "dx": 40, "dy": 49 }, "width": 3, "height": 1 },
-    { "kind": "water-stain", "at": { "room": "ground", "dx": 7, "dy": 27 }, "width": 2, "height": 1 }
+    { "kind": "water-stain", "at": { "room": "ground", "dx": 53, "dy": 26 }, "width": 3, "height": 1 },
+    { "kind": "water-stain", "at": { "room": "ground", "dx": 41, "dy": 49 }, "width": 3, "height": 1 },
+    { "kind": "water-stain", "at": { "room": "ground", "dx": 11, "dy": 27 }, "width": 2, "height": 1 }
   ],
   "setPieces": [
     { "id": "ninth-street-landmark", "prefab": "landmark-neon-mast", "at": { "room": "ground", "dx": 30, "dy": 33 }, "facing": "south" }

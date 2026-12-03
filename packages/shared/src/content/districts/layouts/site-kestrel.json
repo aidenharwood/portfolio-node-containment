@@ -26,7 +26,9 @@
     { "kind": "patch", "rect": { "x": 24, "y": 40, "width": 14, "height": 1 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 24, "y": 41, "width": 14, "height": 1 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 8, "y": 40, "width": 46, "height": 1 }, "tile": "plating" },
-    { "kind": "patch", "rect": { "x": 8, "y": 41, "width": 46, "height": 1 }, "tile": "plating" }
+    { "kind": "patch", "rect": { "x": 8, "y": 41, "width": 46, "height": 1 }, "tile": "plating" },
+    { "kind": "patch", "rect": { "x": 0, "y": 15, "width": 6, "height": 3 }, "tile": "paving" },
+    { "kind": "patch", "rect": { "x": 10, "y": 58, "width": 3, "height": 6 }, "tile": "paving" }
   ],
   "tiles": [],
   "areas": [
@@ -226,18 +228,19 @@
     { "id": "site-kestrel-d99", "object": "razor-wire", "at": { "room": "training-yard", "dx": 43, "dy": 5 }, "facing": "west" },
     { "id": "site-kestrel-d100", "object": "razor-wire", "at": { "room": "training-yard", "dx": 43, "dy": 7 }, "facing": "west" },
     { "id": "site-kestrel-d101", "object": "razor-wire", "at": { "room": "training-yard", "dx": 43, "dy": 9 }, "facing": "west" },
-    { "id": "site-kestrel-d102", "object": "sentry-tower", "at": { "room": "ground", "dx": 14, "dy": 6 }, "facing": "east" },
+    { "id": "site-kestrel-d102", "object": "sentry-tower", "at": { "room": "ground", "dx": 13, "dy": 6 }, "facing": "east" },
     { "id": "site-kestrel-d103", "object": "sentry-tower", "at": { "room": "ground", "dx": 48, "dy": 6 } },
-    { "id": "site-kestrel-d104", "object": "jersey-barrier", "at": { "room": "ground", "dx": 56, "dy": 14 }, "facing": "east" },
-    { "id": "site-kestrel-d105", "object": "jersey-barrier", "at": { "room": "ground", "dx": 14, "dy": 27 } },
-    { "id": "site-kestrel-d106", "object": "jersey-barrier", "at": { "room": "ground", "dx": 17, "dy": 27 } },
-    { "id": "site-kestrel-d107", "object": "decon-tent", "at": { "room": "ground", "dx": 52, "dy": 25 } },
-    { "id": "site-kestrel-d108", "object": "cordon-post", "at": { "room": "ground", "dx": 50, "dy": 28 } },
-    { "id": "site-kestrel-d109", "object": "cordon-post", "at": { "room": "ground", "dx": 52, "dy": 28 } },
-    { "id": "site-kestrel-d110", "object": "cordon-post", "at": { "room": "ground", "dx": 54, "dy": 28 } },
-    { "id": "site-kestrel-d111", "object": "cordon-post", "at": { "room": "ground", "dx": 56, "dy": 28 } },
-    { "id": "site-kestrel-d112", "object": "containment-crate", "at": { "room": "ground", "dx": 37, "dy": 23 } },
-    { "id": "site-kestrel-d113", "object": "containment-crate", "at": { "room": "ground", "dx": 40, "dy": 23 } },
+    { "id": "site-kestrel-d104", "object": "jersey-barrier", "at": { "room": "ground", "dx": 54, "dy": 29 }, "facing": "east" },
+    { "id": "site-kestrel-d105", "object": "jersey-barrier", "at": { "room": "ground", "dx": 54, "dy": 32 }, "facing": "east" },
+    { "id": "site-kestrel-d106", "object": "jersey-barrier", "at": { "room": "ground", "dx": 54, "dy": 35 }, "facing": "east" },
+    { "id": "site-kestrel-d107", "object": "jersey-barrier", "at": { "room": "ground", "dx": 34, "dy": 57 } },
+    { "id": "site-kestrel-d108", "object": "jersey-barrier", "at": { "room": "ground", "dx": 37, "dy": 57 } },
+    { "id": "site-kestrel-d109", "object": "decon-tent", "at": { "room": "ground", "dx": 55, "dy": 43 } },
+    { "id": "site-kestrel-d110", "object": "cordon-post", "at": { "room": "ground", "dx": 55, "dy": 46 } },
+    { "id": "site-kestrel-d111", "object": "cordon-post", "at": { "room": "ground", "dx": 57, "dy": 46 } },
+    { "id": "site-kestrel-d112", "object": "cordon-post", "at": { "room": "ground", "dx": 59, "dy": 46 } },
+    { "id": "site-kestrel-d113", "object": "containment-crate", "at": { "room": "ground", "dx": 45, "dy": 23 } },
+    { "id": "site-kestrel-d114", "object": "containment-crate", "at": { "room": "ground", "dx": 48, "dy": 23 } },
     { "id": "site-kestrel-w0", "object": "broadleaf-tree", "at": { "room": "ground", "dx": 60, "dy": 9 } },
     { "id": "site-kestrel-w1", "object": "wildflowers", "at": { "room": "ground", "dx": 59, "dy": 9 } },
     { "id": "site-kestrel-w2", "object": "wildflowers", "at": { "room": "ground", "dx": 60, "dy": 10 }, "facing": "east" },
@@ -300,8 +303,8 @@
     { "kind": "stencil", "pattern": "border", "tint": "#e8b81c", "at": { "room": "ground", "dx": 45, "dy": 19 }, "width": 4, "height": 2 },
     { "kind": "stencil", "pattern": "border", "tint": "#e8b81c", "at": { "room": "ground", "dx": 13, "dy": 40 }, "width": 4, "height": 2 },
     { "kind": "stencil", "pattern": "border", "tint": "#e8b81c", "at": { "room": "ground", "dx": 29, "dy": 40 }, "width": 4, "height": 2 },
-    { "kind": "stencil", "pattern": "compass", "tint": "#e8e4d8", "at": { "room": "ground", "dx": 56, "dy": 45 }, "width": 4, "height": 4 },
-    { "kind": "stencil", "pattern": "stripe", "tint": "#e8b81c", "at": { "room": "ground", "dx": 11, "dy": 23 }, "width": 5, "height": 2 }
+    { "kind": "stencil", "pattern": "compass", "tint": "#e8e4d8", "at": { "room": "ground", "dx": 24, "dy": 23 }, "width": 4, "height": 4 },
+    { "kind": "stencil", "pattern": "stripe", "tint": "#e8b81c", "at": { "room": "ground", "dx": 51, "dy": 6 }, "width": 5, "height": 2 }
   ],
   "setPieces": [
     { "id": "site-kestrel-landmark", "prefab": "landmark-kestrel-headframe", "at": { "room": "ground", "dx": 45, "dy": 33 }, "facing": "south" }

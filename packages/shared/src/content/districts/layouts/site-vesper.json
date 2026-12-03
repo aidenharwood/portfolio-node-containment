@@ -20,7 +20,8 @@
     { "kind": "patch", "rect": { "x": 40, "y": 19, "width": 14, "height": 1 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 40, "y": 20, "width": 14, "height": 1 }, "tile": "plating" },
     { "kind": "patch", "rect": { "x": 8, "y": 28, "width": 32, "height": 1 }, "tile": "plating" },
-    { "kind": "patch", "rect": { "x": 8, "y": 29, "width": 32, "height": 1 }, "tile": "plating" }
+    { "kind": "patch", "rect": { "x": 8, "y": 29, "width": 32, "height": 1 }, "tile": "plating" },
+    { "kind": "patch", "rect": { "x": 17, "y": 0, "width": 3, "height": 6 }, "tile": "gravel" }
   ],
   "tiles": [],
   "areas": [

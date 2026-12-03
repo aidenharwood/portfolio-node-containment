@@ -17,7 +17,7 @@ import { WILD_KIT } from '../../packages/shared/src/content/span/wilds.ts';
 import { SPAN_QUEST_OBJECTS } from '../../packages/shared/src/content/span/quests/index.ts';
 import { HULL, padOf, placeAt, random, SQUARE } from './atlas.ts';
 import { megastructureGround } from './megastructures.ts';
-import { nearSeam } from './plan.ts';
+import { freeRailEnds, nearSeam } from './plan.ts';
 import { distanceField } from './relief.ts';
 
 type Placement = DistrictLayout['objects'][number];
@@ -50,6 +50,7 @@ interface Growth {
 
 export const WILD_MARGIN = 3;
 const SEAM_KEEP = 3;
+const RAIL_END_KEEP = 4;
 const COVER_SCALE = 17;
 const COVER_THRESHOLD = 0.4;
 const STAND_SPACING = 7;
@@ -223,7 +224,7 @@ function featureField(land: LandMap, originX: number, originY: number, size: num
   return local;
 }
 
-export function growWild(layout: DistrictLayout, land: LandMap): DistrictLayout {
+export function growWild(layout: DistrictLayout, land: LandMap, keepOff: ReadonlySet<number> = new Set()): DistrictLayout {
   const growth = WILD_GROWTH[layout.region];
   if (!layout.square || !growth) return layout;
   const size = layout.size.width;
@@ -265,6 +266,8 @@ export function growWild(layout: DistrictLayout, land: LandMap): DistrictLayout 
       if (nearSeam(originX + x, originY + y, SEAM_KEEP)) keep(x, y, 0, 0);
     }
   }
+  for (const index of keepOff) keep(index % size, Math.floor(index / size), 2, 1);
+  for (const end of freeRailEnds()) keep(end.at.x - originX, end.at.y - originY, RAIL_END_KEEP, RAIL_END_KEEP);
   for (const step of layout.steps) if (step.kind === 'building') keepRect(step.rect, 3, 2);
   const place = placeAt(column, row);
   if (place) {

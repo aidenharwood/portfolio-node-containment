@@ -14,7 +14,16 @@
     { "kind": "patch", "rect": { "x": 31, "y": 40, "width": 8, "height": 2 }, "tile": "concrete" },
     { "kind": "patch", "rect": { "x": 34, "y": 40, "width": 2, "height": 2 }, "tile": "concrete" },
     { "kind": "patch", "rect": { "x": 34, "y": 41, "width": 11, "height": 2 }, "tile": "concrete" },
-    { "kind": "patch", "rect": { "x": 44, "y": 40, "width": 2, "height": 3 }, "tile": "concrete" }
+    { "kind": "patch", "rect": { "x": 44, "y": 40, "width": 2, "height": 3 }, "tile": "concrete" },
+    { "kind": "patch", "rect": { "x": 54, "y": 44, "width": 10, "height": 3 }, "tile": "asphalt" },
+    { "kind": "patch", "rect": { "x": 54, "y": 47, "width": 3, "height": 5 }, "tile": "asphalt" },
+    { "kind": "patch", "rect": { "x": 54, "y": 54, "width": 3, "height": 10 }, "tile": "asphalt" },
+    { "kind": "patch", "rect": { "x": 53, "y": 43, "width": 11, "height": 1 }, "tile": "paving" },
+    { "kind": "patch", "rect": { "x": 57, "y": 47, "width": 7, "height": 1 }, "tile": "paving" },
+    { "kind": "patch", "rect": { "x": 53, "y": 44, "width": 1, "height": 8 }, "tile": "paving" },
+    { "kind": "patch", "rect": { "x": 57, "y": 48, "width": 1, "height": 4 }, "tile": "paving" },
+    { "kind": "patch", "rect": { "x": 53, "y": 54, "width": 1, "height": 10 }, "tile": "paving" },
+    { "kind": "patch", "rect": { "x": 57, "y": 54, "width": 1, "height": 10 }, "tile": "paving" }
   ],
   "tiles": [],
   "areas": [

@@ -27,7 +27,8 @@
     { "kind": "patch", "rect": { "x": 8, "y": 40, "width": 14, "height": 1 }, "tile": "concrete" },
     { "kind": "patch", "rect": { "x": 8, "y": 41, "width": 14, "height": 1 }, "tile": "concrete" },
     { "kind": "patch", "rect": { "x": 24, "y": 40, "width": 14, "height": 1 }, "tile": "concrete" },
-    { "kind": "patch", "rect": { "x": 24, "y": 41, "width": 14, "height": 1 }, "tile": "concrete" }
+    { "kind": "patch", "rect": { "x": 24, "y": 41, "width": 14, "height": 1 }, "tile": "concrete" },
+    { "kind": "patch", "rect": { "x": 10, "y": 0, "width": 3, "height": 6 }, "tile": "paving" }
   ],
   "tiles": [],
   "areas": [
@@ -144,9 +145,8 @@
     { "id": "kestrel-commons-d9", "object": "wall-vent", "at": { "room": "ground", "dx": 39, "dy": 14 }, "facing": "west" },
     { "id": "kestrel-commons-d10", "object": "class-placard", "at": { "room": "ground", "dx": 12, "dy": 40 } },
     { "id": "kestrel-commons-d11", "object": "class-placard", "at": { "room": "ground", "dx": 28, "dy": 40 } },
-    { "id": "kestrel-commons-d12", "object": "street-stall", "at": { "room": "ground", "dx": 54, "dy": 32 } },
-    { "id": "kestrel-commons-d13", "object": "street-stall", "at": { "room": "ground", "dx": 57, "dy": 32 } },
-    { "id": "kestrel-commons-d14", "object": "trash-bags", "at": { "room": "ground", "dx": 60, "dy": 32 } },
+    { "id": "kestrel-commons-d12", "object": "street-stall", "at": { "room": "ground", "dx": 56, "dy": 32 } },
+    { "id": "kestrel-commons-d13", "object": "street-stall", "at": { "room": "ground", "dx": 59, "dy": 32 } },
     { "id": "kestrel-commons-w0", "object": "broadleaf-tree", "at": { "room": "ground", "dx": 3, "dy": 29 }, "facing": "north" },
     { "id": "kestrel-commons-w1", "object": "broadleaf-tree", "at": { "room": "ground", "dx": 3, "dy": 26 } },
     { "id": "kestrel-commons-w2", "object": "bush", "at": { "room": "ground", "dx": 3, "dy": 32 } },

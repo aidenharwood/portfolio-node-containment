@@ -13,7 +13,8 @@
     { "kind": "building", "id": "cliff-hut", "rect": { "x": 30, "y": 30, "width": 8, "height": 6 }, "floor": "boards", "wall": "brick", "doors": [{ "side": "south", "width": 2 }] },
     { "kind": "patch", "rect": { "x": 30, "y": 37, "width": 8, "height": 2 }, "tile": "gravel" },
     { "kind": "patch", "rect": { "x": 33, "y": 37, "width": 2, "height": 2 }, "tile": "gravel" },
-    { "kind": "patch", "rect": { "x": 33, "y": 38, "width": 10, "height": 2 }, "tile": "gravel" }
+    { "kind": "patch", "rect": { "x": 33, "y": 38, "width": 10, "height": 2 }, "tile": "gravel" },
+    { "kind": "patch", "rect": { "x": 63, "y": 0, "width": 1, "height": 16 }, "tile": "gravel" }
   ],
   "tiles": [],
   "areas": [
