@@ -25,6 +25,30 @@ test('the variants of a natural prop differ in shape, not only in colour', () =>
   }
 });
 
+test('every piece of a fallen log rests on the ground, with no branch or stub floating clear of the trunk', () => {
+  for (const [seed, parts] of variants('fallenLog').entries()) {
+    const key = (x: number, y: number, z: number) => x + ',' + y + ',' + z;
+    const unvisited = new Map(parts.base.cells().map((cell) => [key(cell.x, cell.y, cell.z), cell] as const));
+    while (unvisited.size > 0) {
+      const [start, first] = unvisited.entries().next().value!;
+      unvisited.delete(start);
+      const queue = [first];
+      let lowest = first.y;
+      while (queue.length > 0) {
+        const { x, y, z } = queue.pop()!;
+        lowest = Math.min(lowest, y);
+        for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const) {
+          const next = unvisited.get(key(x + dx, y + dy, z + dz));
+          if (!next) continue;
+          unvisited.delete(key(next.x, next.y, next.z));
+          queue.push(next);
+        }
+      }
+      assert.ok(lowest <= 0, 'fallenLog variant ' + seed + ' has a piece floating ' + lowest + ' voxels above the ground');
+    }
+  }
+});
+
 test('natural props stand on the ground and stay their size', () => {
   for (const model of MODELS) {
     for (const [seed, parts] of variants(model).entries()) {

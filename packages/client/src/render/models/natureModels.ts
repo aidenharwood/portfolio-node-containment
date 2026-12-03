@@ -752,9 +752,15 @@ const fallenLog: Builder = (seed) => {
     log(model, 1, x1, radius - 0.2, 1, Math.ceil(radius) - 1);
   } else log(model, x0, x1, radius, 0, Math.ceil(radius) - 1);
   if (seed === 2) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) for (let x = x0; x <= x0 + 2; x++) model.remove(x, y + Math.ceil(radius) - 1, z);
-  model.fill(-3, Math.ceil(radius * 2) - 1, 0, -3, Math.ceil(radius * 2), 0, BARK.base).fill(3, Math.ceil(radius) - 1, -Math.ceil(radius) - 1, 3, Math.ceil(radius) - 1, -Math.ceil(radius) - 2, BARK.base);
+  const edge = (x: number, y: number, step: number): number => {
+    let z = 0;
+    while (model.has(x, y, z + step)) z += step;
+    return z;
+  };
+  const flank = edge(3, Math.ceil(radius) - 1, -1);
+  model.fill(-3, Math.ceil(radius * 2) - 1, 0, -3, Math.ceil(radius * 2), 0, BARK.base).fill(3, Math.ceil(radius) - 1, flank - 1, 3, Math.ceil(radius) - 1, flank - 2, BARK.base);
   if (seed === 1 || seed === 4) model.fill(x0 + 2, Math.ceil(radius * 2) - 1, -1, x0 + 7, Math.ceil(radius * 2) - 1, 0, MOSS);
-  if (seed === 6) model.fill(0, 1, Math.ceil(radius) + 1, 1, 1, Math.ceil(radius) + 1, 0xc8a878).fill(-4, 2, Math.ceil(radius) + 1, -3, 2, Math.ceil(radius) + 1, 0xc8a878);
+  if (seed === 6) model.fill(0, 1, edge(0, 1, 1) + 1, 1, 1, edge(0, 1, 1) + 1, 0xc8a878).fill(-4, 2, edge(-4, 2, 1) + 1, -3, 2, edge(-4, 2, 1) + 1, 0xc8a878);
   return parts(model, Math.ceil(radius * 2) + 2);
 };
 
