@@ -281,12 +281,15 @@ export interface WildOverride {
   readonly omit?: readonly string[];
   readonly start?: { readonly x: number; readonly y: number };
   readonly place?: Readonly<Record<string, { readonly x: number; readonly y: number }>>;
+  readonly pond?: { readonly x: number; readonly y: number; readonly r: number };
 }
 
 export const WILD_OVERRIDES: Readonly<Record<string, WildOverride>> = {
+  'kestrel-lake': { pond: { x: 22, y: 31, r: 6 }, landmarkAt: { x: 21, y: 18 } },
   'ballast-strand': { packFirst: true },
   'bramble-steps': { omit: ['bramble-steps-poi-reed-bed-1'] },
   'crater-shore': {
+    pond: { x: 35, y: 46, r: 5 },
     packFirst: true,
     topUp: true,
     at: { x: 9, y: 48 },
@@ -393,7 +396,9 @@ export function dressWild(layout: DistrictLayout, land: LandMap): DistrictLayout
   const id = layout.id;
   const size = layout.size.width;
   const base = cutSquare(land, layout.square, layout.square.split ? layout.region : undefined);
-  const tileAt = (x: number, y: number): TileKindId => (x < 0 || y < 0 || x >= size || y >= size ? 'void' : base.tiles[y * size + x]!);
+  const pond = WILD_OVERRIDES[id]?.pond;
+  const inPond = (x: number, y: number): boolean => pond !== undefined && (x - pond.x) ** 2 + (y - pond.y) ** 2 <= pond.r * pond.r + pond.r;
+  const tileAt = (x: number, y: number): TileKindId => (x < 0 || y < 0 || x >= size || y >= size ? 'void' : inPond(x, y) ? 'water' : base.tiles[y * size + x]!);
   const heightAt = (x: number, y: number): number => base.heights[y * size + x]!;
   const generated = (instance: string, kind: string): boolean => new RegExp('^' + id + '-' + kind + '-[0-9]+$').test(instance);
   const roomPoint = (at: Placement['at']): { x: number; y: number } | undefined => ('room' in at && at.room === 'ground' ? { x: at.dx, y: at.dy } : undefined);
@@ -425,6 +430,19 @@ export function dressWild(layout: DistrictLayout, land: LandMap): DistrictLayout
     fixed.push({ x, y, width: 1, height: 1 });
   }
   const zones: Rect[] = [];
+  const pondSteps: DistrictLayout['steps'] = [];
+  if (pond) {
+    const rows: Rect[] = [];
+    let low = Infinity;
+    for (let y = pond.y - pond.r; y <= pond.y + pond.r; y++) {
+      const run = Array.from({ length: 2 * pond.r + 1 }, (_, index) => pond.x - pond.r + index).filter((x) => inPond(x, y));
+      if (run.length === 0) continue;
+      rows.push({ x: run[0]!, y, width: run.length, height: 1 });
+      for (const x of run) low = Math.min(low, heightAt(x, y));
+    }
+    for (const row of rows) pondSteps.push({ kind: 'rise', rect: row, height: low }, { kind: 'patch', rect: row, tile: 'water' });
+    zones.push(grow({ x: pond.x - pond.r, y: pond.y - pond.r, width: 2 * pond.r + 1, height: 2 * pond.r + 1 }, 1));
+  }
   const open = (x: number, y: number): boolean => OPEN_GROUND.has(tileAt(x, y));
   const freeRect = (rect: Rect, margin = 2): boolean => {
     if (rect.x < margin || rect.y < margin || rect.x + rect.width > size - margin || rect.y + rect.height > size - margin) return false;
@@ -537,6 +555,7 @@ export function dressWild(layout: DistrictLayout, land: LandMap): DistrictLayout
 
   const steps: DistrictLayout['steps'] = [
     ...layout.steps,
+    ...pondSteps,
     { kind: 'rise', rect: grow({ x: building.x, y: building.y, width: building.w, height: building.h }, 1), height: level },
     { kind: 'building', id: room, rect: { x: building.x, y: building.y, width: building.w, height: building.h }, floor: building.floor, wall: building.wall, doors: [{ side: 'south', width: 2 }] },
   ];
