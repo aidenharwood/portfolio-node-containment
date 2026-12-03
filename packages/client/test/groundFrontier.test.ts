@@ -16,11 +16,11 @@ test('ground that crosses a Seam keeps the colours of the region it belongs to',
       const point = { x, y };
       const ward = land.wardAt(point);
       const kind = overworld.layout.tileAt(point);
-      if (ward === 'glass-steppe' && kind === 'gravel') {
+      if (ward === 'glass-steppe' && kind === 'gravel' && regionAt(point) !== ward) {
         assert.equal(regionAt(point), 'wreckfield');
         wreckGravelInSteppe++;
       }
-      if (ward === 'wreckfield' && kind === 'soil') {
+      if (ward === 'wreckfield' && kind === 'soil' && regionAt(point) !== ward) {
         assert.equal(regionAt(point), 'glass-steppe');
         steppeSoilInWreck++;
       }
@@ -28,6 +28,33 @@ test('ground that crosses a Seam keeps the colours of the region it belongs to',
     }
   }
   assert.ok(wreckGravelInSteppe > 50 && steppeSoilInWreck > 50);
+});
+
+test('only ground joined to the other region\'s own ground across the Seam takes its colours', () => {
+  const ring = { x: 628, y: 239 };
+  assert.equal(land.wardAt(ring), 'halcyon');
+  assert.equal(overworld.layout.tileAt(ring), 'gravel');
+  assert.equal(regionAt(ring), 'halcyon');
+  let worn = 0;
+  for (let y = 0; y < overworld.layout.height; y++) {
+    for (let x = 0; x < overworld.layout.width; x++) {
+      const ward = land.wardAt({ x, y });
+      const region = regionAt({ x, y });
+      if (region === ward) continue;
+      worn++;
+      const kind = overworld.layout.tileAt({ x, y });
+      let joined = false;
+      for (let dy = -3; dy <= 3 && !joined; dy++) {
+        for (let dx = -3; dx <= 3 && !joined; dx++) {
+          const near = { x: x + dx, y: y + dy };
+          if ((dx === 0 && dy === 0) || overworld.layout.tileAt(near) !== kind || regionAt(near) !== region) continue;
+          joined = Math.max(Math.abs(dx), Math.abs(dy)) === 1 || land.wardAt(near) !== ward;
+        }
+      }
+      assert.ok(joined, kind + ' at ' + x + ',' + y + ' in ' + ward + ' takes the colours of ' + region + ' without touching its ground');
+    }
+  }
+  assert.ok(worn > 1000);
 });
 
 test('ground far from any other region keeps its own region', () => {
