@@ -581,10 +581,17 @@ const chair: Builder = (seed) => {
 
 const bed: Builder = (seed) => {
   const blanket = pick([0x6a3a4a, 0x3a5a6a, 0x5a6a3a, 0x4a4a5a], seed);
-  const model = new VoxelModel().fill(-6, 0, -8, 5, 3, 7, CITY.iron).fill(-6, 4, -7, 5, 5, 6, 0xb8b2a0);
-  model.fill(-5, 6, -6, 4, 7, -4, CITY.paper);
-  model.fill(-6, 6, -2, 5, 6, 6, (x, _y, z) => ((x + z) % 4 === 0 ? darken(blanket, 0.2) : blanket));
-  model.fill(-6, 4, -8, 5, 12, -8, CITY.darkSteel);
+  const frame = pick([CITY.darkSteel, 0x4a3a2e, 0x3a4248], seed, 2);
+  const model = new VoxelModel();
+  for (const x of [-6, 5]) for (const z of [-7, 7]) model.fill(x, 0, z, x, 1, z, darken(frame, 0.2));
+  model.fill(-6, 2, -7, 5, 3, 7, (_x, y) => (y === 2 ? darken(frame, 0.15) : frame));
+  model.fill(-6, 4, -7, 5, 5, 6, (x, y, z) => (y === 4 ? darken(0xd8d4c6, 0.12) : jitter(0xd8d4c6, 0.02, noise3(x, y, z, 2))));
+  model.fill(-6, 6, -2, 5, 6, 6, (x, y, z) => (z === -2 ? lighten(blanket, 0.18) : jitter(blanket, 0.04, noise3(x, y, z, 4))));
+  model.fill(-6, 4, -2, -6, 5, 6, darken(blanket, 0.18)).fill(5, 4, -2, 5, 5, 6, darken(blanket, 0.18)).fill(-6, 4, 6, 5, 5, 6, darken(blanket, 0.18));
+  model.fill(-6, 6, -1, 5, 6, -1, CITY.paper);
+  model.fill(-5, 6, -6, 4, 6, -4, (x) => (x === -1 || x === 0 ? darken(CITY.paper, 0.12) : CITY.paper)).fill(-4, 7, -6, 3, 7, -5, lighten(CITY.paper, 0.05));
+  model.fill(-6, 2, -8, 5, 12, -8, (x, y) => (x === -6 || x === 5 || y === 12 || y <= 3 ? frame : (x + y) % 3 === 0 ? darken(lighten(frame, 0.18), 0.12) : lighten(frame, 0.18)));
+  model.fill(-6, 2, 7, 5, 6, 7, (x, y) => (x === -6 || x === 5 || y === 6 ? frame : lighten(frame, 0.1)));
   return parts(model, 13);
 };
 

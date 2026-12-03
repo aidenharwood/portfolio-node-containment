@@ -301,22 +301,26 @@ const hedgerow: Builder = (seed) => {
 };
 
 const fieldWall: Builder = (seed) => {
-  const stones = [STONE.base, STONE.light, DARK_STONE.light] as const;
+  const stones = [STONE.base, STONE.light, DARK_STONE.light, mix(STONE.base, STONE.light, 0.5)] as const;
   const height = of(seed, [4, 5, 4, 4, 5, 3, 4, 5]);
   const gap = seed === 6;
   const model = new VoxelModel();
   for (let y = 0; y < height; y++) {
     for (let x = -4; x <= 3; x++) {
       if (gap && y >= height - 2 && Math.abs(x + 0.5) < 2) continue;
-      const block = Math.floor((x + 4 + (y % 2)) / 2);
-      const color = stones[Math.floor(noise3(block, y, seed, 61) * 3)] as number;
-      model.fill(x, y, -1, x, y, 1, color);
+      const shift = x + 4 + (y % 2);
+      const block = Math.floor(shift / 2);
+      const stone = stones[Math.floor(noise3(block, y, seed, 61) * stones.length) % stones.length] as number;
+      const joint = shift % 2 === 0;
+      for (let z = -1; z <= 1; z++) model.set(x, y, z, jitter(joint && z !== 0 ? darken(stone, 0.07) : y === 0 ? darken(stone, 0.1) : stone, 0.025, noise3(x, y, z, seed + 3)));
     }
   }
   for (let x = -4; x <= 3; x++) {
     if (gap && Math.abs(x + 0.5) < 2) continue;
-    model.set(x, height, 0, x % 2 === 0 ? STONE.dark : STONE.base);
-    if (x % 2 === 0) model.set(x, height + 1, 0, STONE.dark);
+    const lift = noise3(x, seed, 0, 67) > 0.62 ? 1 : 0;
+    const cope = (x + seed) % 3 === 0 ? STONE.dark : jitter(STONE.base, 0.06, noise3(x, height, 0, 5));
+    model.fill(x, height, -1, x, height, 1, (_x, _y, z) => (z === 0 ? cope : darken(cope, 0.12)));
+    if (lift) model.set(x, height + 1, 0, lighten(cope, 0.06));
   }
   if (seed === 1 || seed === 5) model.fill(-3, height, -1, -1, height, -1, MOSS).set(2, height, 1, MOSS);
   if (gap) model.fill(-1, 0, 2, 0, 0, 3, STONE.base).set(1, 0, -3, STONE.light);
@@ -532,6 +536,16 @@ const fusedShards: Builder = (seed) => {
 
 const METALS = [0x6a4a3a, STEEL, 0x8a5a3a, 0x3a4a52, 0x7a6a5a] as const;
 
+function chunk(model: VoxelModel, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, color: number, salt: number, rust: number | null): void {
+  model.fill(x0, y0, z0, x1, y1, z1, (x, y, z) => {
+    const n = noise3(x, y, z, salt);
+    if (rust !== null && n > 0.82) return rust;
+    const edge = (x === x0 || x === x1) && (z === z0 || z === z1);
+    const tone = y === y1 ? lighten(color, 0.12) : y === y0 && y1 > y0 ? darken(color, 0.16) : edge ? darken(color, 0.08) : color;
+    return jitter(tone, 0.06, n);
+  });
+}
+
 const scrapMound: Builder = (seed) => {
   const model = new VoxelModel();
   const peak = of(seed, [9, 7, 11, 8, 10, 7, 9, 11]);
@@ -543,10 +557,13 @@ const scrapMound: Builder = (seed) => {
     const lift = Math.max(0, Math.round(peak * (1 - reach / 3.8)) - 2);
     const w = 2 + (i % 3);
     const d = 1 + ((i + seed) % 2);
-    model.fill(x, lift, z, x + w - 1, lift + 1 + (i % 2), z + d, METALS[(i + seed) % METALS.length] as number);
+    const metal = METALS[(i + seed) % METALS.length] as number;
+    if (i % 4 === 1) model.fill(x, lift, z, x + w - 1, lift + 1 + (i % 2), z + d, (vx, vy) => ((vx + vy) % 2 === 0 ? lighten(metal, 0.1) : darken(metal, 0.18)));
+    else chunk(model, x, lift, z, x + w - 1, lift + 1 + (i % 2), z + d, metal, seed + i, i % 3 === 0 ? RUST : null);
   }
+  if (seed % 4 === 1) model.fill(-1, peak - 3, 0, 2, peak - 3, 0, (x) => (x % 2 === 0 ? CITY_BAND : 0x1e1e20));
   if (seed % 2 === 0) line(model, [-2, 1, 1], [1, peak + 3, -1], RUST_DARK);
-  if (seed === 3 || seed === 7) model.fill(1, 0, 1, 2, 3, 2, 0x2f4a6a).set(1, 3, 1, RUST);
+  if (seed === 3 || seed === 7) model.fill(1, 0, 1, 2, 3, 2, (_x, y) => (y === 1 || y === 3 ? lighten(0x2f4a6a, 0.15) : 0x2f4a6a)).set(1, 3, 1, RUST);
   if (seed === 5) model.fill(-3, 0, -3, -3, 3, 0, 0x2f5a8a);
   return parts(model, peak + 4);
 };
@@ -631,7 +648,8 @@ const rubbleHeap: Builder = (seed) => {
     const z = Math.round(Math.sin(angle) * reach) - 1;
     const lift = Math.max(0, Math.round(peak * (1 - reach / 3.6)) - 1);
     const size = 1 + ((i + seed) % 2);
-    model.fill(x, lift, z, x + size, lift + size - 1, z + size, tones[(i + seed) % 3] as number);
+    chunk(model, x, lift, z, x + size, lift + size - 1, z + size, tones[(i + seed) % 3] as number, seed * 7 + i, null);
+    if (size === 2 && noise3(i, seed, 0, 53) > 0.45) model.remove(x + size, lift + size - 1, z + size);
   }
   if (seed % 3 !== 1) line(model, [0, 1, 0], [2, peak + 2, -1], 0x7a4a2a);
   if (seed % 2 === 1) line(model, [-1, 1, 1], [-3, peak + 1, 2], 0x7a4a2a);

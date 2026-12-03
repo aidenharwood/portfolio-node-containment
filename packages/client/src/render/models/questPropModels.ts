@@ -23,7 +23,8 @@ const tripodCamera: Builder = () => {
   const model = new VoxelModel();
   for (let y = 0; y <= 14; y++) {
     const spread = Math.round(((14 - y) / 14) * 5);
-    model.set(-1 - spread, y, 2, CITY.iron).set(spread, y, 2, CITY.iron).set(0, y, -spread - 1, CITY.iron);
+    const below = Math.round(((15 - y) / 14) * 5);
+    model.fill(-1 - below, y, 2, -1 - spread, y, 2, CITY.iron).fill(spread, y, 2, Math.min(5, below), y, 2, CITY.iron).fill(0, y, -Math.min(6, below + 1), 0, y, -spread - 1, CITY.iron);
   }
   model.fill(-2, 14, -2, 1, 15, 2, CITY.steel);
   model.fill(-2, 16, -5, 1, 21, 3, grain(CITY.darkSteel, 0.02)).fill(-1, 17, 4, 0, 19, 6, CITY.ink).fill(-2, 16, 7, 1, 20, 7, CITY.iron);
