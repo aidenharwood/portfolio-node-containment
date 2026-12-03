@@ -14,10 +14,12 @@ const TERRACE = 0.25;
 const ROCK_DARKEN = 0.32;
 const ROCK_TINT = 0.22;
 const SIDE_SHADE = 0.82;
-const CUT_RADIUS = 1.9;
+const CUT_RADIUS = 1.2;
 const CUT_NEAR = 0.92;
+const CUT_REACH = 9;
 const DIAGONAL = Math.SQRT2;
 const BED = -0.3;
+const BED_SHADE = 0.15;
 
 export const isEnclosedLevel = (level: ResolvedLevel): boolean => !level.definition.land && level.definition.depth < 0;
 
@@ -30,7 +32,7 @@ const CUT_FRAGMENT = `#include <clipping_planes_fragment>
 {
 	vec3 rockSpan = rockCutTo - rockCutFrom;
 	float rockAlong = clamp( dot( vFieldWorld - rockCutFrom, rockSpan ) / max( dot( rockSpan, rockSpan ), 1e-4 ), 0.0, 1.0 );
-	if ( rockAlong < ${CUT_NEAR.toFixed(3)} && distance( vFieldWorld, rockCutFrom + rockSpan * rockAlong ) < ${CUT_RADIUS.toFixed(3)} ) discard;
+	if ( rockAlong < ${CUT_NEAR.toFixed(3)} && distance( vFieldWorld, rockCutTo ) < ${CUT_REACH.toFixed(1)} && distance( vFieldWorld, rockCutFrom + rockSpan * rockAlong ) < ${CUT_RADIUS.toFixed(3)} ) discard;
 }`;
 
 function createRockMaterial(): MeshLambertMaterial {
@@ -44,7 +46,7 @@ function createRockMaterial(): MeshLambertMaterial {
       .replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\nuniform vec3 rockCutFrom;\nuniform vec3 rockCutTo;')
       .replace('#include <clipping_planes_fragment>', CUT_FRAGMENT);
   };
-  material.customProgramCacheKey = () => `${key}-rock-cut-${CUT_RADIUS}-${CUT_NEAR}`;
+  material.customProgramCacheKey = () => `${key}-rock-cut-${CUT_RADIUS}-${CUT_NEAR}-${CUT_REACH}`;
   return material;
 }
 
@@ -192,7 +194,7 @@ export function buildEnclosingRock(level: ResolvedLevel): EnclosingRock {
       }
     }
   }
-  const floor = colorOf(0, 0, 0, true).multiplyScalar(0.6);
+  const floor = colorOf(0, 0, 0, true).multiplyScalar(BED_SHADE);
   const [left, right, near, far] = [-MARGIN - 0.5, layout.width + MARGIN - 0.5, -MARGIN - 0.5, layout.height + MARGIN - 0.5];
   quads.quad([[left, BED, near], [left, BED, far], [right, BED, far], [right, BED, near]], [0, 1, 0], floor);
   const mesh = new Mesh(quads.geometry(), ROCK_MATERIAL);
