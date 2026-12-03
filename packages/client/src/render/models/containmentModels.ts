@@ -1,5 +1,5 @@
 import type { WorldObjectModel } from '@containment/shared';
-import { darken, lighten, mix } from '../voxel/palette.ts';
+import { darken, lighten, mix, noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE, VOXEL_GLASS } from '../voxel/voxelKinds.ts';
 import { VoxelModel } from '../voxel/voxelModel.ts';
 import { blink, CITY, cylinder, grain, parts, ringAt, spin } from './cityModels.ts';
@@ -115,24 +115,39 @@ function disc(model: VoxelModel, cy: number, radius: number, z: number, paint: (
 const warningSign: Builder = (seed) => {
   const model = new VoxelModel();
   const design = seed % 8;
-  model.fill(-1, 12, -8, 0, 14, -8, CITY.iron);
+  const bolt = (x: number, y: number) => model.set(x, y, -6, CITY.steel);
+  const plate = (x0: number, y0: number, x1: number, y1: number) => {
+    model.fill(x0, y0, -8, x1, y1, -8, CITY.iron);
+    model.fill(x0 + 1, y1 - 1, -8, x1 - 1, y1 - 1, -8, CITY.steel).fill(x0 + 1, y0 + 1, -8, x1 - 1, y0 + 1, -8, CITY.steel);
+  };
   if (design === 0 || design === 5) {
+    plate(-2, 13, 1, 27);
     triangle(model, 14, 14, -7, HAZARD.yellow, HAZARD.black);
+    model.fill(-1, 14, -6, 0, 14, -6, CITY.steel);
     stamp(model, glyphCells((design === 0 ? LETTERS['!'] : SYMBOLS.bolt) as Glyph), design === 0 ? -2 : -3, 16, -6, HAZARD.black);
   } else if (design === 1 || design === 2) {
-    model.fill(-6, 14, -8, 5, 27, -7, HAZARD.yellow).fill(-6, 14, -6, 5, 14, -6, HAZARD.black).fill(-6, 27, -6, 5, 27, -6, HAZARD.black);
+    plate(-5, 13, 4, 15);
+    plate(-5, 26, 4, 28);
+    model.fill(-6, 14, -7, 5, 27, -7, (x, y) => (x === -6 || x === 5 || y === 14 || y === 27 ? darken(HAZARD.yellow, 0.18) : y < 17 && (x + y) % 5 === 0 ? darken(HAZARD.yellow, 0.1) : HAZARD.yellow));
+    model.fill(-6, 15, -6, 5, 15, -6, HAZARD.black).fill(-6, 26, -6, 5, 26, -6, HAZARD.black);
     stamp(model, glyphCells((design === 1 ? SYMBOLS.trefoil : SYMBOLS.wedges) as Glyph), -4, 17, -6, HAZARD.black);
+    for (const x of [-5, 4]) for (const y of [16, 25]) bolt(x, y);
   } else if (design === 3 || design === 7) {
     const tone = design === 3 ? HAZARD.red : 0x2a5a9a;
-    disc(model, 21, 7, -7, (_x, _y, r) => (r > 6 ? darken(tone, 0.3) : tone));
+    plate(-2, 13, 1, 29);
+    disc(model, 21, 7, -7, (_x, _y, r) => (r > 6.2 ? HAZARD.white : r > 5.4 ? darken(tone, 0.25) : tone));
     if (design === 3) model.fill(-5, 20, -6, 4, 22, -6, HAZARD.white);
     else stamp(model, glyphCells(SYMBOLS.arrow as Glyph), -4, 19, -6, HAZARD.white);
+    bolt(-1, 26);
+    bolt(0, 16);
   } else {
     const lines = design === 4 ? ['STOP'] : ['KEEP', 'OUT'];
     const height = lines.length * 6 + 3;
-    model.fill(-8, 14, -8, 7, 14 + height, -7, HAZARD.white);
+    model.fill(-8, 14, -8, 7, 14 + height, -8, CITY.iron);
+    model.fill(-8, 14, -7, 7, 14 + height, -7, (x, y) => (y < 14 + height - 1 && y > 15 && noise3(x, y, seed, 23) > 0.9 ? darken(HAZARD.white, 0.14) : HAZARD.white));
     model.fill(-8, 14, -6, 7, 14, -6, stripes(HAZARD.yellow, HAZARD.black, 2)).fill(-8, 14 + height, -6, 7, 14 + height, -6, stripes(HAZARD.yellow, HAZARD.black, 2));
     lines.forEach((line, index) => stamp(model, textCells(line), -Math.floor(textWidth(line) / 2), 14 + height - 6 - index * 6, -6, HAZARD.red));
+    for (const x of [-7, 6]) for (const y of [15, 13 + height]) bolt(x, y);
   }
   return parts(model, 32);
 };

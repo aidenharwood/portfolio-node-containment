@@ -258,16 +258,31 @@ const deadTree: Builder = (seed) => {
 const bush: Builder = (seed) => {
   const tones = of(seed, LEAF);
   const model = new VoxelModel();
-  const blobs = of(seed, [1, 2, 3, 2, 1, 3, 2, 1]);
-  const radius = of(seed, [3.4, 2.8, 2.6, 3, 3.6, 2.4, 3.1, 3.2]);
+  const blobs = of(seed, [3, 4, 2, 3, 4, 2, 3, 4]);
+  const radius = of(seed, [3.2, 2.8, 2.6, 3, 3.4, 2.4, 3.1, 3]);
+  const lean = of(seed, [0, 0.6, -0.5, 0.3, -0.2, 0.5, -0.6, 0.2]);
+  for (const [dx, dz] of [[0, 0], [-1, 1], [1, -1]] as const) model.fill(dx, 0, dz, dx, 2, dz, BARK.base);
+  model.set(-1, 0, -1, BARK.dark).set(1, 0, 1, BARK.dark);
   for (let i = 0; i < blobs; i++) {
-    const angle = i * GOLDEN + seed;
-    const reach = blobs === 1 ? 0 : 1.6;
-    ellipsoid(model, Math.cos(angle) * reach, radius * 0.78, Math.sin(angle) * reach, radius - i * 0.3, radius * 0.82 - i * 0.3, radius - i * 0.3, tones, seed * 3 + i, 0.45, 0);
+    const angle = i * GOLDEN + seed * 1.7;
+    const reach = i === 0 ? 0 : radius * 0.5;
+    const r = i === 0 ? radius : radius * (0.58 + 0.08 * (i % 2));
+    const cy = i === 0 ? radius * 0.85 : radius * (0.55 + 0.25 * ((i + seed) % 3) * 0.5);
+    ellipsoid(model, Math.cos(angle) * reach + lean * (i === 0 ? 0 : 1), cy, Math.sin(angle) * reach, r, r * 0.8, r, tones, seed * 5 + i, 0.7, 1);
+  }
+  for (const cell of model.cells()) {
+    if (cell.color === BARK.base || cell.color === BARK.dark) continue;
+    const above = model.has(cell.x, cell.y + 1, cell.z);
+    const n = noise3(cell.x, cell.y, cell.z, 41 + seed);
+    if (!above && n > 0.72) model.set(cell.x, cell.y + 1, cell.z, tones.light);
+    else if (!above && n < 0.18) model.set(cell.x, cell.y, cell.z, mix(tones.light, 0xd8d890, 0.25));
+    else if (above && cell.y <= 2) model.set(cell.x, cell.y, cell.z, darken(tones.dark, 0.2));
+    else if (n > 0.5 && n < 0.58) model.set(cell.x, cell.y, cell.z, darken(tones.base, 0.12));
   }
   const accent = of(seed, [0, 0xa8322a, 0xe4e0d4, 0, 0xd4b848, 0, 0xa8322a, 0xe4e0d4]);
-  if (accent) dots(model, 0, radius * 0.78, 0, radius, radius * 0.82, radius, 5, accent, seed, 0.1, 0.8);
-  return parts(model, Math.ceil(radius * 1.7 + 1));
+  if (accent) dots(model, 0, radius * 0.85, 0, radius + 0.3, radius * 0.8, radius + 0.3, 7, accent, seed, 0.05, 0.85);
+  const top = model.bounds?.max[1] ?? radius * 2;
+  return parts(model, top + 1);
 };
 
 const hedgerow: Builder = (seed) => {
@@ -599,20 +614,36 @@ const wreckedPanel: Builder = (seed) => {
   const tilt = of(seed, [0.3, 0.2, 0.4, 0.25]);
   const stripe = of(seed, [0x2f5a8a, CITY_BAND, 0x2f5a8a, 0xd8d6cc]);
   const hole = seed === 2 || seed === 5;
+  const curl = seed % 3 === 1;
+  const zAt = (_x: number, y: number) => -2 + Math.round(tilt * Math.max(0, y));
   for (let y = -2; y < height; y++) {
-    const z = -2 + Math.round(tilt * Math.max(0, y));
     for (let x = -width; x <= width; x++) {
-      const ragged = height - Math.floor(noise3(x >> 1, seed, 0, 77) * 3);
+      const ragged = height - Math.floor(noise3(x >> 1, seed, 0, 77) * 4) - (x === -width || x === width ? 1 : 0);
       if (y >= ragged) continue;
+      const edge = y === ragged - 1;
       if (hole && y >= 4 && y <= 6 && x >= -1 && x <= 1) continue;
+      const z = zAt(x, y) + (curl && edge && x > 1 ? 1 : 0);
       const rusty = noise3(x >> 2, y >> 2, seed, 79) > 0.62;
-      const color = y === 4 || y === 5 ? stripe : rusty ? RUST : y % 4 === 0 ? darken(STEEL, 0.12) : STEEL;
+      const scorch = noise3(x >> 2, y >> 2, seed, 83) > 0.8;
+      const seam = x % 5 === 0 || y % 6 === 0;
+      const rivet = x % 5 === 0 && y % 6 === 0;
+      let color = y === 4 || y === 5 ? stripe : rusty ? RUST : seam ? darken(STEEL, 0.16) : jitter(STEEL, 0.04, noise3(x, y, seed, 7));
+      if (scorch && !(y === 4 || y === 5)) color = mix(color, 0x1c1a18, 0.55);
+      if (edge) color = rusty ? RUST_DARK : darken(STEEL, 0.22);
       model.set(x, y, z, color);
-      if (x % 4 === 0 && y < ragged - 1) model.set(x, y, z + 1, RUST_DARK);
+      if (rivet && !edge && y > 0) model.set(x, y, z + 1, lighten(STEEL, 0.1));
+      if (x % 4 === 0 && y < ragged - 1) model.set(x, y, z - 1, RUST_DARK);
+      if (hole && y >= 3 && y <= 7 && x >= -2 && x <= 2 && (y === 3 || y === 7 || x === -2 || x === 2)) model.set(x, y, z, RUST_DARK);
     }
   }
-  model.fill(-width, -1, -1, width, 0, 0, RUST_DARK);
-  return parts(model, height + 2);
+  for (let x = -width - 1; x <= width + 1; x++) {
+    const mound = noise3(x, seed, 1, 91) > 0.5 ? 1 : 0;
+    if (Math.abs(x) <= width) model.fill(x, 0, -3, x, mound, -3, 0x5a4a38).set(x, 0, -1, mound ? 0x6a5a44 : 0x4a3e30);
+    if (mound && Math.abs(x) < width) model.set(x, 0, -4, 0x4a3e30);
+  }
+  model.set(-width - 2, 0, 2, STEEL).set(width + 1, 0, -6, RUST);
+  const top = model.bounds?.max[1] ?? height;
+  return parts(model, top + 1);
 };
 
 const overgrownPlanter: Builder = (seed) => {
@@ -722,23 +753,43 @@ function log(model: VoxelModel, x0: number, x1: number, radius: number, z: numbe
 }
 
 const treeStump: Builder = (seed) => {
-  const radius = of(seed, [2, 2.4, 1.8, 2.2, 2.6, 2, 2.4, 1.8]);
-  const height = seed === 7 ? 4 : of(seed, [2, 3, 2, 3]);
+  const radius = of(seed, [2.6, 3, 2.4, 2.8, 3.2, 2.6, 3, 2.4]);
+  const height = seed === 7 ? 5 : of(seed, [3, 4, 3, 4]);
   const model = new VoxelModel();
-  const reach = Math.ceil(radius);
+  const reach = Math.ceil(radius) + 1;
   for (let x = -reach; x <= reach; x++) {
     for (let z = -reach; z <= reach; z++) {
       const d = Math.hypot(x + 0.5, z + 0.5);
       if (d > radius) continue;
-      const splinter = seed === 7 && d > radius - 1 && noise3(x, z, seed, 5) > 0.5 ? 1 : 0;
-      model.fill(x, -1, z, x, height - 2 + splinter, z, BARK.base);
-      model.set(x, height - 1 + splinter, z, splinter ? BARK.light : d < 0.9 ? WOOD.core : d > radius - 0.8 ? BARK.dark : seed === 3 && d < radius - 1.2 ? MOSS : WOOD.face);
+      const angle = Math.atan2(z + 0.5, x + 0.5);
+      const bark = (y: number) => (Math.round(angle * 4 + y * 0.2) % 3 === 0 ? BARK.dark : y === 0 ? BARK.dark : jitter(BARK.base, 0.06, noise3(x, y, z, 3)));
+      const splinter = seed === 7 && d > radius - 1.2 && noise3(x, z, seed, 5) > 0.45 ? 1 + Math.floor(noise3(z, x, seed, 9) * 2) : 0;
+      const cut = Math.round((x + 0.5) * of(seed, [0, 0.25, -0.2, 0, 0.3, -0.25, 0, 0]));
+      const top = height - 1 + splinter + cut;
+      for (let y = 0; y < top; y++) model.set(x, y, z, d > radius - 1 ? bark(y) : WOOD.ring);
+      const rings = Math.floor(d * 1.4) % 2 === 0;
+      model.set(x, top, z, splinter ? BARK.light : d > radius - 0.9 ? BARK.base : d < 0.8 ? WOOD.core : seed === 3 && d < radius - 1.4 && noise3(x, z, 1, 3) > 0.4 ? MOSS : rings ? WOOD.face : WOOD.ring);
     }
   }
-  model.fill(-reach - 1, 0, 0, -reach - 1, 0, 0, BARK.dark).fill(reach, 0, -1, reach, 0, -1, BARK.dark).fill(0, 0, reach, 0, 0, reach, BARK.dark);
-  if (seed === 1 || seed === 5) model.fill(reach, 0, 1, reach, 1, 1, 0xe8dcc8).set(reach, 2, 1, 0xc0402a).set(-reach, 0, -reach, 0xd8c8a8);
+  const roots = of(seed, [3, 4, 3, 5, 4, 3, 4, 5]);
+  for (let i = 0; i < roots; i++) {
+    const angle = i * ((Math.PI * 2) / roots) + seed;
+    const len = radius + 1.5 + noise3(i, seed, 0, 31) * 1.5;
+    for (let s = radius - 0.5; s <= len; s += 0.5) {
+      const x = Math.round(Math.cos(angle) * s - 0.5);
+      const z = Math.round(Math.sin(angle) * s - 0.5);
+      const y = s < radius + 0.6 ? 1 : 0;
+      model.fill(x, 0, z, x, y, z, s > len - 0.6 ? BARK.dark : BARK.base);
+    }
+  }
+  if (seed === 3 || seed === 6) dots(model, 0, height * 0.5, 0, radius + 0.4, height * 0.5, radius + 0.4, 5, MOSS, seed, -0.6, 0.6);
+  if (seed === 1 || seed === 5) {
+    const fx = Math.round(radius);
+    model.fill(fx, 0, 1, fx, 1, 1, 0xe8dcc8).set(fx, 2, 1, 0xc0402a).set(fx + 1, 2, 1, 0xc0402a).set(fx, 0, 2, 0xe8dcc8).set(fx, 1, 2, 0xd8b85a);
+  }
   if (seed === 6) model.fill(0, height, 0, 0, height + 2, 0, 0x6a5440).fill(-1, height, 0, -1, height + 1, 0, 0xa8b0b4);
-  return parts(model, height + 3);
+  const top = model.bounds?.max[1] ?? height;
+  return parts(model, top + 1);
 };
 
 const fallenLog: Builder = (seed) => {
