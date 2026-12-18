@@ -12,7 +12,8 @@ import {
   type GameContent,
   GAME_CONTENT,
 } from '@containment/shared';
-import { AdditiveBlending, Group, Mesh, MeshBasicMaterial, type Vector3 } from 'three';
+import { AdditiveBlending, Box3, Frustum, Group, Matrix4, Mesh, MeshBasicMaterial, type Camera, type Object3D, type Vector3 } from 'three';
+import { KEY_LIGHT_OFFSET } from '../voxel/fieldLights.ts';
 import type { ActiveZone } from '../../state/worldState.ts';
 import { chunkSignature, objectChanges, type ChunkSignature } from './chunkSignature.ts';
 import { planWallLighting, type FillLight, type SconceSpot, type WallLighting } from './wallLights.ts';
@@ -35,6 +36,8 @@ const DOOR_OPEN_RANGE = 2.6;
 const REST = 1e-3;
 
 const eased = (from: number, to: number, share: number): number => (Math.abs(to - from) < REST ? to : from + (to - from) * share);
+
+const inShownChunk = (view: ObjectView): boolean => view.group.parent?.visible !== false;
 
 const doorGroupOf = (view: ObjectView): string => assemblyInstanceOf(view.instanceId) ?? view.instanceId;
 const FADE_RADIUS = 1.4;
@@ -74,6 +77,22 @@ function groupByChunk<T>(entries: readonly T[], positionOf: (entry: T) => TilePo
   return grouped;
 }
 
+const SHADOW_RUN_X = -KEY_LIGHT_OFFSET[0] / KEY_LIGHT_OFFSET[1];
+const SHADOW_RUN_Z = -KEY_LIGHT_OFFSET[2] / KEY_LIGHT_OFFSET[1];
+const SHADOW_DROP = 4;
+const CULL_MARGIN = 1.5;
+
+function castReachOf(root: Object3D): Box3 {
+  const box = new Box3().setFromObject(root);
+  if (box.isEmpty()) return box;
+  const fall = box.max.y - box.min.y + SHADOW_DROP;
+  if (SHADOW_RUN_X > 0) box.max.x += fall * SHADOW_RUN_X;
+  else box.min.x += fall * SHADOW_RUN_X;
+  if (SHADOW_RUN_Z > 0) box.max.z += fall * SHADOW_RUN_Z;
+  else box.min.z += fall * SHADOW_RUN_Z;
+  return box.expandByScalar(CULL_MARGIN);
+}
+
 const chunkDistance = (a: ChunkCoord, b: ChunkCoord): number => Math.max(Math.abs(a.cx - b.cx), Math.abs(a.cy - b.cy));
 
 const shipped = (zone: ActiveZone): boolean => GAME_CONTENT.levels.get(zone.definition.id) === zone.definition;
@@ -103,6 +122,12 @@ export class LevelScene {
   private centre: ChunkCoord | null = null;
   private mesher: ChunkMesherPool | null;
   private streamed: StreamReach = DEFAULT_REACH;
+  private readonly nearDoors = new Set<string>();
+  private readonly frustum = new Frustum();
+  private readonly viewProjection = new Matrix4();
+  private readonly castReach = new WeakMap<Object3D, Box3>();
+  private litViews: readonly ChunkView[] = [];
+  private litSources: LightSource[] = [];
   private readonly ringMaterial = new MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.8, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
 
   constructor(zone: ActiveZone, options: { readonly editable?: boolean; readonly content?: GameContent; readonly workers?: boolean } = {}) {
@@ -227,8 +252,44 @@ export class LevelScene {
     return [...this.chunks].filter(([, { view }]) => view.ready).map(([key]) => key);
   }
 
-  get lights(): LightSource[] {
-    return [...this.readyViews(), ...this.retiring.values()].flatMap((view) => view.lights);
+  get lights(): readonly LightSource[] {
+    const views = this.displayedViews();
+    if (views.length !== this.litViews.length || views.some((view, index) => view !== this.litViews[index]) || this.editable) {
+      this.litViews = views;
+      this.litSources = views.flatMap((view) => view.lights);
+    }
+    return this.litSources;
+  }
+
+  cullTo(camera: Camera): void {
+    camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(this.viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const view of this.displayedViews()) this.cull(view.root);
+    for (const { group } of this.placeholders.values()) this.cull(group);
+  }
+
+  private cull(root: Object3D): void {
+    let reach = this.castReach.get(root);
+    if (!reach) {
+      reach = castReachOf(root);
+      this.castReach.set(root, reach);
+    }
+    const shown = !reach.isEmpty() && this.frustum.intersectsBox(reach);
+    root.visible = shown;
+    root.matrixWorldAutoUpdate = shown;
+  }
+
+  shownInteractiveObjects(): ObjectView[] {
+    const shown: ObjectView[] = [];
+    for (const view of this.displayedViews()) if (view.root.visible) shown.push(...view.interactive);
+    return shown;
+  }
+
+  private displayedViews(): ChunkView[] {
+    const views: ChunkView[] = [];
+    for (const { view } of this.chunks.values()) if (view.ready) views.push(view);
+    for (const view of this.retiring.values()) views.push(view);
+    return views;
   }
 
   stream(focus: TilePoint, budgetMs = BUILD_BUDGET_MS, reachOverride?: StreamReach): void {
@@ -370,10 +431,6 @@ export class LevelScene {
     return [...this.placeholders.keys()];
   }
 
-  private readyViews(): ChunkView[] {
-    return [...this.chunks.values()].filter(({ view }) => view.ready).map(({ view }) => view);
-  }
-
   private buildChunk(view: ChunkView, deadline: number): void {
     if (!view.build(deadline)) return;
     const key = chunkKeyOf({ x: view.region.x, y: view.region.y });
@@ -386,38 +443,42 @@ export class LevelScene {
   }
 
   update(time: number, objectiveObjectIds: ReadonlySet<string>, depletedObjects: ReadonlySet<string>, usedObjects: ReadonlySet<string>, doors: DoorView): void {
-    const nearDoors = new Set<string>();
+    this.nearDoors.clear();
     if (doors.self) {
       for (const view of this.objects.values()) {
-        if (!view.definition.door) continue;
-        if (Math.hypot(doors.self.x - view.placement.position.x, doors.self.y - view.placement.position.y) <= DOOR_OPEN_RANGE) nearDoors.add(doorGroupOf(view));
+        if (!view.definition.door || !inShownChunk(view)) continue;
+        if (Math.hypot(doors.self.x - view.placement.position.x, doors.self.y - view.placement.position.y) <= DOOR_OPEN_RANGE) this.nearDoors.add(doorGroupOf(view));
       }
     }
-    for (const view of this.objects.values()) {
-      if (view.definition.door) this.slideDoor(view, doors, nearDoors);
-      const depleted = depletedObjects.has(view.instanceId);
-      for (const { part, animate } of view.animated) {
-        animate(part, time, view.seed);
-        part.updateMatrix();
-        if (depleted) part.visible = false;
-      }
-      const baseScale = view.definition.modelScale ?? 1;
-      const targetHeight = baseScale * (depleted ? DEPLETED_HEIGHT : 1);
-      if (view.group.scale.y !== targetHeight) {
-        view.group.scale.y = eased(view.group.scale.y, targetHeight, 0.12);
-        view.group.updateMatrix();
-      }
-      const isObjective = !depleted && !usedObjects.has(view.instanceId) && objectiveObjectIds.has(view.definition.id) && !(view.definition.countsAs && assemblyInstanceOf(view.instanceId));
-      view.objectiveRing.visible = isObjective;
-      if (isObjective) {
-        const pulse = 1 + Math.sin(time * 3 + view.seed) * 0.08;
-        view.objectiveRing.scale.set(pulse, pulse, 1);
-        view.objectiveRing.updateMatrix();
-      }
-    }
-    for (const view of this.readyViews()) view.update(time);
-    for (const view of this.retiring.values()) view.update(time);
+    for (const view of this.objects.values()) if (inShownChunk(view)) this.updateObject(view, time, objectiveObjectIds, depletedObjects, usedObjects, doors);
+    for (const view of this.displayedViews()) if (view.root.visible) view.update(time);
     this.ringMaterial.opacity = 0.55 + Math.sin(time * 3) * 0.3;
+  }
+
+  private updateObject(view: ObjectView, time: number, objectiveObjectIds: ReadonlySet<string>, depletedObjects: ReadonlySet<string>, usedObjects: ReadonlySet<string>, doors: DoorView): void {
+    if (view.definition.door) this.slideDoor(view, doors, this.nearDoors);
+    const depleted = depletedObjects.has(view.instanceId);
+    for (const { part, animate } of view.animated) {
+      animate(part, time, view.seed);
+      part.updateMatrix();
+      part.updateMatrixWorld();
+      if (depleted) part.visible = false;
+    }
+    const baseScale = view.definition.modelScale ?? 1;
+    const targetHeight = baseScale * (depleted ? DEPLETED_HEIGHT : 1);
+    if (view.group.scale.y !== targetHeight) {
+      view.group.scale.y = eased(view.group.scale.y, targetHeight, 0.12);
+      view.group.updateMatrix();
+      view.group.updateMatrixWorld();
+    }
+    const isObjective = !depleted && !usedObjects.has(view.instanceId) && objectiveObjectIds.has(view.definition.id) && !(view.definition.countsAs && assemblyInstanceOf(view.instanceId));
+    view.objectiveRing.visible = isObjective;
+    if (isObjective) {
+      const pulse = 1 + Math.sin(time * 3 + view.seed) * 0.08;
+      view.objectiveRing.scale.set(pulse, pulse, 1);
+      view.objectiveRing.updateMatrix();
+      view.objectiveRing.updateMatrixWorld();
+    }
   }
 
   private slideDoor(view: ObjectView, doors: DoorView, nearDoors: ReadonlySet<string>): void {
@@ -425,6 +486,7 @@ export class LevelScene {
     if (view.group.position.y === target) return;
     view.group.position.y = eased(view.group.position.y, target, 0.14);
     view.group.updateMatrix();
+    view.group.updateMatrixWorld();
   }
 
   showRoofs(on: boolean): void {
@@ -449,7 +511,8 @@ export class LevelScene {
     };
     const inside = self ? (roofPlanOf(ownedLayoutOf(this.zone.definition, this.zone.layout)).buildingAt(self)?.id ?? null) : null;
     const feet = { x: focus.x, y: focus.y - ROOF_FEET, z: focus.z };
-    for (const view of [...this.readyViews(), ...this.retiring.values()]) {
+    for (const view of this.displayedViews()) {
+      if (!view.root.visible) continue;
       for (const wall of view.walls) apply(wall, blocksView(wall.tile, 0));
       for (const fixture of view.fixtures) apply(fixture, blocksView(fixture.tile, 0));
       for (const roof of view.roofs) {

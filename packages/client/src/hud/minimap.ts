@@ -57,6 +57,24 @@ function clampToEdge(x: number, y: number, margin: number): { readonly x: number
   return { x: x / reach, y: y / reach, clamped: true };
 }
 
+const NORTH_BADGE_HALF = 9;
+const NORTH_FONT = '700 12px "Rajdhani", sans-serif';
+
+function drawNorthBadge(context: CanvasRenderingContext2D, x: number, y: number): void {
+  context.fillStyle = 'rgba(3, 8, 11, 0.9)';
+  context.strokeStyle = MAP_PINK;
+  context.lineWidth = 1;
+  context.beginPath();
+  context.arc(x, y, 8, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+  context.fillStyle = '#ffffff';
+  context.font = NORTH_FONT;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText('N', x, y + 0.5);
+}
+
 const FACING_ANGLE: Readonly<Record<Facing, number>> = { north: -Math.PI / 2, east: 0, south: Math.PI / 2, west: Math.PI };
 
 interface MapView {
@@ -120,6 +138,9 @@ export class Minimap {
   private view: MapView = { centerX: 0, centerY: 0, rotation: 0 };
   private destination: Destination | null = null;
   private points: readonly PointOfInterest[] = [];
+  private northBadge: HTMLCanvasElement | null = null;
+  private vignette: CanvasGradient | null = null;
+  private viewCone: CanvasGradient | null = null;
 
   constructor(world: WorldState, onSelectTile: (tile: TilePoint, clientX: number, clientY: number) => void, onOpenMap: () => void, onOpenSettings: () => void) {
     this.world = world;
@@ -287,10 +308,12 @@ export class Minimap {
   }
 
   private paintVignette(context: CanvasRenderingContext2D): void {
-    const gradient = context.createRadialGradient(HALF_WIDTH, HALF_HEIGHT, HALF_HEIGHT * 0.6, HALF_WIDTH, HALF_HEIGHT, HALF_WIDTH * 1.4);
-    gradient.addColorStop(0, 'rgba(7, 10, 25, 0)');
-    gradient.addColorStop(1, 'rgba(7, 10, 25, 0.75)');
-    context.fillStyle = gradient;
+    if (!this.vignette) {
+      this.vignette = context.createRadialGradient(HALF_WIDTH, HALF_HEIGHT, HALF_HEIGHT * 0.6, HALF_WIDTH, HALF_HEIGHT, HALF_WIDTH * 1.4);
+      this.vignette.addColorStop(0, 'rgba(7, 10, 25, 0)');
+      this.vignette.addColorStop(1, 'rgba(7, 10, 25, 0.75)');
+    }
+    context.fillStyle = this.vignette;
     context.fillRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
   }
 
@@ -339,10 +362,12 @@ export class Minimap {
 
   private paintViewCone(context: CanvasRenderingContext2D): void {
     const reach = HALF_HEIGHT * 0.75;
-    const gradient = context.createRadialGradient(HALF_WIDTH, HALF_HEIGHT, 0, HALF_WIDTH, HALF_HEIGHT, reach);
-    gradient.addColorStop(0, 'rgba(82, 245, 255, 0.22)');
-    gradient.addColorStop(1, 'rgba(82, 245, 255, 0)');
-    context.fillStyle = gradient;
+    if (!this.viewCone) {
+      this.viewCone = context.createRadialGradient(HALF_WIDTH, HALF_HEIGHT, 0, HALF_WIDTH, HALF_HEIGHT, reach);
+      this.viewCone.addColorStop(0, 'rgba(82, 245, 255, 0.22)');
+      this.viewCone.addColorStop(1, 'rgba(82, 245, 255, 0)');
+    }
+    context.fillStyle = this.viewCone;
     context.beginPath();
     context.moveTo(HALF_WIDTH, HALF_HEIGHT);
     context.arc(HALF_WIDTH, HALF_HEIGHT, reach, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5);
@@ -373,19 +398,24 @@ export class Minimap {
 
   private paintNorth(context: CanvasRenderingContext2D, rotation: number): void {
     const angle = rotation - Math.PI / 2;
-    const { x, y } = clampToEdge(Math.cos(angle) * MAP_WIDTH, Math.sin(angle) * MAP_WIDTH, 9);
-    context.fillStyle = 'rgba(3, 8, 11, 0.9)';
-    context.strokeStyle = MAP_PINK;
-    context.lineWidth = 1;
-    context.beginPath();
-    context.arc(HALF_WIDTH + x, HALF_HEIGHT + y, 8, 0, Math.PI * 2);
-    context.fill();
-    context.stroke();
-    context.fillStyle = '#ffffff';
-    context.font = '700 12px "Rajdhani", sans-serif';
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillText('N', HALF_WIDTH + x, HALF_HEIGHT + y + 0.5);
+    const { x, y } = clampToEdge(Math.cos(angle) * MAP_WIDTH, Math.sin(angle) * MAP_WIDTH, NORTH_BADGE_HALF);
+    const badge = this.northBadgeAt(this.canvas.width / MAP_WIDTH);
+    if (badge) context.drawImage(badge, HALF_WIDTH + x - NORTH_BADGE_HALF, HALF_HEIGHT + y - NORTH_BADGE_HALF, NORTH_BADGE_HALF * 2, NORTH_BADGE_HALF * 2);
+    else drawNorthBadge(context, HALF_WIDTH + x, HALF_HEIGHT + y);
+  }
+
+  private northBadgeAt(ratio: number): HTMLCanvasElement | null {
+    const size = Math.ceil(NORTH_BADGE_HALF * 2 * ratio);
+    if (this.northBadge?.width === size) return this.northBadge;
+    if (!document.fonts.check(NORTH_FONT)) return null;
+    const badge = document.createElement('canvas');
+    badge.width = size;
+    badge.height = size;
+    const context = badge.getContext('2d') as CanvasRenderingContext2D;
+    context.scale(size / (NORTH_BADGE_HALF * 2), size / (NORTH_BADGE_HALF * 2));
+    drawNorthBadge(context, NORTH_BADGE_HALF, NORTH_BADGE_HALF);
+    this.northBadge = badge;
+    return badge;
   }
 
   private paintFrame(context: CanvasRenderingContext2D): void {

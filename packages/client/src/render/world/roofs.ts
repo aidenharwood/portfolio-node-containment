@@ -424,25 +424,20 @@ export interface Point3 {
 
 export type RoofBox = readonly [number, number, number, number, number, number];
 
+const segmentClip = { near: 0, far: 1 };
+
+function clipSegmentToSlab(start: number, end: number, min: number, max: number): boolean {
+  const delta = end - start;
+  if (Math.abs(delta) < 1e-9) return start >= min && start <= max;
+  const a = (min - start) / delta;
+  const b = (max - start) / delta;
+  segmentClip.near = Math.max(segmentClip.near, Math.min(a, b));
+  segmentClip.far = Math.min(segmentClip.far, Math.max(a, b));
+  return segmentClip.near <= segmentClip.far;
+}
+
 export function segmentHitsBox(from: Point3, to: Point3, box: RoofBox): boolean {
-  let near = 0;
-  let far = 1;
-  const axes = [
-    [from.x, to.x, box[0], box[3]],
-    [from.y, to.y, box[1], box[4]],
-    [from.z, to.z, box[2], box[5]],
-  ] as const;
-  for (const [start, end, min, max] of axes) {
-    const delta = end - start;
-    if (Math.abs(delta) < 1e-9) {
-      if (start < min || start > max) return false;
-      continue;
-    }
-    const a = (min - start) / delta;
-    const b = (max - start) / delta;
-    near = Math.max(near, Math.min(a, b));
-    far = Math.min(far, Math.max(a, b));
-    if (near > far) return false;
-  }
-  return true;
+  segmentClip.near = 0;
+  segmentClip.far = 1;
+  return clipSegmentToSlab(from.x, to.x, box[0], box[3]) && clipSegmentToSlab(from.y, to.y, box[1], box[4]) && clipSegmentToSlab(from.z, to.z, box[2], box[5]);
 }

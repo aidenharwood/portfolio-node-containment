@@ -140,6 +140,7 @@ export class ChunkView {
   readonly fixtures: WallPiece[] = [];
   readonly roofs: RoofView[] = [];
   readonly objects: ObjectView[] = [];
+  readonly interactive: ObjectView[] = [];
   readonly lights: LightSource[] = [];
   private coolant: LiquidSurface | null = null;
   private water: LiquidSurface | null = null;
@@ -376,6 +377,8 @@ export class ChunkView {
     const view = this.objects[at];
     if (!view) return null;
     this.objects.splice(at, 1);
+    const interactiveAt = this.interactive.indexOf(view);
+    if (interactiveAt >= 0) this.interactive.splice(interactiveAt, 1);
     view.group.removeFromParent();
     view.objectiveRing.removeFromParent();
     for (const light of this.objectLights.get(instanceId) ?? []) {
@@ -428,7 +431,9 @@ export class ChunkView {
     objectiveRing.visible = false;
 
     this.root.add(group, objectiveRing);
-    this.objects.push({ instanceId: placement.instanceId, placement, definition, group, objectiveRing, height, ground, animated, seed });
+    const view: ObjectView = { instanceId: placement.instanceId, placement, definition, group, objectiveRing, height, ground, animated, seed };
+    this.objects.push(view);
+    if (definition.interactions.length > 0) this.interactive.push(view);
   }
 
   private pickProxy(definition: WorldObjectDefinition, height: number, scale: number): Mesh {

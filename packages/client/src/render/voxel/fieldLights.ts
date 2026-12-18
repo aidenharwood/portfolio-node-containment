@@ -88,39 +88,70 @@ export function setFieldSkyMask(texture: Texture, originX: number, originZ: numb
 
 export const fieldLightFootprint = (light: FieldLight): number => light.reach;
 
+const GRID_CELL_COUNT = GRID_CELLS * GRID_CELLS;
+const cellCounts = new Uint8Array(GRID_CELL_COUNT);
+const crowdedCells = new Uint8Array(GRID_CELL_COUNT);
+const slotDistances = new Float32Array(GRID_CELL_COUNT * FIELD_LIGHTS_PER_CELL);
+const crowdedOrder = Array.from({ length: FIELD_LIGHTS_PER_CELL }, () => ({ index: 0, distance: 0 }));
+
+const fartherSlot = (a: number, b: number): boolean => (slotDistances[a]! - slotDistances[b]! || gridData[a]! - gridData[b]!) > 0;
+
+function listInCell(cell: number, index: number, distance: number): void {
+  const base = cell * FIELD_LIGHTS_PER_CELL;
+  const listed = cellCounts[cell]!;
+  if (listed < FIELD_LIGHTS_PER_CELL) {
+    gridData[base + listed] = index;
+    slotDistances[base + listed] = distance;
+    cellCounts[cell] = listed + 1;
+    return;
+  }
+  let farthest = base;
+  for (let slot = base + 1; slot < base + FIELD_LIGHTS_PER_CELL; slot++) if (fartherSlot(slot, farthest)) farthest = slot;
+  if (distance >= slotDistances[farthest]!) return;
+  gridData[farthest] = index;
+  slotDistances[farthest] = distance;
+  crowdedCells[cell] = 1;
+}
+
+function orderCrowdedCell(cell: number): void {
+  const base = cell * FIELD_LIGHTS_PER_CELL;
+  crowdedOrder.forEach((entry, slot) => {
+    entry.index = gridData[base + slot]!;
+    entry.distance = slotDistances[base + slot]!;
+  });
+  crowdedOrder.sort((a, b) => a.distance - b.distance || a.index - b.index);
+  crowdedOrder.forEach((entry, slot) => {
+    gridData[base + slot] = entry.index;
+  });
+}
+
 export function buildFieldLightGrid(lights: readonly FieldLight[], centre: Vector3): void {
   const originX = Math.round(centre.x) - (GRID_CELLS * GRID_CELL) / 2;
   const originZ = Math.round(centre.z) - (GRID_CELLS * GRID_CELL) / 2;
   uniforms.fieldLightGridOrigin.value.set(originX, originZ);
-  const candidates: { index: number; distance: number }[][] = Array.from({ length: GRID_CELLS * GRID_CELLS }, () => []);
+  gridData.fill(EMPTY_SLOT);
+  cellCounts.fill(0);
+  crowdedCells.fill(0);
   const count = Math.min(lights.length, FIELD_LIGHT_LIMIT);
   for (let index = 0; index < count; index++) {
     const light = lights[index]!;
     const footprint = fieldLightFootprint(light);
     if (footprint <= 0) continue;
-    const minX = Math.max(0, Math.floor((light.position.x - footprint - originX) / GRID_CELL));
-    const maxX = Math.min(GRID_CELLS - 1, Math.floor((light.position.x + footprint - originX) / GRID_CELL));
-    const minZ = Math.max(0, Math.floor((light.position.z - footprint - originZ) / GRID_CELL));
-    const maxZ = Math.min(GRID_CELLS - 1, Math.floor((light.position.z + footprint - originZ) / GRID_CELL));
+    const { x, z } = light.position;
+    const minX = Math.max(0, Math.floor((x - footprint - originX) / GRID_CELL));
+    const maxX = Math.min(GRID_CELLS - 1, Math.floor((x + footprint - originX) / GRID_CELL));
+    const minZ = Math.max(0, Math.floor((z - footprint - originZ) / GRID_CELL));
+    const maxZ = Math.min(GRID_CELLS - 1, Math.floor((z + footprint - originZ) / GRID_CELL));
     for (let cellZ = minZ; cellZ <= maxZ; cellZ++) {
+      const offsetZ = MathUtils.clamp(z, originZ + cellZ * GRID_CELL, originZ + (cellZ + 1) * GRID_CELL) - z;
       for (let cellX = minX; cellX <= maxX; cellX++) {
-        const nearestX = MathUtils.clamp(light.position.x, originX + cellX * GRID_CELL, originX + (cellX + 1) * GRID_CELL);
-        const nearestZ = MathUtils.clamp(light.position.z, originZ + cellZ * GRID_CELL, originZ + (cellZ + 1) * GRID_CELL);
-        const distance = Math.hypot(nearestX - light.position.x, nearestZ - light.position.z);
-        if (distance > footprint) continue;
-        candidates[cellZ * GRID_CELLS + cellX]!.push({ index, distance });
+        const offsetX = MathUtils.clamp(x, originX + cellX * GRID_CELL, originX + (cellX + 1) * GRID_CELL) - x;
+        const distance = Math.sqrt(offsetX * offsetX + offsetZ * offsetZ);
+        if (distance <= footprint) listInCell(cellZ * GRID_CELLS + cellX, index, distance);
       }
     }
   }
-  gridData.fill(EMPTY_SLOT);
-  candidates.forEach((cell, cellIndex) => {
-    if (cell.length === 0) return;
-    if (cell.length > FIELD_LIGHTS_PER_CELL) cell.sort((a, b) => a.distance - b.distance);
-    const base = cellIndex * FIELD_LIGHTS_PER_CELL;
-    cell.slice(0, FIELD_LIGHTS_PER_CELL).forEach(({ index }, slot) => {
-      gridData[base + slot] = index;
-    });
-  });
+  for (let cell = 0; cell < GRID_CELL_COUNT; cell++) if (crowdedCells[cell]) orderCrowdedCell(cell);
   gridTexture.needsUpdate = true;
 }
 

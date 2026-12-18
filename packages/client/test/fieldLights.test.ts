@@ -45,3 +45,21 @@ test('a cell lists only lights whose reach touches it', () => {
   assert.deepEqual(fieldLightsAt(20, 10), []);
   assert.deepEqual(fieldLightsAt(-20, -20), []);
 });
+
+test('a crowded cell keeps its nearest lights, nearest first', () => {
+  const centre = new Vector3(0, 0, 0);
+  const lights: FieldLight[] = Array.from({ length: FIELD_LIGHTS_PER_CELL + 9 }, (_, index) => ({
+    position: new Vector3(1 + ((index * 7) % 13) * 0.9, 1.5, 1 + ((index * 5) % 11) * 0.8),
+    color: new Color(1, 1, 1),
+    reach: 30,
+  }));
+  buildFieldLightGrid(lights, centre);
+  const cellCorner = new Vector3(-4, 0, -4);
+  const cellDistance = (light: FieldLight) => Math.hypot(Math.max(0, light.position.x - -2), Math.max(0, light.position.z - -2));
+  const expected = lights
+    .map((light, index) => ({ index, distance: cellDistance(light) }))
+    .sort((a, b) => a.distance - b.distance || a.index - b.index)
+    .slice(0, FIELD_LIGHTS_PER_CELL)
+    .map(({ index }) => index);
+  assert.deepEqual(fieldLightsAt(cellCorner.x, cellCorner.z), expected);
+});

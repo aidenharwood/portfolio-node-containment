@@ -23,7 +23,7 @@ import { objectCoversTile, samePickTarget, type ClickMarker, type PickTarget } f
 import { hex, lighten } from './voxel/palette.ts';
 import { copyAmbience, createBlendedAmbience, easeAmbience, sampleAmbience } from './world/ambienceBlend.ts';
 import { SceneLook } from './sceneLook.ts';
-import { LevelScene } from './world/levelScene.ts';
+import { LevelScene, type ObjectView } from './world/levelScene.ts';
 import { createShaderWarmup } from './world/shaderWarmup.ts';
 import { chunkMesherPool } from './world/chunkMesher.ts';
 import { WeatherLayer } from './world/weatherLayer.ts';
@@ -176,6 +176,7 @@ export class GameRenderer {
     this.stopEffectListener = world.onEffect((event) => this.worldEffect(event));
     this.weather = new WeatherLayer(this.skyMask);
     this.scene.matrixAutoUpdate = false;
+    this.scene.matrixWorldAutoUpdate = false;
     this.scene.add(this.projectiles.root, this.particles.root, this.groundItems.root, this.hoverRing, this.selfRing, this.click.group, this.route.mesh, this.encounters.mesh, this.weather.root);
   }
 
@@ -261,6 +262,7 @@ export class GameRenderer {
     this.lastFrame = now;
     const time = now / 1000;
     if (!this.zone) {
+      this.updateMovingMatrices();
       this.look.renderPlain(this.scene, this.cameraRig.camera);
       return;
     }
@@ -297,6 +299,7 @@ export class GameRenderer {
     this.look.followFocus(viewDistance);
     this.look.aimKeyLight(focus, viewDistance);
     this.look.matchBloomToDistance(viewDistance);
+    this.zone.cullTo(this.cameraRig.camera);
     this.zone.update(time, overlay.objectiveObjectIds, this.world.depletedObjects, this.world.usedObjects, { open: this.world.openDoors, self: this.world.selfEntity?.to ?? null });
     this.zone.updateCutaway(this.cameraRig.camera.position, focus, this.world.selfEntity?.to ?? null);
     if (this.rock) cutRockAlong(this.cameraRig.camera.position, focus);
@@ -322,7 +325,12 @@ export class GameRenderer {
     this.route.update(overlay.guidanceRoute, time, this.groundOfTile);
     this.encounters.update(this.world.telegraphs.values(), this.world.hazards.values(), now, this.groundOfTile);
 
+    this.updateMovingMatrices();
     this.look.render(this.cameraRig.camera, delta);
+  }
+
+  private updateMovingMatrices(): void {
+    for (const child of this.scene.children) if (child !== this.zone?.root) child.updateMatrixWorld();
   }
 
   pick(canvasX: number, canvasY: number): PickTarget | null {
@@ -335,9 +343,10 @@ export class GameRenderer {
     this.raycaster.setFromCamera(pointer, this.cameraRig.camera);
 
     const selfId = this.world.selfEntityId;
+    const interactive = this.zone.shownInteractiveObjects();
     const candidates: Object3D[] = [
       ...[...this.entities.entries()].filter(([id]) => id !== selfId).map(([, view]) => view.rig.root),
-      ...[...this.zone.objects.values()].filter((view) => view.definition.interactions.length > 0).map((view) => view.group),
+      ...interactive.map((view) => view.group),
       ...this.groundItems.pickables(),
     ];
     const groundPoint = this.groundHit();
@@ -353,7 +362,7 @@ export class GameRenderer {
       if (target) add(target);
     }
     if (targets.length === 0) {
-      const near = this.nearestOnScreen(canvasX, canvasY);
+      const near = this.nearestOnScreen(canvasX, canvasY, interactive);
       if (near) add(near);
     }
     if (!groundPoint) return targets;
@@ -362,15 +371,15 @@ export class GameRenderer {
     for (const item of this.world.groundItems.values()) {
       if (item.position.x === tile.x && item.position.y === tile.y) add({ kind: 'groundItem', item });
     }
-    for (const view of this.zone.objects.values()) {
-      if (view.definition.interactions.length > 0 && objectCoversTile(view.placement, view.definition, tile)) add({ kind: 'object', instanceId: view.instanceId, placement: view.placement, definition: view.definition });
+    for (const view of interactive) {
+      if (objectCoversTile(view.placement, view.definition, tile)) add({ kind: 'object', instanceId: view.instanceId, placement: view.placement, definition: view.definition });
     }
     const walkTarget = this.world.walkTargetFor(tile);
     if (walkTarget) add({ kind: 'tile', tile: walkTarget });
     return targets;
   }
 
-  private nearestOnScreen(canvasX: number, canvasY: number): PickTarget | null {
+  private nearestOnScreen(canvasX: number, canvasY: number, interactive: readonly ObjectView[]): PickTarget | null {
     if (!this.zone) return null;
     const now = performance.now();
     let best: PickTarget | null = null;
@@ -390,8 +399,7 @@ export class GameRenderer {
       const position = this.world.bodyPosition(entity, now);
       consider({ kind: 'entity', entity }, new Vector3(position.x, view.ground, position.y), view.rig.height * view.scale);
     }
-    for (const view of this.zone.objects.values()) {
-      if (view.definition.interactions.length === 0) continue;
+    for (const view of interactive) {
       const origin = view.group.getWorldPosition(new Vector3());
       consider({ kind: 'object', instanceId: view.instanceId, placement: view.placement, definition: view.definition }, origin.setY(view.ground), Math.max(0.5, view.height));
     }

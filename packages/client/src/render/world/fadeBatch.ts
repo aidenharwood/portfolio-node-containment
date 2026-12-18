@@ -131,6 +131,7 @@ export class FadeBatch {
       }
       this.fadedGroups[index] = group;
       this.root.add(group);
+      group.updateMatrixWorld(true);
     }
     if (group) group.visible = faded && !this.hidden[index];
   }

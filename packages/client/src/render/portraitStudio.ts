@@ -32,6 +32,9 @@ class PortraitStudio {
   private readonly pedestal = buildPedestal();
   private readonly rimLight = new PointLight(0x27e3ff, 6, 6, 2);
   private readonly subjects = new Set<PortraitSubject>();
+  private readonly onScreen = new Set<Element>();
+  private readonly drawn = new WeakSet<PortraitSubject>();
+  private watcher: IntersectionObserver | null = null;
   private frame = 0;
   private lastFrame = performance.now();
 
@@ -47,12 +50,29 @@ class PortraitStudio {
 
   register(subject: PortraitSubject): void {
     this.subjects.add(subject);
+    this.watch().observe(subject.canvas);
     if (this.subjects.size === 1) this.frame = requestAnimationFrame(this.tick);
   }
 
   unregister(subject: PortraitSubject): void {
     this.subjects.delete(subject);
+    this.watcher?.unobserve(subject.canvas);
+    this.onScreen.delete(subject.canvas);
     if (this.subjects.size === 0) cancelAnimationFrame(this.frame);
+  }
+
+  private watch(): IntersectionObserver {
+    this.watcher ??= new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) this.onScreen.add(entry.target);
+        else this.onScreen.delete(entry.target);
+      }
+    });
+    return this.watcher;
+  }
+
+  private needsDrawing(subject: PortraitSubject): boolean {
+    return this.onScreen.has(subject.canvas) || !this.drawn.has(subject);
   }
 
   private ensureRenderer(): WebGLRenderer {
@@ -67,19 +87,22 @@ class PortraitStudio {
   }
 
   private readonly tick = (now: number): void => {
-    const renderer = this.ensureRenderer();
+    this.frame = requestAnimationFrame(this.tick);
     const delta = Math.min(0.1, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
+    const shown = [...this.subjects].filter((subject) => this.needsDrawing(subject));
+    if (shown.length === 0) return;
+    const renderer = this.ensureRenderer();
     const time = now / 1000;
-    const neededWidth = Math.max(...[...this.subjects].map((subject) => subject.canvas.width), 1);
-    const neededHeight = Math.max(...[...this.subjects].map((subject) => subject.canvas.height), 1);
+    const neededWidth = Math.max(...shown.map((subject) => subject.canvas.width), 1);
+    const neededHeight = Math.max(...shown.map((subject) => subject.canvas.height), 1);
     if (renderer.domElement.width < neededWidth || renderer.domElement.height < neededHeight) {
       renderer.setPixelRatio(1);
       renderer.setSize(Math.max(neededWidth, renderer.domElement.width), Math.max(neededHeight, renderer.domElement.height), false);
     }
     const canvasHeight = renderer.domElement.height;
 
-    for (const subject of this.subjects) {
+    for (const subject of shown) {
       const { canvas } = subject;
       const context = canvas.getContext('2d');
       if (!context) continue;
@@ -105,8 +128,8 @@ class PortraitStudio {
 
       context.clearRect(0, 0, canvas.width, canvas.height);
       context.drawImage(renderer.domElement, 0, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+      this.drawn.add(subject);
     }
-    this.frame = requestAnimationFrame(this.tick);
   };
 }
 
