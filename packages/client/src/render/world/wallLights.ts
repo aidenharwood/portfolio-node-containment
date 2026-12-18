@@ -123,6 +123,13 @@ export function planWallLighting(zone: ActiveZone): WallLighting {
       });
     }
   }
+  const fronts = ownedLayoutOf(zone.definition, zone.layout).wayfinding;
+  if (fronts) {
+    for (const { center, door, sign } of new Set(fronts.values())) {
+      const position = { x: center, y: door + 1 };
+      fills.push({ position, light: { position, radius: 3.8, intensity: 0.52, color: hexColor(sign.accent) } });
+    }
+  }
   fills.push(...facadeSpills(zone, fills));
   return { sconces, fills };
 }
