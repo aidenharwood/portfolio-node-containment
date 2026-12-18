@@ -11,6 +11,8 @@ const LIT_KNEE = 0.5;
 const LIT_CEILING = 0.85;
 const EMISSIVE_GAIN = 1.15;
 const EMISSIVE_CHROMA_GAIN = 1.5;
+const NIGHT_SILHOUETTE = 0.5;
+const NIGHT_WALL_DIM = 0.5;
 const KEY_DIRECTION = new Vector3(...KEY_LIGHT_OFFSET).normalize();
 const KEY_FACING = new Vector2(KEY_LIGHT_OFFSET[0], KEY_LIGHT_OFFSET[2]).normalize();
 
@@ -95,9 +97,12 @@ attribute vec4 facade;
 uniform vec3 moodSky[ ${FAR_MOODS} ];
 uniform vec3 moodGround[ ${FAR_MOODS} ];
 uniform vec3 moodKey[ ${FAR_MOODS} ];
+uniform float moodNight[ ${FAR_MOODS} ];
+uniform float nearNight;
 ${MASK_PARS}
 ${LIGHT_PARS}
 uniform vec3 farFocus;
+varying float vFarNight;
 varying vec3 vFarLit;
 varying vec3 vFarRadiance;
 varying vec3 vFarNormal;
@@ -114,6 +119,7 @@ void main() {
 	float away = smoothstep( moodRange.x, moodRange.y, distance( world.xz, farFocus.xz ) );
 	vec3 radiance = farRadiance( normalize( normal ), mix( nearSky, moodSky[ index ], away ), mix( nearGround, moodGround[ index ], away ), mix( nearKey, moodKey[ index ], away ) );
 	vFarLit = farKnee( color * radiance );
+	vFarNight = mix( nearNight, moodNight[ index ], away );
 	vFarRadiance = radiance;
 	vFarNormal = normal;
 	vFarFacade = facade;
@@ -122,6 +128,7 @@ void main() {
 ${KNEE_PARS}
 ${EMISSIVE_PARS}
 ${FACADE_GLSL}
+varying float vFarNight;
 varying vec3 vFarLit;
 varying vec3 vFarRadiance;
 varying vec3 vFarNormal;
@@ -133,7 +140,8 @@ void main() {
 	if ( vFarFacade.x > 0.5 ) {
 		float blur = ${TILE_RESOLUTION.toFixed(1)} * max( max( fwidth( vFarWorld.x ), fwidth( vFarWorld.z ) ), fwidth( vFarWorld.y ) );
 		FacadeLook look = facadeLook( int( vFarFacade.x + 0.5 ), vFarWorld, normalize( vFarNormal ), vFarFacade.y, vFarFacade.z, vFarFacade.w, blur );
-		color = mix( airApply( farKnee( look.body * vFarRadiance ), vFarDepth, 1.0 ), airGlow( farEmissive( look.glow ), vFarDepth ), look.cover );
+		vec3 wall = farKnee( look.body * vFarRadiance ) * ( 1.0 - ${NIGHT_WALL_DIM.toFixed(2)} * vFarNight );
+		color = mix( airApply( wall, vFarDepth, 1.0 - ${NIGHT_SILHOUETTE.toFixed(2)} * vFarNight ), airGlow( farEmissive( look.glow ), vFarDepth ), look.cover );
 	}
 	gl_FragColor = vec4( color, 1.0 );
 	#include <tonemapping_fragment>
