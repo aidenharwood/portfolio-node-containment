@@ -7,7 +7,7 @@ import { apronPaint, type Frontage } from './wayfinding.ts';
 import { decalColor } from './floorDecals.ts';
 import { SLOPE_REACH, SLOPED, slopeHeadroom, slopeOffsets } from './ground.ts';
 import { blendLand, dominantLand, isLandBlend, landSpotOf, paletteAt, type LandPalette, type LandSpot } from './landPalette.ts';
-import { FACILITY_WALL, HAZARD, ROOFLINE_GLOWS, TOWER_FACE, TOWER_GLOWS, TOWER_SIGNS, WALL_FACE, WALL_PALETTE, WINDOW_GLOWS } from './wallPalette.ts';
+import { FACILITY_WALL, HAZARD, ROOFLINE_GLOWS, SHOP_DISPLAY, TOWER_FACE, TOWER_GLOWS, TOWER_SIGNS, WALL_FACE, WALL_PALETTE, WINDOW_GLOWS } from './wallPalette.ts';
 import { blockMark, laneMark, trackPieceAt, trackRise, type TrackMark } from './trackPieces.ts';
 import { fillBox, type VoxelPut } from './rooftopProps.ts';
 import { FLOOR_LAYERS, STEP_VOXELS, TILE_RESOLUTION, WALL_LAYERS, ZONE_VOLUME_HEIGHT } from './worldScale.ts';
@@ -903,6 +903,15 @@ function windowAt(material: WallMaterialId, tx: number, ty: number, side: Side, 
   if (material === 'wall') {
     if (h >= 9 && h <= 10 && u >= 1 && u <= 6) return { color: FACADE.slit, kind: VOXEL_EMISSIVE, recessed: true };
     return null;
+  }
+  if (material === 'cladding' && u >= 1 && u <= 6 && h >= 4 && h <= 12) {
+    if (h === 4 || h === 12) return { color: TOWER_FACE.sill };
+    if (u === 1 || u === 6 || h === 10) return { color: TOWER_FACE.mullion };
+    const glow = litWindowGlow(material, tx, ty, side);
+    if (glow === null) return { color: h + u === 12 ? SHOP_DISPLAY.reflection : TOWER_FACE.glass, recessed: true };
+    if (h === 11) return { color: glow, kind: VOXEL_EMISSIVE, recessed: true };
+    const shade = h <= 5 + ((tx + ty + u) % 3) ? SHOP_DISPLAY.silhouette : SHOP_DISPLAY.shade;
+    return { color: darken(glow, shade), kind: VOXEL_EMISSIVE, recessed: true };
   }
   if (h === 5 && u >= 1 && u <= 6) return { color: FACADE.sill };
   if (h < 6 || h > 11 || u < 2 || u > 5) return null;

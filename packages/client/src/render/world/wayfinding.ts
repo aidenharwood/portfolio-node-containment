@@ -14,11 +14,19 @@ const INK = 0x101625;
 const METAL = 0x384658;
 const IVORY = 0xe2e4db;
 const MARK = glyphCells(SYMBOLS.directorate!);
+const SHOP_MARKS = {
+  bloom: ['...#.#...', '.#.###.#.', '..##.##..', '###...###', '.#..#..#.', '###...###', '..##.##..', '.#.###.#.', '...#.#...'],
+  clinic: ['...###...', '...###...', '...###...', '#########', '#########', '#########', '...###...', '...###...', '...###...'],
+  works: ['.....###.', '....###..', '...###...', '..###....', '.#######.', '....###..', '...###...', '..###....', '.###.....'],
+  post: ['.........', '#########', '#.......#', '###...###', '#..#.#..#', '#...#...#', '#.......#', '#########', '.........'],
+  market: ['..#####..', '..#...#..', '.#.....#.', '#########', '#.#.#.#.#', '#.#.#.#.#', '.##.#.##.', '.#######.', '.........'],
+} as const;
 
 interface Sign {
   readonly text: string;
   readonly accent: number;
   readonly number?: string;
+  readonly icon?: keyof typeof SHOP_MARKS;
 }
 
 const SIGNS: Readonly<Record<string, Sign>> = {
@@ -32,11 +40,11 @@ const SIGNS: Readonly<Record<string, Sign>> = {
   'fabrication-shed': { text: 'FAB', accent: PINK },
   'orchard-lab': { text: 'LAB', accent: CYAN, number: '01' },
   'seed-vault': { text: 'VAULT', accent: AMBER, number: '02' },
-  'neon-row-post': { text: 'JUNO', accent: AMBER },
-  'static-bloom': { text: 'BLOOM', accent: PINK },
-  'sato-clinic': { text: 'SATO', accent: CYAN },
-  'neon-works': { text: 'WORKS', accent: VIOLET },
-  'night-market': { text: 'MARKET', accent: PINK },
+  'neon-row-post': { icon: 'post', text: 'JUNO', accent: AMBER },
+  'static-bloom': { icon: 'bloom', text: 'BLOOM', accent: PINK },
+  'sato-clinic': { icon: 'clinic', text: 'SATO', accent: CYAN },
+  'neon-works': { icon: 'works', text: 'WORKS', accent: VIOLET },
+  'night-market': { icon: 'market', text: 'MARKET', accent: PINK },
   'courier-office': { text: 'COURIER', accent: CYAN },
   'chrome-quay-works': { text: 'CHROME', accent: PINK },
   'gallowglass-headhouse': { text: 'LIFT', accent: CYAN, number: '01' },
@@ -76,9 +84,27 @@ export function wayfindingFor(level: ResolvedLevel): ReadonlyMap<number, Frontag
   return result;
 }
 
+function shopLights(put: VoxelPut, x: number, y: number, z: number, side: -1 | 1, reach: number, accent: number): void {
+  if (reach < 8) return;
+  const pole = x + side * reach;
+  fillBox(put, pole, z - 1, 1, 2, y, 15, () => METAL);
+  for (let i = 1; i < reach; i++) {
+    const t = i / reach;
+    const high = y + 13 - Math.round(16 * t * (1 - t));
+    const at = x + i * side;
+    put(at, high, z, INK);
+    if (i % 7 !== 4 || reach - i < 3) continue;
+    put(at, high - 1, z, METAL);
+    const glow = i % 14 === 4 ? accent : AMBER;
+    fillBox(put, at - 1, z - 1, 3, 2, high - 5, 4, () => darken(glow, 0.28), VOXEL_EMISSIVE);
+    put(at, high - 6, z, INK);
+  }
+}
+
 export function rooftopSign(put: VoxelPut, frontage: Frontage, base: number, available: number): void {
   const { sign, center, door } = frontage;
-  const width = textWidth(sign.text) * 2 + (sign.number ? 28 : 10);
+  const inset = sign.number ? 23 : sign.icon ? 19 : 5;
+  const width = textWidth(sign.text) * 2 + inset + 5;
   if (width > available - 4) return;
   const left = center * R - width / 2;
   const front = (door + 1) * R - 3;
@@ -89,8 +115,14 @@ export function rooftopSign(put: VoxelPut, frontage: Frontage, base: number, ava
   if (sign.number) {
     fillBox(put, left + 1, front, 18, 1, bottom + 1, 13, () => sign.accent, VOXEL_EMISSIVE);
     for (const { x, y } of MARK) put(left + 5 + x, bottom + 4 + y, front, INK);
+  } else if (sign.icon) {
+    const contrast = sign.accent === CYAN ? PINK : CYAN;
+    for (const { x, y } of glyphCells(SHOP_MARKS[sign.icon])) put(left + 4 + x, bottom + 3 + y, front, contrast, VOXEL_EMISSIVE);
+    const reach = Math.floor((available - width) / 2) - 4;
+    shopLights(put, left, base, front - 1, -1, reach, contrast);
+    shopLights(put, left + width - 1, base, front - 1, 1, reach, contrast);
   }
-  const start = left + (sign.number ? 23 : 5);
+  const start = left + inset;
   const lettering = sign.number ? 0x60bbcc : sign.accent;
   for (const { x, y } of textCells(sign.text)) {
     fillBox(put, start + x * 2, front, 2, 1, bottom + 2 + y * 2, 2, () => lettering, VOXEL_EMISSIVE);

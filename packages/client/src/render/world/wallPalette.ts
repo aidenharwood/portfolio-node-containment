@@ -34,6 +34,8 @@ export const TOWER_FACE = {
   glass: 0x11152b,
 } as const;
 
+export const SHOP_DISPLAY = { reflection: 0x314466, shade: 0.47, silhouette: 0.86 } as const;
+
 export const WALL_FACE = {
   litWindow: 0xffd08a,
   darkWindow: 0x11182a,
