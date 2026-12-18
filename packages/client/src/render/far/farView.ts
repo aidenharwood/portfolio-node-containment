@@ -73,6 +73,7 @@ export interface FarFrame {
   readonly drawn: readonly ChunkCoord[];
   readonly pixelRatio?: number;
   readonly lightEdge?: number;
+  readonly beaconsFrom?: number;
 }
 
 export class FarView {
@@ -170,7 +171,7 @@ export class FarView {
     this.uniforms.nearNight.value = nightOf(frame.ambience.darkness);
     lightColors(lightAmbience(frame.ambience, this.light), this.uniforms.nearSky.value, this.uniforms.nearGround.value, this.uniforms.nearKey.value);
     this.sea.update(frame.camera, this.reach);
-    this.beacons?.update(frame.focus, frame.pixelRatio ?? 1);
+    this.beacons?.update(frame.focus, frame.pixelRatio ?? 1, frame.beaconsFrom);
     let key = '';
     for (const { cx, cy } of frame.drawn) key += `${cx},${cy};`;
     if (key !== this.maskKey) {

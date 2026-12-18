@@ -11,6 +11,7 @@ const HALO = 0.3;
 const BEACON_FOG = 0.35;
 const FADE_FROM = 60;
 const FADE_TO = 140;
+export const NEAR_BEACONS_FROM = 28;
 
 export const NEEDLE_FROM = 40;
 const NEEDLE_SIDES = 8;
@@ -143,8 +144,9 @@ void main() {
     }
   }
 
-  update(focus: Vector3, pixelRatio: number): void {
+  update(focus: Vector3, pixelRatio: number, from = FADE_FROM): void {
     (this.material.uniforms['farFocus']!.value as Vector3).copy(focus);
+    (this.material.uniforms['beaconFade']!.value as Vector2).set(from, from + FADE_TO - FADE_FROM);
     this.material.uniforms['pixelRatio']!.value = pixelRatio;
   }
 

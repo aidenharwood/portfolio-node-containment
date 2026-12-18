@@ -4,6 +4,7 @@ import { Color, CylinderGeometry, Group, MathUtils, Plane, Raycaster, Scene, Vec
 import type { ClientEntity, CombatHitEvent, WorldEffectEvent, WorldState } from '../state/worldState.ts';
 import { CameraRig } from './cameraRig.ts';
 import { FarView, farReachFor } from './far/farView.ts';
+import { NEAR_BEACONS_FROM } from './far/landmarkBeacons.ts';
 import { CharacterRig } from './models/characterModel.ts';
 import { createCreatureRig } from './models/creatureModels.ts';
 import type { EntityRig } from './models/entityRig.ts';
@@ -23,7 +24,7 @@ import { objectCoversTile, samePickTarget, type ClickMarker, type PickTarget } f
 import { hex, lighten } from './voxel/palette.ts';
 import { copyAmbience, createBlendedAmbience, easeAmbience, sampleAmbience } from './world/ambienceBlend.ts';
 import { SceneLook } from './sceneLook.ts';
-import { LevelScene } from './world/levelScene.ts';
+import { LevelScene, NEAR_REACH, type StreamReach } from './world/levelScene.ts';
 import { createShaderWarmup } from './world/shaderWarmup.ts';
 import { chunkMesherPool } from './world/chunkMesher.ts';
 import { WeatherLayer } from './world/weatherLayer.ts';
@@ -145,6 +146,7 @@ export class GameRenderer {
   private rock: EnclosingRock | null = null;
   private arrival = Infinity;
   private farReach = farReachFor(DEFAULT_SETTINGS);
+  private streamReach: StreamReach | undefined;
   private readonly weather: WeatherLayer;
   private readonly skyMask = new SkyMask();
   private weatherDensity = 1;
@@ -191,6 +193,7 @@ export class GameRenderer {
     this.particles.density = particleDensityFor(settings.particles);
     setTopAnisotropy(Math.min(anisotropyFor(settings.surfaces), this.look.renderer.capabilities.getMaxAnisotropy()));
     this.farReach = farReachFor(settings);
+    this.streamReach = settings.viewDistance === 'near' ? NEAR_REACH : undefined;
     this.cameraRig.setFar(this.farReach);
     this.far?.setReach(this.farReach);
     this.look.reachTo(this.far ? this.farReach : null);
@@ -249,7 +252,7 @@ export class GameRenderer {
     const start = this.world.selfEntity?.to ?? active.definition.spawn;
     this.cameraRig.follow(new Vector3(start.x, 0.8 + this.groundOf(start.x, start.y), start.y));
     this.cameraRig.snapToFocus();
-    this.zone.stream(start);
+    this.zone.stream(start, undefined, this.streamReach);
     this.ambienceTile = null;
     this.followAmbience(new Vector3(start.x, 0, start.y), 0, true);
     if (this.warmed) return;
@@ -287,13 +290,13 @@ export class GameRenderer {
     this.cameraRig.update(delta, this.rock ? this.eyeGroundOfTile : this.groundOfTile);
 
     const focus = this.cameraRig.focusPoint;
-    this.zone.stream({ x: focus.x, y: focus.z });
+    this.zone.stream({ x: focus.x, y: focus.z }, undefined, this.streamReach);
     if (this.deploying) {
       this.arrival = this.zone.loading ? this.arrival + delta : ARRIVAL_HOLD;
       if (this.deploying) return;
     }
     this.followAmbience(focus, delta, false);
-    this.far?.update({ camera: this.cameraRig.camera.position, focus, ambience: this.ambience, drawn: this.zone.drawnChunks, pixelRatio: this.look.renderer.getPixelRatio(), lightEdge: this.look.lightEdge });
+    this.far?.update({ camera: this.cameraRig.camera.position, focus, ambience: this.ambience, drawn: this.zone.drawnChunks, pixelRatio: this.look.renderer.getPixelRatio(), lightEdge: this.look.lightEdge, beaconsFrom: this.streamReach ? NEAR_BEACONS_FROM : undefined });
     const viewDistance = this.cameraRig.camera.position.distanceTo(focus);
     this.look.followFocus(viewDistance);
     this.look.aimKeyLight(focus, viewDistance);

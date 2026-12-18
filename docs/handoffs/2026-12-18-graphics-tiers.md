@@ -33,13 +33,14 @@ Multisampling was half of High's frame; glow and shadows were small. Runs vary b
 - **Surface detail** (Low, Medium, High): lights read per grid cell (8, 12, 16, nearest first), ground-mist march steps and noise octaves (2 and one, 4 and two, 8 and two), and the wet sheen (off on Low; streaks stay on every level, they carry the rainy neon look). It also sets floor-texture anisotropic filtering (1, 4, 8).
 - **Straight to the canvas** when nothing needs the composer.
 - **Top end**: Supersample resolution (1.5 times the device pixel ratio, at most 3), Ultra shadows reaching 32 tiles from the focus instead of 20 at a finer texel, and ambient occlusion from depth (on in Ultra), described in `ARCHITECTURE.md`.
+- **Near reach.** The Near view distance (Low) builds 3 × 3 full chunks instead of 5 × 5. At Neon Row's low camera that took 575 calls and 1.98 million triangles to 394 and 1.22 million, CPU per frame from 9 to 6 ms and the JS heap from about 430 to 240 MB. A tall model two chunks away is then not built (the far view draws only nature props), so landmark beacons fade in from 28 tiles instead of 60.
 
 The first build of surface detail indexed the light grid with the smaller per-level count as its stride, so Low read the wrong lights and the streets went dark. A test now checks the generated shader walks the grid at its full stride.
 
 ## Open
 
+- At Near, a tall model two chunks away shows only its beacon until the camera comes within a chunk of it. A far stand-in for tall models would close that.
 - Nothing was measured on a real GPU. Fast anti-aliasing and the composer skip are what matter most on integrated graphics; check Low on one.
 - Under lavapipe, rendering to the composer's half-float target cost about as much as everything else in Low's post chain. On real hardware it is bandwidth, and Low still pays it whenever Fast anti-aliasing is on.
-- The low-camera view at Low still draws about 2 million triangles in 575 calls. A shorter build reach for Low, leaning on placeholders and the far view sooner, is the next lever for both weak GPUs and weak CPUs.
 - Occlusion was checked in one still at Neon Row at night. It should be looked at by day, indoors, in the facility levels and over water (water does not write depth, so the bed under it is occluded).
 - Medium still uses 2× multisampling; on integrated graphics Fast may suit it better.

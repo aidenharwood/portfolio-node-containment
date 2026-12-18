@@ -62,6 +62,7 @@ export interface StreamReach {
 
 const DEFAULT_REACH: StreamReach = { build: BUILD_RADIUS, retain: RETAIN_RADIUS, ahead: PREFETCH_RADIUS };
 const WORKER_REACH: StreamReach = { build: 2, retain: 3, ahead: 1 };
+export const NEAR_REACH: StreamReach = { build: 1, retain: 2, ahead: 1 };
 
 function groupByChunk<T>(entries: readonly T[], positionOf: (entry: T) => TilePoint): Map<ChunkKey, T[]> {
   const grouped = new Map<ChunkKey, T[]>();
