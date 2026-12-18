@@ -21,3 +21,11 @@ export function applyGrid(element: HTMLElement, fit: GridFit): void {
   element.style.setProperty('--cols', String(fit.columns));
   element.style.setProperty('--rows', String(fit.rows));
 }
+
+// Leave the normal camera clearance on tall phones. On shorter screens, share
+// it with the drawer until four rows of items and the panel controls fit.
+export function portraitPanelLimit(available: number, scale: number, cameraBand: number): number {
+  const normal = (available - cameraBand) / scale;
+  const compact = Math.min(300, (available - 120) / scale);
+  return Math.max(120, Math.floor(Math.max(normal, compact)));
+}

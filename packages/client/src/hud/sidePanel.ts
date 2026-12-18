@@ -89,6 +89,7 @@ export class SidePanel {
 
   select(id: string): void {
     const wasCollapsed = this.isCollapsed;
+    if (this.active !== id) this.body.scrollTop = 0;
     this.active = id;
     this.element.classList.remove('collapsed');
     if (wasCollapsed) this.changeListener?.(true);
@@ -135,6 +136,8 @@ export class SidePanel {
     if (!Number.isFinite(height)) return;
     if (area.style.getPropertyValue('--fit-h') !== `${height}px`) area.style.setProperty('--fit-h', `${height}px`);
     tab.fit?.({ width: area.clientWidth, height });
+    // Let vertical swipes scroll only when necessary. Otherwise they move items.
+    this.body.classList.toggle('scrollable', this.body.scrollHeight > this.body.clientHeight);
   }
 
   signal(id: string): void {

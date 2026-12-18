@@ -361,7 +361,7 @@ body {
     top: calc(var(--hud-inset) + var(--safe-top));
     left: calc(var(--hud-inset) + var(--safe-left));
     transform: none;
-    width: calc(100% - 3 * var(--hud-inset) - min(380px, 100% - 380px) - var(--safe-left) - var(--safe-right));
+    width: calc(100% - 3 * var(--hud-inset) - var(--landscape-panel-width) - var(--safe-left) - var(--safe-right));
     max-height: calc(100% - 2 * var(--hud-inset) - var(--safe-top) - var(--safe-bottom));
   }
 }
@@ -389,6 +389,10 @@ body {
 }
 
 @media (max-height: 520px) and (orientation: landscape) {
+  :root {
+    --landscape-panel-width: clamp(272px, 100% - 380px, 380px);
+  }
+
   .hud-chat {
     bottom: calc(var(--hud-inset) + var(--safe-bottom));
     width: min(340px, calc(100% - 412px - var(--safe-left) - var(--safe-right)));
@@ -396,7 +400,7 @@ body {
   }
 
   .hud-side {
-    width: min(380px, calc(100% - 380px));
+    width: var(--landscape-panel-width);
     max-height: calc(100% - 144px - var(--safe-top) - var(--safe-bottom));
   }
 
@@ -814,15 +818,52 @@ body {
   .inventory-mode {
     font-size: var(--text-small);
   }
+}
 
-  .inventory-grid {
-    gap: 6px;
+@media (max-width: 760px), (max-height: 520px) {
+  /* Keep targets usable when a trade hint or a short viewport eats into the panel. */
+  .panel-body:has(> .tab-fit:not([hidden])) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .tab-fit,
+  .tab-fit .fit-area {
+    flex: none;
+  }
+
+  .tab-inventory .inventory-grid {
+    --min-slot: 40px;
+  }
+
+  .panel-body.scrollable .tab-inventory .inventory-slot.filled {
+    touch-action: pan-y;
+  }
+
+  .tab-skills .skill-grid {
+    --min-slot: 44px;
+  }
+
+  .loadout {
+    --gap: 5px;
+    --fig-h: clamp(142px, var(--fit-h), min(210px, 60cqw));
+    --slot: min(56px, calc((100cqw - var(--fig-w) - 4 * var(--gap)) / 4), calc((var(--fig-h) - 2 * var(--gap)) / 3));
+    grid-template-columns: auto var(--fig-w) auto;
+  }
+
+  .loadout-column {
+    grid-template-columns: repeat(2, var(--slot));
+  }
+
+  .loadout-column.right .equipment-slot:last-child {
+    grid-column: span 2;
+    justify-self: center;
   }
 }
 
 @media (max-height: 520px) and (orientation: landscape) {
   .game-screen:has(.hud-side:not(.collapsed)) .hud-top-left {
-    width: min(260px, calc(100% - min(380px, 100% - 380px) - 176px - 4 * var(--hud-inset) - var(--safe-left) - var(--safe-right)));
+    width: min(260px, calc(100% - var(--landscape-panel-width) - 176px - 4 * var(--hud-inset) - var(--safe-left) - var(--safe-right)));
   }
 
   .hud-chat-above {
@@ -843,7 +884,7 @@ body {
   }
 
   .game-screen:has(.hud-side:not(.collapsed)) .hud-top-right {
-    right: calc(2 * var(--hud-inset) + min(380px, 100% - 380px) + var(--safe-right));
+    right: calc(2 * var(--hud-inset) + var(--landscape-panel-width) + var(--safe-right));
   }
 
   .game-screen:has(.hud-side:not(.collapsed)) .minimap-canvas,
@@ -852,7 +893,7 @@ body {
   }
 
   .game-screen:has(.hud-side:not(.collapsed)) .loading-marker {
-    right: calc(2 * var(--hud-inset) + min(380px, 100% - 380px) + var(--safe-right) + 6px);
+    right: calc(2 * var(--hud-inset) + var(--landscape-panel-width) + var(--safe-right) + 6px);
   }
 
   .game-screen .hud-side:not(.collapsed) {
@@ -1152,5 +1193,22 @@ body {
     transform: translateX(-50%);
     height: auto;
     max-height: 60%;
+  }
+}
+
+/* The map and objectives share a toolbar while a short phone's drawer is open. */
+@media (max-width: 760px) and (min-height: 521px) and (max-height: 780px) {
+  .game-screen:has(.hud-side:not(.collapsed)) .hud-top-right {
+    flex-direction: row;
+    align-items: center;
+    max-width: none;
+  }
+
+  .game-screen:has(.hud-side:not(.collapsed)) .minimap-header {
+    flex-direction: row;
+  }
+
+  .game-screen:has(.hud-side:not(.collapsed)) .minimap-frame {
+    display: none;
   }
 }

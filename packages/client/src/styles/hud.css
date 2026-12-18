@@ -505,8 +505,12 @@
 
 .inventory-slot img,
 .equipment-slot img {
+  /* Keep the sprite's intrinsic 96px size out of the grid track calculation. */
+  position: absolute;
+  inset: 7%;
   width: 86%;
   height: 86%;
+  object-fit: contain;
   pointer-events: none;
   filter: drop-shadow(0 0 1px rgba(170, 215, 240, 0.5));
 }
@@ -597,7 +601,9 @@
   --cols: 4;
   --rows: 7;
   --gap: 4px;
-  --slot: min(calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)), calc((var(--fit-h) - (var(--rows) - 1) * var(--gap)) / var(--rows)));
+  --cell-w: calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols));
+  --cell-h: calc((var(--fit-h) - (var(--rows) - 1) * var(--gap)) / var(--rows));
+  --slot: max(var(--min-slot, 0px), min(var(--cell-w), var(--cell-h)));
   width: 100%;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   grid-template-rows: repeat(var(--rows), var(--slot));
@@ -612,12 +618,6 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-}
-
-.tab-inventory .inventory-slot img {
-  width: 86%;
-  height: 86%;
-  object-fit: contain;
 }
 
 .loadout {
@@ -742,7 +742,7 @@
   --gap: 4px;
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--rows), min(80px, calc((var(--fit-h) - (var(--rows) - 1) * var(--gap)) / var(--rows))));
+  grid-template-rows: repeat(var(--rows), clamp(var(--min-slot, 0px), calc((var(--fit-h) - (var(--rows) - 1) * var(--gap)) / var(--rows)), 80px));
   gap: var(--gap);
   width: 100%;
 }

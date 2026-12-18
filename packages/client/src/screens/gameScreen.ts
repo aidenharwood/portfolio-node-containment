@@ -1,3 +1,4 @@
+import { portraitPanelLimit } from '../hud/fitLayout.ts';
 import {
   GAME_CONTENT,
   salvageSourceOf,
@@ -699,8 +700,12 @@ export function createGameScreen(app: AppNavigator): Screen {
       const panelRect = sidePanel.element.getBoundingClientRect();
       const stackTop = visibleTop([chat.element, ...chatAbove.children]);
       const stackHeight = Number.isFinite(stackTop) ? panelRect.top - stackTop : 0;
-      const room = panelRect.bottom - topRight.getBoundingClientRect().bottom - AVATAR_BAND_PX - stackHeight - HUD_COLUMN_GAP;
-      element.style.setProperty('--portrait-panel-max', `${Math.max(120, Math.floor(room / scale))}px`);
+      const available = panelRect.bottom - topRight.getBoundingClientRect().bottom - stackHeight - HUD_COLUMN_GAP;
+      const limit = `${portraitPanelLimit(available, scale, AVATAR_BAND_PX)}px`;
+      if (element.style.getPropertyValue('--portrait-panel-max') !== limit) {
+        element.style.setProperty('--portrait-panel-max', limit);
+        sidePanel.refit();
+      }
     } else {
       element.style.removeProperty('--portrait-panel-max');
     }

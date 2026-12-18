@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { gridFit } from '../src/hud/fitLayout.ts';
+import { gridFit, portraitPanelLimit } from '../src/hud/fitLayout.ts';
 import { inventoryColumns } from '../src/hud/tabs/inventoryLayout.ts';
 import { skillLayout } from '../src/hud/tabs/skillsLayout.ts';
 
@@ -25,4 +25,12 @@ test('skills keep their names when there is room and shrink to fit when there is
     const layout = skillLayout(space);
     assert.ok(layout.columns * layout.rows >= 10, `${JSON.stringify(space)} holds every skill`);
   }
+});
+
+test('portrait drawers borrow camera space only when the phone needs it', () => {
+  assert.equal(portraitPanelLimit(610, 1, 200), 410);
+  assert.equal(portraitPanelLimit(450, 1, 200), 300);
+  assert.equal(portraitPanelLimit(410, 1, 200), 290);
+  assert.equal(portraitPanelLimit(450, 1.1, 200), 300);
+  assert.equal(portraitPanelLimit(190, 1, 200), 120);
 });
