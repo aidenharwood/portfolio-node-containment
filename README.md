@@ -2,6 +2,8 @@
 
 A browser-based, point-and-click sci-fi MMO about containment. You are a fresh recruit of Intake Cohort 41 in the Meridian Directorate's Containment Service, posted to Site Kestrel on the south coast of **the Span**. The Span is a precursor ring-habitat arc, and its builders, the Quiet, left it full of sealed reliquaries. The world is fully 3D voxels with a freely orbiting camera. You click to walk, hover for bubbles, right-click for every option, and train skills that level from XP. You carry a 28-slot inventory and an eleven-slot loadout.
 
+[See Site Kestrel, Neon Row and the field models](docs/visuals/README.md)
+
 ## Quick start
 
 Requires **Node 24+**.
