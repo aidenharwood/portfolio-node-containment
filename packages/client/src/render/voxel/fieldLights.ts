@@ -43,13 +43,13 @@ interface FieldDetailShape {
   readonly cellTexels: number;
   readonly fogSteps: number;
   readonly fogCurl: boolean;
-  readonly wetLights: boolean;
+  readonly sheen: boolean;
 }
 
 export const FIELD_DETAIL: Readonly<Record<FieldDetail, FieldDetailShape>> = {
-  low: { cellTexels: 2, fogSteps: 2, fogCurl: false, wetLights: false },
-  medium: { cellTexels: 3, fogSteps: 4, fogCurl: true, wetLights: true },
-  high: { cellTexels: CELL_TEXELS, fogSteps: 8, fogCurl: true, wetLights: true },
+  low: { cellTexels: 2, fogSteps: 2, fogCurl: false, sheen: false },
+  medium: { cellTexels: 3, fogSteps: 4, fogCurl: true, sheen: true },
+  high: { cellTexels: CELL_TEXELS, fogSteps: 8, fogCurl: true, sheen: true },
 };
 
 let fieldDetail: FieldDetail = 'high';
@@ -183,8 +183,8 @@ export function receiveFieldLights<T extends Material>(material: T, actorFill = 
   const fill = actorFill > 0 ? `reflectedLight.indirectDiffuse += diffuseColor.rgb * ${actorFill.toFixed(3)} * ( 0.4 + 0.6 * max( dot( geometryNormal, geometryViewDir ), 0.0 ) );` : '';
   material.onBeforeCompile = (shader) => {
     const detail = FIELD_DETAIL[fieldDetail];
-    const wetLightGate = detail.wetLights ? wetGate : 'false';
-    const streakGate = surface === 'mirror' ? 'vFieldNormal.y > 0.9' : wetLightGate;
+    const sheenGate = detail.sheen ? wetGate : 'false';
+    const streakGate = surface === 'mirror' ? 'vFieldNormal.y > 0.9' : wetGate;
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vFieldWorld;\nvarying vec3 vFieldNormal;')
@@ -196,6 +196,7 @@ export function receiveFieldLights<T extends Material>(material: T, actorFill = 
 #define FIELD_LIGHT_LIMIT ${FIELD_LIGHT_LIMIT}
 #define FIELD_GRID_CELL ${GRID_CELL.toFixed(1)}
 #define FIELD_GRID_CELLS ${GRID_CELLS}
+#define FIELD_CELL_STRIDE ${CELL_TEXELS}
 #define FIELD_CELL_TEXELS ${detail.cellTexels}
 #define FIELD_FOG_STEPS ${detail.fogSteps}
 #define FIELD_FOG_CEILING ${FOG_CEILING.toFixed(2)}
@@ -272,7 +273,7 @@ if ( fieldLightGridEnabled == 1 && fieldCell.x >= 0 && fieldCell.y >= 0 && field
 	bool fieldDone = false;
 	for ( int fieldTexel = 0; fieldTexel < FIELD_CELL_TEXELS; fieldTexel ++ ) {
 		if ( fieldDone ) break;
-		vec4 fieldSlots = texelFetch( fieldLightGrid, ivec2( fieldCell.x * FIELD_CELL_TEXELS + fieldTexel, fieldCell.y ), 0 );
+		vec4 fieldSlots = texelFetch( fieldLightGrid, ivec2( fieldCell.x * FIELD_CELL_STRIDE + fieldTexel, fieldCell.y ), 0 );
 		for ( int fieldLane = 0; fieldLane < 4; fieldLane ++ ) {
 			int fieldIndex = int( fieldSlots[ fieldLane ] * 255.0 + 0.5 );
 			if ( fieldIndex >= FIELD_LIGHT_LIMIT ) {
@@ -290,7 +291,7 @@ if ( fieldLightGridEnabled == 1 && fieldCell.x >= 0 && fieldCell.y >= 0 && field
 			fieldIncident.color = fieldLightColors[ fieldIndex ] * ( fieldFalloff * fieldFalloff );
 			fieldIncident.visible = true;
 			fieldScatter += fieldIncident.color;
-			if ( ${wetLightGate} ) fieldSheen += fieldIncident.color * pow( max( dot( fieldWetNormal, normalize( fieldIncident.direction + geometryViewDir ) ), 0.0 ), 36.0 );
+			if ( ${sheenGate} ) fieldSheen += fieldIncident.color * pow( max( dot( fieldWetNormal, normalize( fieldIncident.direction + geometryViewDir ) ), 0.0 ), 36.0 );
 			float fieldHeight = dot( fieldVector, fieldWetNormal );
 			if ( ${streakGate} && fieldHeight > 0.0 ) {
 				vec3 fieldMirror = normalize( fieldLight.xyz - 2.0 * fieldHeight * fieldWetNormal ) - fieldEyeRay;

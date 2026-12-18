@@ -72,3 +72,29 @@ test('lower surface detail reads fewer lights per cell, so a cell lists its near
     setFieldDetail('high');
   }
 });
+
+test('every surface detail walks the light grid at its full stride and reads only its own share of each cell', () => {
+  const compiled = (detail: 'low' | 'high'): string => {
+    setFieldDetail(detail);
+    const material = receiveFieldLights(new MeshLambertMaterial());
+    const shader = {
+      uniforms: {},
+      vertexShader: '#include <common>\n#include <project_vertex>',
+      fragmentShader: '#include <common>\n#include <lights_pars_begin>\n#include <lights_fragment_begin>\n#include <lights_fragment_end>\n#include <fog_fragment>',
+    };
+    material.onBeforeCompile(shader as never, undefined as never);
+    return shader.fragmentShader;
+  };
+  try {
+    const low = compiled('low');
+    const high = compiled('high');
+    for (const fragment of [low, high]) {
+      assert.match(fragment, new RegExp(`#define FIELD_CELL_STRIDE ${FIELD_LIGHTS_PER_CELL / 4}\\b`));
+      assert.match(fragment, /fieldCell\.x \* FIELD_CELL_STRIDE \+ fieldTexel/);
+    }
+    assert.match(low, new RegExp(`#define FIELD_CELL_TEXELS ${FIELD_DETAIL.low.cellTexels}\\b`));
+    assert.match(high, new RegExp(`#define FIELD_CELL_TEXELS ${FIELD_DETAIL.high.cellTexels}\\b`));
+  } finally {
+    setFieldDetail('high');
+  }
+});

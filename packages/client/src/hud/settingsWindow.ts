@@ -193,7 +193,7 @@ export class SettingsWindow {
           row('Shadows', 'Detail of the shadows cast by the sun. Ultra is crispest but costs the most.', shadows.element, true),
           row('Ambient occlusion', 'Soft shade where walls, props and people meet the ground and each other. Best on strong graphics cards.', ambientOcclusion.element),
           row('Dynamic lights', 'How many nearby lamps, fires and signs light the world at once.', lights.element, true),
-          row('Surface detail', 'Rolling ground mist and lamplight on wet streets. Low keeps a lighter mist and fewer lamps per spot.', surfaces.element, true),
+          row('Surface detail', 'Rolling ground mist and lamplight on wet streets. Low keeps a lighter mist, fewer lamps per spot and no glossy sheen.', surfaces.element, true),
           row('Brightness', 'Overall exposure of the scene.', brightness.element),
         ),
         group('Effects',
