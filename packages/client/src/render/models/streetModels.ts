@@ -18,30 +18,27 @@ const BLADE_TEXT: readonly (string | readonly number[])[] = ['HOTEL', [0, 2, 5],
 
 const bladeSign: Builder = (seed) => {
   const glow = glowOf(seed);
-  const frame = of(seed, [0xf4f0ff, 0xffb35a, 0x4fe3ff, 0xff4fa8], 1);
+  const frame = of(seed, [CITY.cyan, CITY.pink, CITY.violet, CITY.pink]);
   const content = BLADE_TEXT[seed % BLADE_TEXT.length] as string | readonly number[];
   const glyphs: readonly Glyph[] = typeof content === 'string' ? lettersOf(content) : content.map((index) => KANA[index % KANA.length] as Glyph);
   const width = Math.max(...glyphs.map((glyph) => Math.max(...glyph.map((row) => row.length))));
-  const height = columnHeight(glyphs);
-  const depth = width + 4;
-  const bottom = 20;
-  const top = bottom + height + 3;
-  const front = -6 + depth - 1;
+  const bottom = 19;
+  const top = bottom + columnHeight(glyphs) * 2 + 5;
+  const front = width * 2 - 1;
   const model = new VoxelModel();
-  model.fill(-1, top - 3, -8, 0, top - 2, -6, CITY.iron).fill(-1, bottom + 1, -8, 0, bottom + 2, -6, CITY.iron);
+  for (const y of [bottom + 2, bottom + 10]) model.fill(-2, y, -8, 1, y + 1, -6, CITY.steel);
   model.fill(-1, bottom, -6, 0, top, front, CITY.ink);
-  if (seed % 2 === 1) model.fill(-1, top + 1, -4, 0, top + 2 + (seed % 3), front - 2, CITY.ink);
-  const face = new VoxelModel();
+  for (const y of [top, bottom]) model.fill(-2, y, -5, 1, y, front - 1, CITY.panelJoint);
+  const lettering = columnCells(glyphs);
   for (const x of [-1, 0]) {
-    for (let y = bottom; y <= top; y++) for (const z of [-6, front]) face.set(x, y, z, darken(frame, 0.15), VOXEL_EMISSIVE);
-    for (let z = -6; z <= front; z++) for (const y of [bottom, top]) face.set(x, y, z, darken(frame, 0.15), VOXEL_EMISSIVE);
-    for (const cell of columnCells(glyphs)) {
-      const z = x === 0 ? front - 2 - cell.x : -4 + cell.x;
-      face.set(x, bottom + 2 + cell.y, z, glow, VOXEL_EMISSIVE);
+    for (const z of [-6, front]) model.fill(x, bottom + 1, z, x, top - 1, z, frame, VOXEL_EMISSIVE);
+    for (const cell of lettering) {
+      const z = x === 0 ? front - 4 - cell.x * 2 : -3 + cell.x * 2;
+      const y = bottom + 3 + cell.y * 2;
+      model.fill(x, y, z, x, y + 1, z + 1, glow, VOXEL_EMISSIVE);
     }
   }
-  model.merge(face);
-  return parts(model, top + 4);
+  return parts(model, top + 1);
 };
 
 const AC_BODY = [0xc8c4b8, 0x9aa0a2, 0xb8b0a0, 0x7e8a8c] as const;
@@ -140,14 +137,17 @@ const rollShutter: Builder = (seed) => {
       model.fill(x, y, -6, x, y + 1, -6, tag);
     }
   }
-  if (seed % 4 === 0) {
-    model.fill(-10, 31, -7, 9, 36, -5, CITY.ink);
-    const word = of(seed, ['MART', 'PAWN', 'FIXT', 'NOOD'], 2).slice(0, 4);
-    const glow = glowOf(seed, 3);
-    const width = textWidth(word);
-    for (const cell of textCells(word)) model.set(-Math.floor(width / 2) + cell.x, 31 + cell.y, -4, glow, VOXEL_EMISSIVE);
+  const word = of(seed, ['MART', 'PARTS', 'FIX', 'BENTO', 'INK', 'PAWN', 'SODA', 'NET']);
+  const glow = glowOf(seed);
+  const width = textWidth(word);
+  model.fill(-15, 26, -5, 14, 34, -3, CITY.ink);
+  model.fill(-15, 25, -6, 14, 25, -3, glow, VOXEL_EMISSIVE);
+  for (const cell of textCells(word)) model.set(-Math.floor(width / 2) + cell.x, 28 + cell.y, -2, glow, VOXEL_EMISSIVE);
+  for (const x of [-14, 12]) {
+    model.fill(x, 27, -2, x + 1, 33, -2, CITY.panel);
+    model.fill(x, 27, -2, x + 1, 28, -2, CITY.band);
   }
-  return parts(model, 37);
+  return parts(model, 35);
 };
 
 const HOLO_SYMBOLS = ['heart', 'eye', 'star', 'cat', 'bolt', 'cup', 'bowl', 'ring'] as const;
@@ -205,7 +205,16 @@ const cableRun: Builder = (seed) => {
       model.fill(x, y, -7 + (lane % 2), x, y + 1, -7 + (lane % 2), tone);
     }
   });
-  model.fill(-8, 22, -8, -7, 32, -6, CITY.iron);
+  for (const x of [-8, 6]) {
+    model.fill(x, 22, -8, x + 1, 31, -6, CITY.iron);
+    model.fill(x, 26, -5, x + 1, 28, -5, CITY.band);
+  }
+  if (seed % 2 === 0) {
+    for (let x = -7; x <= 6; x++) {
+      const t = (x + 7.5) / 14;
+      model.set(x, 25 - Math.round(32 * t * (1 - t)), -5, seed >= 4 ? CITY.pink : CITY.cyan, VOXEL_EMISSIVE);
+    }
+  }
   if (seed % 4 === 2) {
     model.fill(-3, 16, -8, 3, 24, -5, grain(0x5d666c, 0.02)).fill(-3, 24, -8, 3, 24, -5, lighten(0x5d666c, 0.15));
     model.set(2, 22, -4, of(seed, [CITY.green, CITY.amber, CITY.red], 1), VOXEL_EMISSIVE);
@@ -215,7 +224,7 @@ const cableRun: Builder = (seed) => {
   return parts(model, 32);
 };
 
-const CANOPY = [0x9a2a2a, 0x1f6a6a, 0xb8622a, 0x5a2a7a, 0x2a4a8a] as const;
+const CANOPY = [0xb51c5f, 0x137985, 0xe67325, 0x662b9a, 0x3855ac] as const;
 
 const streetStall: Builder = (seed) => {
   const tarp = of(seed, CANOPY);
@@ -235,7 +244,15 @@ const streetStall: Builder = (seed) => {
     const y = 26 + Math.round((7 - z) / 6);
     model.fill(-16, y, z, 15, y, z, (x) => (seed % 2 === 0 && Math.floor((x + 16) / 4) % 2 === 1 ? CITY.paper : tarp));
   }
+  const strip = glowOf(seed, 1);
   model.fill(-16, 24, 7, 15, 25, 7, darken(tarp, 0.25));
+  model.fill(-15, 25, 8, 14, 25, 8, strip, VOXEL_EMISSIVE);
+  model.fill(-12, 6, 5, 11, 11, 5, CITY.ink);
+  model.fill(-12, 11, 5, 11, 11, 5, strip, VOXEL_EMISSIVE);
+  for (const x of [-11, -5, 1, 7]) {
+    model.fill(x, 7, 5, x + 3, 9, 5, CITY.graphite);
+    model.set(x, 8, 5, CITY.amber, VOXEL_EMISSIVE);
+  }
   if (kind === 0) {
     const fruit = [0xd8742a, 0x8ab83a, 0xc8322a, 0xe8c84a] as const;
     for (let i = 0; i < 6; i++) {
@@ -253,13 +270,16 @@ const streetStall: Builder = (seed) => {
     cylinder(model, 5, 0, 3, 13, 16, darken(CITY.steel, 0.2));
     cylinder(model, -6, 0, 2, 17, 17, 0xd8b070);
   }
-  const lights = new VoxelModel();
-  if (seed % 2 === 1 || kind === 2) for (const x of [-12, -4, 4, 12]) lights.fill(x, 21, 6, x + 1, 23, 7, of(seed, [0xff5a3a, 0xffb35a, 0xff4fa8], 1), VOXEL_EMISSIVE).set(x, 24, 7, CITY.iron);
-  else model.fill(-10, 21, 7, 9, 23, 7, CITY.ink).fill(-9, 22, 8, 8, 22, 8, glowOf(seed, 2), VOXEL_EMISSIVE);
-  model.merge(lights);
+  for (const x of [-12, 11]) {
+    model.fill(x, 18, 6, x, 24, 6, CITY.iron);
+    model.fill(x - 1, 19, 6, x + 1, 23, 7, kind === 1 ? CITY.violet : CITY.amber, VOXEL_EMISSIVE);
+  }
+  const word = of(kind, ['FRUIT', 'MODS', 'SOUP']);
+  model.fill(-11, 28, -2, 10, 36, -1, CITY.ink);
+  for (const cell of textCells(word)) model.set(-Math.floor(textWidth(word) / 2) + cell.x, 30 + cell.y, 0, strip, VOXEL_EMISSIVE);
   const steam = new VoxelModel();
   if (kind === 2) steam.fill(-7, 19, -1, -5, 20, 0, 0xc8ccd0).fill(-6, 22, 0, -4, 23, 1, 0xb8bcc0);
-  return parts(model, 29, kind === 2 ? [{ model: steam, animate: rise(1.1, 0.4) }] : []);
+  return parts(model, 37, kind === 2 ? [{ model: steam, animate: rise(1.1, 0.4) }] : []);
 };
 
 const BAGS = [0x1c1e20, 0x26332a, 0x1f2a3a, 0x2a2624, 0x6e706a] as const;
@@ -297,7 +317,7 @@ const trashBags: Builder = (seed) => {
   return parts(model, 13);
 };
 
-const BIKES = [0xb8322a, 0x2a5a9a, 0xd8d4c8, 0x1e2226, 0xc89a1c, 0x3a7a4a] as const;
+const BIKES = [0xe42b4f, 0x3865d7, CITY.panel, CITY.graphite, CITY.amber, 0x149b95] as const;
 
 function wheel(model: VoxelModel, cx: number, radius: number): void {
   for (let y = 0; y <= radius * 2; y++) {
@@ -310,6 +330,7 @@ function wheel(model: VoxelModel, cx: number, radius: number): void {
 
 const parkedBike: Builder = (seed) => {
   const body = of(seed, BIKES);
+  const rim = of(seed, [CITY.cyan, CITY.pink, CITY.violet]);
   const style = seed % 4;
   const model = new VoxelModel();
   const radius = style === 2 ? 2.6 : 3.4;
@@ -321,7 +342,8 @@ const parkedBike: Builder = (seed) => {
       const r = Math.hypot(x, y - radius);
       if (r > radius + 0.3) continue;
       const color = r < 0.9 ? CITY.steel : r > radius - 0.9 ? CITY.rubber : (x + y) % 3 === 0 ? CITY.steel : null;
-      if (color !== null) model.fill(cx + x, y, -1, cx + x, y, 0, color);
+      if (r > radius - 2 && r <= radius - 0.9) model.fill(cx + x, y, -1, cx + x, y, 0, rim, VOXEL_EMISSIVE);
+      else if (color !== null) model.fill(cx + x, y, -1, cx + x, y, 0, color);
     }
     model.fill(cx, hub, -2, cx, hub, 1, CITY.steel);
   }
