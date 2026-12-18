@@ -134,7 +134,14 @@ export function createGameScreen(app: AppNavigator): Screen {
   let loadingVisibleUntil = 0;
   const cameraHint = h('div', { className: 'camera-hint' },
     isCoarsePointer() ? 'Drag to rotate · Pinch to zoom · Hold for options' : 'Middle-drag or Q / E to rotate · Scroll to zoom · Home to reset');
-  const cameraHintTimer = window.setTimeout(() => cameraHint.classList.add('dismissed'), CAMERA_HINT_MS);
+  let cameraHintTimer: number | undefined;
+  const destination = h('h2');
+  const deployment = h('div', { className: 'deployment', role: 'status' },
+    h('img', { src: '/favicon.svg', alt: '', width: 56, height: 42 }),
+    h('p', { className: 'eyebrow' }, 'Meridian Directorate · Deploying'),
+    destination,
+    h('div', { className: 'deployment-signal' }),
+  );
 
   let hover: PickTarget | null = null;
   let clickMarker: ClickMarker | null = null;
@@ -252,12 +259,13 @@ export function createGameScreen(app: AppNavigator): Screen {
   let shownDistrictId: string | null = null;
 
   const onZoneChanged = () => {
+    destination.textContent = world.currentDistrict()?.name ?? 'The Span';
+    deployment.classList.remove('ready');
     renderer.rebuildZone();
     guidanceRoute.invalidate();
     minimap.rebuild();
     refreshBeacons();
-    shownDistrictId = world.currentDistrict()?.id ?? null;
-    showZoneBanner();
+    shownDistrictId = null;
   };
 
   const followDistrict = () => {
@@ -553,6 +561,11 @@ export function createGameScreen(app: AppNavigator): Screen {
       fpsSince = now;
     }
     renderer.render(now, { hover, clickMarker, objectiveObjectIds: objectiveObjects, npcMarkers, objectiveCreatureIds: objectiveCreatures, objectiveBeacons, guidanceRoute: guidanceRoute.current(now, guidanceTracking.target) });
+    if (renderer.deploying) return;
+    if (!deployment.classList.contains('ready')) {
+      deployment.classList.add('ready');
+      if (cameraHintTimer === undefined) cameraHintTimer = window.setTimeout(() => cameraHint.classList.add('dismissed'), CAMERA_HINT_MS);
+    }
     objectives.setRoute(guidanceRoute.via, guidanceRoute.exhausted, guidanceRoute.unreachable);
     if (renderer.loading) loadingVisibleUntil = now + LOADING_MIN_VISIBLE_MS;
     loadingMarker.classList.toggle('visible', now < loadingVisibleUntil);
@@ -599,6 +612,7 @@ export function createGameScreen(app: AppNavigator): Screen {
     clickIndicator.element,
     bubble.element,
     menu.element,
+    deployment,
   );
 
   let requestedUiScale = 1;

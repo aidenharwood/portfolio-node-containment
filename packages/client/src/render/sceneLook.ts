@@ -240,7 +240,6 @@ export class SceneLook {
   private readonly nightLook = nightLookFor(0);
   private readonly output = new OutputPass();
   private readonly hotCore = { value: 0 };
-  private readonly veilShown = { value: 0 };
   private shadowHalf = 0;
   private shadowStandoff = 0;
   private assignedLights: LightAssignment<LightSource> = NO_LIGHTS;
@@ -281,10 +280,10 @@ export class SceneLook {
     this.composer = new EffectComposer(this.renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
     this.composer.addPass(new RenderPass(scene, camera));
     this.composer.addPass(this.bloom);
-    Object.assign(this.output.uniforms, { hotCore: this.hotCore, veil: this.veilShown });
+    Object.assign(this.output.uniforms, { hotCore: this.hotCore });
     this.output.material.fragmentShader = this.output.material.fragmentShader
-      .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\nuniform float hotCore;\nuniform float veil;')
-      .replace('gl_FragColor = texture2D( tDiffuse, vUv );', `gl_FragColor = texture2D( tDiffuse, vUv );\nfloat hotPeak = max( max( gl_FragColor.r, gl_FragColor.g ), gl_FragColor.b );\ngl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( hotPeak ), smoothstep( ${HOT_FROM.toFixed(2)}, ${HOT_TO.toFixed(2)}, hotPeak ) * hotCore );\ngl_FragColor.rgb *= 1.0 - veil;`);
+      .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\nuniform float hotCore;')
+      .replace('gl_FragColor = texture2D( tDiffuse, vUv );', `gl_FragColor = texture2D( tDiffuse, vUv );\nfloat hotPeak = max( max( gl_FragColor.r, gl_FragColor.g ), gl_FragColor.b );\ngl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( hotPeak ), smoothstep( ${HOT_FROM.toFixed(2)}, ${HOT_TO.toFixed(2)}, hotPeak ) * hotCore );`);
     this.composer.addPass(this.output);
     this.composer.addPass(this.finish);
     const highPass = this.bloom.materialHighPassFilter;
@@ -485,10 +484,6 @@ export class SceneLook {
       target.reach = source.radius * LIGHT_REACH;
     });
     if (reassigned) buildFieldLightGrid(this.fieldLights.slice(0, field.length), focus);
-  }
-
-  set veil(amount: number) {
-    this.veilShown.value = MathUtils.clamp(amount, 0, 1);
   }
 
   render(camera: Camera, delta: number): void {

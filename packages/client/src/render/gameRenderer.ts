@@ -51,7 +51,6 @@ export interface ScreenAnchor {
 
 const GROUND_EASE = 14;
 const ARRIVAL_HOLD = 1.5;
-const ARRIVAL_FADE = 0.7;
 const FOCUS_HEIGHT = 0.8;
 const GROUND_SNAP = 2;
 
@@ -212,6 +211,10 @@ export class GameRenderer {
     this.look.applyAmbience(this.ambience);
   }
 
+  get deploying(): boolean {
+    return this.arrival < ARRIVAL_HOLD;
+  }
+
   get loading(): boolean {
     return this.zone?.loading ?? false;
   }
@@ -285,6 +288,10 @@ export class GameRenderer {
 
     const focus = this.cameraRig.focusPoint;
     this.zone.stream({ x: focus.x, y: focus.z });
+    if (this.deploying) {
+      this.arrival = this.zone.loading ? this.arrival + delta : ARRIVAL_HOLD;
+      if (this.deploying) return;
+    }
     this.followAmbience(focus, delta, false);
     this.far?.update({ camera: this.cameraRig.camera.position, focus, ambience: this.ambience, drawn: this.zone.drawnChunks, pixelRatio: this.look.renderer.getPixelRatio(), lightEdge: this.look.lightEdge });
     const viewDistance = this.cameraRig.camera.position.distanceTo(focus);
@@ -316,8 +323,6 @@ export class GameRenderer {
     this.route.update(overlay.guidanceRoute, time, this.groundOfTile);
     this.encounters.update(this.world.telegraphs.values(), this.world.hazards.values(), now, this.groundOfTile);
 
-    this.arrival = this.zone.loading && this.arrival < ARRIVAL_HOLD ? this.arrival + delta : Math.max(this.arrival, ARRIVAL_HOLD) + delta;
-    this.look.veil = 1 - MathUtils.smoothstep(this.arrival, ARRIVAL_HOLD, ARRIVAL_HOLD + ARRIVAL_FADE);
     this.look.render(this.cameraRig.camera, delta);
   }
 
