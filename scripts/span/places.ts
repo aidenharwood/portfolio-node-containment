@@ -90,7 +90,7 @@ export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
       quay('kestrel-armoury', 'Salvage Works', 29, 13, shop(['armourer-kade'], 'brick')),
       quay('kestrel-headhouse', 'Pump House', 44, 9, headhouse('kestrel-lift-down', ['lift-warden-ama'])),
       quay('holding-block-k', 'Quarantine Pier', 44, 27, { ...holding(['warden-achebe']), wall: 'cladding' }),
-      quay('kestrel-records', 'Tide Archive', 10, 33, { ...fitted(office(['registrar-lune'], true, [], 'brick'), 'records'), floor: 'terrazzo' }),
+      quay('kestrel-records', 'Tide Archive', 9, 33, { ...fitted(office(['registrar-lune'], true, [], 'brick'), 'records'), floor: 'terrazzo' }),
       yard('training-yard', 'Dry Dock', 23, 39, 32, 16, ['training-drone', 'training-drone', 'echo-decoy', 'echo-decoy', 'plated-drone', 'plated-drone', 'sim-wisp'], { floor: 'rust' }),
     ],
     landmark: { prefab: 'landmark-kestrel-headframe', at: { x: 30, y: 28 } },
