@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Color, Vector3 } from 'three';
-import { buildFieldLightGrid, FIELD_LIGHTS_PER_CELL, fieldLightsAt, type FieldLight } from '../src/render/voxel/fieldLights.ts';
+import { Color, MeshLambertMaterial, Vector3 } from 'three';
+import { buildFieldLightGrid, FIELD_DETAIL, FIELD_LIGHTS_PER_CELL, fieldLightsAt, receiveFieldLights, setFieldDetail, type FieldLight } from '../src/render/voxel/fieldLights.ts';
 
 const random = (() => {
   let state = 7;
@@ -44,4 +44,31 @@ test('a cell lists only lights whose reach touches it', () => {
   assert.deepEqual(fieldLightsAt(10, 10), [0]);
   assert.deepEqual(fieldLightsAt(20, 10), []);
   assert.deepEqual(fieldLightsAt(-20, -20), []);
+});
+
+test('changing surface detail recompiles every field-lit material under a new program', () => {
+  const material = receiveFieldLights(new MeshLambertMaterial());
+  const highKey = material.customProgramCacheKey();
+  const version = material.version;
+  setFieldDetail('low');
+  try {
+    assert.ok(material.version > version);
+    assert.notEqual(material.customProgramCacheKey(), highKey);
+  } finally {
+    setFieldDetail('high');
+  }
+  assert.equal(material.customProgramCacheKey(), highKey);
+});
+
+test('lower surface detail reads fewer lights per cell, so a cell lists its nearest lights first', () => {
+  assert.ok(FIELD_DETAIL.low.cellTexels < FIELD_DETAIL.high.cellTexels);
+  const centre = new Vector3(0, 0, 0);
+  const lights: FieldLight[] = Array.from({ length: 12 }, (_, index) => ({ position: new Vector3(31 - index, 1, 0), color: new Color(1, 1, 1), reach: 30 }));
+  setFieldDetail('low');
+  try {
+    buildFieldLightGrid(lights, centre);
+    assert.deepEqual(fieldLightsAt(10.9, 0).slice(0, 3), [11, 10, 9]);
+  } finally {
+    setFieldDetail('high');
+  }
 });

@@ -4,6 +4,7 @@ import {
   clampBrightness,
   clampUiScale,
   DEFAULT_SETTINGS,
+  edgeSmoothingFor,
   frameIntervalFor,
   normalizeSettings,
   pixelRatioFor,
@@ -11,6 +12,7 @@ import {
   presetOf,
   samplesFor,
   shadowMapSizeFor,
+  shadowReachFor,
   VIEW_DISTANCES,
   viewReachFor,
 } from '../src/state/gameSettings.ts';
@@ -53,9 +55,13 @@ test('render scale picks a pixel ratio from the device and shadow quality picks 
   assert.equal(pixelRatioFor('sharp', 3), 1.75);
   assert.equal(pixelRatioFor('sharp', 1), 1);
   assert.equal(pixelRatioFor('native', 3), 3);
+  assert.equal(pixelRatioFor('supersample', 1), 1.5);
+  assert.equal(pixelRatioFor('supersample', 3), 3);
   assert.equal(shadowMapSizeFor('low'), 1024);
   assert.equal(shadowMapSizeFor('high'), 2048);
   assert.equal(shadowMapSizeFor('ultra'), 4096);
+  assert.ok(shadowReachFor('ultra') > shadowReachFor('high'));
+  assert.ok(shadowMapSizeFor('ultra') / shadowReachFor('ultra') > shadowMapSizeFor('high') / shadowReachFor('high'));
 });
 
 test('automatic anti-aliasing matches the pixel ratio and explicit modes are fixed', () => {
@@ -64,6 +70,20 @@ test('automatic anti-aliasing matches the pixel ratio and explicit modes are fix
   assert.equal(samplesFor('auto', 1.75), 2);
   assert.equal(samplesFor('off', 1), 0);
   assert.equal(samplesFor('4x', 3), 4);
+  assert.equal(samplesFor('fast', 1), 0);
+});
+
+test('fast anti-aliasing smooths edges in one pass, and automatic uses it only below full resolution', () => {
+  assert.equal(edgeSmoothingFor('fast', 2), true);
+  assert.equal(edgeSmoothingFor('auto', 0.75), true);
+  assert.equal(edgeSmoothingFor('auto', 1), false);
+  assert.equal(edgeSmoothingFor('4x', 1), false);
+  assert.equal(edgeSmoothingFor('off', 0.75), false);
+});
+
+test('surface detail is kept when stored and falls back to the default otherwise', () => {
+  assert.equal(normalizeSettings({ surfaces: 'low' }).surfaces, 'low');
+  assert.equal(normalizeSettings({ surfaces: 'glossy' }).surfaces, DEFAULT_SETTINGS.surfaces);
 });
 
 test('presets are recognised until any graphics option departs from them', () => {

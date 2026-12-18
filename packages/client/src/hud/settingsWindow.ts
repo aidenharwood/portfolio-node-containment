@@ -157,7 +157,9 @@ export class SettingsWindow {
     const antialiasing = choiceRow('Anti-aliasing', ANTIALIASING_MODES, ANTIALIASING_LABELS, (value) => store.update({ antialiasing: value }));
     const frameCap = choiceRow('Frame rate', FRAME_CAPS, FRAME_CAP_LABELS, (value) => store.update({ frameCap: value }));
     const shadows = choiceRow('Shadows', SHADOW_QUALITIES, SHADOW_LABELS, (value) => store.update({ shadows: value }));
+    const ambientOcclusion = toggleControl('Ambient occlusion', (value) => store.update({ ambientOcclusion: value }));
     const lights = choiceRow('Dynamic lights', DETAIL_LEVELS, DETAIL_LABELS, (value) => store.update({ lights: value }));
+    const surfaces = choiceRow('Surface detail', DETAIL_LEVELS, DETAIL_LABELS, (value) => store.update({ surfaces: value }));
     const brightness = sliderControl('Brightness', BRIGHTNESS_MIN, BRIGHTNESS_MAX, BRIGHTNESS_STEP, (value) => store.update({ brightness: value }));
     const glow = choiceRow('Glow', GLOW_LEVELS, GLOW_LABELS, (value) => store.update({ glow: value }));
     const weather = choiceRow('Weather', WEATHER_LEVELS, WEATHER_LABELS, (value) => store.update({ weather: value }));
@@ -182,14 +184,16 @@ export class SettingsWindow {
           row('Preset', 'Sets every graphics option below at once. Changing any of them makes it Custom.', preset.element, true),
         ),
         group('Display',
-          row('Resolution', 'How many pixels the 3D view draws. Native is sharpest; Performance is fastest.', renderScale.element, true),
+          row('Resolution', 'How many pixels the 3D view draws. Performance is fastest; Native matches your screen; Supersample draws more than your screen for the smoothest image.', renderScale.element, true),
           row('View distance', 'How far the land runs before it fades into the sky. Extreme reaches furthest but costs the most.', viewDistance.element, true),
-          row('Anti-aliasing', 'Smooths jagged block edges. Auto picks a level from your resolution.', antialiasing.element, true),
+          row('Anti-aliasing', 'Smooths jagged block edges. Fast is one cheap pass for modest graphics cards; 2× and 4× are crisper but cost more. Auto picks from your resolution.', antialiasing.element, true),
           row('Frame rate', 'Caps how often the view redraws to save power and heat.', frameCap.element, true),
         ),
         group('Lighting',
           row('Shadows', 'Detail of the shadows cast by the sun. Ultra is crispest but costs the most.', shadows.element, true),
+          row('Ambient occlusion', 'Soft shade where walls, props and people meet the ground and each other. Best on strong graphics cards.', ambientOcclusion.element),
           row('Dynamic lights', 'How many nearby lamps, fires and signs light the world at once.', lights.element, true),
+          row('Surface detail', 'Rolling ground mist and lamplight on wet streets. Low keeps a lighter mist and fewer lamps per spot.', surfaces.element, true),
           row('Brightness', 'Overall exposure of the scene.', brightness.element),
         ),
         group('Effects',
@@ -225,7 +229,9 @@ export class SettingsWindow {
       antialiasing.sync(settings.antialiasing);
       frameCap.sync(settings.frameCap);
       shadows.sync(settings.shadows);
+      ambientOcclusion.sync(settings.ambientOcclusion);
       lights.sync(settings.lights);
+      surfaces.sync(settings.surfaces);
       brightness.sync(settings.brightness);
       glow.sync(settings.glow);
       weather.sync(settings.weather);

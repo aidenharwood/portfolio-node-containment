@@ -106,6 +106,18 @@ const GLOW_MIN_RADIUS = 1.6;
 const GLOW_MAX_RADIUS = 3.2;
 const FACING_TOWARD_WALL_YAW: Readonly<Record<Facing, number>> = { north: 0, south: Math.PI, west: Math.PI / 2, east: -Math.PI / 2 };
 
+let topAnisotropy = 1;
+const liveTopTextures = new Set<DataTexture>();
+
+export function setTopAnisotropy(level: number): void {
+  if (level === topAnisotropy) return;
+  topAnisotropy = level;
+  for (const texture of liveTopTextures) {
+    texture.anisotropy = level;
+    texture.needsUpdate = true;
+  }
+}
+
 export const createTopMaterial = (map: DataTexture, faded: boolean): MeshLambertMaterial =>
   receiveFieldLights(faded ? new MeshLambertMaterial({ map, transparent: true, opacity: 0.16, depthWrite: false }) : new MeshLambertMaterial({ map }));
 
@@ -246,7 +258,10 @@ export class ChunkView {
     this.water?.dispose();
     this.job?.cancel();
     this.objectsJob?.cancel();
-    for (const texture of this.topTextures) texture.dispose();
+    for (const texture of this.topTextures) {
+      liveTopTextures.delete(texture);
+      texture.dispose();
+    }
     for (const material of this.topMaterials) material.dispose();
   }
 
@@ -353,8 +368,10 @@ export class ChunkView {
     texture.magFilter = NearestFilter;
     texture.minFilter = LinearMipmapLinearFilter;
     texture.generateMipmaps = true;
+    texture.anisotropy = topAnisotropy;
     texture.needsUpdate = true;
     this.topTextures.push(texture);
+    liveTopTextures.add(texture);
     return texture;
   }
 

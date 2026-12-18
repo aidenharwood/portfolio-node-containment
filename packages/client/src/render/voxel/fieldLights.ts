@@ -15,7 +15,6 @@ const SKY_MASK_TEXELS = 128;
 const FACING_SHADE = 0.18;
 export const KEY_LIGHT_OFFSET: readonly [number, number, number] = [-4, 12, 9];
 const KEY_FACING = new Vector2(KEY_LIGHT_OFFSET[0], KEY_LIGHT_OFFSET[2]).normalize();
-const FOG_STEPS = 8;
 const FOG_CEILING = 3;
 const FOG_REACH = 12;
 const FOG_THICKNESS = 1.5;
@@ -37,6 +36,32 @@ const HORIZON_SHEEN = 0.4;
 const MIST_SCATTER = 0.03;
 
 export type FieldSurface = 'ground' | 'mirror';
+
+export type FieldDetail = 'low' | 'medium' | 'high';
+
+interface FieldDetailShape {
+  readonly cellTexels: number;
+  readonly fogSteps: number;
+  readonly fogCurl: boolean;
+  readonly wetLights: boolean;
+}
+
+export const FIELD_DETAIL: Readonly<Record<FieldDetail, FieldDetailShape>> = {
+  low: { cellTexels: 2, fogSteps: 2, fogCurl: false, wetLights: false },
+  medium: { cellTexels: 3, fogSteps: 4, fogCurl: true, wetLights: true },
+  high: { cellTexels: CELL_TEXELS, fogSteps: 8, fogCurl: true, wetLights: true },
+};
+
+let fieldDetail: FieldDetail = 'high';
+const detailedMaterials = new Set<Material>();
+
+export function setFieldDetail(detail: FieldDetail): void {
+  if (detail === fieldDetail) return;
+  fieldDetail = detail;
+  for (const material of detailedMaterials) material.needsUpdate = true;
+}
+
+export const currentFieldDetail = (): FieldDetail => fieldDetail;
 
 export interface FieldLight {
   readonly position: Vector3;
@@ -115,7 +140,7 @@ export function buildFieldLightGrid(lights: readonly FieldLight[], centre: Vecto
   gridData.fill(EMPTY_SLOT);
   candidates.forEach((cell, cellIndex) => {
     if (cell.length === 0) return;
-    if (cell.length > FIELD_LIGHTS_PER_CELL) cell.sort((a, b) => a.distance - b.distance);
+    if (cell.length > FIELD_DETAIL[fieldDetail].cellTexels * 4) cell.sort((a, b) => a.distance - b.distance);
     const base = cellIndex * FIELD_LIGHTS_PER_CELL;
     cell.slice(0, FIELD_LIGHTS_PER_CELL).forEach(({ index }, slot) => {
       gridData[base + slot] = index;
@@ -151,11 +176,15 @@ export function clearFieldLights(): void {
 }
 
 export function receiveFieldLights<T extends Material>(material: T, actorFill = 0, surface: FieldSurface = 'ground'): T {
+  detailedMaterials.add(material);
+  material.addEventListener('dispose', () => detailedMaterials.delete(material));
   const wetGate = surface === 'ground' ? 'fieldWetness > 0.0 && vFieldNormal.y > 0.9' : 'false';
-  const streakGate = surface === 'mirror' ? 'vFieldNormal.y > 0.9' : wetGate;
   const mirror = surface === 'mirror' ? `reflectedLight.directDiffuse += min( fieldStreak, vec3( ${STREAK_LIMIT.toFixed(1)} ) ) * ${MIRROR_STREAK_WEIGHT.toFixed(3)};` : '';
   const fill = actorFill > 0 ? `reflectedLight.indirectDiffuse += diffuseColor.rgb * ${actorFill.toFixed(3)} * ( 0.4 + 0.6 * max( dot( geometryNormal, geometryViewDir ), 0.0 ) );` : '';
   material.onBeforeCompile = (shader) => {
+    const detail = FIELD_DETAIL[fieldDetail];
+    const wetLightGate = detail.wetLights ? wetGate : 'false';
+    const streakGate = surface === 'mirror' ? 'vFieldNormal.y > 0.9' : wetLightGate;
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vFieldWorld;\nvarying vec3 vFieldNormal;')
@@ -167,8 +196,8 @@ export function receiveFieldLights<T extends Material>(material: T, actorFill = 
 #define FIELD_LIGHT_LIMIT ${FIELD_LIGHT_LIMIT}
 #define FIELD_GRID_CELL ${GRID_CELL.toFixed(1)}
 #define FIELD_GRID_CELLS ${GRID_CELLS}
-#define FIELD_CELL_TEXELS ${CELL_TEXELS}
-#define FIELD_FOG_STEPS ${FOG_STEPS}
+#define FIELD_CELL_TEXELS ${detail.cellTexels}
+#define FIELD_FOG_STEPS ${detail.fogSteps}
 #define FIELD_FOG_CEILING ${FOG_CEILING.toFixed(2)}
 #define FIELD_FOG_REACH ${FOG_REACH.toFixed(2)}
 #define FIELD_FOG_THICKNESS ${FOG_THICKNESS.toFixed(3)}
@@ -214,7 +243,7 @@ float fieldFogDensity( vec3 p ) {
 	q.xz += vec2( sin( q.z * 1.3 + t * 0.21 ), cos( q.x * 1.1 + t * 0.17 ) ) * 0.45;
 	q += vec3( ${FOG_WIND_X.toFixed(3)}, -0.05, ${FOG_WIND_Z.toFixed(3)} ) * t;
 	float body = fieldNoise3( q );
-	float curl = fieldNoise3( q * 2.7 + vec3( -0.31, 0.12, 0.23 ) * t );
+${detail.fogCurl ? '	float curl = fieldNoise3( q * 2.7 + vec3( -0.31, 0.12, 0.23 ) * t );' : '	float curl = 0.5;'}
 	float billow = smoothstep( 0.4, 0.78, body * 0.68 + curl * 0.32 );
 	return exp( - ${FOG_FALLOFF.toFixed(3)} * max( p.y, 0.0 ) ) * ( 0.04 + 1.6 * billow * billow );
 }
@@ -261,7 +290,7 @@ if ( fieldLightGridEnabled == 1 && fieldCell.x >= 0 && fieldCell.y >= 0 && field
 			fieldIncident.color = fieldLightColors[ fieldIndex ] * ( fieldFalloff * fieldFalloff );
 			fieldIncident.visible = true;
 			fieldScatter += fieldIncident.color;
-			if ( ${wetGate} ) fieldSheen += fieldIncident.color * pow( max( dot( fieldWetNormal, normalize( fieldIncident.direction + geometryViewDir ) ), 0.0 ), 36.0 );
+			if ( ${wetLightGate} ) fieldSheen += fieldIncident.color * pow( max( dot( fieldWetNormal, normalize( fieldIncident.direction + geometryViewDir ) ), 0.0 ), 36.0 );
 			float fieldHeight = dot( fieldVector, fieldWetNormal );
 			if ( ${streakGate} && fieldHeight > 0.0 ) {
 				vec3 fieldMirror = normalize( fieldLight.xyz - 2.0 * fieldHeight * fieldWetNormal ) - fieldEyeRay;
@@ -320,7 +349,7 @@ if ( litPeak > ${LIT_KNEE.toFixed(3)} ) {
       );
     receiveAir(shader);
   };
-  material.customProgramCacheKey = () => `field-light-point-${FIELD_LIGHT_LIMIT}-${GRID_CELLS}-lit-${LIT_KNEE}-${LIT_CEILING}-atmosphere-${SKY_MASK_TEXELS}-facing-${FACING_SHADE}-${KEY_FACING.x.toFixed(3)}-${KEY_FACING.y.toFixed(3)}-actor-${actorFill}-volfog${FOG_STEPS}-${FOG_CEILING}-${FOG_THICKNESS}-${FOG_FALLOFF}-puddle4-${surface}-streak-${STREAK_ACROSS}-${STREAK_ALONG}-${STREAK_WEIGHT}-air-scatter-${MIST_SCATTER}`;
+  material.customProgramCacheKey = () => `field-${fieldDetail}-light-point-${FIELD_LIGHT_LIMIT}-${GRID_CELLS}-lit-${LIT_KNEE}-${LIT_CEILING}-atmosphere-${SKY_MASK_TEXELS}-facing-${FACING_SHADE}-${KEY_FACING.x.toFixed(3)}-${KEY_FACING.y.toFixed(3)}-actor-${actorFill}-volfog-${FOG_CEILING}-${FOG_THICKNESS}-${FOG_FALLOFF}-puddle4-${surface}-streak-${STREAK_ACROSS}-${STREAK_ALONG}-${STREAK_WEIGHT}-air-scatter-${MIST_SCATTER}`;
   return material;
 }
 

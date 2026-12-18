@@ -1,11 +1,13 @@
-import { ACESFilmicToneMapping, Color, CustomBlending, DirectionalLight, FogExp2, HalfFloatType, HemisphereLight, LinearSRGBColorSpace, MathUtils, OneFactor, PCFSoftShadowMap, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, ZeroFactor, type Camera, type Scene, type Object3D } from 'three';
+import { ACESFilmicToneMapping, Color, PerspectiveCamera, CustomBlending, DirectionalLight, FogExp2, HalfFloatType, HemisphereLight, LinearSRGBColorSpace, MathUtils, OneFactor, PCFSoftShadowMap, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, ZeroFactor, type Camera, type Scene, type Object3D } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
+import { AmbientOcclusionPass, attachDepth } from './ambientOcclusion.ts';
 import { assignLights, type LightAssignment } from './lightAssignment.ts';
-import { buildFieldLightGrid, clearFieldLights, FIELD_LIGHT_LIMIT, fieldLightFade, KEY_LIGHT_OFFSET, setFieldAtmosphere, setFieldLights, setFieldTime, type FieldLight } from './voxel/fieldLights.ts';
+import { buildFieldLightGrid, clearFieldLights, FIELD_LIGHT_LIMIT, fieldLightFade, KEY_LIGHT_OFFSET, setFieldAtmosphere, setFieldDetail, setFieldLights, setFieldTime, type FieldLight } from './voxel/fieldLights.ts';
 import { lighten } from './voxel/palette.ts';
 import { SkyDome } from './sky/skyDome.ts';
 import { createSkyLook, skyLookFor } from './sky/skyLook.ts';
@@ -14,7 +16,7 @@ import { sceneColorOf } from './sky/toneCurve.ts';
 import type { BlendedAmbience } from './world/ambienceBlend.ts';
 import { setBeamWeather } from './world/lightBeams.ts';
 import type { LightSource } from './world/levelScene.ts';
-import { DEFAULT_SETTINGS, glowStrengthFor, lightLimitFor, pixelRatioFor, samplesFor, shadowMapSizeFor, type GameSettings } from '../state/gameSettings.ts';
+import { DEFAULT_SETTINGS, edgeSmoothingFor, glowStrengthFor, shadowReachFor, lightLimitFor, pixelRatioFor, samplesFor, shadowMapSizeFor, type GameSettings } from '../state/gameSettings.ts';
 
 const LIGHT_INTENSITY_SCALE = 14;
 const LIGHT_REACH = 1.4;
@@ -99,7 +101,6 @@ const LIGHT_RIGHT = new Vector3().crossVectors(LIGHT_DIRECTION, new Vector3(0, 1
 const LIGHT_UP = new Vector3().crossVectors(LIGHT_RIGHT, LIGHT_DIRECTION).normalize();
 const SHADOW_REACH_PER_DISTANCE = 0.9;
 const SHADOW_REACH_MIN = 8;
-const SHADOW_REACH_MAX = 20;
 const SHADOW_REACH_STEP = 0.5;
 const LIGHT_SLANT = Math.hypot(KEY_LIGHT_OFFSET[0], KEY_LIGHT_OFFSET[2]) / KEY_LIGHT_OFFSET[1];
 const SHADOW_CASTER_REACH = 20;
@@ -254,6 +255,10 @@ export class SceneLook {
   private readonly mistColor = new Color();
   private readonly snappedFocus = new Vector3();
   private readonly finish = new ShaderPass(FINISH_SHADER);
+  private readonly edges = new ShaderPass(FXAAShader);
+  private readonly occlusion: AmbientOcclusionPass | null;
+  private readonly scene: Scene;
+  private direct = false;
   private readonly flashColor = new Color(FLASH_SKY);
   private readonly flashShown = new Color();
   private readonly sky = new SkyDome();
@@ -262,6 +267,7 @@ export class SceneLook {
   flash = 0;
 
   constructor(canvas: HTMLCanvasElement, scene: Scene, camera: Camera) {
+    this.scene = scene;
     this.renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
@@ -279,12 +285,18 @@ export class SceneLook {
 
     this.composer = new EffectComposer(this.renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
     this.composer.addPass(new RenderPass(scene, camera));
+    this.occlusion = camera instanceof PerspectiveCamera ? new AmbientOcclusionPass(camera) : null;
+    if (this.occlusion) {
+      this.occlusion.enabled = false;
+      this.composer.addPass(this.occlusion);
+    }
     this.composer.addPass(this.bloom);
     Object.assign(this.output.uniforms, { hotCore: this.hotCore });
     this.output.material.fragmentShader = this.output.material.fragmentShader
       .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\nuniform float hotCore;')
       .replace('gl_FragColor = texture2D( tDiffuse, vUv );', `gl_FragColor = texture2D( tDiffuse, vUv );\nfloat hotPeak = max( max( gl_FragColor.r, gl_FragColor.g ), gl_FragColor.b );\ngl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( hotPeak ), smoothstep( ${HOT_FROM.toFixed(2)}, ${HOT_TO.toFixed(2)}, hotPeak ) * hotCore );`);
     this.composer.addPass(this.output);
+    this.composer.addPass(this.edges);
     this.composer.addPass(this.finish);
     const highPass = this.bloom.materialHighPassFilter;
     highPass.uniforms['smoothWidth']!.value = BLOOM_KNEE;
@@ -307,7 +319,7 @@ export class SceneLook {
 
   warm(root: Object3D, scene: Scene, camera: Camera): void {
     const target = this.renderer.getRenderTarget();
-    this.renderer.setRenderTarget(this.composer.renderTarget1);
+    this.renderer.setRenderTarget(this.direct ? null : this.composer.renderTarget1);
     this.renderer.compile(root, camera, scene);
     this.renderer.setRenderTarget(target);
   }
@@ -320,6 +332,8 @@ export class SceneLook {
     this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(width, height);
     this.applySamples(samplesFor(this.graphics.antialiasing, pixelRatio));
+    this.edges.enabled = edgeSmoothingFor(this.graphics.antialiasing, pixelRatio);
+    this.edges.uniforms.resolution!.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
     this.finish.uniforms.texel!.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
     this.bloom.materialHighPassFilter.uniforms['sourceTexel']!.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
     this.applyFinish();
@@ -336,6 +350,7 @@ export class SceneLook {
     uniforms.vignette!.value = vignette ? this.finishLook.vignette : 0;
     uniforms.grain!.value = grain ? 1 : 0;
     this.finish.enabled = grading || vignette || grain || uniforms.sharpen!.value > 0;
+    this.direct = !this.bloom.enabled && !this.finish.enabled && !this.edges.enabled && !this.occlusion?.enabled && this.composer.renderTarget1.samples === 0;
   }
 
   private applySamples(samples: number): void {
@@ -348,12 +363,19 @@ export class SceneLook {
 
   applyGraphics(settings: GameSettings): boolean {
     const needsResize = settings.renderScale !== this.graphics.renderScale || settings.antialiasing !== this.graphics.antialiasing;
+    const regrid = settings.surfaces !== this.graphics.surfaces;
     this.graphics = settings;
     this.glowStrength = glowStrengthFor(settings.glow);
     this.bloom.enabled = this.glowStrength > 0;
+    if (this.occlusion) {
+      this.occlusion.enabled = settings.ambientOcclusion;
+      attachDepth(this.composer.renderTarget1, settings.ambientOcclusion);
+      attachDepth(this.composer.renderTarget2, settings.ambientOcclusion);
+    }
     this.renderer.toneMappingExposure = BASE_EXPOSURE * settings.brightness;
+    setFieldDetail(settings.surfaces);
     const lightLimit = lightLimitFor(settings.lights);
-    if (lightLimit !== this.lightLimit) {
+    if (lightLimit !== this.lightLimit || regrid) {
       this.lightLimit = lightLimit;
       this.lightTimer = 0;
     }
@@ -422,7 +444,7 @@ export class SceneLook {
   }
 
   aimKeyLight(focus: Vector3, distance: number): void {
-    const half = MathUtils.clamp(distance * SHADOW_REACH_PER_DISTANCE, SHADOW_REACH_MIN, SHADOW_REACH_MAX);
+    const half = MathUtils.clamp(distance * SHADOW_REACH_PER_DISTANCE, SHADOW_REACH_MIN, shadowReachFor(this.graphics.shadows));
     if (Math.abs(this.shadowHalf - half) > SHADOW_REACH_STEP) this.fitShadow(half);
     const shadow = this.keyLight.shadow.camera;
     const texel = (shadow.right - shadow.left) / this.keyLight.shadow.mapSize.x;
@@ -493,7 +515,8 @@ export class SceneLook {
     setFieldTime(this.time);
     camera.updateMatrixWorld();
     setFieldLights(this.activeFieldLights, camera.matrixWorldInverse);
-    this.composer.render(delta);
+    if (this.direct) this.renderer.render(this.scene, camera);
+    else this.composer.render(delta);
     clearFieldLights();
   }
 
@@ -503,6 +526,7 @@ export class SceneLook {
 
   dispose(): void {
     this.sky.dispose();
+    this.occlusion?.dispose();
     this.composer.dispose();
     this.renderer.dispose();
   }

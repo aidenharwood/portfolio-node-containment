@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, particleDensityFor, weatherDensityFor, type GameSettings } from '../state/gameSettings.ts';
+import { anisotropyFor, DEFAULT_SETTINGS, particleDensityFor, weatherDensityFor, type GameSettings } from '../state/gameSettings.ts';
 import { GAME_CONTENT, WEAPON_KIND_INFO, type EntityId, type Facing, type ItemId, type NpcQuestMarker, type TilePoint, type WorldObjectDefinition } from '@containment/shared';
 import { Color, CylinderGeometry, Group, MathUtils, Plane, Raycaster, Scene, Vector2, Vector3, MeshBasicMaterial, Mesh, OctahedronGeometry, type Object3D } from 'three';
 import type { ClientEntity, CombatHitEvent, WorldEffectEvent, WorldState } from '../state/worldState.ts';
@@ -30,7 +30,7 @@ import { WeatherLayer } from './world/weatherLayer.ts';
 import { SkyMask } from './world/skyMask.ts';
 import { buildEnclosingRock, cutRockAlong, isEnclosedLevel, type EnclosingRock } from './world/enclosingRock.ts';
 import { setFieldSkyMask } from './voxel/fieldLights.ts';
-import { objectModelOrigin } from './world/chunkView.ts';
+import { objectModelOrigin, setTopAnisotropy } from './world/chunkView.ts';
 import { groundAt, rayGround } from './world/ground.ts';
 
 export interface RenderOverlay {
@@ -189,6 +189,7 @@ export class GameRenderer {
   applyGraphics(settings: GameSettings): void {
     this.weatherDensity = weatherDensityFor(settings.weather);
     this.particles.density = particleDensityFor(settings.particles);
+    setTopAnisotropy(Math.min(anisotropyFor(settings.surfaces), this.look.renderer.capabilities.getMaxAnisotropy()));
     this.farReach = farReachFor(settings);
     this.cameraRig.setFar(this.farReach);
     this.far?.setReach(this.farReach);
