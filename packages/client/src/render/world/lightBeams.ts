@@ -45,6 +45,7 @@ function beamMaterial(color: number): ShaderMaterial {
     depthWrite: false,
     blending: AdditiveBlending,
     side: DoubleSide,
+    forceSinglePass: true,
   });
   materials.set(color, material);
   return material;

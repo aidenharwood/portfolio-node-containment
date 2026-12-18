@@ -7,7 +7,7 @@ import { BAND_ROWS, bandsOf, hasStructure, ownedLayoutOf } from './chunkStructur
 import { buildFloorScatter } from './floorScatter.ts';
 import { groundAt } from './ground.ts';
 import type { OwnedLayout } from './levelVoxels.ts';
-import { isStaticDecor, meshObject, objectKey, objectSeed, objectVariant, type MeshedObject, type ObjectFacts, type ObjectMeshes } from './objectMeshes.ts';
+import { bodyIsDecor, isStaticDecor, meshObject, objectKey, objectSeed, objectVariant, type MeshedObject, type ObjectFacts, type ObjectMeshes } from './objectMeshes.ts';
 import { MODEL_VOXEL_SIZE, STEP_HEIGHT } from './worldScale.ts';
 
 export interface IndexedPlacement {
@@ -161,9 +161,8 @@ export function buildChunkObjects({ level, content, region, decals, held }: Obje
     const variant = objectVariant(objectSeed(placement, index));
     const key = objectKey(definition.model, variant);
     const { facts, meshes } = shelf.get(definition.model, variant);
-    const decor = isStaticDecor(definition, facts);
-    if (decor) merger.add(meshes.base, placement, definition);
-    const wanted = !decor && !skip.has(key);
+    if (bodyIsDecor(definition)) merger.add(meshes.base, placement, definition);
+    const wanted = !isStaticDecor(definition, facts) && !skip.has(key);
     if (wanted || !models.has(key)) models.set(key, { key, facts, meshes: wanted ? meshes : null });
   }
   const decor = bandsOf(region).flatMap((band) => {

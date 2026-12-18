@@ -30,7 +30,7 @@ import { LiquidSurface, WATER_PALETTE } from './liquidSurface.ts';
 import { decalsForLevel } from './floorDecals.ts';
 import { BEAM_GEOMETRY, createLightBeam } from './lightBeams.ts';
 import { DecorMerger, OBJECT_FACING_YAW, objectGround, objectModelOrigin, occupiedTiles, scatterMeshes, type ChunkObjects, type IndexedPlacement } from './chunkObjects.ts';
-import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectAnimation, type ObjectFacts } from './objectMeshes.ts';
+import { bodyIsDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectAnimation, type ObjectFacts } from './objectMeshes.ts';
 import { freezeMatrices } from './frozenMatrices.ts';
 import { groundAt } from './ground.ts';
 import { bandsOf, hasStructure, ownedLayoutOf, planChunkStructure, type ChunkStructure, type TopTexels } from './chunkStructure.ts';
@@ -367,7 +367,7 @@ export class ChunkView {
 
   placeObject(placement: ObjectPlacement, index: number): ObjectView | null {
     const before = this.objects.length;
-    this.addObject(placement, index);
+    this.addObject(placement, index, true);
     freezeMatrices(this.root);
     return this.objects.length > before ? (this.objects[this.objects.length - 1] ?? null) : null;
   }
@@ -389,7 +389,7 @@ export class ChunkView {
     return view;
   }
 
-  private addObject(placement: ObjectPlacement, index: number): void {
+  private addObject(placement: ObjectPlacement, index: number, alone = this.separateObjects): void {
     const definition = this.content.worldObjects.get(placement.objectId);
     if (!definition) return;
     const seed = objectSeed(placement, index);
@@ -403,10 +403,9 @@ export class ChunkView {
     this.addObjectLight(definition, placement, origin, ground, facts, scale, seed);
     if (this.lights.length > lightsBefore) this.objectLights.set(placement.instanceId, this.lights.slice(lightsBefore));
     this.addFootprint(definition, facts, placement, origin, ground, scale);
-    if (!this.separateObjects && isStaticDecor(definition, facts)) {
-      if (!this.received) this.decor.add(OBJECT_LIBRARY.meshesOf(model, variant).base, placement, definition);
-      return;
-    }
+    const decorBody = !alone && bodyIsDecor(definition);
+    if (decorBody && !this.received) this.decor.add(OBJECT_LIBRARY.meshesOf(model, variant).base, placement, definition);
+    if (decorBody && facts.animatedParts === 0) return;
 
     const parts = OBJECT_LIBRARY.meshesOf(model, variant);
     const animations = facts.animatedParts > 0 ? OBJECT_LIBRARY.animationsOf(model, variant) : [];
@@ -414,7 +413,7 @@ export class ChunkView {
     group.position.set(origin.x, ground, origin.z);
     group.scale.setScalar(scale);
     group.rotation.y = OBJECT_FACING_YAW[placement.facing ?? 'south'];
-    group.add(createVoxelObject(parts.base));
+    if (!decorBody) group.add(createVoxelObject(parts.base));
     const animated = parts.animated.flatMap((meshes, at) => {
       const part = createVoxelObject(meshes, { castShadow: false });
       group.add(part);

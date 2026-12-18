@@ -49,8 +49,9 @@ export function objectSeed(placement: ObjectPlacement, index: number): number {
 
 export const objectVariant = (seed: number): number => seed % MODEL_VARIANTS;
 
-export const isStaticDecor = (definition: WorldObjectDefinition, facts: ObjectFacts): boolean =>
-  definition.interactions.length === 0 && !definition.door && !definition.light && facts.animatedParts === 0;
+export const bodyIsDecor = (definition: WorldObjectDefinition): boolean => definition.interactions.length === 0 && !definition.door;
+
+export const isStaticDecor = (definition: WorldObjectDefinition, facts: ObjectFacts): boolean => bodyIsDecor(definition) && facts.animatedParts === 0;
 
 function glowOf(meshes: ObjectMeshes): Glow | null {
   const geometries = [meshes.base.emissive, ...meshes.animated.map(({ emissive }) => emissive)].filter((geometry): geometry is BufferGeometry => geometry !== null);
