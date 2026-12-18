@@ -6,7 +6,7 @@ import { Mesh } from 'three';
 import { zoneOfLevel } from '../src/editor/previewLevel.ts';
 import { buildChunkPlaceholder, tileTint } from '../src/render/world/chunkPlaceholder.ts';
 import { chunkRegion } from '../src/render/world/chunkView.ts';
-import { LevelScene } from '../src/render/world/levelScene.ts';
+import { LevelScene, streamReachFor } from '../src/render/world/levelScene.ts';
 import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
 
 const level = FIXTURE_CONTENT.levels.get('fx-wilds');
@@ -76,6 +76,33 @@ test('walking east builds the chunk ahead before the one behind', () => {
     assert.ok(!scene.builtChunks.includes(chunkKey({ cx: centre.cx - 1, cy: centre.cy + 1 })), scene.builtChunks.join(' '));
     scene.dispose();
   });
+});
+
+test('a chunk budget drops the least wanted chunks outside the build reach and never one inside it', () => {
+  withFrames(() => {
+    const walk = (keep?: number): string[] => {
+      const scene = new LevelScene(wilds, { content: FIXTURE_CONTENT });
+      scene.stream({ x: 16, y: 16 }, Infinity, { build: 1, retain: 2, keep });
+      scene.stream({ x: 80, y: 16 }, Infinity, { build: 1, retain: 2, keep });
+      const built = [...scene.builtChunks].sort();
+      scene.dispose();
+      return built;
+    };
+    const reach = [1, 2, 3].flatMap((cx) => [-1, 0, 1].map((cy) => chunkKey({ cx, cy })));
+    const unbounded = walk();
+    assert.equal(unbounded.length, 12, unbounded.join(' '));
+    const budgeted = walk(10);
+    assert.deepEqual(budgeted, [...reach, chunkKey({ cx: 0, cy: 0 })].sort());
+    assert.deepEqual(walk(4), [...reach].sort());
+  });
+});
+
+test('constrained devices stream a small reach under a budget, whether or not they have workers', () => {
+  assert.deepEqual(streamReachFor(true, true), streamReachFor(false, true));
+  assert.ok((streamReachFor(true, true).keep ?? Infinity) < Infinity);
+  assert.ok(streamReachFor(true, true).build < streamReachFor(true, false).build);
+  assert.equal(streamReachFor(true, false).keep, undefined);
+  assert.equal(streamReachFor(false, false).keep, undefined);
 });
 
 test('a placeholder tile sits at the height of the floor it stands in for', () => {

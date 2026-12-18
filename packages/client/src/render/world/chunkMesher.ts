@@ -6,6 +6,7 @@ import type { SceneRaster } from '../far/sceneRaster.ts';
 import { unpackObjects, type ChunkObjects, type PackedObjects } from './chunkObjects.ts';
 import { OBJECT_LIBRARY } from './objectMeshes.ts';
 import { unpackStructure, type ChunkStructure, type PackedStructure } from './chunkStructure.ts';
+import { isConstrained, workerCountFor } from '../../state/deviceBudget.ts';
 
 export interface StructureJob {
   readonly structure: ChunkStructure | null;
@@ -297,7 +298,6 @@ export class ChunkMesherPool {
   }
 }
 
-const MAX_WORKERS = 3;
 const JOB_TIMEOUT_MS = 20000;
 const FAR_TIMEOUT_MS = 120000;
 const MAX_TIMEOUTS = 3;
@@ -310,7 +310,7 @@ export function chunkMesherPool(): ChunkMesherPool | null {
     shared = null;
     return shared;
   }
-  const size = Math.max(1, Math.min(MAX_WORKERS, (navigator.hardwareConcurrency || 4) - 1));
+  const size = workerCountFor(navigator.hardwareConcurrency, isConstrained());
   shared = new ChunkMesherPool(size, () => new Worker(new URL('./chunkWorker.ts', import.meta.url), { type: 'module' }) as MesherWorker);
   return shared;
 }

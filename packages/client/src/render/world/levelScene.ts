@@ -22,6 +22,7 @@ import { ownedLayoutOf } from './chunkStructure.ts';
 import { roofPlanOf, segmentHitsBox } from './roofs.ts';
 import { chunkMesherPool, type ChunkMesherPool } from './chunkMesher.ts';
 import { ChunkView, chunkRegion, type ChunkContents, type IndexedPlacement, type LightSource, type ObjectView, type WallPiece } from './chunkView.ts';
+import { isConstrained } from '../../state/deviceBudget.ts';
 
 export type { LightSource, ObjectView, WallPiece } from './chunkView.ts';
 
@@ -58,10 +59,14 @@ export interface StreamReach {
   readonly build: number;
   readonly retain: number;
   readonly ahead?: number;
+  readonly keep?: number;
 }
 
 const DEFAULT_REACH: StreamReach = { build: BUILD_RADIUS, retain: RETAIN_RADIUS, ahead: PREFETCH_RADIUS };
 const WORKER_REACH: StreamReach = { build: 2, retain: 3, ahead: 1 };
+const CONSTRAINED_REACH: StreamReach = { build: BUILD_RADIUS, retain: RETAIN_RADIUS, ahead: 0, keep: 12 };
+
+export const streamReachFor = (workers: boolean, constrained: boolean): StreamReach => (constrained ? CONSTRAINED_REACH : workers ? WORKER_REACH : DEFAULT_REACH);
 
 function groupByChunk<T>(entries: readonly T[], positionOf: (entry: T) => TilePoint): Map<ChunkKey, T[]> {
   const grouped = new Map<ChunkKey, T[]>();
@@ -232,7 +237,7 @@ export class LevelScene {
   }
 
   stream(focus: TilePoint, budgetMs = BUILD_BUDGET_MS, reachOverride?: StreamReach): void {
-    const reach = reachOverride ?? (this.mesher ? WORKER_REACH : DEFAULT_REACH);
+    const reach = reachOverride ?? streamReachFor(this.mesher !== null, isConstrained());
     const centre = chunkOf({ x: Math.round(focus.x), y: Math.round(focus.y) });
     this.centre = centre;
     this.streamed = reach;
@@ -278,14 +283,24 @@ export class LevelScene {
     });
     this.showPlaceholders(queue);
     for (const [key, { coord, view }] of this.chunks) {
-      if (chunkDistance(coord, centre) <= reach.retain) continue;
-      for (const object of view.objects) this.objects.delete(object.instanceId);
-      view.dispose();
-      this.chunks.delete(key);
-      this.signatures.delete(key);
-      this.shown.delete(key);
-      this.retire(key);
+      if (chunkDistance(coord, centre) > reach.retain) this.drop(key, view);
     }
+    if (reach.keep !== undefined && this.chunks.size > reach.keep) this.dropSpare(reach.keep, queue);
+  }
+
+  private dropSpare(keep: number, wanted: readonly ChunkCoord[]): void {
+    const kept = new Set(wanted.map(chunkKey));
+    const spare = [...this.chunks].filter(([key]) => !kept.has(key)).sort((a, b) => this.priorityOf(b[1].coord) - this.priorityOf(a[1].coord));
+    for (const [key, { view }] of spare.slice(0, this.chunks.size - keep)) this.drop(key, view);
+  }
+
+  private drop(key: ChunkKey, view: ChunkView): void {
+    for (const object of view.objects) this.objects.delete(object.instanceId);
+    view.dispose();
+    this.chunks.delete(key);
+    this.signatures.delete(key);
+    this.shown.delete(key);
+    this.retire(key);
   }
 
   private aheadOf(centre: ChunkCoord, reach: StreamReach): ChunkCoord[] {

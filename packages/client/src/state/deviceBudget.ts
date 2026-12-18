@@ -1,0 +1,47 @@
+export interface DeviceTraits {
+  readonly userAgent: string;
+  readonly maxTouchPoints: number;
+  readonly coarsePointer: boolean;
+  readonly finePointer: boolean;
+  readonly deviceMemory: number | undefined;
+}
+
+const LOW_MEMORY_GB = 4;
+const MOBILE_AGENT = /iPhone|iPad|iPod|Android|Mobile/i;
+const MAX_WORKERS = 3;
+const CONSTRAINED_WORKERS = 1;
+
+export function isConstrainedDevice(traits: DeviceTraits): boolean {
+  if (traits.deviceMemory !== undefined && traits.deviceMemory <= LOW_MEMORY_GB) return true;
+  if (MOBILE_AGENT.test(traits.userAgent)) return true;
+  if (/Macintosh/.test(traits.userAgent) && traits.maxTouchPoints > 1) return true;
+  return traits.coarsePointer && !traits.finePointer;
+}
+
+export function workerCountFor(cores: number, constrained: boolean): number {
+  const available = Math.max(1, Math.min(MAX_WORKERS, (cores || 4) - 1));
+  return constrained ? Math.min(available, CONSTRAINED_WORKERS) : available;
+}
+
+function readTraits(): DeviceTraits | null {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return null;
+  const matches = (query: string): boolean => typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+  const memory = (navigator as Navigator & { readonly deviceMemory?: number }).deviceMemory;
+  return {
+    userAgent: navigator.userAgent ?? '',
+    maxTouchPoints: navigator.maxTouchPoints ?? 0,
+    coarsePointer: matches('(pointer: coarse)'),
+    finePointer: matches('(any-pointer: fine)'),
+    deviceMemory: typeof memory === 'number' ? memory : undefined,
+  };
+}
+
+let constrained: boolean | undefined;
+
+export function isConstrained(): boolean {
+  if (constrained === undefined) {
+    const traits = readTraits();
+    constrained = traits !== null && isConstrainedDevice(traits);
+  }
+  return constrained;
+}

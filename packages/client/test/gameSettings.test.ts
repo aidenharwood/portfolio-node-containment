@@ -3,13 +3,16 @@ import { test } from 'node:test';
 import {
   clampBrightness,
   clampUiScale,
+  CONSTRAINED_DEFAULT_SETTINGS,
   DEFAULT_SETTINGS,
+  defaultSettingsFor,
   frameIntervalFor,
   normalizeSettings,
   pixelRatioFor,
   PRESET_SETTINGS,
   presetOf,
   samplesFor,
+  SettingsStore,
   shadowMapSizeFor,
   VIEW_DISTANCES,
   viewReachFor,
@@ -90,4 +93,22 @@ test('each preset reaches further, and older settings keep the reach their resol
 test('frame caps turn into a minimum interval between frames', () => {
   assert.equal(frameIntervalFor('uncapped'), 0);
   assert.equal(frameIntervalFor('30'), 1000 / 30);
+});
+
+test('constrained devices default to the Medium preset and fall back to it for anything missing', () => {
+  assert.equal(defaultSettingsFor(false), DEFAULT_SETTINGS);
+  assert.equal(defaultSettingsFor(true), CONSTRAINED_DEFAULT_SETTINGS);
+  assert.equal(presetOf(CONSTRAINED_DEFAULT_SETTINGS), 'medium');
+  assert.deepEqual(normalizeSettings(null, CONSTRAINED_DEFAULT_SETTINGS), CONSTRAINED_DEFAULT_SETTINGS);
+  assert.deepEqual(normalizeSettings({ shadows: 'high' }, CONSTRAINED_DEFAULT_SETTINGS), { ...CONSTRAINED_DEFAULT_SETTINGS, shadows: 'high' });
+  assert.equal(normalizeSettings({ renderScale: 'sharp' }, CONSTRAINED_DEFAULT_SETTINGS).viewDistance, 'vast');
+});
+
+test('a settings store resets to the defaults it was made with', () => {
+  const store = new SettingsStore(CONSTRAINED_DEFAULT_SETTINGS);
+  assert.deepEqual(store.current, CONSTRAINED_DEFAULT_SETTINGS);
+  store.applyPreset('ultra');
+  assert.equal(presetOf(store.current), 'ultra');
+  store.reset();
+  assert.deepEqual(store.current, CONSTRAINED_DEFAULT_SETTINGS);
 });

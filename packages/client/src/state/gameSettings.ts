@@ -1,3 +1,5 @@
+import { isConstrained } from './deviceBudget.ts';
+
 export const RENDER_SCALES = ['performance', 'balanced', 'sharp', 'native'] as const;
 export type RenderScale = (typeof RENDER_SCALES)[number];
 
@@ -73,6 +75,10 @@ export const DEFAULT_SETTINGS: GameSettings = {
   scanlines: true,
   uiScale: 1,
 };
+
+export const CONSTRAINED_DEFAULT_SETTINGS: GameSettings = { ...DEFAULT_SETTINGS, ...PRESET_SETTINGS.medium };
+
+export const defaultSettingsFor = (constrained: boolean): GameSettings => (constrained ? CONSTRAINED_DEFAULT_SETTINGS : DEFAULT_SETTINGS);
 
 export const PRESET_LABELS: Readonly<Record<PresetChoice, string>> = {
   low: 'Low',
@@ -216,28 +222,28 @@ const flag = (value: unknown, fallback: boolean): boolean => (typeof value === '
 
 const legacyLevel = <T extends string>(value: unknown, on: T, off: T): unknown => (value === true ? on : value === false ? off : value);
 
-export function normalizeSettings(raw: unknown): GameSettings {
+export function normalizeSettings(raw: unknown, defaults: GameSettings = DEFAULT_SETTINGS): GameSettings {
   const source = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const leanPost = !('grading' in source) && source.renderScale === 'performance';
   const post = (value: unknown, fallback: boolean): boolean => flag(value, leanPost ? false : fallback);
   return {
-    renderScale: oneOf(RENDER_SCALES, source.renderScale, DEFAULT_SETTINGS.renderScale),
-    viewDistance: oneOf(VIEW_DISTANCES, source.viewDistance, VIEW_DISTANCE_OF_SCALE[oneOf(RENDER_SCALES, source.renderScale, DEFAULT_SETTINGS.renderScale)]),
-    antialiasing: oneOf(ANTIALIASING_MODES, source.antialiasing, DEFAULT_SETTINGS.antialiasing),
-    shadows: oneOf(SHADOW_QUALITIES, source.shadows, DEFAULT_SETTINGS.shadows),
-    lights: oneOf(DETAIL_LEVELS, source.lights, DEFAULT_SETTINGS.lights),
-    glow: oneOf(GLOW_LEVELS, source.glow, oneOf(GLOW_LEVELS, legacyLevel(source.bloom, 'full', 'off'), DEFAULT_SETTINGS.glow)),
-    weather: oneOf(WEATHER_LEVELS, legacyLevel(source.weather, 'full', 'off'), DEFAULT_SETTINGS.weather),
-    particles: oneOf(DETAIL_LEVELS, source.particles, DEFAULT_SETTINGS.particles),
-    grading: post(source.grading, DEFAULT_SETTINGS.grading),
-    vignette: post(source.vignette, DEFAULT_SETTINGS.vignette),
-    grain: post(source.grain, DEFAULT_SETTINGS.grain),
-    sharpen: post(source.sharpen, DEFAULT_SETTINGS.sharpen),
-    brightness: typeof source.brightness === 'number' ? clampBrightness(source.brightness) : DEFAULT_SETTINGS.brightness,
-    frameCap: oneOf(FRAME_CAPS, source.frameCap, DEFAULT_SETTINGS.frameCap),
-    fpsCounter: flag(source.fpsCounter, DEFAULT_SETTINGS.fpsCounter),
-    scanlines: flag(source.scanlines, DEFAULT_SETTINGS.scanlines),
-    uiScale: typeof source.uiScale === 'number' ? clampUiScale(source.uiScale) : DEFAULT_SETTINGS.uiScale,
+    renderScale: oneOf(RENDER_SCALES, source.renderScale, defaults.renderScale),
+    viewDistance: oneOf(VIEW_DISTANCES, source.viewDistance, VIEW_DISTANCE_OF_SCALE[oneOf(RENDER_SCALES, source.renderScale, defaults.renderScale)]),
+    antialiasing: oneOf(ANTIALIASING_MODES, source.antialiasing, defaults.antialiasing),
+    shadows: oneOf(SHADOW_QUALITIES, source.shadows, defaults.shadows),
+    lights: oneOf(DETAIL_LEVELS, source.lights, defaults.lights),
+    glow: oneOf(GLOW_LEVELS, source.glow, oneOf(GLOW_LEVELS, legacyLevel(source.bloom, 'full', 'off'), defaults.glow)),
+    weather: oneOf(WEATHER_LEVELS, legacyLevel(source.weather, 'full', 'off'), defaults.weather),
+    particles: oneOf(DETAIL_LEVELS, source.particles, defaults.particles),
+    grading: post(source.grading, defaults.grading),
+    vignette: post(source.vignette, defaults.vignette),
+    grain: post(source.grain, defaults.grain),
+    sharpen: post(source.sharpen, defaults.sharpen),
+    brightness: typeof source.brightness === 'number' ? clampBrightness(source.brightness) : defaults.brightness,
+    frameCap: oneOf(FRAME_CAPS, source.frameCap, defaults.frameCap),
+    fpsCounter: flag(source.fpsCounter, defaults.fpsCounter),
+    scanlines: flag(source.scanlines, defaults.scanlines),
+    uiScale: typeof source.uiScale === 'number' ? clampUiScale(source.uiScale) : defaults.uiScale,
   };
 }
 
@@ -245,10 +251,12 @@ type Listener = (settings: GameSettings) => void;
 
 export class SettingsStore {
   private value: GameSettings;
+  private readonly defaults: GameSettings;
   private readonly listeners = new Set<Listener>();
 
-  constructor() {
-    this.value = SettingsStore.load();
+  constructor(defaults: GameSettings = defaultSettingsFor(isConstrained())) {
+    this.defaults = defaults;
+    this.value = SettingsStore.load(defaults);
   }
 
   get current(): GameSettings {
@@ -256,7 +264,7 @@ export class SettingsStore {
   }
 
   update(patch: Partial<GameSettings>): void {
-    this.value = normalizeSettings({ ...this.value, ...patch });
+    this.value = normalizeSettings({ ...this.value, ...patch }, this.defaults);
     this.save();
     for (const listener of this.listeners) listener(this.value);
   }
@@ -266,7 +274,7 @@ export class SettingsStore {
   }
 
   reset(): void {
-    this.update(DEFAULT_SETTINGS);
+    this.update(this.defaults);
   }
 
   subscribe(listener: Listener): () => void {
@@ -275,12 +283,12 @@ export class SettingsStore {
     return () => this.listeners.delete(listener);
   }
 
-  private static load(): GameSettings {
+  private static load(defaults: GameSettings): GameSettings {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      return normalizeSettings(stored ? JSON.parse(stored) : null);
+      return normalizeSettings(stored ? JSON.parse(stored) : null, defaults);
     } catch {
-      return DEFAULT_SETTINGS;
+      return defaults;
     }
   }
 
