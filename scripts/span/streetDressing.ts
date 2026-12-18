@@ -297,6 +297,16 @@ export function dressStreets(layout: DistrictLayout, land: LandMap, keepOff: Rea
 
   const placed: Placement[] = [];
   const decals: Decal[] = [];
+  // Cohort 41 roll call. The last mark is the player spawn, facing Vale.
+  if (layout.id === 'site-kestrel') {
+    for (let row = 0; row < 3; row++) {
+      for (let file = 0; file < 10; file++) {
+        const dx = 21 + file * 2 + (file >= 5 ? 2 : 0);
+        decals.push({ kind: 'stencil', pattern: 'compass', tint: '#bce9df', at: { room: 'ground', dx, dy: 24 + row * 2 }, width: 1, height: 1 });
+      }
+    }
+    decals.push({ kind: 'stencil', pattern: 'compass', tint: '#ffb338', at: { room: 'ground', dx: 31, dy: 23 }, width: 1, height: 1 });
+  }
   const footprint = (object: string, origin: TilePoint, facing: Facing): TilePoint[] => {
     const foot = OBJECTS.get(object)?.footprint ?? { width: 1, height: 1 };
     const turned = facing === 'east' || facing === 'west';

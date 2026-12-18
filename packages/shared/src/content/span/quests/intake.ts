@@ -29,7 +29,7 @@ export const INTAKE_QUESTS: readonly QuestDefinition[] = [
     category: 'tutorial',
     summary: 'Intake Cohort 41, Site Kestrel. Draw your kit and learn all three ways to fight in the Training Yard: baton, pistol and focus.',
     steps: [
-      { id: 'vale', journal: 'Report to Sergeant Vale in the Intake Office, Site Kestrel.', objectives: [{ type: 'talkTo', npcId: 'sergeant-vale', label: 'Report to Sergeant Vale' }], onComplete: [{ type: 'giveItem', itemId: 'meridian-scrip', count: 30 }] },
+      { id: 'vale', journal: 'Click to walk. Follow the route north from the amber mark and click Sergeant Vale inside the Intake Office.', objectives: [{ type: 'talkTo', npcId: 'sergeant-vale', label: 'Report to Sergeant Vale' }], onComplete: [{ type: 'giveItem', itemId: 'meridian-scrip', count: 30 }] },
       {
         id: 'kit',
         journal: 'Draw your issue kit from Armourer Kade in the Kestrel Armoury.',
@@ -52,7 +52,7 @@ export const INTAKE_QUESTS: readonly QuestDefinition[] = [
       },
       {
         id: 'study',
-        journal: 'Study a plated drone in the Training Yard before you fight it, then show Range Master Brandt your notes.',
+        journal: 'Right-click a plated drone in the Training Yard and choose Study. Return to Range Master Brandt and show her your notes.',
         objectives: [{ type: 'signal', signal: PLATED_NOTES, npcId: 'range-master-brandt', label: 'Study a plated drone and show Brandt' }],
       },
       {
@@ -63,7 +63,7 @@ export const INTAKE_QUESTS: readonly QuestDefinition[] = [
       },
       {
         id: 'wisp',
-        journal: 'Wear down a sim-wisp in the Training Yard and contain it before it fades. Pick up the trace dust it leaves.',
+        journal: 'Weaken a sim-wisp in the Training Yard, then right-click it and choose Contain before it dies. Pick up two trace dust.',
         objectives: [{ type: 'contain', creatureId: 'sim-wisp', count: 1, label: 'Contain a sim-wisp' }, { type: 'obtainItem', itemId: 'trace-dust', count: 2, label: 'Pick up trace dust', from: ['sim-wisp'] }],
         onComplete: [{ type: 'grantExperience', skill: 'containment', amount: 50 }],
       },
@@ -201,8 +201,8 @@ export const INTAKE_DIALOGUES: readonly DialogueDefinition[] = [
       { node: 'chat' },
     ],
     nodes: {
-      welcome: say('Recruit. Intake Cohort 41. Welcome to Site Kestrel, the cleanest Site on the Span and the only one still marked Secure. Here is a float to keep you fed.', 'welcome-2'),
-      'welcome-2': say('Armourer Kade has your kit: a baton, a pistol and a focus. You will win a fight with each before I swear you in. The Span does not let you pick your fights, so you will not pick your weapon.'),
+      welcome: say('Off the amber mark, recruit. That makes thirty-one. Welcome to Site Kestrel, Cohort 41. Take this for meals.', 'welcome-2'),
+      'welcome-2': say('Cross the parade ground. The Armoury door is on the far side, facing the yard. Kade has three weapons for you. Win a fight with each and bring one specimen back alive.'),
       yard: say('Baton and plate, then the Training Yard, south side of the compound. Beat a drone. Then Brandt has you.'),
       brandt: say('Brandt has you. Do what she says, in the order she says it.'),
       debrief: say('Baton, pistol, focus, and a wisp in a crate. Three ways to hurt a thing and one way not to. Say the circle back to me.', 'debrief-2'),
@@ -210,7 +210,7 @@ export const INTAKE_DIALOGUES: readonly DialogueDefinition[] = [
       commons: say('You are not finished, recruit. The Commons is south of the gate. Okonkwo and Oduya have you until they say otherwise.'),
       oath: say('Repeat after me. I hold what must be held. I keep what must be kept. I go where the file sends me.', 'oath-2'),
       'oath-2': say('Good. You are an operative now. The lift will take you down to Intake when you are ready. Lune will tell you why you want to go.'),
-      reissued: say('REISSUED. Sit down, operative. Cohort 41 went to Site Tallow two years ago. Thirty-one went in. None came out. Then the Roster printed thirty-one new files, and thirty-one recruits walked up the road to Kestrel with no memory of the road.', 'reissued-2'),
+      reissued: say('Thirty pale marks and one amber. You used to call the roll from that spot. REISSUED means this. Cohort 41 went to Site Tallow two years ago. Thirty-one went in. None came out. Then the Roster printed thirty-one new files, and thirty-one recruits walked up the road to Kestrel with no memory of the road.', 'reissued-2'),
       'reissued-2': say('You are one. So am I. The Directorate calls it containment by employment, and it works. If you want to know what happened at Tallow, walk spinward, round the Massif the way the Span turns. Start at Harrowgate, over the Seam. They need operatives.'),
       chat: { speaker: 'npc', text: 'Stand up straight, operative. The Span does not care how you stand, but I do.', options: [bye] },
     },
@@ -219,7 +219,7 @@ export const INTAKE_DIALOGUES: readonly DialogueDefinition[] = [
     id: 'armourer-kade',
     entries: [{ node: 'kit', conditions: tut('kit') }, { node: 'equip', conditions: tut('equip') }, { node: 'chat' }],
     nodes: {
-      kit: say('Cohort 41. Here: a baton, a coil pistol, a focus and a plate. Scrap, all of it. Baton in your hand and plate on your back first. Brandt will want the other two at the yard.'),
+      kit: say('Your name is already scratched into the grip. Saves me a job. One baton, one coil pistol, one focus and a scrap carapace. Baton in your hand and plate on your back first. Brandt will want the other two at the yard.'),
       equip: say('Baton in your hand, plate on your back. Then the yard. You can only hold one weapon at a time, so keep the others in your pack.'),
       chat: { speaker: 'npc', text: 'Scrap issue only until you have earned better. Then you make better yourself, at the Fabrication Shed.', options: [{ text: 'Show me the rack.', effects: [{ type: 'openShop', shopId: 'kestrel-armoury' }], next: null }, bye] },
     },
