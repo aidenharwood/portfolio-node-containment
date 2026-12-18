@@ -11,6 +11,8 @@ import {
   PRESET_SETTINGS,
   presetOf,
   samplesFor,
+  SettingsStore,
+  suggestPreset,
   shadowMapSizeFor,
   shadowReachFor,
   VIEW_DISTANCES,
@@ -110,4 +112,31 @@ test('each preset reaches further, and older settings keep the reach their resol
 test('frame caps turn into a minimum interval between frames', () => {
   assert.equal(frameIntervalFor('uncapped'), 0);
   assert.equal(frameIntervalFor('30'), 1000 / 30);
+});
+
+test('first launch suggests a preset from the graphics card, cores and memory', () => {
+  const machine = (renderer: string, cores = 8, memory: number | null = 8) => suggestPreset({ renderer, cores, memory });
+  assert.equal(machine('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)'), 'low');
+  assert.equal(machine('ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits))'), 'low');
+  assert.equal(machine('ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)'), 'low');
+  assert.equal(machine('Mali-G57 MC2'), 'low');
+  assert.equal(machine('ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)'), 'medium');
+  assert.equal(machine('ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)', 4, 4), 'low');
+  assert.equal(machine('ANGLE (AMD, AMD Radeon(TM) Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)'), 'medium');
+  assert.equal(machine('ANGLE (NVIDIA, NVIDIA GeForce RTX 2080 Ti Direct3D11 vs_5_0 ps_5_0, D3D11)'), 'high');
+  assert.equal(machine('ANGLE (NVIDIA, NVIDIA GeForce RTX 2080 Ti Direct3D11 vs_5_0 ps_5_0, D3D11)', 2, null), 'medium');
+  assert.equal(machine('Apple M2', 8, null), 'high');
+  assert.equal(machine('ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)'), 'high');
+});
+
+test('a suggested preset applies only until the player has chosen settings of their own', () => {
+  const fresh = new SettingsStore();
+  fresh.adoptSuggestedPreset('low');
+  assert.equal(presetOf(fresh.current), 'low');
+  fresh.adoptSuggestedPreset('ultra');
+  assert.equal(presetOf(fresh.current), 'low');
+  const tuned = new SettingsStore();
+  tuned.update({ grain: false });
+  tuned.adoptSuggestedPreset('low');
+  assert.equal(tuned.current.renderScale, DEFAULT_SETTINGS.renderScale);
 });

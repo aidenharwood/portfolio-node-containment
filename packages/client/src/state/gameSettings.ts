@@ -265,14 +265,43 @@ export function normalizeSettings(raw: unknown): GameSettings {
   };
 }
 
+export interface Hardware {
+  readonly renderer: string;
+  readonly cores: number;
+  readonly memory: number | null;
+}
+
+const SOFTWARE_GPU = /swiftshader|llvmpipe|lavapipe|softpipe|software|basic render/i;
+const WEAK_GPU = /intel.*\b(hd|uhd)\b|\bgma\b|mali|adreno|powervr|videocore|sgx/i;
+const MODEST_GPU = /intel.*(iris|graphics)|radeon\(tm\) graphics|radeon graphics|vega \d+ graphics|\bmx\s?\d{3}\b/i;
+const DISCRETE_INTEL = /intel.*\barc\b/i;
+const LOW_CORES = 4;
+const LOW_MEMORY = 4;
+
+export function suggestPreset(hardware: Hardware): GraphicsPreset {
+  const tight = hardware.cores <= LOW_CORES && (hardware.memory ?? Infinity) <= LOW_MEMORY;
+  if (SOFTWARE_GPU.test(hardware.renderer) || WEAK_GPU.test(hardware.renderer)) return 'low';
+  if (MODEST_GPU.test(hardware.renderer) && !DISCRETE_INTEL.test(hardware.renderer)) return tight ? 'low' : 'medium';
+  if (tight || hardware.cores <= 2) return 'medium';
+  return 'high';
+}
+
 type Listener = (settings: GameSettings) => void;
 
 export class SettingsStore {
   private value: GameSettings;
+  private chosen: boolean;
   private readonly listeners = new Set<Listener>();
 
   constructor() {
+    this.chosen = SettingsStore.stored() !== null;
     this.value = SettingsStore.load();
+  }
+
+  adoptSuggestedPreset(preset: GraphicsPreset): void {
+    if (this.chosen) return;
+    this.chosen = true;
+    this.applyPreset(preset);
   }
 
   get current(): GameSettings {
@@ -281,6 +310,7 @@ export class SettingsStore {
 
   update(patch: Partial<GameSettings>): void {
     this.value = normalizeSettings({ ...this.value, ...patch });
+    this.chosen = true;
     this.save();
     for (const listener of this.listeners) listener(this.value);
   }
@@ -297,6 +327,14 @@ export class SettingsStore {
     this.listeners.add(listener);
     listener(this.value);
     return () => this.listeners.delete(listener);
+  }
+
+  private static stored(): string | null {
+    try {
+      return localStorage.getItem(STORAGE_KEY);
+    } catch {
+      return null;
+    }
   }
 
   private static load(): GameSettings {

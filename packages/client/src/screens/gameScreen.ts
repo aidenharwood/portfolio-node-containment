@@ -33,7 +33,7 @@ import { StorageWindow } from '../hud/storageWindow.ts';
 import { TramRide } from '../hud/tramRide.ts';
 import { WorldMap } from '../hud/worldMap.ts';
 import { SettingsWindow } from '../hud/settingsWindow.ts';
-import { frameIntervalFor, gameSettings } from '../state/gameSettings.ts';
+import { frameIntervalFor, gameSettings, suggestPreset } from '../state/gameSettings.ts';
 import { setTooltipEquipment } from '../ui/itemTooltip.ts';
 import { PartyFrame } from '../hud/partyFrame.ts';
 import { SidePanel } from '../hud/sidePanel.ts';
@@ -103,6 +103,7 @@ export function createGameScreen(app: AppNavigator): Screen {
   const { connection, world } = app;
   const canvas = h('canvas', { className: 'world-canvas' });
   const renderer = new GameRenderer(canvas, world);
+  gameSettings.adoptSuggestedPreset(suggestPreset(renderer.hardware()));
   const menu = new ContextMenu();
   const social = new SocialState(connection);
   const chat = new ChatLog(connection, social);

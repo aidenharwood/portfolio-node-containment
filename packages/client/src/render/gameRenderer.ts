@@ -1,4 +1,4 @@
-import { anisotropyFor, DEFAULT_SETTINGS, particleDensityFor, weatherDensityFor, type GameSettings } from '../state/gameSettings.ts';
+import { anisotropyFor, DEFAULT_SETTINGS, type Hardware, particleDensityFor, weatherDensityFor, type GameSettings } from '../state/gameSettings.ts';
 import { GAME_CONTENT, WEAPON_KIND_INFO, type EntityId, type Facing, type ItemId, type NpcQuestMarker, type TilePoint, type WorldObjectDefinition } from '@containment/shared';
 import { Color, CylinderGeometry, Group, MathUtils, Plane, Raycaster, Scene, Vector2, Vector3, MeshBasicMaterial, Mesh, OctahedronGeometry, type Object3D } from 'three';
 import type { ClientEntity, CombatHitEvent, WorldEffectEvent, WorldState } from '../state/worldState.ts';
@@ -186,6 +186,14 @@ export class GameRenderer {
     const height = this.canvas.clientHeight;
     this.look.resize(width, height);
     this.cameraRig.resize(width, height);
+  }
+
+  hardware(): Hardware {
+    const gl = this.look.renderer.getContext();
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = String((info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null) ?? gl.getParameter(gl.RENDERER) ?? '');
+    const memory = (navigator as Navigator & { readonly deviceMemory?: number }).deviceMemory;
+    return { renderer, cores: navigator.hardwareConcurrency || 4, memory: typeof memory === 'number' ? memory : null };
   }
 
   applyGraphics(settings: GameSettings): void {
