@@ -2,7 +2,7 @@ import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
 
 const PITCH_RANGE = { minimum: MathUtils.degToRad(10), maximum: MathUtils.degToRad(82) } as const;
 const DISTANCE_RANGE = { minimum: 3.5, maximum: 30 } as const;
-const DEFAULT_ORBIT = { yaw: MathUtils.degToRad(45), pitch: MathUtils.degToRad(52), distance: 11 } as const;
+const DEFAULT_ORBIT = { yaw: MathUtils.degToRad(25), pitch: MathUtils.degToRad(36), distance: 13 } as const;
 const CLIP_PLANES = { near: 0.3, far: 900 } as const;
 const NEAR_PER_DISTANCE = 0.03;
 const NEAR_LIMIT = 0.9;

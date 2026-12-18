@@ -105,11 +105,11 @@ export const DOOR_OPENING = 13;
 const TOP = WALL_LAYERS - 1;
 
 const DOOR = {
-  lit: 0x4fd8ff,
-  amber: 0xffb24a,
-  status: 0x3fbf7f,
-  deck: 0x1d2b35,
-  deckSeam: 0x111b21,
+  lit: 0x14e4ff,
+  amber: 0xff9834,
+  status: 0x3af4ce,
+  deck: 0x2a364b,
+  deckSeam: 0x1c2332,
   groove: 0x0b1014,
   rail: 0x6f7c86,
   stone: 0x857e72,
@@ -271,6 +271,7 @@ export function frameVoxel(door: Doorway, spot: DoorSpot, h: number, grain: numb
     }
     case 'cladding': {
       if (h === bottom && face) return hazard(Math.floor(along / 2));
+      if (h === bottom + 1 && face && jamb > 1) return glow(DOOR.lit);
       if (outdoor && h === bottom + 2 && fromCentre(door, along) < 1) return glow(DOOR.amber);
       break;
     }
@@ -300,6 +301,8 @@ export function revealVoxel(kind: JambKind, h: number, u: number, grain: number)
     case 'wall': {
       if (h <= 1) return solid(FACILITY_WALL.kick);
       if (arris) return solid(FACILITY_WALL.trim);
+      if (h === 2 || h === DOOR_OPENING - 3) return solid(WALL_PALETTE.wall.body);
+      if (u === 1 || u === R - 2) return h === 7 ? glow(DOOR.amber) : solid(DOOR.groove);
       if (u >= R / 2 - 1 && u <= R / 2 && h >= 3 && h <= DOOR_OPENING - 4) return glow(DOOR.lit);
       return solid(jitter(FACILITY_WALL.body, 0.025, grain));
     }

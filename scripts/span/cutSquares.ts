@@ -48,6 +48,13 @@ const land: LandMap = drawLand(parseLandPlan(process.env.SPAN_LAND_IN ? JSON.par
 
 type Placement = { id: string; object: string; at: { room: string; dx: number; dy: number }; facing?: 'north' | 'east' | 'south' | 'west' };
 
+const COASTAL_NIGHT: DistrictLayout['ambience'] = { darkness: 0.56, tint: '#3c5186', fog: '#342b60', sky: '#303268', weather: ['drizzle', 'mist'], haze: 1.06 };
+const DISTRICT_AMBIENCE: Readonly<Record<string, DistrictLayout['ambience']>> = {
+  'site-kestrel': COASTAL_NIGHT,
+  'kestrel-commons': COASTAL_NIGHT,
+  'neon-row': { darkness: 0.59, tint: '#554c92', fog: '#48266a', sky: '#321e5b', weather: ['rain'], haze: 1.15 },
+};
+
 const AMBIENCE: Readonly<Record<string, DistrictLayout['ambience']>> = {
   'kestrel-reach': { darkness: 0.18, tint: '#dfe8f0', fog: '#b8c6d4', sky: '#9ab8d4', weather: ['mist'], haze: 1 },
   'harrow-terraces': { darkness: 0.22, tint: '#e8e0cc', fog: '#c9bfa6', sky: '#c8bc9c', weather: ['dust'], haze: 1 },
@@ -378,7 +385,7 @@ function layoutFor(cut: Cut): DistrictLayout {
     tier,
     region: cut.region,
     condition: place?.condition ?? CONDITION[cut.region],
-    ambience: AMBIENCE[cut.region],
+    ambience: DISTRICT_AMBIENCE[id] ?? AMBIENCE[cut.region],
     size: { width: SQUARE, height: SQUARE },
     square: { column: cut.column, row: cut.row },
     steps,

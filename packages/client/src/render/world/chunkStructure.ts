@@ -11,6 +11,7 @@ import type { LandPalette } from './landPalette.ts';
 import { peakFieldOf, type PeakField } from './peaks.ts';
 import { paintRoof, roofPlanOf, type RoofBox } from './roofs.ts';
 import { joinMeshes, towerShellAt } from './towerMassing.ts';
+import { wayfindingFor } from './wayfinding.ts';
 import { groundRegionsOf } from './groundFrontier.ts';
 import { FLOOR_LAYERS, TILE_RESOLUTION, ZONE_MESH_ORIGIN, ZONE_VOLUME_HEIGHT, ZONE_VOXEL_SIZE } from './worldScale.ts';
 
@@ -149,6 +150,7 @@ export function ownedLayoutOf(definition: ResolvedLevel, layout: SceneLayout): O
     heightAt: (point) => layout.heightAt(point),
     ownerAt: (point) => owners.districtAt(point) ?? owners.connectorAt(point),
     interiorAt: interiorMaskOf(layout),
+    wayfinding: wayfindingFor(definition),
     regionAt: (point) => land.wardAt(point),
     paletteRegionAt: groundRegionsOf({ width: layout.width, height: layout.height, tileAt: (point) => layout.tileAt(point), wardAt: (point) => land.wardAt(point), grounds }),
   };

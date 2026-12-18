@@ -5,7 +5,7 @@
   "tier": 6,
   "region": "halcyon",
   "condition": "worn",
-  "ambience": { "darkness": 0.5, "tint": "#4a3a6e", "fog": "#3a2c5c", "sky": "#4a2e66", "weather": ["rain"], "haze": 1.2 },
+  "ambience": { "darkness": 0.59, "tint": "#554c92", "fog": "#48266a", "sky": "#321e5b", "weather": ["rain"], "haze": 1.15 },
   "size": { "width": 64, "height": 64 },
   "square": { "column": 5, "row": 2 },
   "steps": [

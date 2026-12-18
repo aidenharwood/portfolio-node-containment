@@ -3,6 +3,7 @@ import { DenseVolume } from '../voxel/denseVolume.ts';
 import { darken, jitter, mix, noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE, VOXEL_SOLID, type VoxelKind } from '../voxel/voxelKinds.ts';
 import { smoothNoise, tileBase, type OwnedLayout } from './levelVoxels.ts';
+import { rooftopSign } from './wayfinding.ts';
 import { airUnit, aerial, vent, waterTank } from './rooftopProps.ts';
 import { HAZARD, WALL_PALETTE } from './wallPalette.ts';
 import { FLOOR_LAYERS, TILE_RESOLUTION, WALL_LAYERS } from './worldScale.ts';
@@ -405,6 +406,13 @@ export function paintRoof(layout: OwnedLayout, building: RoofBuilding): RoofVolu
   const roof = new RoofCanvas(building, layout.width, floor);
   paintSkirts(roof);
   STYLES[building.material](roof);
+  if (layout.wayfinding) {
+    for (const wall of building.walls) {
+      if (wall.kind !== 'door') continue;
+      const frontage = layout.wayfinding.get(wall.y * layout.width + wall.x);
+      if (frontage) rooftopSign(roof.put, frontage, roof.eaves + 1, roof.width);
+    }
+  }
   return { volume: roof.volume, floor };
 }
 

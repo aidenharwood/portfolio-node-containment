@@ -3,10 +3,11 @@ import { DenseVolume, RaisedCanvas, type VoxelCanvas } from '../voxel/denseVolum
 import { darken, jitter, lighten, mix, noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE, VOXEL_EMPTY, VOXEL_GLASS, VOXEL_SOLID, type VoxelKind } from '../voxel/voxelKinds.ts';
 import { doorGround, doorSpot, doorwayAt, frameVoxel, gatePostVoxel, revealVoxel, seamPylonVoxel, thresholdVoxel, type Doorway } from './doorways.ts';
+import { apronPaint, type Frontage } from './wayfinding.ts';
 import { decalColor } from './floorDecals.ts';
 import { SLOPE_REACH, SLOPED, slopeHeadroom, slopeOffsets } from './ground.ts';
 import { blendLand, dominantLand, isLandBlend, landSpotOf, paletteAt, type LandPalette, type LandSpot } from './landPalette.ts';
-import { FACADE_BAND, HAZARD, WALL_PALETTE } from './wallPalette.ts';
+import { FACILITY_WALL, HAZARD, ROOFLINE_GLOWS, TOWER_FACE, TOWER_GLOWS, TOWER_SIGNS, WALL_FACE, WALL_PALETTE, WINDOW_GLOWS } from './wallPalette.ts';
 import { blockMark, laneMark, trackPieceAt, trackRise, type TrackMark } from './trackPieces.ts';
 import { fillBox, type VoxelPut } from './rooftopProps.ts';
 import { FLOOR_LAYERS, STEP_VOXELS, TILE_RESOLUTION, WALL_LAYERS, ZONE_VOLUME_HEIGHT } from './worldScale.ts';
@@ -17,22 +18,22 @@ const FLOOR = 1;
 
 const COLORS = {
   subfloor: 0x0d1418,
-  plating: 0x1d2b35,
-  platingSeam: 0x111b21,
-  rivet: 0x3d5464,
+  plating: 0x2a364b,
+  platingSeam: 0x1c2332,
+  rivet: 0x596379,
   inlay: 0x1b6a80,
   grateFrame: 0x2b3a44,
   grateBar: 0x1c2830,
   grateGlow: 0x0e4252,
-  carpet: 0x2a2338,
+  carpet: 0x343448,
   rustBright: 0x7a4a2a,
   algae: 0x3c4434,
-  carpetTrim: 0x5a4a2a,
-  terrazzo: 0x34373a,
+  carpetTrim: 0x976068,
+  terrazzo: 0x353947,
   terrazzoChip: 0x45484b,
   terrazzoWarm: 0x4a4038,
-  terrazzoStrip: 0x4a4232,
-  ceramic: 0x4a565c,
+  terrazzoStrip: 0x526881,
+  ceramic: 0x536878,
   ceramicGrout: 0x2a3236,
   boards: 0x3a3634,
   boardsSeam: 0x1e1c1c,
@@ -41,17 +42,17 @@ const COLORS = {
   hazardYellow: HAZARD.yellow,
   hazardBlack: HAZARD.black,
   coolantBed: 0x0a2733,
-  wallBody: 0x2a3a45,
-  wallCap: 0x3b4b57,
-  wallKick: 0x151c21,
+  wallBody: FACILITY_WALL.body,
+  wallCap: FACILITY_WALL.cap,
+  wallKick: FACILITY_WALL.kick,
   wallCut: 0x34444f,
   wallCutHatch: 0x46596a,
-  wallTrim: 0x2f4250,
-  wallPanel: 0x34495a,
+  wallTrim: FACILITY_WALL.trim,
+  wallPanel: 0x3b526e,
   wallDark: 0x0b1014,
-  lightStrip: 0x4fd8ff,
+  lightStrip: 0x18e4ff,
   lightFrame: 0x111a20,
-  statusLed: 0x3fbf7f,
+  statusLed: 0xfaa02c,
   glass: 0x8feaff,
   glassFrame: 0x33434e,
   ballast: 0x15191b,
@@ -91,6 +92,7 @@ export type Side = 'north' | 'south' | 'east' | 'west';
 const isWallKind = (kind: TileKindId): boolean => TILE_KINDS[kind].structure === 'wall';
 
 export interface OwnedLayout extends TileLayout {
+  readonly wayfinding?: ReadonlyMap<number, Frontage>;
   readonly ownerAt?: (point: TilePoint) => string | undefined;
   readonly interiorAt?: (point: TilePoint) => boolean;
   readonly regionAt?: (point: TilePoint) => RegionId | undefined;
@@ -164,7 +166,7 @@ export function paintTileRows(volume: DenseVolume, layout: OwnedLayout, region: 
       else if (kind === 'glass') paintGlass(canvas, tx, ty);
       else if (kind === 'track') paintTrack(volume, layout, tx, ty, base, palette);
       else if (kind === 'door') paintDoorway(canvas, layout, tx, ty, land);
-      else paintFloor(canvas, kind, tx, ty, 'x', land, decals?.get(tileKey({ x: tx, y: ty })), seamsOf(layout, kind, tx, ty), blendNeighborsOf(layout, kind, tx, ty), wallsBeside(layout, tx, ty), kerbsOf(layout, kind, tx, ty));
+      else paintFloor(canvas, kind, tx, ty, 'x', land, decals?.get(tileKey({ x: tx, y: ty })), seamsOf(layout, kind, tx, ty), blendNeighborsOf(layout, kind, tx, ty), wallsBeside(layout, tx, ty), kerbsOf(layout, kind, tx, ty), layout.wayfinding?.get(ty * layout.width + tx));
       if (LAND.has(kind)) shadeLand(canvas, layout, kind, tx, ty, land);
       if (base > 0 && kind !== 'track' && !massing) paintEarth(volume, layout, kind, tx, ty, base, palette);
       if (SLOPED.has(kind)) slopeLand(volume, layout, tx, ty, base);
@@ -556,7 +558,7 @@ function weathered(color: number, kind: TileKindId, vx: number, vz: number, lx: 
   return shaded;
 }
 
-function paintFloor(volume: VoxelCanvas, kind: TileKindId, tx: number, ty: number, axis: Axis, land: LandSpot, cells?: readonly DecalCell[], seams?: Seams | null, blendNeighbors: readonly BlendNeighbor[] = [], walls: Seams | null = null, kerbs: Seams | null = null): void {
+function paintFloor(volume: VoxelCanvas, kind: TileKindId, tx: number, ty: number, axis: Axis, land: LandSpot, cells?: readonly DecalCell[], seams?: Seams | null, blendNeighbors: readonly BlendNeighbor[] = [], walls: Seams | null = null, kerbs: Seams | null = null, frontage?: Frontage): void {
   const tile: FloorTile = { tx, ty, tone: noise3(tx, ty, 0, 11), axis };
   const palette = dominantLand(land);
   for (let lz = 0; lz < R; lz++) {
@@ -583,12 +585,24 @@ function paintFloor(volume: VoxelCanvas, kind: TileKindId, tx: number, ty: numbe
       if (kerbs && onSeam(kerbs, lx, lz)) {
         const grain = noise3(vx, FLOOR, vz, 241);
         volume.set(vx, FLOOR, vz, jitter(COLORS.kerb, 0.03, grain));
-        volume.set(vx, FLOOR + 1, vz, jitter(COLORS.kerbTop, 0.03, grain));
+        const across = kerbs.west || kerbs.east ? vz : vx;
+        if (kind === 'paving' && across % (R * 3) < 4) volume.set(vx, FLOOR + 1, vz, 0x1bbedb, VOXEL_EMISSIVE);
+        else volume.set(vx, FLOOR + 1, vz, jitter(COLORS.kerbTop, 0.03, grain));
         continue;
       }
       const decal = cells ? decalColor(cells, lx, lz, surface.color, noise3(vx, FLOOR, vz, 3)) : null;
       if (decal) volume.set(vx, FLOOR, vz, decal.color, decal.emissive ? VOXEL_EMISSIVE : VOXEL_SOLID);
-      else volume.set(vx, FLOOR, vz, surface.kind === VOXEL_SOLID ? weathered(surface.color, kind, vx, vz, lx, lz, walls) : surface.color, surface.kind);
+      else {
+        if (kind === 'plating' && walls && wallDistance(walls, lx, lz) === 1) {
+          const along = walls.east || walls.west ? vz : vx;
+          if (along % (R * 2) >= 10 && along % (R * 2) < 15) {
+            volume.set(vx, FLOOR, vz, 0x18a2be, VOXEL_EMISSIVE);
+            continue;
+          }
+        }
+        const painted = frontage ? apronPaint(frontage, vx, vz, surface.color) : surface.color;
+        volume.set(vx, FLOOR, vz, surface.kind === VOXEL_SOLID ? weathered(painted, kind, vx, vz, lx, lz, walls) : painted, surface.kind);
+      }
     }
   }
 }
@@ -725,6 +739,7 @@ function floorVoxel(kind: TileKindId, lx: number, lz: number, vx: number, vz: nu
   switch (kind) {
     case 'plating': {
       if (edge) return solid(COLORS.platingSeam);
+      if (lx + lz === 3 || lx + lz === 13) return solid(COLORS.platingSeam);
       if (lx === 1 && lz === 1) return solid(COLORS.rivet);
       if (tile.tone > 0.975 && lz >= 3 && lz <= 4 && lx >= 2 && lx <= 5) return solid(darken(COLORS.inlay, 0.4));
       return solid(jitter(COLORS.plating, 0.018, tile.tone));
@@ -836,11 +851,7 @@ const SIDE_SALT: Readonly<Record<Side, number>> = { north: 1, south: 2, east: 3,
 
 
 const FACADE = {
-  band: FACADE_BAND,
-  litWindow: 0xffd08a,
-  darkWindow: 0x161c22,
-  slit: 0x9feaff,
-  sill: 0x8a857b,
+  ...WALL_FACE,
   plaster: 0x7d766a,
   rail: 0x5d666c,
   skirting: 0x241e1a,
@@ -864,9 +875,6 @@ export function facesOutdoors(layout: OwnedLayout, tx: number, ty: number, side:
   return kind !== 'void' && kind !== 'door' && !isWallKind(kind) && !layout.interiorAt(beside);
 }
 
-const WINDOW_GLOWS = [0xffc070, 0xffc070, 0xffc070, 0xffa040, 0xffa040, FACADE.litWindow, FACADE.litWindow, 0xffc070, 0x19d9ff, 0xff2a8a];
-
-const ROOFLINE_NEON = [0xff2a8a, 0x19d9ff, 0xffb21a, 0x9a5cff] as const;
 export const NEON_RUN = 6;
 const NEON_SHARE = 0.35;
 const NEON_ROWS = 2;
@@ -876,7 +884,7 @@ export function rooflineNeonGlow(material: WallMaterialId, tx: number, ty: numbe
   const runX = Math.floor(tx / NEON_RUN);
   const runY = Math.floor(ty / NEON_RUN);
   if (noise3(runX, runY, SIDE_SALT[side], 311) < 1 - NEON_SHARE) return null;
-  return ROOFLINE_NEON[Math.floor(noise3(runX, runY, SIDE_SALT[side], 313) * ROOFLINE_NEON.length)] ?? ROOFLINE_NEON[0];
+  return ROOFLINE_GLOWS[Math.floor(noise3(runX, runY, SIDE_SALT[side], 313) * ROOFLINE_GLOWS.length)] ?? ROOFLINE_GLOWS[0];
 }
 
 function rooflineNeon(material: WallMaterialId, tx: number, ty: number, side: Side, h: number): number | null {
@@ -932,6 +940,8 @@ function exteriorVoxel(material: WallMaterialId, tx: number, ty: number, side: S
     }
     case 'wall': {
       if (h === 3 || h === 4) return { color: FACADE.band };
+      if (h === 2 || (h >= 8 && h <= 11)) return { color: palette.plinth };
+      if (h === 14) return { color: COLORS.wallBody };
       if (u === 0 || h % 6 === 1) return { color: palette.joint };
       return { color: jitter(palette.body, 0.015, grain) };
     }
@@ -943,6 +953,10 @@ function interiorVoxel(material: WallMaterialId, h: number, u: number, grain: nu
   if (h <= 1) return { color: FACADE.skirting };
   if (h <= 6) return { color: jitter(palette.dado, 0.02, grain) };
   if (h === 7) return { color: FACADE.rail };
+  if (material === 'cladding') {
+    if (h === 12 && u > 0) return { color: 0xff2689, kind: VOXEL_EMISSIVE };
+    return { color: h === 11 || h === 13 ? COLORS.wallKick : jitter(0x444763, 0.015, grain) };
+  }
   return { color: darken(jitter(FACADE.plaster, 0.03, grain), u === 0 ? 0.12 : 0) };
 }
 
@@ -1038,18 +1052,12 @@ export function drawnTopAt(layout: OwnedLayout, tx: number, ty: number): number 
 
 export const TOWER = {
   deck: 0x2c2f31,
-  plinth: 0x1f2326,
-  shop: 0x10161c,
-  fascia: 0x1a1f24,
-  sill: 0x767b7e,
-  mullion: 0x23292e,
-  glass: 0x131a21,
+  ...TOWER_FACE,
   glassBlue: 0x1b2833,
   headHouse: 0x4a5054,
 } as const;
 
-const TOWER_WINDOWS = [0xffc070, 0xffc070, 0xffd08a, 0xffd08a, 0xffa040, 0xfff0d0, 0xffc070, 0x8fe8ff, 0xff7ab8] as const;
-export const TOWER_NEON = [0xff2a8a, 0x19d9ff, 0xffb21a, 0x9a5cff, 0x3dffa8] as const;
+export const TOWER_NEON = TOWER_SIGNS;
 
 function openTowerSides(layout: OwnedLayout, tx: number, ty: number, base: number): Map<Side, number> {
   const open = new Map<Side, number>();
@@ -1072,13 +1080,13 @@ export function towerFace(material: WallMaterialId, side: Side, along: number, v
     const bay = Math.floor(along / R);
     const u = ((along % R) + R) % R;
     if (above >= GROUND_FLOOR - 2) {
-      if (noise3(bay, block, salt, 719) < 0.3) return { color: TOWER_NEON[Math.floor(noise3(bay, block, salt, 721) * TOWER_NEON.length)] ?? TOWER_NEON[0], kind: VOXEL_EMISSIVE };
+      if (noise3(bay, block, salt, 719) < 0.68) return { color: TOWER_NEON[Math.floor(noise3(Math.floor(bay / 3), block, salt, 721) * TOWER_NEON.length)] ?? TOWER_NEON[0], kind: VOXEL_EMISSIVE };
       return { color: TOWER.fascia };
     }
     if (u === 0) return { color: TOWER.mullion };
     if (above === 2) return { color: TOWER.sill };
     if (noise3(bay, block, salt, 727) < 0.5) return { color: TOWER.shop, recessed: true };
-    const glow = TOWER_WINDOWS[Math.floor(noise3(bay, block, salt, 729) * TOWER_WINDOWS.length)] ?? FACADE.litWindow;
+    const glow = TOWER_GLOWS[Math.floor(noise3(bay, block, salt, 729) * TOWER_GLOWS.length)] ?? FACADE.litWindow;
     return { color: above === GROUND_FLOOR - 3 ? darken(glow, 0.3) : glow, kind: VOXEL_EMISSIVE, recessed: true };
   }
   const level = top - 1 - vy;
@@ -1090,7 +1098,7 @@ export function towerFace(material: WallMaterialId, side: Side, along: number, v
   const pane = Math.floor(along / 4);
   const share = noise3(storey, block, salt, 731) < DARK_STOREYS ? 0 : (0.15 + 0.6 * noise3(storey, block, salt, 733)) / (1 + LIT_FADE * Math.max(0, -storey));
   if (noise3(pane, storey, block + salt, 739) >= share) return { color: TOWER.glass, recessed: true };
-  const glow = TOWER_WINDOWS[Math.floor(noise3(pane, storey, block + salt, 743) * TOWER_WINDOWS.length)] ?? FACADE.litWindow;
+  const glow = TOWER_GLOWS[Math.floor(noise3(Math.floor(pane / 5), storey, block + salt, 743) * TOWER_GLOWS.length)] ?? FACADE.litWindow;
   return { color: glow, kind: VOXEL_EMISSIVE, recessed: true };
 }
 
@@ -1590,6 +1598,8 @@ function paintWallFace(
 
   if (h <= 1) return volume.set(vx, vy, vz, COLORS.wallKick);
   if (h === 2) return volume.set(vx, vy, vz, COLORS.wallTrim);
+  if (h === 3 && variation > 0.48) return volume.set(vx, vy, vz, WALL_FACE.band);
+  if (h === 14) return volume.set(vx, vy, vz, COLORS.wallKick);
 
   const inner = u >= 1 && u <= R - 2;
   if (variation > 0.74 && inner) {
@@ -1607,7 +1617,8 @@ function paintWallFace(
     return carve(COLORS.wallDark);
   }
   const seam = u === 0 ? 0.18 : 0;
-  volume.set(vx, vy, vz, darken(jitter(COLORS.wallBody, 0.015, noise3(Math.floor(vx / 4), Math.floor(vy / 4), Math.floor(vz / 4), 9)), seam));
+  const panel = h >= 8 && h <= 13 ? 0x8e9fa8 : COLORS.wallBody;
+  volume.set(vx, vy, vz, darken(jitter(panel, 0.015, noise3(Math.floor(vx / 4), Math.floor(vy / 4), Math.floor(vz / 4), 9)), seam));
 }
 
 function paintGlass(volume: VoxelCanvas, tx: number, ty: number): void {

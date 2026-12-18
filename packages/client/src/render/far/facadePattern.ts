@@ -3,7 +3,7 @@ import { Color } from 'three';
 import { darken, noise3 } from '../voxel/palette.ts';
 import type { OwnedLayout, Side } from '../world/levelVoxels.ts';
 import { towerBlockAt } from '../world/towerMassing.ts';
-import { FACADE_BAND, WALL_PALETTE } from '../world/wallPalette.ts';
+import { ROOFLINE_GLOWS, TOWER_FACE, TOWER_GLOWS, TOWER_SIGNS, WALL_FACE, WALL_PALETTE, WINDOW_GLOWS } from '../world/wallPalette.ts';
 import { FLOOR_LAYERS, STEP_VOXELS, TILE_RESOLUTION, WALL_LAYERS } from '../world/worldScale.ts';
 
 const R = TILE_RESOLUTION;
@@ -22,27 +22,7 @@ const FAR_CROWN_DROP = 2;
 
 export const SIDE_SALT: Readonly<Record<Side, number>> = { north: 1, south: 2, east: 3, west: 4 };
 
-export const TOWER_FACE = {
-  plinth: 0x1f2326,
-  shop: 0x10161c,
-  fascia: 0x1a1f24,
-  sill: 0x767b7e,
-  mullion: 0x23292e,
-  glass: 0x131a21,
-} as const;
-
-export const WALL_FACE = {
-  litWindow: 0xffd08a,
-  darkWindow: 0x161c22,
-  slit: 0x9feaff,
-  sill: 0x8a857b,
-  band: FACADE_BAND,
-} as const;
-
-export const TOWER_GLOWS = [0xffc070, 0xffc070, 0xffd08a, 0xffd08a, 0xffa040, 0xfff0d0, 0xffc070, 0x8fe8ff, 0xff7ab8] as const;
-export const TOWER_SIGNS = [0xff2a8a, 0x19d9ff, 0xffb21a, 0x9a5cff, 0x3dffa8] as const;
-export const WINDOW_GLOWS = [0xffc070, 0xffc070, 0xffc070, 0xffa040, 0xffa040, WALL_FACE.litWindow, WALL_FACE.litWindow, 0xffc070, 0x19d9ff, 0xff2a8a] as const;
-export const ROOFLINE_GLOWS = [0xff2a8a, 0x19d9ff, 0xffb21a, 0x9a5cff] as const;
+export { TOWER_FACE, TOWER_SIGNS };
 
 export interface FacadeVoxel {
   readonly color: number;
@@ -90,7 +70,7 @@ export function towerFacade(material: WallMaterialId, side: Side, along: number,
   if (above < 2) return solid(TOWER_FACE.plinth);
   if (above < FACADE_GROUND_FLOOR) {
     const bay = Math.floor(along / R);
-    if (above >= FACADE_GROUND_FLOOR - 2) return noise3(bay, block, salt, 719) < 0.3 ? glowing(pick(TOWER_SIGNS, noise3(bay, block, salt, 721))) : solid(TOWER_FACE.fascia);
+    if (above >= FACADE_GROUND_FLOOR - 2) return noise3(bay, block, salt, 719) < 0.68 ? glowing(pick(TOWER_SIGNS, noise3(Math.floor(bay / 3), block, salt, 721))) : solid(TOWER_FACE.fascia);
     if (wrap(along, R) === 0) return solid(TOWER_FACE.mullion);
     if (above === 2) return solid(TOWER_FACE.sill);
     if (noise3(bay, block, salt, 727) < 0.5) return solid(TOWER_FACE.shop);
@@ -105,7 +85,7 @@ export function towerFacade(material: WallMaterialId, side: Side, along: number,
   if (wrap(along, FACADE_PANE) === 0) return solid(TOWER_FACE.mullion);
   const pane = Math.floor(along / FACADE_PANE);
   if (noise3(pane, storey, block + salt, 739) >= towerShare(storey, block, salt)) return solid(TOWER_FACE.glass);
-  return glowing(pick(TOWER_GLOWS, noise3(pane, storey, block + salt, 743)));
+  return glowing(pick(TOWER_GLOWS, noise3(Math.floor(pane / 5), storey, block + salt, 743)));
 }
 
 export interface TowerSpot {
@@ -133,7 +113,7 @@ export function towerSpotAt(layout: OwnedLayout, tx: number, ty: number): TowerS
 export function towerPaneGlow(pane: number, storey: number, block: number, side: Side): number | null {
   const salt = SIDE_SALT[side];
   if (noise3(pane, storey, block + salt, 739) >= towerShare(storey, block, salt)) return null;
-  return pick(TOWER_GLOWS, noise3(pane, storey, block + salt, 743));
+  return pick(TOWER_GLOWS, noise3(Math.floor(pane / 5), storey, block + salt, 743));
 }
 
 export function windowGlow(material: WallMaterialId, tx: number, ty: number, side: Side): number | null {
@@ -168,7 +148,10 @@ export function wallFacade(material: WallMaterialId, tx: number, ty: number, sid
     const neon = rooflineGlow(material, tx, ty, side);
     if (neon !== null) return glowing(neon);
   }
-  if (material === 'wall' && (h === 3 || h === 4)) return solid(WALL_FACE.band);
+  if (material === 'wall') {
+    if (h === 3 || h === 4) return solid(WALL_FACE.band);
+    if (h === 2 || (h >= 8 && h <= 11)) return solid(WALL_PALETTE.wall.plinth);
+  }
   return null;
 }
 
@@ -248,7 +231,7 @@ FacadeLook towerVoxel( int material, int salt, int along, int vy, int street, in
 	if ( above < ${FACADE_GROUND_FLOOR} ) {
 		int bay = along / ${R};
 		if ( above >= ${FACADE_GROUND_FLOOR - 2} ) {
-			if ( facadeNoise( bay, block, salt, 719 ) < 0.3 ) return facadeGlowing( TOWER_SIGNS[ facadePick( facadeNoise( bay, block, salt, 721 ), ${TOWER_SIGNS.length} ) ] );
+			if ( facadeNoise( bay, block, salt, 719 ) < 0.68 ) return facadeGlowing( TOWER_SIGNS[ facadePick( facadeNoise( bay / 3, block, salt, 721 ), ${TOWER_SIGNS.length} ) ] );
 			return facadeSolid( TOWER_FASCIA );
 		}
 		if ( facadeWrap( along, ${R} ) == 0 ) return facadeSolid( TOWER_MULLION );
@@ -265,7 +248,7 @@ FacadeLook towerVoxel( int material, int salt, int along, int vy, int street, in
 	if ( facadeWrap( along, ${FACADE_PANE} ) == 0 ) return facadeSolid( TOWER_MULLION );
 	int pane = along / ${FACADE_PANE};
 	if ( facadeNoise( pane, storey, block + salt, 739 ) >= towerShare( storey, block, salt ) ) return facadeSolid( TOWER_GLASS );
-	return facadeGlowing( TOWER_GLOWS[ facadePick( facadeNoise( pane, storey, block + salt, 743 ), ${TOWER_GLOWS.length} ) ] );
+	return facadeGlowing( TOWER_GLOWS[ facadePick( facadeNoise( pane / 5, storey, block + salt, 743 ), ${TOWER_GLOWS.length} ) ] );
 }
 FacadeLook towerShopCell( int material, float lit, vec3 glow, float sign, vec3 signGlow ) {
 	vec3 body = ( 2.0 * 8.0 * TOWER_PLINTH + 7.0 * TOWER_SILL + 8.0 * TOWER_MULLION + 49.0 * ( 1.0 - lit ) * TOWER_SHOP + 16.0 * ( 1.0 - sign ) * TOWER_FASCIA ) / max( 1.0, 16.0 + 7.0 + 8.0 + 49.0 * ( 1.0 - lit ) + 16.0 * ( 1.0 - sign ) );
@@ -282,23 +265,24 @@ FacadeLook towerCell( int material, int salt, int along, int vy, int street, int
 	if ( above < ${FACADE_GROUND_FLOOR} ) {
 		int bay = along / ${R};
 		float lit = facadeNoise( bay, block, salt, 727 ) < 0.5 ? 0.0 : 1.0;
-		float sign = facadeNoise( bay, block, salt, 719 ) < 0.3 ? 1.0 : 0.0;
+		float sign = facadeNoise( bay, block, salt, 719 ) < 0.68 ? 1.0 : 0.0;
 		int glow = facadePick( facadeNoise( bay, block, salt, 729 ), ${TOWER_GLOWS.length} );
 		vec3 shop = ( TOWER_GLOWS_DIM[ glow ] + 6.0 * TOWER_GLOWS[ glow ] ) / 7.0;
-		return towerShopCell( material, lit, shop, sign, TOWER_SIGNS[ facadePick( facadeNoise( bay, block, salt, 721 ), ${TOWER_SIGNS.length} ) ] );
+		return towerShopCell( material, lit, shop, sign, TOWER_SIGNS[ facadePick( facadeNoise( bay / 3, block, salt, 721 ), ${TOWER_SIGNS.length} ) ] );
 	}
 	int storey = towerStorey( top - 1 - vy );
 	int pane = along / ${FACADE_PANE};
 	float lit = facadeNoise( pane, storey, block + salt, 739 ) >= towerShare( storey, block, salt ) ? 0.0 : 1.0;
-	return towerStoreyCell( material, lit, TOWER_GLOWS[ facadePick( facadeNoise( pane, storey, block + salt, 743 ), ${TOWER_GLOWS.length} ) ] );
+	return towerStoreyCell( material, lit, TOWER_GLOWS[ facadePick( facadeNoise( pane / 5, storey, block + salt, 743 ), ${TOWER_GLOWS.length} ) ] );
 }
 FacadeLook towerMean( int material, int salt, int vy, int street, int top, int block ) {
-	if ( vy - street < ${FACADE_GROUND_FLOOR} ) return towerShopCell( material, 0.5, TOWER_GLOW_MEAN, 0.3, TOWER_SIGN_MEAN );
+	if ( vy - street < ${FACADE_GROUND_FLOOR} ) return towerShopCell( material, 0.5, TOWER_GLOW_MEAN, 0.68, TOWER_SIGN_MEAN );
 	return towerStoreyCell( material, towerShare( towerStorey( top - 1 - vy ), block, salt ), TOWER_GLOW_MEAN );
 }
 vec3 wallBody( int material, int h, int u ) {
 	if ( material == 0 ) {
 		if ( h == 3 || h == 4 ) return WALL_BAND;
+        if ( h == 2 || ( h >= 8 && h <= 11 ) ) return FACADE_PLINTH[ 0 ];
 		return u == 0 || facadeWrap( h, 6 ) == 1 ? FACADE_JOINT[ 0 ] : FACADE_BODY[ 0 ];
 	}
 	return mix( FACADE_BODY[ material ], FACADE_JOINT[ material ], 0.3 );
@@ -326,7 +310,7 @@ FacadeLook wallVoxel( int material, int salt, int tx, int ty, int h, int u ) {
 	return facadeSolid( wallBody( material, h, u ) );
 }
 FacadeLook wallCell( int material, float bay, float lit, vec3 glow, float neon, vec3 neonGlow ) {
-	vec3 plain = material == 0 ? mix( FACADE_BODY[ 0 ], WALL_BAND, 0.15 ) : mix( FACADE_BODY[ material ], FACADE_JOINT[ material ], 0.3 );
+	vec3 plain = material == 0 ? mix( mix( FACADE_BODY[ 0 ], FACADE_PLINTH[ 0 ], 0.36 ), WALL_BAND, 0.15 ) : mix( FACADE_BODY[ material ], FACADE_JOINT[ material ], 0.3 );
 	float windowArea = material == 0 ? 0.0 : bay * 30.0;
 	float glassArea = material == 0 ? 0.0 : bay * 10.0;
 	float slitArea = material == 0 ? bay * 12.0 : 0.0;
