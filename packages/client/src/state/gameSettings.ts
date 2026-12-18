@@ -60,7 +60,7 @@ type PresetSettings = Pick<GameSettings, 'renderScale' | 'viewDistance' | 'antia
 
 export const PRESET_SETTINGS: Readonly<Record<GraphicsPreset, PresetSettings>> = {
   low: { renderScale: 'balanced', viewDistance: 'near', antialiasing: 'fast', shadows: 'off', ambientOcclusion: false, lights: 'low', surfaces: 'low', glow: 'off', weather: 'reduced', particles: 'low', grading: false, vignette: false, grain: false, sharpen: false },
-  medium: { renderScale: 'balanced', viewDistance: 'far', antialiasing: '2x', shadows: 'low', ambientOcclusion: false, lights: 'medium', surfaces: 'medium', glow: 'subtle', weather: 'reduced', particles: 'medium', grading: true, vignette: true, grain: false, sharpen: true },
+  medium: { renderScale: 'balanced', viewDistance: 'far', antialiasing: 'fast', shadows: 'low', ambientOcclusion: false, lights: 'medium', surfaces: 'medium', glow: 'subtle', weather: 'reduced', particles: 'medium', grading: true, vignette: true, grain: false, sharpen: true },
   high: { renderScale: 'sharp', viewDistance: 'vast', antialiasing: 'auto', shadows: 'high', ambientOcclusion: false, lights: 'high', surfaces: 'high', glow: 'full', weather: 'full', particles: 'high', grading: true, vignette: true, grain: true, sharpen: true },
   ultra: { renderScale: 'native', viewDistance: 'extreme', antialiasing: '4x', shadows: 'ultra', ambientOcclusion: true, lights: 'high', surfaces: 'high', glow: 'full', weather: 'full', particles: 'high', grading: true, vignette: true, grain: true, sharpen: true },
 };
