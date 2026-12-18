@@ -717,9 +717,38 @@ body {
   }
 }
 
+@media (max-width: 760px) and (max-height: 520px) and (orientation: landscape) {
+  .stage-frame::after {
+    display: none;
+  }
+
+  .stage-frame {
+    padding-top: 28px;
+  }
+
+  .stage-frame .avatar-preview {
+    width: min(100%, calc((100dvh - 92px) * 0.8)) !important;
+    height: auto !important;
+    aspect-ratio: 4 / 5;
+  }
+}
+
 @media (max-width: 760px), (max-height: 520px) {
+  .stage-controls:has(.toggle:only-of-type) {
+    top: 6px;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+
+  .stage-controls .toggle:only-of-type {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
   .stage-controls .toggle,
   .stage-controls .button {
+    pointer-events: auto;
     background: rgba(3, 8, 11, 0.82);
   }
 
