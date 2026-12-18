@@ -25,3 +25,15 @@ test('a zone with fewer lights than the limit keeps them all with no fade edge',
   assert.equal(lights.length, 5);
   assert.equal(edge, Infinity);
 });
+
+test('bounded selection matches stable sorting including ties and empty budgets', () => {
+  for (const focus of [new Vector3(16, 0, 16), new Vector3(31, 2, 27)]) {
+    const distance = distanceTo(focus);
+    const sorted = [...lamps].sort((a, b) => distance(a) - distance(b));
+    for (const limit of [0, 1, 2, 24, 48, 80, 81, 96]) {
+      const actual = assignLights(lamps, focus, limit);
+      assert.deepEqual(actual.lights, sorted.slice(0, limit));
+      assert.equal(actual.edge, limit && limit < lamps.length ? distance(sorted[limit - 1]!) : Infinity);
+    }
+  }
+});

@@ -245,7 +245,7 @@ export class SceneLook {
   private assignedLights: LightAssignment<LightSource> = NO_LIGHTS;
   private readonly fieldLights: FieldLight[] = Array.from({ length: FIELD_LIGHT_LIMIT }, () => ({ position: new Vector3(), color: new Color(), reach: 0 }));
   private lightTimer = 0;
-  private activeFieldLights = 0;
+  private activeFieldLights: FieldLight[] = [];
   private survey = false;
   private lastAmbience: BlendedAmbience | null = null;
   private reach: number | null = null;
@@ -476,14 +476,14 @@ export class SceneLook {
       const flicker = source.flicker ? 0.78 + 0.22 * (Math.sin(time * 7.3 + source.seed) * 0.5 + Math.sin(time * 17.1 + source.seed * 3) * 0.5) : 1;
       return source.intensity * LIGHT_INTENSITY_SCALE * flicker * fieldLightFade(Math.sqrt(source.position.distanceToSquared(focus)), edge);
     };
-    this.activeFieldLights = field.length;
+    if (field.length !== this.activeFieldLights.length) this.activeFieldLights = this.fieldLights.slice(0, field.length);
     field.forEach((source, index) => {
       const target = this.fieldLights[index]!;
       target.position.copy(source.position);
       target.color.setHex(source.color).multiplyScalar(strength(source));
       target.reach = source.radius * LIGHT_REACH;
     });
-    if (reassigned) buildFieldLightGrid(this.fieldLights.slice(0, field.length), focus);
+    if (reassigned) buildFieldLightGrid(this.activeFieldLights, focus);
   }
 
   render(camera: Camera, delta: number): void {
@@ -492,7 +492,7 @@ export class SceneLook {
     this.sky.setTime(this.time);
     setFieldTime(this.time);
     camera.updateMatrixWorld();
-    setFieldLights(this.fieldLights.slice(0, this.activeFieldLights), camera.matrixWorldInverse);
+    setFieldLights(this.activeFieldLights, camera.matrixWorldInverse);
     this.composer.render(delta);
     clearFieldLights();
   }
