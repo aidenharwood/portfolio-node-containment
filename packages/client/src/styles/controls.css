@@ -18,6 +18,7 @@
 
 .panel-heading {
   font-family: var(--font-display);
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.18em;
   font-size: var(--text-small);
@@ -27,6 +28,7 @@
 
 .eyebrow {
   font-family: var(--font-display);
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.2em;
   font-size: var(--text-label);
@@ -42,7 +44,7 @@
   border: 1px solid var(--color-line-strong);
   background: transparent;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-size: var(--text-small);
@@ -67,14 +69,14 @@
 }
 
 .button.primary {
-  background: linear-gradient(180deg, var(--color-accent-deep), #0c7ea3);
-  border-color: #6fe2ff;
+  background: linear-gradient(105deg, var(--color-accent), var(--color-accent-deep));
+  border-color: var(--color-accent);
   color: #021017;
   box-shadow: 0 0 18px rgba(79, 216, 255, 0.25);
 }
 
 .button.primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #34c2ef, #1696bf);
+  background: var(--color-accent-bright);
   color: #021017;
 }
 
@@ -100,6 +102,7 @@
 
 .field-label {
   font-family: var(--font-display);
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font-size: var(--text-label);
@@ -169,6 +172,7 @@
   border-bottom: 2px solid transparent;
   padding: 10px;
   font-family: var(--font-display);
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font-size: var(--text-small);
@@ -219,7 +223,7 @@
   padding: 4px 9px;
   font-size: var(--text-label);
   border: 1px solid var(--color-line);
-  border-radius: 999px;
+  border-radius: var(--radius);
   color: var(--color-text-muted);
   background: var(--color-surface-inset);
 }
@@ -253,7 +257,7 @@
 .swatch {
   width: 26px;
   height: 26px;
-  border-radius: 50%;
+  border-radius: 2px;
   border: 2px solid rgba(0, 0, 0, 0.6);
   box-shadow: 0 0 0 1px var(--color-line);
   cursor: pointer;

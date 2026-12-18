@@ -9,9 +9,9 @@ export function createLoginScreen(connection: GameConnection): Screen {
   let mode: Mode = 'login';
   const backdrop = createBackdrop();
 
-  const username = h('input', { className: 'field-input', autocomplete: 'username', maxLength: 20, placeholder: 'operative_id' });
+  const username = h('input', { className: 'field-input', autocomplete: 'username', maxLength: 20, placeholder: 'Enter ID' });
   const password = h('input', { className: 'field-input', type: 'password', autocomplete: 'current-password', placeholder: '••••••••' });
-  const confirm = h('input', { className: 'field-input', type: 'password', autocomplete: 'new-password', placeholder: 'repeat passphrase' });
+  const confirm = h('input', { className: 'field-input', type: 'password', autocomplete: 'new-password', placeholder: 'Repeat passphrase' });
   const confirmField = h('label', { className: 'field', hidden: true }, h('span', { className: 'field-label' }, 'Confirm passphrase'), confirm);
   const error = h('p', { className: 'form-error', role: 'alert' });
   const submit = h('button', { className: 'button primary wide', type: 'submit' }, 'Authenticate');
@@ -21,6 +21,8 @@ export function createLoginScreen(connection: GameConnection): Screen {
 
   const setMode = (next: Mode) => {
     mode = next;
+    loginTab.setAttribute('aria-pressed', String(mode === 'login'));
+    registerTab.setAttribute('aria-pressed', String(mode === 'register'));
     loginTab.classList.toggle('active', mode === 'login');
     registerTab.classList.toggle('active', mode === 'register');
     confirmField.hidden = mode === 'login';
@@ -32,6 +34,7 @@ export function createLoginScreen(connection: GameConnection): Screen {
         : '';
     error.textContent = '';
   };
+  setMode('login');
   loginTab.onclick = () => setMode('login');
   registerTab.onclick = () => setMode('register');
 
@@ -71,18 +74,20 @@ export function createLoginScreen(connection: GameConnection): Screen {
     'div',
     { className: 'screen login-screen' },
     backdrop.element,
-    h(
-      'div',
-      { className: 'login-layout' },
-      h(
-        'header',
-        { className: 'brand' },
-        h('div', { className: 'brand-mark' }, h('span', {}, 'M')),
-        h('h1', { className: 'brand-title' }, 'CONTAINMENT'),
-        h('p', { className: 'brand-subtitle' }, 'Meridian Directorate · Site Personnel Terminal'),
+    h('div', { className: 'login-layout' },
+      h('header', { className: 'terminal-brand' },
+        h('img', { src: '/favicon.svg', alt: '', width: 40, height: 30 }),
+        'Meridian Directorate',
       ),
-      h('section', { className: 'panel auth-panel' }, h('div', { className: 'panel-heading' }, 'Secure Access'), form),
-      h('p', { className: 'legal' }, 'Unauthorised access will be logged, contained, and studied.'),
+      h('section', { className: 'auth-panel' },
+        h('h1', { className: 'brand-title' }, 'Containment', h('span', {}, 'Online')),
+        form,
+      ),
+      h('footer', { className: 'terminal-footer' }, 'Site Kestrel', h('span', {}, 'Intake cohort 41')),
+    ),
+    h('div', { className: 'feed-label' },
+      h('span', {}, 'Halcyon'),
+      h('span', {}, 'Neon Row'),
     ),
   );
 

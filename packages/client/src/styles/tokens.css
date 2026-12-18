@@ -1,33 +1,62 @@
+@font-face {
+  font-family: 'Teko';
+  src: url('/fonts/teko-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Rajdhani';
+  src: url('/fonts/rajdhani-latin-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Rajdhani';
+  src: url('/fonts/rajdhani-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('/fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
-  --font-display: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Rajdhani', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
-  --color-void: #030608;
-  --color-surface: rgba(9, 16, 21, 0.92);
-  --color-surface-raised: rgba(16, 27, 34, 0.95);
-  --color-surface-inset: rgba(3, 8, 11, 0.75);
-  --color-line: rgba(79, 216, 255, 0.16);
-  --color-line-strong: rgba(79, 216, 255, 0.38);
-  --color-text: #d4e4ec;
-  --color-text-muted: #93a9b5;
-  --color-text-faint: #6f8794;
-  --color-accent: #4fd8ff;
-  --color-accent-dim: rgba(79, 216, 255, 0.22);
-  --color-warning: #ffb347;
-  --color-danger: #ff5e5e;
-  --color-success: #7cf29a;
+  --color-void: #060711;
+  --color-surface: rgba(8, 11, 25, 0.95);
+  --color-surface-raised: rgba(20, 24, 44, 0.97);
+  --color-surface-inset: rgba(3, 6, 18, 0.85);
+  --color-line: rgba(151, 177, 223, 0.24);
+  --color-line-strong: rgba(131, 205, 240, 0.46);
+  --color-text: #e6eefc;
+  --color-text-muted: #abbad2;
+  --color-text-faint: #91a1bf;
+  --color-accent: #52f5ff;
+  --color-accent-dim: rgba(43, 232, 255, 0.17);
+  --color-pink: #ff408e;
+  --color-warning: #ffbc55;
+  --color-danger: #ff576b;
+  --color-success: #5bffba;
   --color-gold: #ffd23f;
   --color-text-bright: #ffffff;
   --color-accent-bright: #c8f6ff;
-  --color-accent-deep: #1aa9d6;
+  --color-accent-deep: #14cfec;
   --color-speech: #ffe14d;
   --color-party: #8fd8ff;
 
   --rarity-standard: #b8c4cb;
-  --rarity-issued: #4fd8ff;
-  --rarity-restricted: #7cf29a;
+  --rarity-issued: #52f5ff;
+  --rarity-restricted: #5bffba;
   --rarity-classified: #c79bff;
-  --rarity-anomalous: #ffb347;
+  --rarity-anomalous: #ffbc55;
 
   --color-hostile: #ff7a6a;
 
@@ -46,7 +75,7 @@
   --window-padding: 16px 20px 14px;
   --touch-target: 44px;
 
-  --radius: 3px;
+  --radius: 1px;
   --bevel: 10px;
   --shadow-panel: 0 12px 40px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.02);
 }
