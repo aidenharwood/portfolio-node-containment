@@ -91,7 +91,7 @@ export function rooftopSign(put: VoxelPut, frontage: Frontage, base: number, ava
     for (const { x, y } of MARK) put(left + 5 + x, bottom + 4 + y, front, INK);
   }
   const start = left + (sign.number ? 23 : 5);
-  const lettering = sign.number ? 0xa5ebf6 : sign.accent;
+  const lettering = sign.number ? 0x60bbcc : sign.accent;
   for (const { x, y } of textCells(sign.text)) {
     fillBox(put, start + x * 2, front, 2, 1, bottom + 2 + y * 2, 2, () => lettering, VOXEL_EMISSIVE);
   }

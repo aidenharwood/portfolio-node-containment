@@ -130,6 +130,7 @@ export function buildFloorScatter(layout: OwnedLayout, region: TileRect, isOccup
       const land = landPaletteOf(layout.regionAt?.({ x: tx, y: ty }));
       const palette = scatterOf(land, kind);
       const cells = decals?.get(tileKey({ x: tx, y: ty }));
+      if (layout.wayfinding?.has(ty * layout.width + tx)) continue;
       if (!palette || isOccupied({ x: tx, y: ty }) || decalBlocksScatter(cells)) continue;
       const pieces = piecesFor(palette, cells);
       if (noise3(tx, ty, 0, 91) > palette.density) continue;

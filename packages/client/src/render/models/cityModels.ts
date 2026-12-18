@@ -121,7 +121,7 @@ const streetLamp: Builder = (seed) => {
   const top = style === 3 ? 46 : 40;
   const reach = style === 2 ? 7 : 4;
   const pole = CITY.graphite;
-  const light = seed % 4 === 2 ? CITY.pink : CITY.cyan;
+  const light = 0xdf126e;
   const model = new VoxelModel().fill(-3, 0, -3, 2, 0, 2, darken(CITY.darkSteel, 0.2));
   model.fill(-2, 1, -2, 1, 3, 1, (x, y, z) => (y === 3 ? lighten(CITY.darkSteel, 0.2) : jitter(CITY.darkSteel, 0.03, noise3(x, y, z, 5))));
   for (const [x, z] of [[-3, -3], [2, -3], [-3, 2], [2, 2]] as const) model.set(x, 1, z, CITY.steel);
@@ -142,7 +142,7 @@ const streetLamp: Builder = (seed) => {
     model.fill(-3, top, z(3 + reach), 2, top + 1, z(8 + reach), (_x, y) => (y === top + 1 ? lighten(pole, 0.1) : pole));
     model.fill(-2, top + 2, z(4 + reach), 1, top + 2, z(7 + reach), lighten(pole, 0.05));
     model.fill(-3, top - 1, z(3 + reach), 2, top - 1, z(8 + reach), CITY.darkSteel);
-    model.fill(-2, top - 1, z(4 + reach), 1, top - 1, z(7 + reach), CITY.led, VOXEL_EMISSIVE);
+    model.fill(-2, top - 1, z(4 + reach), 1, top - 1, z(7 + reach), light, VOXEL_EMISSIVE);
     model.fill(-2, top, z(9 + reach), 1, top + 1, z(9 + reach), light, VOXEL_EMISSIVE);
     for (const x of [-3, 2]) model.fill(x, top + 2, z(3 + reach), x, top + 2, z(8 + reach), CITY.panel);
     model.fill(-1, top + 2, z(4 + reach), 0, top + 2, z(7 + reach), light, VOXEL_EMISSIVE);

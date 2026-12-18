@@ -51,7 +51,10 @@ const blastFrame = (side: 1 | -1): Builder => (seed) => {
   if (side === 1) {
     badge(model, 11, 32, 1, CITY.cyan, VOXEL_EMISSIVE);
   } else {
-    stamp(model, textCells('0' + (seed + 1)), -23, 31, 1, CITY.led, 2, true);
+    for (let i = 0; i < 3; i++) {
+      const left = -22 + i * 5;
+      model.fill(left, 33, 1, left + 2, 38, 1, i < 2 ? 0x1388a7 : 0x15bcca, VOXEL_EMISSIVE);
+    }
   }
   model.fill(x(0), 43, -6, x(5), 43, -1, CITY.iron);
   const lamp = new VoxelModel().fill(x(1), 44, -5, x(4), 45, -2, CITY.amber, VOXEL_EMISSIVE);
