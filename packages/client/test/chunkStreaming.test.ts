@@ -4,7 +4,10 @@ import { chunkKey, chunkOf, type TileKindId, type TileLayout } from '@containmen
 import { FIXTURE_CONTENT } from '@containment/shared/fixtures';
 import { Mesh } from 'three';
 import { zoneOfLevel } from '../src/editor/previewLevel.ts';
-import { buildChunkPlaceholder, tileTint } from '../src/render/world/chunkPlaceholder.ts';
+import { buildChunkPlaceholder, meshChunkPlaceholder, tileTint } from '../src/render/world/chunkPlaceholder.ts';
+import { ChunkMesherPool, type MesherWorker, type PlaceholderRequest, type StructureReply, type WorkerRequest } from '../src/render/world/chunkMesher.ts';
+import { ownedLayoutOf } from '../src/render/world/chunkStructure.ts';
+import { packMeshes } from '../src/render/voxel/packedMeshes.ts';
 import { chunkRegion } from '../src/render/world/chunkView.ts';
 import { LevelScene } from '../src/render/world/levelScene.ts';
 import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
@@ -90,4 +93,30 @@ test('a placeholder tile sits at the height of the floor it stands in for', () =
   assert.ok(heights.has(Math.round(STEP_HEIGHT * 1000) / 1000), [...heights].join(' '));
   assert.ok(heights.has(Math.round(2 * STEP_HEIGHT * 1000) / 1000), [...heights].join(' '));
   assert.ok(tileTint('grass').green > tileTint('grass').blue);
+});
+
+test('a placeholder meshed by a worker matches the one built on the main thread', async () => {
+  const requests: WorkerRequest[] = [];
+  const worker: MesherWorker = { onmessage: null, onerror: null, postMessage: (message) => void requests.push(message), terminate: () => undefined };
+  const pool = new ChunkMesherPool(1, () => worker);
+  const region = chunkRegion(chunkOf({ x: 16, y: 16 }), wilds);
+  assert.ok(region);
+  const job = pool.requestPlaceholder(level.id, region, () => 0);
+  await new Promise<void>((resolve) => queueMicrotask(resolve));
+  const request = requests[0] as PlaceholderRequest;
+  assert.equal(request.kind, 'placeholder');
+  const layout = ownedLayoutOf(level, level.scene);
+  const meshed = meshChunkPlaceholder(layout, request.region);
+  assert.ok(meshed);
+  const transfer = new Set<ArrayBuffer>();
+  const packed = structuredClone(packMeshes(meshed, transfer), { transfer: [...transfer] });
+  worker.onmessage?.({ data: { id: request.id, placeholder: packed } } as MessageEvent<StructureReply>);
+  assert.ok(job.done && !job.failed);
+  const local = buildChunkPlaceholder(layout, region);
+  assert.ok(local && job.meshes?.solid);
+  const solid = local.children.find((child): child is Mesh => child instanceof Mesh && child.name === 'solid');
+  assert.ok(solid);
+  for (const name of ['position', 'normal', 'color']) assert.deepEqual([...job.meshes.solid.getAttribute(name).array], [...solid.geometry.getAttribute(name).array]);
+  assert.deepEqual([...(job.meshes.solid.index?.array ?? [])], [...(solid.geometry.index?.array ?? [])]);
+  pool.dispose();
 });

@@ -2,6 +2,7 @@ import { isBuildingWall, type RegionId, type TileKindId, type TileRect, type Wal
 import { BufferAttribute, BufferGeometry, Color, type Group } from 'three';
 import { FACADE_GROUND_FLOOR, FACADE_PANE, FACADE_STOREY, TOWER_FACE, TOWER_SIGNS, towerBlock, towerFacade, towerPaneGlow, towerSpotAt, wallFacade, type FacadeVoxel, type TowerSpot } from '../far/facadePattern.ts';
 import { createVoxelObject } from '../voxel/voxelMaterials.ts';
+import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
 import { VOXEL_EMPTY } from '../voxel/voxelKinds.ts';
 import { buildTileVolume, facesOutdoors, massingAt, tileBase, TOWER, type OwnedLayout, type Side } from './levelVoxels.ts';
 import { WALL_PALETTE } from './wallPalette.ts';
@@ -228,7 +229,18 @@ function paintFacades(sinks: FacadeSinks, layout: OwnedLayout, tx: number, ty: n
   return painted;
 }
 
+export function placeholderGroup(meshes: VoxelMeshes): Group {
+  const group = createVoxelObject(meshes, { castShadow: false });
+  group.name = 'chunkPlaceholder';
+  return group;
+}
+
 export function buildChunkPlaceholder(layout: OwnedLayout, region: TileRect): Group | null {
+  const meshes = meshChunkPlaceholder(layout, region);
+  return meshes ? placeholderGroup(meshes) : null;
+}
+
+export function meshChunkPlaceholder(layout: OwnedLayout, region: TileRect): VoxelMeshes | null {
   const solid = new QuadSink();
   const sinks: FacadeSinks = { solid, glow: new QuadSink() };
   const spots = new Map<number, TowerSpot | null>();
@@ -282,8 +294,5 @@ export function buildChunkPlaceholder(layout: OwnedLayout, region: TileRect): Gr
     }
   }
   const geometry = solid.geometry();
-  if (!geometry) return null;
-  const group = createVoxelObject({ solid: geometry, emissive: sinks.glow.geometry(), glass: null }, { castShadow: false });
-  group.name = 'chunkPlaceholder';
-  return group;
+  return geometry ? { solid: geometry, emissive: sinks.glow.geometry(), glass: null } : null;
 }

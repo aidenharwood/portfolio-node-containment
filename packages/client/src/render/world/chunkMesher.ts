@@ -4,6 +4,8 @@ import type { Landmark } from '../far/farLandmarks.ts';
 import type { FarCellSize } from '../far/farTerrainMesher.ts';
 import type { SceneRaster } from '../far/sceneRaster.ts';
 import { unpackObjects, type ChunkObjects, type PackedObjects } from './chunkObjects.ts';
+import { unpackMeshes, type PackedMeshes } from '../voxel/packedMeshes.ts';
+import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
 import { OBJECT_LIBRARY } from './objectMeshes.ts';
 import { unpackStructure, type ChunkStructure, type PackedStructure } from './chunkStructure.ts';
 
@@ -15,6 +17,13 @@ export interface StructureJob {
 
 export interface ObjectsJob {
   readonly objects: ChunkObjects | null;
+  readonly failed: boolean;
+  cancel(): void;
+}
+
+export interface PlaceholderJob {
+  readonly meshes: VoxelMeshes | null;
+  readonly done: boolean;
   readonly failed: boolean;
   cancel(): void;
 }
@@ -46,17 +55,25 @@ export interface FarRequest {
   readonly cell: FarCellSize;
 }
 
+export interface PlaceholderRequest {
+  readonly id: number;
+  readonly levelId: string;
+  readonly kind: 'placeholder';
+  readonly region: TileRect;
+}
+
 export interface LandmarksRequest {
   readonly id: number;
   readonly levelId: string;
   readonly kind: 'landmarks';
 }
 
-export type WorkerRequest = StructureRequest | ObjectsRequest | RasterRequest | FarRequest | LandmarksRequest;
+export type WorkerRequest = StructureRequest | ObjectsRequest | PlaceholderRequest | RasterRequest | FarRequest | LandmarksRequest;
 
 export type WorkerResult =
   | { readonly id: number; readonly structure: PackedStructure }
   | { readonly id: number; readonly objects: PackedObjects }
+  | { readonly id: number; readonly placeholder: PackedMeshes | null }
   | { readonly id: number; readonly raster: SceneRaster }
   | { readonly id: number; readonly far: FarBuild }
   | { readonly id: number; readonly landmarks: readonly Landmark[] }
@@ -73,9 +90,11 @@ interface Pending {
   readonly settle: (reply: WorkerResult) => void;
 }
 
-class PoolJob implements StructureJob, ObjectsJob {
+class PoolJob implements StructureJob, ObjectsJob, PlaceholderJob {
   structure: ChunkStructure | null = null;
   objects: ChunkObjects | null = null;
+  meshes: VoxelMeshes | null = null;
+  done = false;
   failed = false;
   cancelled = false;
   started = false;
@@ -213,6 +232,19 @@ export class ChunkMesherPool {
       }
       job.objects = unpackObjects(reply.objects);
       for (const { key, facts, meshes } of job.objects.models) OBJECT_LIBRARY.receive(key, facts, meshes);
+    });
+    return job;
+  }
+
+  requestPlaceholder(levelId: string, region: TileRect, priority: () => number): PlaceholderJob {
+    const job = new PoolJob((cancelled) => this.drop(cancelled));
+    this.enqueue(job, (id) => ({ id, levelId, kind: 'placeholder', region }), priority, JOB_TIMEOUT_MS, (reply) => {
+      if (!('placeholder' in reply)) {
+        job.fail();
+        return;
+      }
+      job.meshes = reply.placeholder ? unpackMeshes(reply.placeholder) : null;
+      job.done = true;
     });
     return job;
   }

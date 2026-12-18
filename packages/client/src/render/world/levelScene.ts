@@ -18,10 +18,10 @@ import type { ActiveZone } from '../../state/worldState.ts';
 import { chunkSignature, objectChanges, type ChunkSignature } from './chunkSignature.ts';
 import { planWallLighting, type FillLight, type SconceSpot, type WallLighting } from './wallLights.ts';
 import { freezeMatrices } from './frozenMatrices.ts';
-import { buildChunkPlaceholder } from './chunkPlaceholder.ts';
+import { buildChunkPlaceholder, placeholderGroup } from './chunkPlaceholder.ts';
 import { ownedLayoutOf } from './chunkStructure.ts';
 import { roofPlanOf, segmentHitsBox } from './roofs.ts';
-import { chunkMesherPool, type ChunkMesherPool } from './chunkMesher.ts';
+import { chunkMesherPool, type ChunkMesherPool, type PlaceholderJob } from './chunkMesher.ts';
 import { ChunkView, chunkRegion, type ChunkContents, type IndexedPlacement, type LightSource, type ObjectView, type WallPiece } from './chunkView.ts';
 
 export type { LightSource, ObjectView, WallPiece } from './chunkView.ts';
@@ -37,6 +37,12 @@ const REST = 1e-3;
 
 const eased = (from: number, to: number, share: number): number => (Math.abs(to - from) < REST ? to : from + (to - from) * share);
 
+interface Placeholder {
+  readonly coord: ChunkCoord;
+  group: Group | null;
+  job: PlaceholderJob | null;
+}
+
 const inShownChunk = (view: ObjectView): boolean => view.group.parent?.visible !== false;
 
 const doorGroupOf = (view: ObjectView): string => assemblyInstanceOf(view.instanceId) ?? view.instanceId;
@@ -50,6 +56,7 @@ const BUILD_BUDGET_MS = 5;
 const SETTLE_DELAY_MS = 300;
 const CENTRE_BUDGET_SCALE = 3;
 const PLACEHOLDERS_PER_FRAME = 2;
+const PLACEHOLDER_LEAD = 0.5;
 
 export const PREFETCH_RADIUS = 1;
 const HEADING_EASE = 0.2;
@@ -116,7 +123,7 @@ export class LevelScene {
   private roofsShown = true;
   private awaitingPaint = false;
   private pendingNearby = true;
-  private readonly placeholders = new Map<ChunkKey, { readonly coord: ChunkCoord; readonly group: Group }>();
+  private readonly placeholders = new Map<ChunkKey, Placeholder>();
   private lastFocus: TilePoint | null = null;
   private heading = { x: 0, y: 0 };
   private centre: ChunkCoord | null = null;
@@ -242,7 +249,7 @@ export class LevelScene {
 
   get drawnChunks(): ChunkCoord[] {
     const drawn = new Map<ChunkKey, ChunkCoord>();
-    for (const [key, { coord }] of this.placeholders) drawn.set(key, coord);
+    for (const [key, { coord, group }] of this.placeholders) if (group) drawn.set(key, coord);
     for (const [key, { coord, view }] of this.chunks) if (view.ready) drawn.set(key, coord);
     for (const [key, view] of this.retiring) drawn.set(key, chunkOf({ x: view.region.x, y: view.region.y }));
     return [...drawn.values()];
@@ -265,7 +272,7 @@ export class LevelScene {
     camera.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(this.viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const view of this.displayedViews()) this.cull(view.root);
-    for (const { group } of this.placeholders.values()) this.cull(group);
+    for (const { group } of this.placeholders.values()) if (group) this.cull(group);
   }
 
   private cull(root: Object3D): void {
@@ -299,7 +306,7 @@ export class LevelScene {
     this.streamed = reach;
     this.followHeading(focus);
     const centreView = this.ensureChunk(centre);
-    if (this.mesher && centreView && !centreView.ready && !this.displayed(chunkKey(centre))) this.placeholderFor(centre);
+    if (this.mesher && centreView && !centreView.ready && !this.displayed(chunkKey(centre))) this.placeholderFor(centre, true);
     if (!this.mesher && centreView && !centreView.ready && !this.retiring.has(chunkKey(centre)) && !this.placeholders.has(chunkKey(centre))) {
       const key = chunkKey(centre);
       if (this.deferredCentre !== key) {
@@ -395,40 +402,65 @@ export class LevelScene {
       if (keep.has(key) && !this.displayed(key)) continue;
       this.dropPlaceholder(key);
     }
-    let allowance = this.placeholders.size === 0 ? Infinity : PLACEHOLDERS_PER_FRAME;
+    const blank = this.placeholders.size === 0 && (!this.mesher || this.displayedViews().length === 0);
+    let allowance = blank ? Infinity : PLACEHOLDERS_PER_FRAME;
     for (const coord of wanted) {
-      if (allowance <= 0) return;
       const key = chunkKey(coord);
-      if (this.placeholders.has(key) || this.displayed(key)) continue;
-      allowance--;
-      this.placeholderFor(coord);
+      const placeholder = this.placeholders.get(key);
+      if (placeholder) {
+        if (placeholder.job?.failed && allowance-- > 0) this.placeholderFor(coord, true);
+        else if (placeholder.job?.done) this.receivePlaceholder(placeholder);
+        continue;
+      }
+      if (this.displayed(key)) continue;
+      if (this.mesher && !blank) this.placeholderFor(coord, false);
+      else if (allowance-- > 0) this.placeholderFor(coord, true);
     }
   }
 
-  private placeholderFor(coord: ChunkCoord): void {
+  private placeholderFor(coord: ChunkCoord, now: boolean): void {
     const key = chunkKey(coord);
-    if (this.placeholders.has(key)) return;
+    const existing = this.placeholders.get(key);
+    if (existing && (existing.group || !now)) return;
     const region = chunkRegion(coord, this.zone);
     if (!region) return;
+    if (!now && this.mesher) {
+      const job = this.mesher.requestPlaceholder(this.zone.definition.id, region, () => this.priorityOf(coord) - PLACEHOLDER_LEAD);
+      this.placeholders.set(key, { coord, group: null, job });
+      return;
+    }
+    existing?.job?.cancel();
+    this.placeholders.delete(key);
     const group = buildChunkPlaceholder(ownedLayoutOf(this.zone.definition, this.zone.layout), region);
     if (!group) return;
     freezeMatrices(group);
-    this.placeholders.set(key, { coord, group });
+    this.placeholders.set(key, { coord, group, job: null });
+    this.root.add(group);
+  }
+
+  private receivePlaceholder(placeholder: Placeholder): void {
+    const meshes = placeholder.job?.meshes;
+    placeholder.job = null;
+    if (!meshes) return;
+    const group = placeholderGroup(meshes);
+    freezeMatrices(group);
+    placeholder.group = group;
     this.root.add(group);
   }
 
   private dropPlaceholder(key: ChunkKey): void {
     const placeholder = this.placeholders.get(key);
     if (!placeholder) return;
-    placeholder.group.removeFromParent();
-    placeholder.group.traverse((child) => {
+    placeholder.job?.cancel();
+    placeholder.group?.removeFromParent();
+    placeholder.group?.traverse((child) => {
       if (child instanceof Mesh) child.geometry.dispose();
     });
     this.placeholders.delete(key);
   }
 
   get placeholderChunks(): readonly ChunkKey[] {
-    return [...this.placeholders.keys()];
+    return [...this.placeholders].flatMap(([key, { group }]) => (group ? [key] : []));
   }
 
   private buildChunk(view: ChunkView, deadline: number): void {

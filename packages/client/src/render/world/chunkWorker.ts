@@ -5,6 +5,8 @@ import { rasterizeScene, rasterTransfer, runPlan } from '../far/sceneRaster.ts';
 import { decalsForLevel } from './floorDecals.ts';
 import { ownedLayoutOf, packStructure, planChunkStructure } from './chunkStructure.ts';
 import { buildChunkObjects, MeshShelf, packObjects } from './chunkObjects.ts';
+import { meshChunkPlaceholder } from './chunkPlaceholder.ts';
+import { packMeshes } from '../voxel/packedMeshes.ts';
 import type { StructureReply, WorkerRequest } from './chunkMesher.ts';
 
 const scope = self as unknown as { onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null; postMessage(message: StructureReply, transfer: Transferable[]): void };
@@ -23,6 +25,10 @@ scope.onmessage = (event) => {
         const objects = buildChunkObjects({ level, content: GAME_CONTENT, region: request.region, decals: decalsForLevel(level), held: request.held }, shelf);
         const { packed, transfer } = packObjects(objects);
         scope.postMessage({ id, objects: packed }, transfer);
+      } else if (request.kind === 'placeholder') {
+        const meshes = meshChunkPlaceholder(ownedLayoutOf(level, level.scene), request.region);
+        const transfer = new Set<ArrayBuffer>();
+        scope.postMessage({ id, placeholder: meshes ? packMeshes(meshes, transfer) : null }, [...transfer]);
       } else if (request.kind === 'raster') {
         const raster = rasterizeScene(level.scene);
         scope.postMessage({ id, raster }, rasterTransfer(raster));
