@@ -45,33 +45,48 @@ const fur = (color: number, salt: number): Paint => (x, y, z) => jitter(color, 0
 const mod = (value: number, by: number): number => ((value % by) + by) % by;
 
 const trainingDrone = (): VoxelModel => {
-  const shell = 0xd8d6cc;
+  const shell = 0xe5e6db;
+  const carbon = 0x1d2534;
+  const beacon = 0x11aee8;
   const model = new VoxelModel().fill(-4, 8, -4, 3, 14, 3, (x, y, z) => (noise3(x, y, z, 3) > 0.9 ? darken(shell, 0.25) : jitter(shell, 0.02, noise3(x, y, z, 2))));
   model.paintExisting(-4, 14, -4, 3, 14, 3, (x, _y, z) => {
     const ring = Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5));
     return ring > 3 ? 0xe86a1c : ring > 2 ? 0xd8d6cc : ring > 1 ? 0xe86a1c : 0xd8322a;
   });
-  model.fill(-4, 11, 4, 3, 11, 4, 0xe86a1c).fill(-1, 12, 4, 0, 13, 4, 0x4fe3ff, VOXEL_EMISSIVE);
+  model.paintExisting(-4, 8, -4, 3, 9, 3, carbon);
+  model.fill(-4, 11, 4, 3, 13, 4, carbon).fill(-2, 10, 5, 1, 13, 5, 0x384964);
+  model.fill(-1, 11, 6, 0, 12, 6, beacon, VOXEL_EMISSIVE);
+  for (const x of [-3, 2]) {
+    model.set(x, 12, 4, 0xff8722, VOXEL_EMISSIVE);
+    model.fill(x, 6, -2, x, 8, 2, carbon).fill(x, 6, -3, x, 6, 3, 0x697b85);
+  }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const cx = sx > 0 ? 3 : -4;
     const cz = sz > 0 ? 3 : -4;
     const tx = cx + 2 * sx;
     const tz = cz + 2 * sz;
     model.set(cx + sx, 13, cz, 0x2a2e31).set(cx + sx, 13, cz + sz, 0x2a2e31).set(tx, 13, cz + sz, 0x2a2e31).set(tx, 13, tz, 0x2a2e31);
-    model.fill(tx - 1, 14, tz - 1, tx + 1, 14, tz + 1, 0x9aa4ac, VOXEL_GLASS).set(tx, 14, tz, 0x2a2e31);
+    model.fill(tx - 1, 14, tz - 1, tx + 1, 14, tz + 1, 0x9aa4ac, VOXEL_GLASS).set(tx, 14, tz, carbon);
+    model.fill(tx - 2, 14, tz - 2, tx + 2, 14, tz + 2, (x, _y, z) => Math.hypot(x - tx, z - tz) >= 2 ? carbon : null);
+    model.fill(tx - 1, 14, tz + sz * 2, tx + 1, 14, tz + sz * 2, beacon, VOXEL_EMISSIVE);
   }
   model.fill(-2, 6, -2, 1, 7, 1, 0x2a2e31);
   return model;
 };
 
 const crateWisp = (): VoxelModel => {
-  const glow = 0xb6ff4f;
+  const glow = 0x6ddb38;
   const model = new VoxelModel();
   for (let x = -3; x <= 3; x++) for (let y = 6; y <= 13; y++) for (let z = -3; z <= 3; z++) {
     if (Math.hypot(x, (y - 9.5) * 0.9, z) <= 3.4 - noise3(x, y, z, 5) * 0.8) model.set(x, y, z, jitter(glow, 0.12, noise3(x, y, z, 6)), VOXEL_EMISSIVE);
   }
   model.fill(-2, 8, -1, 1, 12, 2, (x, y, z) => jitter(glow, 0.12, noise3(x, y, z, 6)), VOXEL_EMISSIVE);
-  model.fill(-3, 13, -1, 0, 13, 1, 0x8a6a3a).fill(-1, 14, -1, 2, 14, 1, 0x8a6a3a).set(-3, 13, 0, 0x5a5a5a).set(2, 14, 0, 0x5a5a5a);
+  model.fill(-3, 13, -1, 0, 13, 1, 0x23304c).fill(-1, 14, -1, 2, 14, 1, 0x29344a);
+  for (const side of [-1, 1]) {
+    const x = side * 3;
+    model.fill(x, 8, -1, x, 11, 1, 0x403568).fill(x, 12, 0, x, 14, 0, 0xa038f3, VOXEL_EMISSIVE);
+    model.fill(x, 7, 0, x, 7, 1, 0x27334c).set(x, 6, 0, glow, VOXEL_EMISSIVE);
+  }
   model.fill(-1, 10, 3, -1, 11, 3, 0x1a2a10).fill(1, 10, 3, 1, 11, 3, 0x1a2a10).fill(0, 10, 3, 0, 11, 3, glow, VOXEL_EMISSIVE);
   return model;
 };
@@ -125,7 +140,7 @@ const strayDog = (): VoxelModel => {
 
 const gutterMite = (): VoxelModel => {
   const shell = 0x52683a;
-  const glow = 0xb6ff4f;
+  const glow = 0x6ddb38;
   const model = new VoxelModel().fill(-3, 1, -3, 2, 4, 3, fur(shell, 21)).fill(-2, 5, -2, 1, 5, 2, fur(lighten(shell, 0.15), 22));
   const leg = darken(shell, 0.35);
   for (const z of [-2, 0, 2]) {
@@ -241,28 +256,40 @@ const lamplighter = (): VoxelModel => {
 };
 
 const mothLantern = (): VoxelModel => {
-  const model = new VoxelModel().fill(-1, 10, -3, 0, 12, 2, fur(0x4a3a2a, 41));
-  model.fill(-2, 6, -2, 1, 9, 1, 0xffd08a, VOXEL_EMISSIVE).fill(-1, 5, -1, 0, 5, 0, 0xe8a21c, VOXEL_EMISSIVE);
-  model.fill(-1, 10, -8, 0, 11, -4, 0xffd08a, VOXEL_EMISSIVE).fill(-1, 10, -9, 0, 10, -9, 0xe8a21c, VOXEL_EMISSIVE);
+  const model = new VoxelModel().fill(-1, 10, -3, 0, 12, 2, fur(0x29334b, 41));
+  model.fill(-2, 6, -2, 1, 9, 1, 0xef298c, VOXEL_EMISSIVE).fill(-1, 5, -1, 0, 5, 0, 0x24c3ec, VOXEL_EMISSIVE);
+  model.fill(-1, 10, -8, 0, 11, -4, 0xef298c, VOXEL_EMISSIVE).fill(-1, 10, -9, 0, 10, -9, 0x24c3ec, VOXEL_EMISSIVE);
   for (const side of [-1, 1]) {
     for (let x = 1; x <= 7; x++) {
       const wx = side < 0 ? -1 - x : x;
-      model.fill(wx, 11 + Math.floor((x - 1) / 3), -4 + Math.floor(x / 3), wx, 11 + Math.floor(x / 3), 3 - Math.floor(x / 2), x % 3 === 0 ? 0xe8a21c : 0x8a7a5a);
+      const y = 11 + Math.floor(x / 3);
+      const tip = 3 - Math.floor(x / 2);
+      model.fill(wx, 11 + Math.floor((x - 1) / 3), -4 + Math.floor(x / 3), wx, y, tip, x % 3 === 0 ? 0x24c3ec : 0x58389b);
+      model.set(wx, y, tip, 0x24c3ec, VOXEL_EMISSIVE);
+      model.fill(wx, y, -4, wx, y, -2, 0x482c77).set(wx, y, -4, 0xef298c, VOXEL_EMISSIVE);
     }
   }
-  model.paintExisting(-6, 11, -1, -5, 13, 0, 0x2a2018).paintExisting(5, 11, -1, 6, 13, 0, 0x2a2018);
-  model.paintExisting(-6, 11, 0, -6, 13, 0, 0xffd08a, VOXEL_EMISSIVE).paintExisting(6, 11, 0, 6, 13, 0, 0xffd08a, VOXEL_EMISSIVE);
-  model.fill(-1, 10, 3, 0, 11, 3, 0x2a2018);
-  for (const [x, z] of [[-1, 3], [-2, 3], [-2, 4], [-3, 4], [-3, 5], [0, 3], [1, 3], [1, 4], [2, 4], [2, 5]] as const) model.set(x, 12, z, 0x6a5a3a);
+  model.paintExisting(-6, 11, -1, -5, 13, 0, 0x15192d).paintExisting(5, 11, -1, 6, 13, 0, 0x15192d);
+  model.paintExisting(-6, 11, 0, -6, 13, 0, 0xef298c, VOXEL_EMISSIVE).paintExisting(6, 11, 0, 6, 13, 0, 0xef298c, VOXEL_EMISSIVE);
+  model.fill(-1, 10, 3, 0, 11, 3, 0x15192d);
+  for (const [x, z] of [[-1, 3], [-2, 3], [-2, 4], [-3, 4], [-3, 5], [0, 3], [1, 3], [1, 4], [2, 4], [2, 5]] as const) model.set(x, 12, z, 0x18afda);
   return model;
 };
 
 const glassHound = (): VoxelModel => {
-  const bone = 0x5a7a8a;
+  const bone = 0x51487f;
   const model = canine(new VoxelModel(), 0xc4eef8, 0xe0f6fb, 0x9fcad6, VOXEL_GLASS, 0xe8a21c, VOXEL_EMISSIVE);
   for (const z of [-4, -2, 0]) model.fill(-2, 7, z, 1, 9, z, bone);
   for (const x of [-2, 1]) for (const z of [-6, 4]) model.fill(x, 1, z, x, 4, z, bone);
-  model.fill(-1, 10, -6, 0, 10, 4, 0xc88a3a, VOXEL_EMISSIVE).fill(-1, 8, 2, 0, 9, 3, 0xe8a21c, VOXEL_EMISSIVE);
+  model.fill(-1, 10, -6, 0, 10, 4, 0x8037eb, VOXEL_EMISSIVE).fill(-1, 8, 2, 0, 9, 3, 0xe8a21c, VOXEL_EMISSIVE);
+  for (const z of [-4, -1, 2, 5]) {
+    const top = z < 0 ? 11 : 13;
+    model.fill(-2, 10, z, 1, top, z, 0x9f96fa, VOXEL_GLASS).fill(-1, top, z, 0, top, z, 0x9a45ee, VOXEL_EMISSIVE);
+  }
+  for (const x of [-3, 2]) {
+    model.fill(x, 7, 3, x, 10, 5, bone).fill(x, 8, 4, x, 9, 4, 0xf48414, VOXEL_EMISSIVE);
+    model.fill(x, 12, 7, x, 14, 8, 0x7b5cb9, VOXEL_GLASS).set(x, 14, 8, 0x21cbf8, VOXEL_EMISSIVE);
+  }
   return model;
 };
 
@@ -297,8 +324,8 @@ const hullKnocker = (): VoxelModel => {
 };
 
 const tideWraith = (): VoxelModel => {
-  const water = 0x6ab8b0;
-  const weed = 0x4a6a2a;
+  const water = 0x48d5ea;
+  const weed = 0x294054;
   const model = new VoxelModel();
   for (let y = 0; y <= 26; y++) {
     const r = y < 6 ? 1.5 : y < 12 ? 2.5 : y < 20 ? 3.5 : y === 20 ? 1.5 : 2.5;
@@ -309,14 +336,20 @@ const tideWraith = (): VoxelModel => {
       const surface = d > r - 1;
       if (surface && y < 21 && noise3(x, y, z, 45) > 0.7) continue;
       if (y <= 6 || (surface && noise3(x, y, z, 47) > 0.5)) model.set(x, y, z + hunch, water, VOXEL_GLASS);
-      else model.set(x, y, z + hunch, lighten(jitter(y < 10 ? 0x35604c : 0x5a8474, 0.12, noise3(x, 0, z, 46)), (y - 2) * 0.008));
+      else model.set(x, y, z + hunch, lighten(jitter(y < 10 ? 0x174367 : 0x473783, 0.12, noise3(x, 0, z, 46)), (y - 2) * 0.008));
     }
   }
-  model.fill(-5, 8, 0, -4, 18, 0, 0x4a7060).fill(4, 8, 0, 5, 18, 0, 0x4a7060);
+  model.fill(-5, 8, 0, -4, 18, 0, 0x39446a).fill(4, 8, 0, 5, 18, 0, 0x39446a);
   model.fill(-5, 8, 0, -4, 9, 0, water, VOXEL_GLASS).fill(4, 8, 0, 5, 9, 0, water, VOXEL_GLASS);
   for (const [x, z, bottom] of [[-3, 1, 5], [2, -2, 7], [1, 3, 4], [-1, -3, 8]] as const) model.fill(x, bottom, z, x, 12, z, weed);
   for (const [x, z] of [[-2, 3], [3, 1], [-3, 1], [2, -1]] as const) model.fill(x, 18, z, x, 26, z, weed);
-  model.fill(-2, 23, 4, -1, 23, 4, 0xc79bff, VOXEL_EMISSIVE).fill(1, 23, 4, 2, 23, 4, 0xc79bff, VOXEL_EMISSIVE);
+  model.fill(-2, 23, 4, -1, 23, 4, 0xb249ff, VOXEL_EMISSIVE).fill(1, 23, 4, 2, 23, 4, 0xb249ff, VOXEL_EMISSIVE);
+  for (const side of [-1, 1]) {
+    const x = side * 5;
+    model.fill(x, 17, 0, x, 20, 0, 0x1d889e).fill(x, 19, 1, x, 20, 1, 0x08c8ca, VOXEL_EMISSIVE);
+    model.fill(x, 5, 0, x, 9, 0, water, VOXEL_GLASS).set(x, 6, 0, 0x8132bb, VOXEL_EMISSIVE);
+    model.fill(side, 10, 3, side, 17, 3, water, VOXEL_GLASS).set(side, 16, 3, 0x9741e7, VOXEL_EMISSIVE);
+  }
   return model;
 };
 
@@ -331,7 +364,16 @@ const redTwin = (): VoxelModel => {
   }
   model.fill(-8, 9, -1, -8, 19, 0, paint).fill(6, 9, -1, 6, 19, 0, paint);
   model.fill(-3, 13, -1, -3, 19, 0, paint).fill(1, 13, -1, 1, 19, 0, paint);
-  model.fill(-2, 13, -1, 0, 14, 0, 0xd8322a);
+  const suit = 0x23263d;
+  model.paintExisting(-8, 0, -1, 6, 21, 1, (_x, y) => y === 9 ? skin : suit);
+  model.fill(-3, 16, -1, 1, 21, 1, suit).fill(-2, 13, -1, 0, 14, 0, 0xd8322a);
+  for (const side of [-1, 1]) {
+    const face = -1 + 3 * side;
+    const jacket = face + side;
+    model.fill(jacket, 17, 2, jacket, 21, 2, 0xb9234d).set(jacket, 21, 2, 0xff1d2c, VOXEL_EMISSIVE);
+    model.fill(jacket + side, 20, 2, jacket + side, 21, 2, skin).set(jacket + 2 * side, 21, 2, skin);
+    model.fill(face - 1, 24, 2, face, 24, 2, 0x722541).set(face - 2, 25, 2, 0x722541).set(face + 1, 25, 2, 0x722541);
+  }
   model.set(-4, 25, 3, 0xd8322a, VOXEL_EMISSIVE).set(2, 25, 3, 0xd8322a, VOXEL_EMISSIVE);
   return model;
 };
@@ -346,7 +388,11 @@ const cellBreaker = (): VoxelModel => {
   model.paintExisting(-5, 10, 2, 4, 21, 2, (x, y) => (x === -5 || x === 4 || y === 10 || y === 21 ? darken(hide, 0.35) : null));
   model.paintExisting(-6, 11, 2, -6, 12, 2, 0x9a9a9a).paintExisting(-6, 18, 2, -6, 19, 2, 0x9a9a9a);
   model.fill(-1, 14, 3, 0, 16, 3, 0xd8d6cc).fill(-3, 23, 3, 2, 23, 3, 0xd8322a, VOXEL_EMISSIVE);
-  model.paintExisting(-9, 25, -3, 8, 25, 2, 0xe86a1c);
+  model.paintExisting(-9, 25, -3, 8, 25, 2, (x, _y, z) => mod(x - z, 5) < 3 ? 0xe86a1c : 0x281932);
+  for (const x of [-8, 7]) {
+    model.fill(x - 1, 21, 3, x + 1, 24, 3, 0xd2d0cc);
+    model.fill(x, 18, 2, x, 23, 3, 0x2c233e).set(x, 23, 3, 0xf72123, VOXEL_EMISSIVE);
+  }
   return model;
 };
 
@@ -363,6 +409,9 @@ const cordonStalker = (): VoxelModel => {
   model.fill(-5, 30, -5, 4, 35, 4, (x, y, z) => jitter(body, 0.06, noise3(x, y, z, 55))).paintExisting(-5, 31, -5, 4, 31, 4, 0xe86a1c);
   model.paintExisting(-5, 35, -5, 4, 35, 4, (x, _y, z) => (mod(x + z, 4) < 2 ? 0xe86a1c : 0x2a2a2a));
   model.fill(-1, 35, 3, 0, 44, 4, body).fill(-2, 41, 5, 1, 46, 11, body);
+  model.fill(-3, 42, 6, 2, 46, 10, 0xdadcd9).paintExisting(-3, 43, 6, 2, 43, 10, 0x17273d);
+  model.paintExisting(-5, 32, -5, 4, 34, 4, 0xb1bdc5);
+  model.fill(-3, 33, 5, 2, 33, 5, 0x17aabc, VOXEL_EMISSIVE);
   model.fill(-1, 44, 12, 0, 45, 12, 0xd8322a, VOXEL_EMISSIVE).fill(-1, 47, 9, 0, 47, 10, 0xd8322a, VOXEL_EMISSIVE);
   return model;
 };
@@ -373,8 +422,8 @@ const vaultEcho = (): VoxelModel => {
     for (let y = y0; y <= y1; y++) {
       const shift = (y >= 8 && y <= 10) || (y >= 22 && y <= 23) ? 1 : 0;
       for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
-        if (y % 4 === 0) model.set(x + shift, y, z, 0xcfe6ff, VOXEL_EMISSIVE);
-        else if (!sparse || noise3(x, y, z, 57) <= 0.7) model.set(x + shift, y, z, 0x4a7a96);
+        if (y % 4 === 0) model.set(x + shift, y, z, y % 12 === 0 ? 0x0bcaef : 0x943de8, VOXEL_EMISSIVE);
+        else if (!sparse || noise3(x, y, z, 57) <= 0.7) model.set(x + shift, y, z, 0x3b397a);
       }
     }
   };
@@ -390,6 +439,9 @@ const vaultEcho = (): VoxelModel => {
     const { x, y, z } = cell;
     if (!model.has(x + 1, y, z) && !model.has(x - 1, y, z) && !model.has(x, y + 1, z) && !model.has(x, y - 1, z) && !model.has(x, y, z + 1) && !model.has(x, y, z - 1)) model.remove(x, y, z);
   }
+  model.fill(-3, 31, 2, 2, 33, 2, 0x181731);
+  model.fill(-1, 20, 2, 0, 26, 2, 0x24213f).set(0, 25, 2, 0xed2791, VOXEL_EMISSIVE);
+  model.fill(-7, 24, 0, 7, 24, 0, 0x0bcaef, VOXEL_EMISSIVE);
   model.set(-2, 32, 3, 0xe8fbff, VOXEL_EMISSIVE).set(1, 32, 3, 0xe8fbff, VOXEL_EMISSIVE);
   return model;
 };
@@ -398,7 +450,7 @@ const WARDEN_BANDS: ReadonlySet<number> = new Set([18, 23, 28]);
 
 const warden = (): VoxelModel => {
   const plate = 0x24323f;
-  const core = 0x7fd8ff;
+  const core = 0x20a8ef;
   const key = 0xd8322a;
   const gauntlet = darken(plate, 0.3);
   const model = new VoxelModel();
@@ -432,6 +484,20 @@ const warden = (): VoxelModel => {
   model.fill(14, 8, 3, 15, 9, 12, key, VOXEL_EMISSIVE).fill(14, 5, 10, 15, 7, 10, key, VOXEL_EMISSIVE).fill(14, 5, 12, 15, 7, 12, key, VOXEL_EMISSIVE);
   model.fill(13, 6, -6, 16, 10, -4, key, VOXEL_EMISSIVE);
   for (let x = 14; x <= 15; x++) for (let y = 7; y <= 9; y++) for (let z = -6; z <= -4; z++) model.remove(x, y, z);
+  for (const side of [-1, 1]) {
+    const x = side < 0 ? -15 : 14;
+    const crown = side < 0 ? -10 : 9;
+    model.fill(x - 2, 30, -3, x + 2, 34, 2, 0x565a85);
+    model.fill(x - 2, 32, 2, x + 2, 32, 2, core, VOXEL_EMISSIVE);
+    model.fill(crown, 31, -2, crown + side, 40, 0, plate);
+    model.fill(crown, 34, 1, crown, 40, 1, 0xab36ea, VOXEL_EMISSIVE);
+    for (let step = 0; step < 3; step++) {
+      const y = 41 + step * 2;
+      const edge = crown - step * 2 * side;
+      model.fill(edge, y, -2, edge - side * 2, y + 1, 0, plate);
+      model.fill(edge, y, 1, edge - side * 2, y, 1, 0xab36ea, VOXEL_EMISSIVE);
+    }
+  }
   model.fill(-3, 38, 3, 2, 40, 3, core, VOXEL_EMISSIVE).fill(-1, 45, -2, 0, 46, 1, core, VOXEL_EMISSIVE);
   for (let x = -6; x <= 5; x++) {
     if (x === 2 || x === 3) continue;
@@ -449,7 +515,7 @@ const LOOKS: Readonly<Record<string, CreatureLook>> = {
   pigeon: { build: pigeon, gait: 'hop' },
   strayDog: { build: strayDog, gait: 'trot' },
   trainingDrone: { build: trainingDrone, gait: 'hover', spin: true },
-  crateWisp: { build: crateWisp, gait: 'drift', muzzle: [0, 9.5, 3], accent: 0xb6ff4f },
+  crateWisp: { build: crateWisp, gait: 'drift', muzzle: [0, 9.5, 3], accent: 0x6ddb38 },
   gutterMite: { build: gutterMite, gait: 'scurry' },
   siltEel: { build: siltEel, gait: 'scurry' },
   scrapCrawler: { build: scrapCrawler, gait: 'scurry' },
@@ -457,15 +523,15 @@ const LOOKS: Readonly<Record<string, CreatureLook>> = {
   lineMimic: { build: lineMimic, gait: 'drift' },
   scrapMagpie: { build: scrapMagpie, gait: 'hop' },
   lamplighter: { build: lamplighter, gait: 'drift', muzzle: [5.5, 12, 5.5], accent: 0xffb35a },
-  mothLantern: { build: mothLantern, gait: 'hover', muzzle: [-0.5, 6, 0], accent: 0xffd08a },
+  mothLantern: { build: mothLantern, gait: 'hover', muzzle: [-0.5, 6, 0], accent: 0xef298c },
   glassHound: { build: glassHound, gait: 'trot' },
   hullKnocker: { build: hullKnocker, gait: 'scurry', scale: 1.8 },
-  tideWraith: { build: tideWraith, gait: 'drift', muzzle: [0, 23, 4], accent: 0xc79bff },
+  tideWraith: { build: tideWraith, gait: 'drift', muzzle: [0, 23, 4], accent: 0xb249ff },
   redTwin: { build: redTwin, gait: 'drift', muzzle: [-1, 14, 1], accent: 0xd8322a },
   cellBreaker: { build: cellBreaker, gait: 'trot' },
   cordonStalker: { build: cordonStalker, gait: 'trot' },
-  vaultEcho: { build: vaultEcho, gait: 'drift', muzzle: [-0.5, 32, 3], accent: 0xcfe6ff },
-  warden: { build: warden, gait: 'loom', scale: 1.8, muzzle: [-0.5, 39, 3.5], accent: 0x7fd8ff },
+  vaultEcho: { build: vaultEcho, gait: 'drift', muzzle: [-0.5, 32, 3], accent: 0x943de8 },
+  warden: { build: warden, gait: 'loom', scale: 1.8, muzzle: [-0.5, 39, 3.5], accent: 0x20a8ef },
 };
 
 const TOP_SHEEN = 0.18;

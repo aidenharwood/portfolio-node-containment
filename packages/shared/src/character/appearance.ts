@@ -27,6 +27,9 @@ export const HAIR_COLORS = [
   '#4f6f9e',
   '#5fd1b8',
   '#b25bd6',
+  '#ff398d',
+  '#17d6ed',
+  '#bbec4a',
 ] as const;
 
 export const EYE_COLORS = ['#3b2a1a', '#6a4b2b', '#4f7a3a', '#3d6e9c', '#7c8a92', '#c2a03c', '#d43c3c', '#57e3ff'] as const;
@@ -37,7 +40,10 @@ export type HairStyle = (typeof HAIR_STYLES)[number];
 export type FaceMark = (typeof FACE_MARKS)[number];
 export type Augment = (typeof AUGMENTS)[number];
 
+export type Uniform = 'recruit' | 'command' | 'security' | 'records' | 'clinic' | 'workshop' | 'market' | 'field' | 'street' | 'arcade' | 'courier' | 'choir' | 'salvage' | 'civic';
+
 export interface CharacterAppearance {
+  readonly uniform?: Uniform;
   readonly physique: Physique;
   readonly bodyType: BodyType;
   readonly height: number;

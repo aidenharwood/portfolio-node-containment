@@ -10,6 +10,7 @@ import {
   WEAPON_KIND_INFO,
   type Physique,
   type WeaponKind,
+  type Uniform,
   wornVisualOf,
 } from '@containment/shared';
 import { Euler, Group, Quaternion, type Vector3 } from 'three';
@@ -23,6 +24,7 @@ import { swingCurve, type EntityRig } from './entityRig.ts';
 import { attackPose, combinePoses, gripFor, heldWeaponOf, LOWERED_GRIP, motionFor, workPose, type PoseMotion } from './weaponPoses.ts';
 import { HELD_AXES, reshapeForForm } from '../voxel/formReshape.ts';
 import { backForm, bootForm, formPaintOf, gloveForm, headForm, heldForm, legForm, shoulderForm, torsoForm } from './gearFormWorn.ts';
+import { uniformBoots, uniformHead, uniformSleeve, uniformTorso, uniformTrousers } from './uniforms.ts';
 
 interface WornGear<S extends EquipmentSlot> extends GearVisual {
   readonly shape: GearShape<S>;
@@ -63,7 +65,6 @@ const CHEST_Y = 18;
 const SHOULDER_Y = 22;
 const NECK_Y = 23;
 const UNDERSUIT = 0x36424c;
-const BARE_FEET = 0x1a1d20;
 
 const torsoHalf = (build: Build, y: number): number => {
   if (y < WAIST_Y) return build.hipHalf;
@@ -292,13 +293,14 @@ export interface WornModels {
 
 function buildWornModels(appearance: CharacterAppearance, visuals: GearVisuals): WornModels {
   const build = buildOf(appearance);
+  const uniform = appearance.uniform ?? 'recruit';
   const handX = build.shoulderHalf + 1;
   return {
     weapon: visuals.primary ? buildHeld(visuals.primary, handX) : null,
     parts: {
-      legLeft: buildLeg(build, visuals, -1),
-      legRight: buildLeg(build, visuals, 1),
-      torso: buildTorso(build, visuals),
+      legLeft: buildLeg(build, visuals, uniform, -1),
+      legRight: buildLeg(build, visuals, uniform, 1),
+      torso: buildTorso(build, visuals, uniform),
       head: buildHead(appearance, visuals),
       armLeft: buildArm(appearance, build, visuals, -1),
       armRight: buildArm(appearance, build, visuals, 1),
@@ -334,11 +336,11 @@ const colorOf = (css: string | undefined, fallback: number): number => (css ? he
 
 const fabric = (color: number) => (x: number, y: number, z: number) => jitter(color, 0.025, noise3(x, y, z, 21));
 
-function buildLeg(build: Build, visuals: GearVisuals, side: -1 | 1): VoxelModel {
+function buildLeg(build: Build, visuals: GearVisuals, uniform: Uniform, side: -1 | 1): VoxelModel {
   const legs = visuals.legs;
   const feet = visuals.feet;
   const legColor = colorOf(legs?.primary, UNDERSUIT);
-  const bootColor = colorOf(feet?.primary, BARE_FEET);
+  const bootColor = colorOf(feet?.primary, UNDERSUIT);
   const soleColor = colorOf(feet?.secondary, 0x0d0f11);
   const inner = side < 0 ? -build.hipHalf : 1;
   const outer = side < 0 ? -1 : build.hipHalf;
@@ -360,8 +362,7 @@ function buildLeg(build: Build, visuals: GearVisuals, side: -1 | 1): VoxelModel 
       model.fill(footInner, 2, 2, footOuter, 5, 2, (x, y, z) => (y === 5 ? darken(steel, 0.3) : jitter(steel, 0.03, noise3(x, y, z, 43))));
     }
   } else {
-    model.fill(footInner, 0, -1, footOuter, 3, 1, (_x, y) => (y === 0 ? darken(BARE_FEET, 0.3) : BARE_FEET));
-    model.fill(footInner, 0, 2, footOuter, 0, 2, BARE_FEET);
+    uniformBoots(model, uniform, footInner, footOuter);
   }
   const outside = side < 0 ? inner - 1 : outer + 1;
   if (legs) {
@@ -391,6 +392,7 @@ function buildLeg(build: Build, visuals: GearVisuals, side: -1 | 1): VoxelModel 
       model.set(knee, 7, 3, lighten(plate, 0.3));
     }
   }
+  if (!legs) uniformTrousers(model, uniform, inner, outer, outside);
   const legFrame = { inner, outer, outside, side };
   const legPaint = legs && formPaintOf(legs);
   if (legPaint) legForm(model, legFrame, legPaint);
@@ -592,7 +594,7 @@ const BACK_GEAR: Readonly<Record<GearShape<'back'>, BackRenderer>> = {
   },
 };
 
-function buildTorso(build: Build, visuals: GearVisuals): VoxelModel {
+function buildTorso(build: Build, visuals: GearVisuals, uniform: Uniform): VoxelModel {
   const torso = visuals.torso;
   const base = torsoBaseColor(visuals);
   const model = new VoxelModel();
@@ -605,6 +607,7 @@ function buildTorso(build: Build, visuals: GearVisuals): VoxelModel {
     model.set(0, HIP_Y, 3, 0x8f8a74);
   }
   if (torso) TORSO_GEAR[torso.shape](model, build, torso);
+  else uniformTorso(model, uniform, build.hipHalf, build.shoulderHalf, (y, x) => torsoFront(build, y, x), !visuals.back);
   if (torso?.motif) TORSO_MOTIF[torso.motif](model, build, torso);
   const torsoPaint = torso && formPaintOf(torso);
   if (torsoPaint) torsoForm(model, { half: (y) => torsoHalf(build, y), front: (y, x) => torsoFront(build, y, x), shoulderHalf: build.shoulderHalf, hipHalf: build.hipHalf }, torsoPaint);
@@ -638,6 +641,7 @@ function buildArm(appearance: CharacterAppearance, build: Build, visuals: GearVi
   const model = new VoxelModel()
     .fill(x0, 14, -1, x1, SHOULDER_Y, 0, fabric(sleeve))
     .fill(x0, 12, -1, x1, 13, 0, (x, y, z) => jitter(handColor, 0.02, noise3(x, y, z)));
+  if (!torso) uniformSleeve(model, appearance.uniform ?? 'recruit', x0, x1, side, !gloves);
   if (gloves) model.fill(x0, 14, -1, x1, 15, 0, colorOf(gloves.secondary, darken(handColor, 0.3)));
   if (gloves?.motif === 'skirmisher') model.fill(x0, 12, -1, x1, 12, 0, (x, y, z) => jitter(hex(appearance.skinTone), 0.02, noise3(x, y, z)));
   if (gloves?.motif === 'bulwark') {
@@ -960,6 +964,7 @@ function buildHead(appearance: CharacterAppearance, visuals: GearVisuals): Voxel
   addFaceMark(model, appearance.faceMark, skin);
   addAugment(model, appearance.augment);
 
+  if (appearance.uniform && !helmet && !visuals.eyes) uniformHead(model, appearance.uniform);
   if (visuals.implant) model.set(0, NECK_Y, -2, colorOf(visuals.implant.emissive, 0xb57cff), VOXEL_EMISSIVE);
   if (visuals.eyes) EYE_GEAR[visuals.eyes.shape](model, visuals.eyes);
   if (helmet) {
@@ -1002,6 +1007,8 @@ function addHair(model: VoxelModel, style: CharacterAppearance['hairStyle'], hai
       model.paintExisting(-3, 31, -3, 3, 31, 3, strand);
       model.fill(-3, 32, -3, 3, 33, 3, (x, y) => (y === 33 && x > 1 ? null : strand(x, y, 0)));
       model.fill(-3, 31, 4, 0, 32, 4, strand);
+      model.fill(-4, 29, 1, -4, 32, 3, strand).fill(-3, 29, 4, -2, 30, 4, strand);
+      model.fill(-2, 34, -2, 0, 34, 2, lighten(hair, 0.08));
       break;
     case 'swept':
       cap();
@@ -1009,6 +1016,7 @@ function addHair(model: VoxelModel, style: CharacterAppearance['hairStyle'], hai
       temples();
       model.fill(-2, 33, -4, 2, 33, 2, strand);
       model.fill(-2, 29, -5, 2, 32, -5, strand);
+      model.fill(1, 30, 4, 3, 31, 4, strand).fill(-2, 32, 3, 1, 32, 4, strand);
       break;
     case 'long':
       cap();
@@ -1033,7 +1041,8 @@ function addHair(model: VoxelModel, style: CharacterAppearance['hairStyle'], hai
     case 'mohawk':
       model.paintExisting(-3, 30, -3, 3, 31, 3, stubble);
       model.fill(-1, 32, -3, 0, 34, 3, strand);
-      model.fill(-1, 35, -2, 0, 35, 2, strand);
+      model.fill(-1, 35, -2, 0, 35, 2, lighten(hair, 0.14));
+      model.fill(-1, 29, -4, 0, 33, -4, strand).fill(-1, 31, 4, 0, 32, 4, strand);
       break;
   }
 }
@@ -1062,24 +1071,29 @@ function addFaceMark(model: VoxelModel, mark: CharacterAppearance['faceMark'], s
 
 function addAugment(model: VoxelModel, augment: CharacterAppearance['augment']): void {
   const metal = 0x8d969e;
+  const polymer = 0x232b40;
   switch (augment) {
     case 'ocularImplant':
-      model.set(2, 27, 3, 0xff4d4d, VOXEL_EMISSIVE).set(3, 27, 3, metal).set(2, 28, 3, metal).set(3, 28, 3, darken(metal, 0.2));
+      model.fill(2, 27, 3, 3, 28, 4, polymer).set(2, 27, 4, 0xff1b63, VOXEL_EMISSIVE);
+      model.fill(4, 27, 1, 4, 28, 3, metal).set(4, 27, 2, polymer);
       break;
     case 'jawPlate':
       model.paintExisting(-3, 24, -1, 3, 25, 3, (x, y, z) => (z >= 1 || Math.abs(x) === 3 ? (y === 24 ? darken(metal, 0.2) : metal) : null));
       model.set(-1, 25, 3, 0x5b6369).set(1, 25, 3, 0x5b6369);
       break;
     case 'neuralPort':
-      model.set(-4, 29, -1, metal).set(-4, 29, -2, 0x57e3ff, VOXEL_EMISSIVE).set(-4, 28, -2, metal);
+      model.fill(-4, 27, -2, -4, 29, 0, polymer);
+      model.fill(-5, 28, -2, -5, 29, -1, metal).set(-5, 28, -1, 0x1ecfe0, VOXEL_EMISSIVE);
       break;
     case 'circuitTrace':
       for (const [x, y] of [[-3, 28], [-3, 27], [-3, 26], [-2, 25], [-1, 24]] as const) model.set(x, y, 3, 0x57e3ff, VOXEL_EMISSIVE);
       break;
     case 'respirator':
-      model.fill(-2, 24, 4, 2, 26, 4, 0x3a4046);
-      model.set(-1, 25, 5, 0x20252a).set(1, 25, 5, 0x20252a);
-      model.fill(3, 24, 2, 4, 25, 3, 0x4a5056);
+      model.fill(-2, 24, 4, 2, 26, 4, polymer).fill(-1, 24, 5, 1, 25, 5, 0x45546c);
+      for (const x of [-3, 3]) {
+        model.fill(x, 24, 2, x, 26, 4, polymer).fill(x, 24, 5, x, 25, 5, metal);
+        model.set(x, 25, 5, 0xff851a, VOXEL_EMISSIVE);
+      }
       break;
     case 'none':
       break;

@@ -2,6 +2,7 @@ import type { GearForm, ItemIconShape } from '@containment/shared';
 import { darken, lighten } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE, VOXEL_GLASS } from '../voxel/voxelKinds.ts';
 import type { VoxelModel } from '../voxel/voxelModel.ts';
+import { ENAMEL, HAZARD, RUBBER, TAPE, crownDisplay, unitPlate, visorDisplay } from './gearDetails.ts';
 import { HEAD_SHAPES, iconWeaponHead, type WeaponHeadShape } from './weaponHeads.ts';
 
 export interface FormPalette {
@@ -10,8 +11,6 @@ export interface FormPalette {
   readonly emissive: number | null;
 }
 
-const TAPE = 0x9a9fa3;
-const HAZARD = 0xe86a1c;
 const VOID = 0x07090c;
 const PORTHOLE = 0x5fa8c8;
 const GOLD = 0xc89a3a;
@@ -50,6 +49,55 @@ const MUZZLE: Partial<Record<ItemIconShape, readonly [number, number]>> = { pist
 const PSI_TOP: Partial<Record<ItemIconShape, number>> = { focus: 16, resonator: 24 };
 
 export function iconForm(model: VoxelModel, shape: ItemIconShape, form: GearForm, palette: FormPalette): void {
+  iconShell(model, shape, form, palette);
+  const glow = palette.emissive ?? ENAMEL;
+  switch (shape) {
+    case 'helmet':
+      visorDisplay(model, form, 3, 7, glow);
+      model.paintExisting(-3, 5, -6, -2, 7, 5, RUBBER);
+      model.paintExisting(6, 1, -5, 6, 4, 5, RUBBER);
+      model.paintExisting(6, 3, 1, 6, 3, 4, glow, VOXEL_EMISSIVE);
+      break;
+    case 'hood':
+      model.fill(-4, 5, 7, 4, 5, 7, RUBBER).fill(-3, 5, 8, -1, 5, 8, glow, VOXEL_EMISSIVE);
+      model.paintExisting(6, 0, -1, 6, 4, 1, RUBBER);
+      break;
+    case 'cowl':
+      crownDisplay(model, form, 3, 6, glow);
+      break;
+    case 'plate':
+      unitPlate(model, 8, 4, glow);
+      model.paintExisting(-6, 6, 1, 6, 6, 2, RUBBER);
+      for (const side of [-1, 1]) model.paintExisting(side * 4, 8, 2, side * 4, 11, 3, RUBBER);
+      break;
+    case 'vest':
+      model.fill(1, 8, 3, 4, 10, 3, RUBBER).fill(1, 9, 3, 3, 9, 3, glow, VOXEL_EMISSIVE);
+      break;
+    case 'coat':
+      for (const x of [-2, 2]) model.fill(x, 2, 3, x, 10, 3, RUBBER).fill(x, 4, 3, x, 7, 3, glow, VOXEL_EMISSIVE);
+      break;
+    case 'pack':
+      unitPlate(model, 5, 4, glow);
+      break;
+    case 'cape':
+      for (const x of [-2, 2]) model.paintExisting(x, 4, -2, x, 10, 2, RUBBER).paintExisting(x, 5, -2, x, 8, 2, glow, VOXEL_EMISSIVE);
+      break;
+    case 'trousers':
+      model.paintExisting(-5, 4, -2, 5, 4, 2, RUBBER);
+      for (const x of [-4, 2]) model.paintExisting(x, 10, 1, x + 2, 10, 2, glow, VOXEL_EMISSIVE);
+      break;
+    case 'gloves':
+      model.paintExisting(-5, 6, -1, 5, 9, 1, RUBBER);
+      for (const x of [-5, 2]) model.paintExisting(x, 3, 1, x + 3, 3, 2, glow, VOXEL_EMISSIVE);
+      break;
+    case 'boots':
+      model.paintExisting(-5, 0, -3, 5, 0, 5, RUBBER).paintExisting(-5, 4, -3, 5, 4, 1, RUBBER);
+      for (const x of [-5, 1]) model.paintExisting(x, 1, 3, x + 3, 1, 6, glow, VOXEL_EMISSIVE);
+      break;
+  }
+}
+
+function iconShell(model: VoxelModel, shape: ItemIconShape, form: GearForm, palette: FormPalette): void {
   if (HEAD_SHAPES.includes(shape)) {
     iconWeaponHead(model, shape as WeaponHeadShape, form, palette);
     return;
@@ -82,7 +130,7 @@ export function iconForm(model: VoxelModel, shape: ItemIconShape, form: GearForm
           return;
         case 'duralloy':
           for (let x = -6; x <= 6; x++) for (let z = -6; z <= 6; z++) if (Math.abs(x) >= 4 && Math.abs(z) >= 4) for (let y = 0; y <= 8; y++) model.remove(x, y, z);
-          model.fill(-4, 1, 6, 4, 5, 6, primary).fill(-2, 2, 7, 2, 4, 7, (x, y) => (Math.abs(x) === 2 || y !== 3 ? lighten(secondary, 0.3) : null)).fill(-1, 2, 6, 1, 4, 6, PORTHOLE, VOXEL_GLASS);
+          model.fill(-4, 1, 6, 4, 5, 6, primary).fill(-2, 2, 7, 2, 4, 7, (x, y) => (Math.abs(x) === 2 || y !== 3 ? lighten(secondary, 0.3) : null));
           return;
         case 'sinter':
           model.fill(-5, 0, 7, 5, 6, 7, (_x, y) => (y >= 2 && y <= 4 ? 0x1a1e24 : primary));

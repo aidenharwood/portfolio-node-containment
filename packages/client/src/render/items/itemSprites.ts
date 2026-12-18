@@ -1,4 +1,4 @@
-import type { ItemDefinition } from '@containment/shared';
+import type { ItemDefinition, ItemIconShape } from '@containment/shared';
 import {
   ACESFilmicToneMapping,
   Box3,
@@ -7,7 +7,6 @@ import {
   Mesh,
   type Object3D,
   OrthographicCamera,
-  PointLight,
   Scene,
   SRGBColorSpace,
   Vector3,
@@ -19,7 +18,9 @@ import { buildItemModel } from './itemModels.ts';
 const SPRITE_PIXELS = 96;
 const ITEM_VOXEL_SIZE = 1 / 16;
 const FRAME_PADDING = 1.08;
-const VIEW_DIRECTION = new Vector3(0.75, 0.62, 1).normalize();
+const VIEW_DIRECTION = new Vector3(0.56, 0.45, 1).normalize();
+const PROFILE_DIRECTION = new Vector3(0.31, 0.31, 1).normalize();
+const FIREARMS = new Set<ItemIconShape>(['pistol', 'carbine', 'rifle', 'scattergun']);
 
 class ItemSpriteStudio {
   private renderer: WebGLRenderer | null = null;
@@ -28,11 +29,11 @@ class ItemSpriteStudio {
   private readonly cache = new Map<string, string>();
 
   constructor() {
-    const key = new DirectionalLight(0xffffff, 2.4);
-    key.position.set(2, 4, 3);
-    const rim = new PointLight(0x4fd8ff, 3, 6, 2);
-    rim.position.set(-2, 1.2, 2);
-    this.scene.add(key, rim, new HemisphereLight(0xcfe8ff, 0x1a2228, 1.3));
+    const key = new DirectionalLight(0xfff3e3, 3.1);
+    key.position.set(-2, 4, 3);
+    const rim = new DirectionalLight(0x41ccff, 1.55);
+    rim.position.set(3, 0, -2);
+    this.scene.add(key, rim, new HemisphereLight(0xc2d7ff, 0x8d5e92, 1.1));
   }
 
   spriteFor(item: ItemDefinition): string {
@@ -42,7 +43,7 @@ class ItemSpriteStudio {
     const object = createVoxelObject(buildItemModel(item).mesh(ITEM_VOXEL_SIZE), { castShadow: false, receiveShadow: false });
     this.scene.add(object);
 
-    this.frame(object);
+    this.frame(object, item.icon);
 
     renderer.clear();
     renderer.render(this.scene, this.camera);
@@ -57,11 +58,13 @@ class ItemSpriteStudio {
     return url;
   }
 
-  private frame(object: Object3D): void {
+  private frame(object: Object3D, icon: ItemIconShape): void {
+    const profile = FIREARMS.has(icon);
     const bounds = new Box3().setFromObject(object);
     const center = bounds.getCenter(new Vector3());
-    this.camera.position.copy(center).addScaledVector(VIEW_DIRECTION, 10);
+    this.camera.position.copy(center).addScaledVector(profile ? PROFILE_DIRECTION : VIEW_DIRECTION, 10);
     this.camera.lookAt(center);
+    if (profile) this.camera.rotateZ(icon === 'pistol' ? -0.32 : -0.81);
     this.camera.updateMatrixWorld();
     const projected = new Box3();
     const point = new Vector3();

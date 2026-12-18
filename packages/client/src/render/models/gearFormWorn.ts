@@ -3,6 +3,7 @@ import { darken, hex, lighten } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE, VOXEL_GLASS, type VoxelKind } from '../voxel/voxelKinds.ts';
 import type { VoxelModel } from '../voxel/voxelModel.ts';
 import { HEAD_SHAPES, heldWeaponHead, type WeaponHeadShape } from '../items/weaponHeads.ts';
+import { ENAMEL, HAZARD, LENS, RUBBER, TAPE, crownDisplay, unitPlate, visorDisplay } from '../items/gearDetails.ts';
 
 export interface FormPaint {
   readonly form: GearForm;
@@ -15,8 +16,6 @@ export interface FormPaint {
 export const formPaintOf = (visual: { readonly primary: string; readonly secondary: string; readonly emissive?: string; readonly motif?: GearMotif; readonly form?: GearForm }): FormPaint | null =>
   visual.form ? { form: visual.form, motif: visual.motif ?? null, base: hex(visual.primary), trim: hex(visual.secondary), glow: visual.emissive ? hex(visual.emissive) : null } : null;
 
-export const TAPE = 0x9a9fa3;
-export const HAZARD = 0xe86a1c;
 const VOID = 0x07090c;
 
 const ring = (model: VoxelModel, y: number, radius: number, color: number, kind?: VoxelKind, step = 1): void => {
@@ -35,6 +34,34 @@ const glowOr = (paint: FormPaint, fallback: number): number => paint.glow ?? fal
 export type HeadShape = 'helmet' | 'hood' | 'cowl';
 
 export function headForm(model: VoxelModel, shape: HeadShape, paint: FormPaint): void {
+  headShell(model, shape, paint);
+  const glow = glowOr(paint, ENAMEL);
+  if (shape === 'helmet') {
+    const z = paint.form === 'sinter' ? 6 : paint.form === 'plasteel' ? 5 : 4;
+    visorDisplay(model, paint.form, 27, z, glow);
+    model.paintExisting(-3, 24, -4, 3, 24, 4, RUBBER);
+    model.paintExisting(-2, 30, 4, -1, 33, 4, RUBBER);
+    model.paintExisting(-2, 33, -4, -1, 33, 3, RUBBER);
+    model.fill(-2, 28, -4, 2, 29, -4, RUBBER).fill(-1, 29, -4, 1, 29, -4, glow, VOXEL_EMISSIVE);
+    for (const x of [-4, 4]) {
+      model.paintExisting(x, 26, -4, x, 28, 3, RUBBER);
+      model.paintExisting(x, 27, 2, x, 27, 3, glow, VOXEL_EMISSIVE);
+    }
+  } else if (shape === 'cowl') {
+    crownDisplay(model, paint.form, 28, 5, glow);
+    model.fill(-3, 29, -4, 3, 30, -4, RUBBER).set(0, 29, -4, glow, VOXEL_EMISSIVE);
+    for (const x of [-4, 4]) model.paintExisting(x, 24, -3, x, 29, -2, RUBBER);
+  } else {
+    model.fill(-4, 26, -1, -5, 29, 1, RUBBER);
+    model.fill(-5, 28, 0, -5, 29, 0, glow, VOXEL_EMISSIVE);
+    model.paintExisting(-4, 28, -4, 4, 29, -4, RUBBER);
+    model.paintExisting(-3, 29, -4, -1, 29, -4, glow, VOXEL_EMISSIVE);
+    model.paintExisting(-3, 30, 5, 3, 30, 5, LENS);
+    model.fill(-3, 30, 5, -1, 30, 5, glow, VOXEL_EMISSIVE);
+  }
+}
+
+function headShell(model: VoxelModel, shape: HeadShape, paint: FormPaint): void {
   const { base, trim } = paint;
   switch (paint.form) {
     case 'scrap':
@@ -94,7 +121,6 @@ export function headForm(model: VoxelModel, shape: HeadShape, paint: FormPaint):
         for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) if (Math.abs(x) + Math.abs(z) >= 6) model.remove(x, 33, z);
         model.fill(-3, 25, 4, 3, 29, 4, base);
         model.fill(-2, 25, 5, 2, 29, 5, (x, y) => (Math.abs(x) === 2 || y === 25 || y === 29 ? lighten(base, 0.2) : null));
-        model.fill(-1, 26, 4, 1, 28, 4, 0x5fa8c8, VOXEL_GLASS);
         for (const [x, z] of [[-5, 0], [5, 0], [0, -5], [0, 5], [-4, -3], [4, -3]] as const) model.set(x, 24, z, lighten(trim, 0.2));
       } else if (shape === 'hood') {
         for (let x = -3; x <= 3; x++) for (let y = 30; y <= 32; y++) for (let z = 4; z <= 6; z++) model.remove(x, y, z);
@@ -145,6 +171,29 @@ export interface TorsoFrame {
 }
 
 export function torsoForm(model: VoxelModel, frame: TorsoFrame, paint: FormPaint): void {
+  torsoShell(model, frame, paint);
+  const glow = glowOr(paint, ENAMEL);
+  const chest = frame.front(19, 0);
+  if (paint.motif === 'bulwark') {
+    unitPlate(model, 18, chest + 2, glow);
+    for (const side of [-1, 1]) {
+      const x = side * 3;
+      model.paintExisting(x, 15, 3, x, 21, chest + 3, RUBBER);
+      model.paintExisting(x, 20, 3, x, 21, chest + 3, glow, VOXEL_EMISSIVE);
+    }
+  } else if (paint.motif === 'skirmisher') {
+    model.fill(1, 19, chest + 2, 3, 21, chest + 2, RUBBER);
+    model.fill(1, 20, chest + 2, 3, 20, chest + 2, glow, VOXEL_EMISSIVE);
+    model.paintExisting(-3, 14, 2, 3, 14, chest + 3, RUBBER);
+  } else {
+    for (const side of [-1, 1]) {
+      model.paintExisting(side, 14, 3, side, 21, chest + 2, RUBBER);
+      model.paintExisting(side * 2, 14, 3, side * 2, 16, chest + 2, glow, VOXEL_EMISSIVE);
+    }
+  }
+}
+
+function torsoShell(model: VoxelModel, frame: TorsoFrame, paint: FormPaint): void {
   const { base, trim, motif } = paint;
   const front = (y: number, x: number) => frame.front(y, x) + (motif === 'bulwark' || motif === 'skirmisher' ? 2 : 1);
   const sh = frame.shoulderHalf;
@@ -208,7 +257,18 @@ export function torsoForm(model: VoxelModel, frame: TorsoFrame, paint: FormPaint
       if (motif !== 'warden') model.set(0, 19, front(19, 0) + 1, glowOr(paint, HAZARD), VOXEL_EMISSIVE);
       if (motif === 'bulwark') for (const x of [-4, 4]) for (let y = 14; y <= 21; y++) model.set(x, y, front(y, x) - 1, 0x22262c).remove(x, y, front(y, x));
       if (motif === 'skirmisher') for (let x = -3; x <= 3; x += 2) model.fill(x, 14, front(14, x) + 1, x, 15, front(14, x) + 1, darken(base, 0.2));
-      if (motif === 'warden') for (const x of [-sh, sh]) model.fill(x, 21, -1, x, 23, 1, (_vx, vy) => (vy === 22 ? glowOr(paint, HAZARD) : trim));
+      if (motif === 'warden') {
+        for (const side of [-1, 1]) {
+          const seam = side * (hip + 1);
+          model.fill(side * sh, 21, -1, side * sh, 23, 1, trim).fill(side * sh, 22, -1, side * sh, 22, 1, glowOr(paint, HAZARD), VOXEL_EMISSIVE);
+          for (let y = 3; y <= 12; y++) {
+            const x = seam + (y < 8 ? side : 0);
+            model.fill(seam, y, -3, x, y, 2, base);
+            model.fill(side * 2, y, 3, x, y, 3, y === 3 ? RUBBER : base);
+            if (y < 8) model.set(x, y, 3, glowOr(paint, HAZARD), VOXEL_EMISSIVE);
+          }
+        }
+      }
       return;
     case 'vaultGlass': {
       const glass = lighten(base, 0.25);
@@ -236,6 +296,9 @@ export interface ArmFrame {
 
 export function gloveForm(model: VoxelModel, arm: ArmFrame, paint: FormPaint): void {
   const { x0, x1, outer, side } = arm;
+  model.paintExisting(x0, 14, -2, x1, 15, 1, RUBBER);
+  const wrist = paint.motif === 'bulwark' ? outer : outer - side;
+  model.paintExisting(wrist, 14, -1, wrist, 14, 0, glowOr(paint, ENAMEL), VOXEL_EMISSIVE);
   const { base } = paint;
   const lo = Math.min(x0, outer);
   const hi = Math.max(x1, outer);
@@ -272,6 +335,10 @@ export function gloveForm(model: VoxelModel, arm: ArmFrame, paint: FormPaint): v
 export function shoulderForm(model: VoxelModel, arm: ArmFrame, paint: FormPaint, shoulderTop: number): void {
   const { x0, x1, outer, side } = arm;
   const { base } = paint;
+  model.paintExisting(x0, 19, -2, x1, 19, 1, RUBBER);
+  model.paintExisting(outer, 20, -2, outer, 22, 1, RUBBER);
+  model.paintExisting(outer, 21, -1, outer, 21, 1, glowOr(paint, ENAMEL), VOXEL_EMISSIVE);
+  model.paintExisting(x0, 21, 1, x1, 21, 1, side < 0 ? HAZARD : ENAMEL);
   const lo = Math.min(x0, outer);
   const hi = Math.max(x1, outer);
   switch (paint.form) {
@@ -310,6 +377,12 @@ export interface LegFrame {
 
 export function legForm(model: VoxelModel, leg: LegFrame, paint: FormPaint): void {
   const { inner, outer, outside, side } = leg;
+  model.paintExisting(inner, 6, -2, outer, 6, 2, RUBBER);
+  if (paint.motif === 'bulwark') {
+    model.paintExisting(inner, 9, -2, outer, 10, 2, RUBBER);
+    model.paintExisting(outside, 11, -1, outside, 11, 1, glowOr(paint, ENAMEL), VOXEL_EMISSIVE);
+  }
+  if (paint.motif === 'skirmisher') model.paintExisting(outside, 10, -1, outside, 10, 2, glowOr(paint, ENAMEL), VOXEL_EMISSIVE);
   const { base } = paint;
   const mid = Math.round((inner + outer) / 2);
   switch (paint.form) {
@@ -346,6 +419,9 @@ export function legForm(model: VoxelModel, leg: LegFrame, paint: FormPaint): voi
 
 export function bootForm(model: VoxelModel, leg: LegFrame, paint: FormPaint): void {
   const { inner, outer, side } = leg;
+  model.paintExisting(inner, 0, -1, outer, 0, 3, RUBBER);
+  model.paintExisting(inner, 3, -1, outer, 3, 2, RUBBER);
+  model.paintExisting(inner, 1, -1, outer, 1, -1, glowOr(paint, ENAMEL), VOXEL_EMISSIVE);
   const { base, trim } = paint;
   const mid = Math.round((inner + outer) / 2);
   switch (paint.form) {
@@ -439,6 +515,14 @@ export function heldForm(model: VoxelModel, shape: HeldShape, span: readonly [nu
 }
 
 export function backForm(model: VoxelModel, shape: 'pack' | 'cape' | 'shield', paint: FormPaint): void {
+  const glow = glowOr(paint, ENAMEL);
+  if (shape === 'pack') unitPlate(model, 16, -6, glow);
+  if (shape === 'cape') {
+    for (const x of [-2, 2]) {
+      model.paintExisting(x, 8, -4, x, 20, -4, RUBBER);
+      model.paintExisting(x, 10, -4, x, 14, -4, glow, VOXEL_EMISSIVE);
+    }
+  }
   const { base, trim } = paint;
   switch (paint.form) {
     case 'scrap':

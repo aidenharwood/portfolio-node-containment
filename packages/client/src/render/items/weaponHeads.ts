@@ -2,6 +2,7 @@ import type { GearForm } from '@containment/shared';
 import { darken, lighten } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE, VOXEL_GLASS, type VoxelKind } from '../voxel/voxelKinds.ts';
 import type { VoxelModel } from '../voxel/voxelModel.ts';
+import { HAZARD, RUBBER, TAPE } from './gearDetails.ts';
 
 export type WeaponHeadShape = 'maul' | 'pistol' | 'carbine' | 'rifle';
 
@@ -13,15 +14,17 @@ export interface HeadPalette {
   readonly emissive: number | null;
 }
 
-const TAPE = 0x9a9fa3;
-const HAZARD = 0xe86a1c;
-
 const diamond = (model: VoxelModel, cx: number, cy: number, radius: number, color: number, kind: VoxelKind = VOXEL_GLASS): void => {
   for (let x = -radius; x <= radius; x++) for (let y = -radius; y <= radius; y++) if (Math.abs(x) + Math.abs(y) <= radius) model.fill(cx + x, cy + y, -1, cx + x, cy + y, 0, color, kind);
 };
 
 export function iconWeaponHead(model: VoxelModel, shape: WeaponHeadShape, form: GearForm, palette: HeadPalette): void {
   const { primary, secondary } = palette;
+  if (shape === 'rifle' || shape === 'carbine') {
+    const y = shape === 'rifle' ? 5 : 6;
+    model.paintExisting(-9, y, 0, 10, y, 1, RUBBER);
+    if (palette.emissive) model.fill(-7, y, 2, -2, y, 2, palette.emissive, VOXEL_EMISSIVE);
+  } else if (shape === 'pistol' && palette.emissive) model.fill(-5, 8, 2, -1, 8, 2, palette.emissive, VOXEL_EMISSIVE);
   const glow = palette.emissive ?? lighten(primary, 0.35);
   const glass = lighten(primary, 0.25);
   if (shape === 'maul') {
@@ -151,6 +154,8 @@ export function heldWeaponHead(model: VoxelModel, shape: WeaponHeadShape, form: 
     }
   }
   const tip = shape === 'rifle' ? 14 : 10;
+  model.paintExisting(x, 13, 3, x, 13, 5, glow, VOXEL_EMISSIVE);
+  model.paintExisting(x, 13, 6, x, 13, 7, RUBBER);
   switch (form) {
     case 'scrap':
       model.fill(x, 14, 0, x, 14, tip - 1, darken(secondary, 0.1)).set(x, 15, 2, TAPE).set(x, 15, 6, TAPE);
