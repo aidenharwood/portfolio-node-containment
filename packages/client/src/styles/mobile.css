@@ -1204,6 +1204,10 @@ body {
     max-width: none;
   }
 
+  .game-screen:has(.hud-side:not(.collapsed)) .loading-marker {
+    top: calc(var(--safe-top) + var(--hud-inset) + var(--top-right-height, 46px) * var(--ui-scale, 1) + var(--hud-gap));
+  }
+
   .game-screen:has(.hud-side:not(.collapsed)) .minimap-header {
     flex-direction: row;
   }
