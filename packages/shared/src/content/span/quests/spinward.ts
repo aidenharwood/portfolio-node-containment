@@ -142,13 +142,13 @@ export const SPINWARD_QUESTS: readonly QuestDefinition[] = [
     id: 'names-in-the-bunks',
     name: 'Names in the Bunks',
     category: 'side',
-    summary: 'Recruit Dace found her own name scratched into a bunk in Barracks 41. The scratches are two years old.',
+    summary: 'Recruit Dace found her own name scratched into a bunk in Bunkhouse 41. The scratches are two years old.',
     offeredBy: 'recruit-dace',
     offerRequires: ['the-oath'],
     recommendedLevel: 2,
     steps: [
-      { id: 'frame', journal: 'Find the old bunk frame Stores dragged out onto the Commons for scrap, and read the names on it.', objectives: [{ type: 'interactWith', objectId: 'barracks-bunk-frame', label: 'Read the bunk frame' }] },
-      { id: 'marr', journal: 'Ask Chaplain Marr in the Cohort Hall, Recruit Lines, whether those names are on his list.', objectives: [{ type: 'talkTo', npcId: 'chaplain-marr', label: 'Talk to Chaplain Marr' }] },
+      { id: 'frame', journal: 'Find the old bunk frame Stores dragged out onto the Quay for scrap, and read the names on it.', objectives: [{ type: 'interactWith', objectId: 'barracks-bunk-frame', label: 'Read the bunk frame' }] },
+      { id: 'marr', journal: 'Ask Chaplain Marr in the Cohort Hall, Reedbank, whether those names are on his list.', objectives: [{ type: 'talkTo', npcId: 'chaplain-marr', label: 'Talk to Chaplain Marr' }] },
       { id: 'dace', journal: 'Tell Dace what the Chaplain said. Gently.', objectives: [{ type: 'talkTo', npcId: 'recruit-dace', label: 'Talk to Dace' }] },
     ],
     ...paid([scrip(40), questPay('research', 3, 2)]),
@@ -177,7 +177,7 @@ export const SPINWARD_QUESTS: readonly QuestDefinition[] = [
     recommendedLevel: 5,
     steps: [
       { id: 'mites', journal: 'Contain three grounds mites around Kestrel. Sauer wants something alive that has never been reprinted.', objectives: [{ type: 'contain', creatureId: 'grounds-mite', count: 3, label: 'Contain grounds mites' }] },
-      { id: 'sauer', journal: 'Report back to Medic Sauer in the Commons Clinic.', objectives: [{ type: 'talkTo', npcId: 'medic-sauer', label: 'Talk to Medic Sauer' }] },
+      { id: 'sauer', journal: 'Report back to Medic Sauer in the Lifeboat Clinic.', objectives: [{ type: 'talkTo', npcId: 'medic-sauer', label: 'Talk to Medic Sauer' }] },
     ],
     ...paid([scrip(60), questPay('containment', 6, 2), questPay('fortitude', 6, 1)]),
   },
@@ -185,13 +185,13 @@ export const SPINWARD_QUESTS: readonly QuestDefinition[] = [
     id: 'governor',
     name: 'The Governor',
     category: 'side',
-    summary: 'The Training Yard drones have started hitting back. Technician Oduya needs a governor built, and her hands are full.',
+    summary: 'The Dry Dock drones have started hitting back. Technician Oduya needs a governor built, and her hands are full.',
     offeredBy: 'technician-oduya',
     offerRequires: ['the-oath'],
     recommendedLevel: 8,
     steps: [
       { id: 'build', journal: 'Assemble a drone governor at a fabricator, from scrap plating and trace dust.', objectives: [{ type: 'craft', itemId: 'drone-governor', count: 1, label: 'Assemble a drone governor' }] },
-      { id: 'fit', journal: 'Bring the governor to Technician Oduya in the Fabrication Shed.', objectives: [{ type: 'signal', signal: 'governor-fitted', npcId: 'technician-oduya', label: 'Give Oduya the governor' }] },
+      { id: 'fit', journal: 'Bring the governor to Technician Oduya in the Net Loft.', objectives: [{ type: 'signal', signal: 'governor-fitted', npcId: 'technician-oduya', label: 'Give Oduya the governor' }] },
     ],
     ...paid([scrip(80), questPay('engineering', 8, 3)]),
   },
@@ -317,7 +317,7 @@ export const SPINWARD_QUESTS: readonly QuestDefinition[] = [
 export const SPINWARD_QUESTLINES: readonly QuestlineDefinition[] = [
   { id: 'act-two-strain', name: 'Act II · Strain', kind: 'main', summary: 'Site Orchard is losing its seed stock into the Harrow Terraces.', questIds: ['harrow-call', 'seed-stock', 'the-keeper'] },
   { id: 'act-three-breach', name: 'Act III · Breach', kind: 'main', summary: 'Gallowglass is breached, and the Combine wants it kept quiet.', questIds: ['bright-lights', 'dead-air', 'breach'] },
-  { id: 'kestrel-errands', name: 'Kestrel Reach', kind: 'side', summary: 'Small jobs around Kestrel Commons and the Recruit Lines.', questIds: ['names-in-the-bunks', 'table-for-two', 'heartbeat', 'governor', 'gull-weather', 'the-coat-that-sulks', 'range-day', 'the-lift-book'] },
+  { id: 'kestrel-errands', name: 'Kestrel Reach', kind: 'side', summary: 'Small jobs around Lantern Quay and Reedbank.', questIds: ['names-in-the-bunks', 'table-for-two', 'heartbeat', 'governor', 'gull-weather', 'the-coat-that-sulks', 'range-day', 'the-lift-book'] },
   { id: 'harrow-errands', name: 'Harrow Terraces', kind: 'side', summary: 'Farm work, with teeth.', questIds: ['coat-check', 'dry-season', 'bitter-herbs', 'mostly-wheat', 'first-melt', 'seed-in-the-blood', 'last-word-at-the-plough'] },
   { id: 'halcyon-errands', name: 'Halcyon', kind: 'side', summary: 'Favours under the neon.', questIds: ['unsubscribe', 'last-orders', 'package-deal', 'forty-floors', 'takeaway', 'the-smile-clinic', 'brightly-done', 'high-score', 'fell-off-a-truck', 'no-screens'] },
 ];
@@ -480,7 +480,7 @@ const SIDE_DIALOGUES: readonly DialogueDefinition[] = [
   questTalk({
     npc: 'recruit-dace',
     questId: 'names-in-the-bunks',
-    offer: { text: 'You want to see something? Stores dragged the old bunk frames out onto the Commons for scrap. Mine has names scratched in the rail. One of them is DACE. It is my handwriting. I have never held a knife that small.', accept: 'Show me the frame.', requires: ['the-oath'] },
+    offer: { text: 'You want to see something? Stores dragged the old bunk frames out onto the Quay for scrap. Mine has names scratched in the rail. One of them is DACE. It is my handwriting. I have never held a knife that small.', accept: 'Show me the frame.', requires: ['the-oath'] },
     waiting: 'Read the frame. Then ask Marr. He reads the names every morning. He would know if mine is one of them.',
     done: 'So I am on the list twice. Once dead, once breathing. I will stop scratching names in things.',
     chat: 'They gave us the old barracks. Forty-one. There’s names scratched in the bunks already, and one of them is mine.',
@@ -641,7 +641,7 @@ export const SPINWARD_ITEMS: readonly ItemDefinition[] = [
 const notify = (text: string) => [{ type: 'notify' as const, text }];
 
 export const SPINWARD_OBJECTS: readonly WorldObjectDefinition[] = [
-  questObject('barracks-bunk-frame', 'Old Bunk Frame', 'A steel bunk frame from Barracks 41, waiting for the scrap cart. The top rail is scratched with names.', 'bed', 'Read the names', [active('names-in-the-bunks', 'frame')], 'Names, scratched into the rail. Some are scratched over twice.', notify('Thirty-one names. ADEBAYO. HALE. DACE. Under DACE, in the same hand, smaller: still here.')),
+  questObject('barracks-bunk-frame', 'Old Bunk Frame', 'A steel bunk frame from Bunkhouse 41, waiting for the scrap cart. The top rail is scratched with names.', 'bed', 'Read the names', [active('names-in-the-bunks', 'frame')], 'Names, scratched into the rail. Some are scratched over twice.', notify('Thirty-one names. ADEBAYO. HALE. DACE. Under DACE, in the same hand, smaller: still here.')),
   questObject('orchard-seed-drawer', 'Seed Drawer', 'A long steel drawer from the Seed Vault, dragged into the yard. Soil spills from its seams.', 'storageLocker', 'Read the ledger', [active('seed-stock', 'vault')], 'The seed ledger. Every lot is marked re-sown.', notify('Lot 41: re-sown. Lot 41: re-sown. Lot 41: re-sown. The last entry is in a hand like a root system.')),
   questObject('jammed-sluice', 'Jammed Sluice Gate', 'An iron sluice gate choked with root and eel. The water behind it would like to go uphill.', 'lockGate', 'Work the gate', [active('dry-season', 'sluice')], 'The gate turns freely. Water runs uphill, as it should.', notify('You haul the wheel round. Roots tear. The water goes uphill, grumbling.')),
   questObject('smiling-fridge', 'Smiling Fridge', 'A Combine fridge dumped on the plaza, door open, light on. It is not plugged into anything.', 'vendingMachine', 'Pull the plug', [active('unsubscribe', 'fridge')], 'The fridge is dark, and only a fridge.', notify('You yank a cable that goes nowhere. The light goes out. Somewhere, a smile does not.')),

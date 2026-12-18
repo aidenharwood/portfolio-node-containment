@@ -1189,6 +1189,38 @@ const marketStall: Builder = (seed) => {
   return parts(model, 32, [{ model: tags, animate: flicker }]);
 };
 
+// A suspended bronze diving bell. A single reinforced porthole faces the jetty.
+const tideBell: Builder = () => {
+  const model = new VoxelModel();
+  const bronze = grain(0xba7135, 0.08);
+  const salt = grain(0x478777, 0.09);
+  for (const x of [-8, 6]) {
+    model.fill(x, 0, -4, x + 1, 2, 4, CITY.iron);
+    model.fill(x, 3, -1, x + 1, 24, 1, grain(0x704435));
+    for (const y of [5, 19, 22]) model.fill(x, y, -2, x + 1, y, 2, salt);
+  }
+  model.fill(-8, 23, -2, 7, 25, 2, CITY.darkSteel);
+  cylinder(model, 0, 0, 1.5, 16, 22, CITY.iron);
+  for (const [y, r] of [6, 6, 5, 5, 5, 5, 5, 5, 4, 4, 3, 2].entries()) {
+    cylinder(model, 0, 0, r, y + 6, y + 6, y === 2 || y === 7 ? salt : bronze);
+  }
+  model.fill(-2, 9, 4, 1, 12, 5, CITY.iron).fill(-1, 10, 6, 0, 11, 6, CITY.lamp, VOXEL_EMISSIVE);
+  model.fill(-1, 3, -1, 0, 5, 0, CITY.sodium);
+  return parts(model, 26);
+};
+
+const quayLantern: Builder = (seed) => {
+  const model = new VoxelModel();
+  const top = 18 + seed % 4;
+  cylinder(model, 0, 0, 2.3, 0, top, grain(0x774e39, 0.08));
+  for (const y of [3, 5, top - 1]) cylinder(model, 0, 0, 2.9, y, y, 0xcca876);
+  cylinder(model, 0, 0, 4, top, top + 1, CITY.darkSteel);
+  cylinder(model, 0, 0, 3, top + 2, top + 7, CITY.sodium, VOXEL_EMISSIVE);
+  for (const x of [-3, 2]) for (const z of [-3, 2]) model.fill(x, top + 2, z, x, top + 7, z, CITY.iron);
+  for (let i = 0; i < 4; i++) cylinder(model, 0, 0, 4.5 - i, top + 8 + i, top + 8 + i, grain(0x28665d));
+  return parts(model, top + 12);
+};
+
 const headframe: Builder = (seed) => {
   const steel = pick([CITY.panel, CITY.panelJoint, CITY.panel], seed);
   const top = seed % 2 === 0 ? 80 : 70;
@@ -2075,6 +2107,8 @@ export const CITY_BUILDERS: Readonly<Record<CityModel, Builder>> = {
   contractBoard,
   marketStall,
   headframe,
+  tideBell,
+  quayLantern,
   mooringPost,
   liftDoor,
   allotmentBed,

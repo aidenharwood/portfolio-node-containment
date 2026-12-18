@@ -1,3 +1,4 @@
+import type { TileKindId } from '../../packages/shared/src/world/tiles.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
 
 type Mark = DistrictLayout['decals'][number];
@@ -6,23 +7,16 @@ const chalk = '#bce9df';
 const mark = (room: string, dx: number, dy: number, tint: string, width = 1, height = 1, pattern: Mark['pattern'] = 'compass'): Mark =>
   ({ kind: 'stencil', pattern, tint, at: { room, dx, dy }, width, height });
 
-// The amber roll-call stamp follows the recruit from parade to processing.
+// The amber salvage stamp follows the crew from landing to processing.
 export function kestrelMarks(id: string): Mark[] {
   const marks: Mark[] = [];
   if (id === 'site-kestrel') {
-    for (let row = 0; row < 3; row++) {
-      for (let file = 0; file < 10; file++) {
-        marks.push(mark('ground', 21 + file * 2 + (file >= 5 ? 2 : 0), 24 + row * 2, chalk));
-      }
+    marks.push(mark('ground', 16, 26, amber));
+    for (const [x, y, tint] of [[5, 4, '#ff976e'], [17, 4, '#81ddff'], [5, 8, '#ce9cff']] as const) {
+      marks.push(mark('training-yard', x - 2, y - 1, tint, 11, 3, 'border'));
+      for (const offset of [0, 6]) marks.push(mark('training-yard', x + offset, y, tint));
     }
-    marks.push(mark('ground', 31, 23, amber));
-    // Pairs of targets share a bay. The containment ring stands apart.
-    for (const [index, tint] of ['#ff976e', '#81ddff', '#ce9cff'].entries()) {
-      const x = 3 + index * 12;
-      marks.push(mark('training-yard', x, 2, tint, 11, 5, 'border'));
-      for (const offset of [2, 8]) marks.push(mark('training-yard', x + offset, 4, tint));
-    }
-    marks.push(mark('training-yard', 4, 7, amber, 3, 3));
+    marks.push(mark('training-yard', 16, 7, amber, 3, 3));
   }
   if (id === 'kestrel-commons') {
     for (const room of ['the-mess', 'commons-stores', 'fabrication-shed', 'commons-clinic', 'barracks-41']) {
@@ -37,3 +31,53 @@ export function kestrelMarks(id: string): Mark[] {
   }
   return marks;
 }
+
+// Paint water first. The walkable layers above it are connected piers and
+// causeways. The outer ring connects to the mainland road and rail network.
+export function waterfront(id: string): DistrictLayout['steps'] {
+  const steps: DistrictLayout['steps'] = [];
+  const paint = (tile: TileKindId, ...rects: [number, number, number, number][]) => {
+    for (const [x, y, width, height] of rects) steps.push({ kind: 'patch', rect: { x, y, width, height }, tile });
+  };
+  if (id === 'site-kestrel') {
+    paint('water', [7, 7, 50, 50]);
+    paint('concrete', [7, 26, 6, 6], [27, 11, 30, 13], [42, 7, 15, 14], [42, 25, 15, 13], [24, 37, 33, 20]);
+    paint('boards', [8, 7, 18, 15], [14, 20, 4, 11], [12, 29, 22, 3], [22, 24, 36, 3], [8, 31, 16, 14], [13, 44, 6, 9], [16, 49, 9, 4]);
+    paint('grate', [33, 6, 4, 32], [22, 35, 22, 3], [47, 20, 5, 6]);
+    paint('plating', [28, 27, 6, 6], [38, 33, 4, 6]);
+    paint('boards', [9, 45, 4, 3], [22, 20, 3, 10], [6, 20, 4, 7]);
+  }
+  if (id === 'kestrel-commons') {
+    paint('water', [7, 7, 50, 39]);
+    paint('boards', [8, 9, 18, 15], [27, 7, 16, 14], [41, 18, 16, 15], [8, 29, 16, 15], [27, 31, 16, 14],
+      [6, 24, 52, 3], [24, 6, 4, 42], [13, 22, 5, 8], [33, 17, 4, 16], [37, 29, 14, 3], [13, 42, 24, 6], [48, 31, 4, 16]);
+    paint('terrazzo', [28, 22, 10, 7], [30, 42, 4, 6]);
+    paint('grate', [43, 33, 11, 3], [46, 38, 8, 2]);
+  }
+  if (id === 'recruit-lines') {
+    paint('grass', [6, 6, 52, 52]);
+    paint('water', [7, 10, 14, 8], [12, 18, 8, 3], [20, 15, 4, 23], [20, 33, 21, 5], [39, 26, 4, 12], [42, 26, 14, 4], [45, 43, 10, 11]);
+    paint('soil', [9, 34, 9, 4], [27, 25, 7, 6], [47, 8, 7, 4], [27, 44, 4, 9]);
+    paint('gravel', [6, 30, 29, 3], [30, 20, 4, 37], [32, 23, 25, 3], [44, 24, 4, 18], [14, 50, 29, 3], [17, 32, 3, 7]);
+    paint('boards', [19, 29, 6, 5], [29, 32, 6, 7], [43, 25, 6, 6]);
+  }
+  return steps;
+}
+
+// The upper galleries of a flooded customs house. The two north bridges
+// put the infirmary and the file room on a loop, clear of the southern pit.
+export const undertow: DistrictLayout['steps'] = [
+  { kind: 'patch', rect: { x: 14, y: 14, width: 36, height: 3 }, tile: 'water' },
+  { kind: 'room', id: 'lift-lobby', rect: { x: 2, y: 20, width: 10, height: 7 }, floor: 'rust', shape: 'rect' },
+  { kind: 'room', id: 'processing', rect: { x: 18, y: 18, width: 28, height: 12 }, floor: 'boards', shape: 'rect' },
+  { kind: 'room', id: 'ward', rect: { x: 17, y: 3, width: 12, height: 10 }, floor: 'ceramic', shape: 'rect' },
+  { kind: 'room', id: 'lab-a', rect: { x: 35, y: 3, width: 12, height: 10 }, floor: 'terrazzo', shape: 'rect' },
+  { kind: 'room', id: 'amber-cells', rect: { x: 7, y: 34, width: 40, height: 12 }, floor: 'rust', shape: 'rect' },
+  { kind: 'room', id: 'lower-lift', rect: { x: 52, y: 35, width: 9, height: 7 }, floor: 'plating', shape: 'rect' },
+  { kind: 'link', from: 'lift-lobby', to: 'processing', width: 3, floor: 'grate' },
+  { kind: 'link', from: 'processing', to: 'lab-a', width: 3, floor: 'boards' },
+  { kind: 'link', from: 'processing', to: 'ward', width: 2, floor: 'grate' },
+  { kind: 'link', from: 'ward', to: 'lab-a', width: 2, floor: 'grate' },
+  { kind: 'link', from: 'processing', to: 'amber-cells', width: 3, floor: 'hazard' },
+  { kind: 'link', from: 'amber-cells', to: 'lower-lift', width: 2, floor: 'grate' },
+];

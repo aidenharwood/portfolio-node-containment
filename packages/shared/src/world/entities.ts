@@ -83,6 +83,8 @@ export type WorldObjectModel =
   | 'contractBoard'
   | 'marketStall'
   | 'headframe'
+  | 'tideBell'
+  | 'quayLantern'
   | 'mooringPost'
   | 'liftDoor'
   | 'allotmentBed'

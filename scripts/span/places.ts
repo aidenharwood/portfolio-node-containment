@@ -74,49 +74,53 @@ const fitted = (kind: Kind, fit: Fit): Kind => {
 };
 const yard = (id: string, name: string, x: number, y: number, w: number, h: number, creatures: readonly string[], options: Partial<BuildingSpec> = {}): BuildingSpec => ({ id, name, x, y, w, h, floor: 'gravel', wall: 'wall', edge: 'fence', door: 'north', theme: 'street', safe: false, recipe: 'yard', creatures, ...options });
 
+// Waterfront lots follow the quays, independent of the inland street grid.
+const quay = (id: string, name: string, x: number, y: number, kind: Kind, w = 12, h = 8): BuildingSpec =>
+  ({ ...kind, id, name, x, y, w, h });
+
 export const PLACE_SPECS: Readonly<Record<string, PlaceSquare>> = {
   'site-kestrel': {
     id: 'site-kestrel',
-    name: 'Site Kestrel',
-    subtitle: 'Kestrel Reach · SC-V · Secure',
+    name: 'Bellwater Lock',
+    subtitle: 'Kestrel Reach · the salvage harbour',
     groundSafe: true,
-    start: { x: 31, y: 23 },
+    start: { x: 16, y: 26 },
     buildings: [
-      b('kestrel-headhouse', 'Kestrel Headhouse', [0, 0], headhouse('kestrel-lift-down', ['lift-warden-ama'])),
-      b('intake-office', 'Intake Office', [1, 0], office(['sergeant-vale'])),
-      b('holding-block-k', 'Holding Block K', [2, 0], holding(['warden-achebe'])),
-      b('kestrel-records', 'Kestrel Records', [0, 1], fitted(office(['registrar-lune']), 'records')),
-      b('kestrel-armoury', 'Armoury', [1, 1], shop(['armourer-kade'], 'wall')),
-      yard('training-yard', 'Training Yard', 9, 43, 44, 12, ['training-drone', 'training-drone', 'echo-decoy', 'echo-decoy', 'plated-drone', 'plated-drone', 'sim-wisp']),
+      quay('intake-office', 'Pilot House', 10, 9, { ...office(['sergeant-vale'], true, [], 'cladding'), floor: 'boards' }, 14, 9),
+      quay('kestrel-armoury', 'Salvage Works', 29, 13, shop(['armourer-kade'], 'brick')),
+      quay('kestrel-headhouse', 'Pump House', 44, 9, headhouse('kestrel-lift-down', ['lift-warden-ama'])),
+      quay('holding-block-k', 'Quarantine Pier', 44, 27, { ...holding(['warden-achebe']), wall: 'cladding' }),
+      quay('kestrel-records', 'Tide Archive', 10, 33, { ...fitted(office(['registrar-lune'], true, [], 'brick'), 'records'), floor: 'terrazzo' }),
+      yard('training-yard', 'Dry Dock', 23, 39, 32, 16, ['training-drone', 'training-drone', 'echo-decoy', 'echo-decoy', 'plated-drone', 'plated-drone', 'sim-wisp'], { floor: 'rust' }),
     ],
-    landmark: { prefab: 'landmark-kestrel-headframe', at: { x: 45, y: 33 } },
+    landmark: { prefab: 'landmark-kestrel-headframe', at: { x: 30, y: 28 } },
     wildlife: false,
   },
   'kestrel-commons': {
     id: 'kestrel-commons',
-    name: 'Kestrel Commons',
-    subtitle: 'Kestrel Reach · the Directorate town',
+    name: 'Lantern Quay',
+    subtitle: 'Kestrel Reach · the floating market',
     groundSafe: true,
     buildings: [
-      b('commons-stores', 'Commons Stores', [0, 0], outpost('quartermaster-okonkwo', 'exchange-post')),
-      b('the-mess', 'The Mess', [1, 0], canteen(['cook-tavi'], 'wall')),
-      b('fabrication-shed', 'Fabrication Shed', [2, 0], workshop(['technician-oduya'])),
-      b('commons-clinic', 'Commons Clinic', [0, 1], clinic(['medic-sauer'])),
-      b('barracks-41', 'Barracks 41', [1, 1], dorm(['recruit-dace'])),
+      quay('the-mess', 'Eel House', 10, 11, { ...canteen(['cook-tavi'], 'brick'), floor: 'boards' }, 14, 8),
+      quay('commons-stores', 'Fish Exchange', 29, 8, outpost('quartermaster-okonkwo', 'exchange-post')),
+      quay('fabrication-shed', 'Net Loft', 43, 20, workshop(['technician-oduya'], 'brick')),
+      quay('commons-clinic', 'Lifeboat Clinic', 10, 31, clinic(['medic-sauer'], 'cladding')),
+      quay('barracks-41', 'Bunkhouse 41', 29, 33, { ...dorm(['recruit-dace']), wall: 'brick', floor: 'boards' }),
     ],
-    landmark: { prefab: 'landmark-commons-clock', at: { x: 45, y: 33 } },
+    landmark: { prefab: 'landmark-commons-clock', at: { x: 31, y: 24 } },
   },
   'recruit-lines': {
     id: 'recruit-lines',
-    name: 'The Recruit Lines',
-    subtitle: 'Kestrel Reach · married quarters and the chapel',
+    name: 'Reedbank',
+    subtitle: 'Kestrel Reach · the bell gardens',
     groundSafe: true,
     buildings: [
-      b('cohort-hall', 'Cohort Hall', [0, 0], fitted(hall(['chaplain-marr']), 'chapel')),
-      b('lines-cottage-1', 'Number Four', [1, 0], home(['widow-hale'])),
-      b('lines-cottage-2', 'Number Nine', [2, 0], home()),
-      b('lines-store', 'Lines Store', [0, 1], shop(['storekeeper-pim'])),
-      b('lines-cottage-3', 'Number Twelve', [1, 1], home(['old-man-tobin'])),
+      quay('cohort-hall', 'Cohort Hall', 25, 9, fitted(hall(['chaplain-marr'], 'brick'), 'chapel'), 14, 10),
+      quay('lines-cottage-1', 'Number Four', 11, 22, home(['widow-hale'], 'brick'), 8, 6),
+      quay('lines-cottage-2', 'Number Nine', 45, 15, home([], 'cladding'), 8, 6),
+      quay('lines-store', 'Lines Store', 12, 40, shop(['storekeeper-pim'], 'brick')),
+      quay('lines-cottage-3', 'Number Twelve', 31, 40, home(['old-man-tobin'], 'brick'), 8, 6),
     ],
     landmark: { prefab: 'landmark-cohort-bell', at: { x: 45, y: 33 } },
   },

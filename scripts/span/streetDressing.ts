@@ -619,6 +619,7 @@ export function dressStreets(layout: DistrictLayout, land: LandMap, keepOff: Rea
   ];
 
   if (context.site) {
+    if (layout.id === 'site-kestrel') put('sentry-tower', { x: 9, y: 28 }, 'east', 'free');
     const towers = [...cornerRects].sort(() => next() - 0.5).slice(0, 2);
     for (const rect of towers) scatterScene(rect, (spot) => put('sentry-tower', spot, pickOf(FACINGS), 'free'), 30);
     for (let chicane = 0; chicane < 2; chicane++) {

@@ -15,6 +15,7 @@ const METAL = 0x384658;
 const IVORY = 0xe2e4db;
 const MARK = glyphCells(SYMBOLS.directorate!);
 const SHOP_MARKS = {
+  anchor: ['...###...', '...#.#...', '...###...', '....#....', '..#####..', '#...#...#', '##..#..##', '.#######.', '...###...'],
   bloom: ['...#.#...', '.#.###.#.', '..##.##..', '###...###', '.#..#..#.', '###...###', '..##.##..', '.#.###.#.', '...#.#...'],
   clinic: ['...###...', '...###...', '...###...', '#########', '#########', '#########', '...###...', '...###...', '...###...'],
   works: ['.....###.', '....###..', '...###...', '..###....', '.#######.', '....###..', '...###...', '..###....', '.###.....'],
@@ -30,14 +31,15 @@ interface Sign {
 }
 
 const SIGNS: Readonly<Record<string, Sign>> = {
-  'kestrel-headhouse': { text: 'LIFT', accent: CYAN, number: '01' },
-  'intake-office': { text: 'INTAKE', accent: CYAN, number: '02' },
-  'holding-block-k': { text: 'HOLDING', accent: AMBER, number: '03' },
-  'kestrel-records': { text: 'RECORDS', accent: CYAN, number: '04' },
-  'kestrel-armoury': { text: 'ARMOURY', accent: AMBER, number: '05' },
-  'commons-stores': { text: 'STORES', accent: AMBER },
-  'commons-clinic': { text: 'CLINIC', accent: CYAN },
-  'fabrication-shed': { text: 'FAB', accent: PINK },
+  'kestrel-headhouse': { text: 'PUMPS', accent: CYAN, number: '01' },
+  'intake-office': { text: 'PILOT', icon: 'anchor', accent: AMBER },
+  'holding-block-k': { text: 'ISOLATE', accent: AMBER, number: '03' },
+  'kestrel-records': { text: 'ARCHIVE', icon: 'post', accent: AMBER },
+  'kestrel-armoury': { text: 'SALVAGE', icon: 'works', accent: AMBER },
+  'commons-stores': { text: 'EXCHANGE', icon: 'market', accent: AMBER },
+  'commons-clinic': { text: 'CLINIC', icon: 'clinic', accent: AMBER },
+  'the-mess': { text: 'EELS', icon: 'anchor', accent: AMBER },
+  'fabrication-shed': { text: 'LOFT', icon: 'works', accent: AMBER },
   'orchard-lab': { text: 'LAB', accent: CYAN, number: '01' },
   'seed-vault': { text: 'VAULT', accent: AMBER, number: '02' },
   'neon-row-post': { icon: 'post', text: 'JUNO', accent: AMBER },

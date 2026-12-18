@@ -17,9 +17,9 @@ export const COHORT_QUESTS: readonly QuestDefinition[] = [
     offerRequires: ['paper-trail'],
     recommendedLevel: 6,
     steps: [
-      { id: 'board', journal: 'Read Okonkwo’s returns board in the Commons Stores.', objectives: [{ type: 'interactWith', objectId: 'returns-board', label: 'Read the returns board' }] },
-      { id: 'lune', journal: 'Ask Registrar Lune in Kestrel Records whether the returns match her files.', objectives: [{ type: 'talkTo', npcId: 'registrar-lune', label: 'Ask Registrar Lune' }] },
-      { id: 'dace', journal: 'Tell Recruit Dace, in Barracks 41, that some of the cohort came back somewhere else.', objectives: [{ type: 'talkTo', npcId: 'recruit-dace', label: 'Talk to Dace' }] },
+      { id: 'board', journal: 'Read Okonkwo’s returns board in the Fish Exchange.', objectives: [{ type: 'interactWith', objectId: 'returns-board', label: 'Read the returns board' }] },
+      { id: 'lune', journal: 'Ask Registrar Lune in the Tide Archive whether the returns match her files.', objectives: [{ type: 'talkTo', npcId: 'registrar-lune', label: 'Ask Registrar Lune' }] },
+      { id: 'dace', journal: 'Tell Recruit Dace, in Bunkhouse 41, that some of the cohort came back somewhere else.', objectives: [{ type: 'talkTo', npcId: 'recruit-dace', label: 'Talk to Dace' }] },
     ],
     ...paid([scrip(60), questPay('research', 6, 2)]),
   },
@@ -131,8 +131,8 @@ export const COHORT_QUESTS: readonly QuestDefinition[] = [
     offerRequires: ['the-count'],
     recommendedLevel: 54,
     steps: [
-      { id: 'marr', journal: 'Take the roll to Chaplain Marr in the Cohort Hall, Recruit Lines.', objectives: [{ type: 'talkTo', npcId: 'chaplain-marr', label: 'Talk to Chaplain Marr' }] },
-      { id: 'bell', journal: 'Ring the Cohort Bell at the end of the Recruit Lines, once for every name.', objectives: [{ type: 'interactWith', objectId: 'cohort-bell-rope', label: 'Ring the Cohort Bell' }] },
+      { id: 'marr', journal: 'Take the roll to Chaplain Marr in the Cohort Hall, Reedbank.', objectives: [{ type: 'talkTo', npcId: 'chaplain-marr', label: 'Talk to Chaplain Marr' }] },
+      { id: 'bell', journal: 'Ring the Cohort Bell at the end of Reedbank, once for every name.', objectives: [{ type: 'interactWith', objectId: 'cohort-bell-rope', label: 'Ring the Cohort Bell' }] },
       { id: 'dace', journal: 'Tell Dace the bell has been rung.', objectives: [{ type: 'talkTo', npcId: 'recruit-dace', label: 'Talk to Dace' }] },
     ],
     ...paid([scrip(800), questPay('research', 54, 2), questPay('fortitude', 54, 1)]),
@@ -157,7 +157,7 @@ export const COHORT_OBJECTS: readonly WorldObjectDefinition[] = [
   fieldObject({ id: 'sola-camera', name: 'Dumped Camera', examine: 'A Combine film camera on a tripod, dumped in Undertow and grown through with crawler legs.', model: 'tripodCamera', verb: 'Pull the reel', when: [active('the-girl-on-the-billboard', 'reel'), { type: 'lacksItem', itemId: 'sola-reel' }], refuse: 'A dead camera. The crawlers have moved out.', effects: [{ type: 'giveItem', itemId: 'sola-reel' }, { type: 'notify', text: 'The reel comes free, labelled SITE TALLOW: NOW HIRING. It is still warm.' }] }),
   fieldObject({ id: 'mere-reflection', name: 'Still Water', examine: 'A pool of the mere so still it holds the Spindle’s light at noon.', model: 'anomalyTrace', verb: 'Look in', when: [active('two-voices', 'mere')], refuse: 'Your reflection. It blinks a moment after you do.', effects: tell('Your reflection is wearing a uniform two years older than yours. Behind it, thirty other reflections are standing in step, and one of them is singing.'), open: true }),
   fieldObject({ id: 'cass-locker', name: 'Sentry Locker', examine: 'A Last Post sentry locker, dragged off its post and dropped on White Noise. MORENO is stencilled on the door.', model: 'storageLocker', verb: 'Open', when: [active('the-count', 'roll'), { type: 'lacksItem', itemId: 'cohort-roll' }], refuse: 'Moreno’s old locker. Empty but for a clipboard with no head.', effects: [{ type: 'giveItem', itemId: 'cohort-roll' }, { type: 'notify', text: 'The roll is folded in the locker. Thirty-one names, and beside every one a tick in red and a tick in blue. Dead. Back.' }] }),
-  fieldObject({ id: 'cohort-bell-rope', name: 'Bell Rope', examine: 'The rope of the Cohort Bell, tied off. It is rung once for every cohort that passes out.', model: 'bellTower', verb: 'Ring', when: [active('ring-for-forty-one', 'bell')], refuse: 'The rope is tied off. Marr rings it, and only for a cohort that has passed out.', effects: tell('You ring thirty-one times. On the Commons, people stop and count. On the last stroke, somebody in the Lines starts to cheer, and somebody else starts to cry, and they are both Dace.') }),
+  fieldObject({ id: 'cohort-bell-rope', name: 'Bell Rope', examine: 'The rope of the Cohort Bell, tied off. It is rung once for every cohort that passes out.', model: 'bellTower', verb: 'Ring', when: [active('ring-for-forty-one', 'bell')], refuse: 'The rope is tied off. Marr rings it, and only for a cohort that has passed out.', effects: tell('You ring thirty-one times. On the Quay, people stop and count. On the last stroke, somebody in the Lines starts to cheer, and somebody else starts to cry, and they are both Dace.') }),
 ];
 
 export const COHORT_DIALOGUES: readonly DialogueDefinition[] = [
@@ -167,7 +167,7 @@ export const COHORT_DIALOGUES: readonly DialogueDefinition[] = [
     offer: { text: 'I count everything twice, operative, including the people who come back. My returns board has a column for Forty-one. Thirty-one out. Read what came back, and then ask Lune if her files agree. They never do.', accept: 'I will read the board.', requires: ['paper-trail'] },
     waiting: 'The board, then Lune, then Dace. Dace will want to know. Dace always wants to know.',
     done: 'I chalk the Forty-one column once a week now. It keeps getting longer.',
-    chat: 'Locker, board, exchange, rations. If you need it in Kestrel, it comes across this counter. The Span Transit terminal is on the south side of the Commons: walk into a station once and the Ring Line will bring you back to it.',
+    chat: 'Locker, board, exchange, rations. If you need it in Kestrel, it comes across this counter. The Span Transit terminal is on the south side of the Quay: walk into a station once and the Ring Line will bring you back to it.',
     chatOptions: [shop('kestrel-stores')],
   }),
   questTalk({

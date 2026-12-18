@@ -24,7 +24,7 @@ export const ERRAND_QUESTS: readonly QuestDefinition[] = [
     offerRequires: ['the-oath'],
     recommendedLevel: 4,
     steps: [
-      { id: 'cell', journal: 'Look in on the sulking coat in its cell in Holding Block K, Site Kestrel.', objectives: [{ type: 'interactWith', objectId: 'sulking-coat-cell', label: 'Look in on the coat' }] },
+      { id: 'cell', journal: 'Look in on the sulking coat in its cell in Quarantine Pier, Bellwater Lock.', objectives: [{ type: 'interactWith', objectId: 'sulking-coat-cell', label: 'Look in on the coat' }] },
       { id: 'hounds', journal: 'The feral hounds along the Seam howl all night, and the coat howls back. Quiet five of them on the lawns and fields round Kestrel.', objectives: [{ type: 'defeat', creatureId: 'feral-hound', count: 5, label: 'Defeat feral hounds' }] },
       { id: 'lining', journal: 'The coat has lost its lining and is embarrassed about it. Collect three rag bundles; the lawn rats under the Lower Lawns and Kestrel Lake carry plenty.', objectives: [{ type: 'obtainItem', itemId: 'rag-bundle', count: 3, label: 'Collect rag bundles', from: ['lawn-rat'] }] },
       { id: 'hand', journal: 'Give the rag bundles to Duty Warden Achebe in Block K.', objectives: [handTo('coat-lined', 'warden-achebe', 'Give Achebe the rags')] },
@@ -41,14 +41,14 @@ export const ERRAND_QUESTS: readonly QuestDefinition[] = [
     recommendedLevel: 5,
     steps: [
       { id: 'draw', journal: 'Draw your scrap coil pistol and hold it like you mean it.', objectives: [{ type: 'equipItem', itemId: 'scrap-coil-pistol', label: 'Equip the coil pistol' }] },
-      { id: 'targets', journal: 'Score the three range targets Brandt has staked out: two on the Firing Line and one on Range Road, east of Kestrel Commons.', objectives: [{ type: 'interactWith', objectId: 'range-target', count: 3, label: 'Score range targets' }] },
+      { id: 'targets', journal: 'Score the three range targets Brandt has staked out: two on the Firing Line and one on Range Road, east of Lantern Quay.', objectives: [{ type: 'interactWith', objectId: 'range-target', count: 3, label: 'Score range targets' }] },
       { id: 'live', journal: 'Live fire. The lawn rats have dug in on the Lower Lawns and round Kestrel Lake, just west of the ranges. Clear six of them.', objectives: [{ type: 'defeat', creatureId: 'lawn-rat', count: 6, label: 'Defeat lawn rats' }] },
       {
         id: 'qualify',
         journal: 'Brandt signs off at Marksmanship 8. Shoot feral hounds and lawn rats with a ranged weapon until you get there.',
         objectives: [{ type: 'reach', measure: 'marksmanship', level: 8, label: 'Reach Marksmanship 8', toward: { creatures: ['feral-hound', 'lawn-rat'] } }],
       },
-      { id: 'brandt', journal: 'Report to Range Master Brandt at Site Kestrel for your qualification.', objectives: [{ type: 'talkTo', npcId: 'range-master-brandt', label: 'Report to Range Master Brandt' }] },
+      { id: 'brandt', journal: 'Report to Range Master Brandt at Bellwater Lock for your qualification.', objectives: [{ type: 'talkTo', npcId: 'range-master-brandt', label: 'Report to Range Master Brandt' }] },
     ],
     ...paid([scrip(70), questPay('marksmanship', 8, 3)], [{ type: 'giveItem', itemId: 'scrap-pulse-carbine' }], ['Scrap Pulse Carbine']),
   },
@@ -63,7 +63,7 @@ export const ERRAND_QUESTS: readonly QuestDefinition[] = [
     steps: [
       { id: 'gulls', journal: 'See off six courtyard gulls around Kestrel Lake, east of the Site.', objectives: [{ type: 'defeat', creatureId: 'courtyard-gull', count: 6, label: 'Defeat courtyard gulls' }] },
       { id: 'eels', journal: 'Restock Pim’s eel tank. Check eel traps on the shores and quays round Kestrel for three basin eels.', objectives: [{ type: 'gather', itemId: 'basin-eel', count: 3, label: 'Catch basin eels' }] },
-      { id: 'hand', journal: 'Bring three basin eels to Pim at the Lines Store, in the Recruit Lines.', objectives: [handTo('pim-eels', 'storekeeper-pim', 'Give Pim the eels')] },
+      { id: 'hand', journal: 'Bring three basin eels to Pim at the Lines Store, in Reedbank.', objectives: [handTo('pim-eels', 'storekeeper-pim', 'Give Pim the eels')] },
     ],
     ...paid([scrip(40), questPay('biochemistry', 2, 2)], [{ type: 'giveItem', itemId: 'smoked-eel', count: 3 }], ['3 Smoked Eel']),
   },
@@ -76,9 +76,9 @@ export const ERRAND_QUESTS: readonly QuestDefinition[] = [
     offerRequires: ['paper-trail'],
     recommendedLevel: 6,
     steps: [
-      { id: 'hask', journal: 'Take the lift down to Kestrel Intake and ask Processing Officer Hask what became of the old lift book.', objectives: [{ type: 'talkTo', npcId: 'officer-hask', label: 'Ask Officer Hask' }] },
-      { id: 'book', journal: 'Find the old lift book in its cabinet in the Processing Hall, Kestrel Intake, and take the page Ama wants.', objectives: [{ type: 'obtainItem', itemId: 'lift-book-page', count: 1, label: 'Take the lift book page' }] },
-      { id: 'ama', journal: 'Go back up to Lift Warden Ama at the Kestrel headhouse and decide what happens to the page.', objectives: [handTo('lift-page-settled', 'lift-warden-ama', 'Settle the page with Ama')] },
+      { id: 'hask', journal: 'Take the lift down to The Undertow and ask Processing Officer Hask what became of the old lift book.', objectives: [{ type: 'talkTo', npcId: 'officer-hask', label: 'Ask Officer Hask' }] },
+      { id: 'book', journal: 'Find the old lift book in its cabinet in the Processing Hall, The Undertow, and take the page Ama wants.', objectives: [{ type: 'obtainItem', itemId: 'lift-book-page', count: 1, label: 'Take the lift book page' }] },
+      { id: 'ama', journal: 'Go back up to Lift Warden Ama at the Pump House and decide what happens to the page.', objectives: [handTo('lift-page-settled', 'lift-warden-ama', 'Settle the page with Ama')] },
     ],
     ...paid([scrip(80), questPay('research', 6, 2)]),
   },
@@ -246,7 +246,7 @@ export const ERRAND_QUESTS: readonly QuestDefinition[] = [
     offerRequires: ['the-keeper'],
     recommendedLevel: 20,
     steps: [
-      { id: 'focus', journal: 'Hold a psionic focus. Your scrap psi focus will do; the Commons Stores sell another if you have lost it.', objectives: [{ type: 'equipItem', itemId: 'scrap-psi-focus', label: 'Equip the psi focus' }] },
+      { id: 'focus', journal: 'Hold a psionic focus. Your scrap psi focus will do; the Fish Exchange sell another if you have lost it.', objectives: [{ type: 'equipItem', itemId: 'scrap-psi-focus', label: 'Equip the psi focus' }] },
       {
         id: 'listen',
         journal: 'Learn to listen through the focus. Fight with it until your Psionics reaches 10. Sato suggests the neon moths: they are mostly signal.',
@@ -337,7 +337,7 @@ export const ERRAND_DIALOGUES: readonly DialogueDefinition[] = [
       waiting: 'Six gulls off the Lake, three eels out of the traps. The traps are on the shores and quays. Bring a bucket.',
       hand: { stepId: 'hand', text: 'Are those eels? Proper ones?', option: 'Three basin eels.', items: [], signal: 'pim-eels', thanks: 'Lovely. Here, smoked ones, from the last lot. And the gossip: the Lift Warden had a brother. Ask her about the old lift book. Do not tell her I said.' },
       done: 'No gulls on the roof for a week. They will be back. So will you, I expect.',
-      chat: 'Bread’s from the Mess, fish from the lake, and the gossip’s free.',
+      chat: 'Bread’s from the Eel House, fish from the lake, and the gossip’s free.',
       chatOptions: [shop('lines-store')],
     },
     [['basin-eel', 3]],

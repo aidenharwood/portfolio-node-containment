@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GAME_CONTENT, type Uniform } from '@containment/shared';
+import { createObjectWalkabilityGrid, GAME_CONTENT, type Uniform } from '@containment/shared';
 import { wornModelsFor } from '../src/render/models/characterModel.ts';
 import { LETTERS } from '../src/render/models/glyphs.ts';
 import { VOXEL_EMISSIVE } from '../src/render/voxel/voxelKinds.ts';
@@ -8,15 +8,18 @@ import { rooftopSign, wayfindingFor } from '../src/render/world/wayfinding.ts';
 import { TILE_RESOLUTION } from '../src/render/world/worldScale.ts';
 import { ROOF_HEADROOM } from '../src/render/world/roofs.ts';
 
-test('the Intake apron and roof point to the same entrance from the recruit spawn', () => {
+test('the landing jetty leads north to the signed Pilot House door', () => {
   const span = [...GAME_CONTENT.levels.values()].find((level) => level.definition.land);
   assert.ok(span);
   const signs = wayfindingFor(span);
   const { x, y } = span.spawn;
-  const intake = signs.get(y * span.scene.width + x);
+  const intake = [...signs.values()].find(({ sign }) => sign.text === 'PILOT');
   assert.ok(intake);
-  assert.equal(intake.sign.text, 'INTAKE');
-  assert.equal(intake.sign.number, '02');
+  assert.equal(intake.sign.icon, 'anchor');
+  assert.equal(span.scene.tileAt({ x, y: intake.door }), 'door');
+  assert.ok(intake.door < y);
+  const path = createObjectWalkabilityGrid(span.layout, span.objects, (id) => GAME_CONTENT.worldObjects.get(id));
+  for (let row = y; row > intake.door; row--) assert.ok(path.isWalkable({ x, y: row }));
   assert.equal(signs.get(intake.door * span.scene.width + intake.center), intake);
 });
 

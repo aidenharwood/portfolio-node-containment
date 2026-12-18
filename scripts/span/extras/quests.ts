@@ -164,7 +164,7 @@ export const QUEST_PLACEMENTS: Readonly<Record<string, QuestPlacements>> = {
       { id: 'site-kestrel-quest-sulking-coat-cell', object: 'sulking-coat-cell', at: { room: 'holding-block-k', dx: 6, dy: 4 } },
     ],
     npcs: [
-      { id: 'site-kestrel-quest-range-master-brandt', npc: 'range-master-brandt', at: { room: 'ground', dx: 34, dy: 41 } },
+      { id: 'site-kestrel-quest-range-master-brandt', npc: 'range-master-brandt', at: { room: 'ground', dx: 37, dy: 36 } },
     ],
   },
   'spire-plaza': {

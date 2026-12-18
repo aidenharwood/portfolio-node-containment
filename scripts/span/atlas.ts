@@ -71,7 +71,7 @@ export interface PlaceSpec {
 
 export const PLACES: readonly PlaceSpec[] = [
   { id: 'site-kestrel', column: 5, row: 10, kind: 'site', pad: 'concrete', tier: 1 },
-  { id: 'kestrel-commons', column: 5, row: 11, kind: 'hub', pad: 'paving', station: { id: 'kestrel-commons-station', name: 'Kestrel Commons' } },
+  { id: 'kestrel-commons', column: 5, row: 11, kind: 'hub', pad: 'paving', station: { id: 'kestrel-commons-station', name: 'Lantern Quay' } },
   { id: 'recruit-lines', column: 4, row: 10, kind: 'town', pad: 'paving' },
   { id: 'harrowgate', column: 2, row: 6, kind: 'hub', pad: 'paving', station: { id: 'harrowgate-halt', name: 'Harrowgate Halt' } },
   { id: 'harrow-lanes', column: 2, row: 7, kind: 'town', pad: 'gravel' },

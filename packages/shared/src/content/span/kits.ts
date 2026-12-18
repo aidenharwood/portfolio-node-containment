@@ -12,6 +12,13 @@ const NOTICES = ['street', 'containment', 'lab', 'office', 'transit', 'medical']
 const STORES = ['street', 'containment', 'freight', 'industrial', 'lab'] as const;
 
 export const SPAN_STREET_PROPS: readonly WorldObjectDefinition[] = [
+  {
+    id: 'landing-bell', model: 'tideBell', name: 'Salvage Bell', blocksMovement: true,
+    examine: 'A bronze diving bell on a salt-stained frame. A wet handprint on the inside matches yours.',
+    furnishing: { mount: 'free', homes: OUTDOOR },
+    interactions: [{ verb: 'Ring', effects: [{ type: 'notify', text: 'One clear strike. From deep under the jetty, thirty muffled bells answer. A voice calls from the Pilot House.' }] }],
+  },
+  piece({ id: 'quay-lantern', model: 'quayLantern', name: 'Oilskin Lantern', examine: 'Layers of oiled sailcloth keep the wick dry. The flame leans towards the sea even in a headwind.', light: { radius: 5, color: '#ffb054', intensity: 0.85 }, furnishing: { mount: 'free', homes: OUTDOOR } }),
   piece({ id: 'blade-sign', name: 'Blade Sign', examine: 'A sign hung edge-on to the street so it reads from both ends. Half the letters are lit; the half that matter, the owner says.', model: 'bladeSign', furnishing: { mount: 'wall', homes: SIGNS } }),
   piece({ id: 'ac-unit', name: 'Air Conditioner', examine: 'A wall unit rattling away above the street. It drips on whoever stands under it, which in Halcyon counts as weather.', model: 'acUnit', furnishing: { mount: 'wall', homes: SERVICES } }),
   piece({ id: 'wall-vent', name: 'Wall Vent', examine: 'An extractor breathing warm air into the street. Something behind it is always cooking.', model: 'wallVent', furnishing: { mount: 'wall', homes: SERVICES } }),

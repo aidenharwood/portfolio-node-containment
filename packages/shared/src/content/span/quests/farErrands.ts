@@ -184,8 +184,8 @@ export const FAR_ERRAND_QUESTS: readonly QuestDefinition[] = [
     offerRequires: ['end-of-file'],
     recommendedLevel: 58,
     steps: [
-      { id: 'lune', journal: 'Ask Registrar Lune in Kestrel Records about Cohort 42.', objectives: [{ type: 'talkTo', npcId: 'registrar-lune', label: 'Ask Registrar Lune' }] },
-      { id: 'hask', journal: 'Go down to Kestrel Intake and see Officer Hask about the new files.', objectives: [{ type: 'talkTo', npcId: 'officer-hask', label: 'See Officer Hask' }] },
+      { id: 'lune', journal: 'Ask Registrar Lune in the Tide Archive about Cohort 42.', objectives: [{ type: 'talkTo', npcId: 'registrar-lune', label: 'Ask Registrar Lune' }] },
+      { id: 'hask', journal: 'Go down to The Undertow and see Officer Hask about the new files.', objectives: [{ type: 'talkTo', npcId: 'officer-hask', label: 'See Officer Hask' }] },
       {
         id: 'parade',
         journal: 'The Cohort has re-formed on the Tallow Parade Ground, waiting for new recruits to fall in. Walk on and end it before Forty-two arrives.',

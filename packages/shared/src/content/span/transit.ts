@@ -11,7 +11,7 @@ const station = (id: string, name: string, districtId: string, alwaysKnown = fal
 });
 
 export const SPAN_TRAM_STATIONS: readonly TramStationDefinition[] = [
-  station('kestrel-commons-station', 'Kestrel Commons', 'kestrel-commons', true),
+  station('kestrel-commons-station', 'Lantern Quay', 'kestrel-commons', true),
   station('harrowgate-halt', 'Harrowgate Halt', 'harrowgate'),
   station('neon-row-station', 'Neon Row', 'neon-row'),
   station('rustwater-station', 'Rustwater', 'rustwater'),

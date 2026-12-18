@@ -17,6 +17,7 @@ import { BRIDGE_PLANS_FOR_LAND } from './bridges.ts';
 import { PLACE_SPECS, type BuildingSpec, type PlaceSquare } from './places.ts';
 
 const TIERS = squareTiers();
+import { waterfront } from './kestrel.ts';
 import { recipeOf } from './recipes.ts';
 import { BELOW } from './below.ts';
 import { dressWild, WILD_OVERRIDES, WILD_PACKS } from './wilds.ts';
@@ -48,10 +49,10 @@ const land: LandMap = drawLand(parseLandPlan(process.env.SPAN_LAND_IN ? JSON.par
 
 type Placement = { id: string; object: string; at: { room: string; dx: number; dy: number }; facing?: 'north' | 'east' | 'south' | 'west' };
 
-const COASTAL_NIGHT: DistrictLayout['ambience'] = { darkness: 0.56, tint: '#3c5186', fog: '#342b60', sky: '#303268', weather: ['drizzle', 'mist'], haze: 1.06 };
 const DISTRICT_AMBIENCE: Readonly<Record<string, DistrictLayout['ambience']>> = {
-  'site-kestrel': COASTAL_NIGHT,
-  'kestrel-commons': COASTAL_NIGHT,
+  'site-kestrel': { darkness: 0.24, tint: '#98cccb', fog: '#a1bcbe', sky: '#ffd6ab', weather: ['mist'], haze: 0.95 },
+  'kestrel-commons': { darkness: 0.39, tint: '#987594', fog: '#9b7079', sky: '#ffad73', weather: ['drizzle'], haze: 0.9 },
+  'recruit-lines': { darkness: 0.16, tint: '#d4e4b4', fog: '#b4d6bb', sky: '#a0d2cd', weather: ['mist'], haze: 1 },
   'neon-row': { darkness: 0.59, tint: '#554c92', fog: '#48266a', sky: '#321e5b', weather: ['rain'], haze: 1.15 },
 };
 
@@ -341,7 +342,7 @@ function layoutFor(cut: Cut): DistrictLayout {
   const tier = TIERS.get(key)!;
   const region = REGIONS.find((entry) => entry.id === cut.region)!;
   const next = random(cut.column * 977 + cut.row * 131 + 7);
-  const steps: DistrictLayout['steps'] = [];
+  const steps: DistrictLayout['steps'] = waterfront(id);
   const dressing: DistrictLayout['dressing'] = { ground: { theme: 'street', people: 0 } };
   const areas: DistrictLayout['areas'] = [];
   const objects: Placement[] = [];
@@ -442,6 +443,19 @@ function layoutFor(cut: Cut): DistrictLayout {
     taken.push({ x: spot.x + 1, y: spot.y + 1, r: 5 });
   }
 
+  if (id === 'site-kestrel') {
+    objects.push({ id: 'bellwater-landing-bell', object: 'landing-bell', at: { room: 'ground', dx: 14, dy: 26 } });
+    taken.push({ ...place!.start!, r: 6 });
+  }
+  const lanterns: Record<string, [number, number][]> = {
+    'site-kestrel': [[14, 22], [17, 22], [22, 26], [29, 24], [36, 30], [38, 35], [13, 45], [18, 45]],
+    'kestrel-commons': [[25, 12], [27, 12], [24, 23], [27, 23], [13, 27], [17, 27], [37, 27], [46, 31], [51, 31], [29, 45], [34, 45]],
+    'recruit-lines': [[19, 29], [24, 29], [29, 33], [34, 37], [43, 25], [48, 30]],
+  };
+  for (const [dx, dy] of lanterns[id] ?? []) {
+    objects.push({ id: id + '-lantern-' + dx + '-' + dy, object: 'quay-lantern', at: { room: 'ground', dx, dy } });
+    taken.push({ x: dx, y: dy, r: 3 });
+  }
   const props = PROPS[cut.region] ?? [];
   const propCount = place ? 6 : 4;
   for (let index = 0; index < propCount; index++) putObject(props[Math.floor(next() * props.length)]!, 6);

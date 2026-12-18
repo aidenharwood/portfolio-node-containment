@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LAYOUT_SOURCES } from '../src/content/districts/layouts/index.ts';
 import { DISTRICT_LAYOUT_SCHEMA } from '../src/world/layoutSchema.ts';
-import { advanceQuest, awaitsContainment, creatureIdsForObjective, GAME_CONTENT, npcIdsForObjective, objectIdsForObjective, objectiveDistricts, selectEntryNode, SKILL_IDS, startQuest, storyLead, trackedQuest, type ConditionContext, type QuestEvent, type QuestLog, type QuestObjective, type QuestStateProbe, type SkillExperience } from '../src/index.ts';
+import { advanceQuest, realignedProgress, awaitsContainment, creatureIdsForObjective, GAME_CONTENT, npcIdsForObjective, objectIdsForObjective, objectiveDistricts, selectEntryNode, SKILL_IDS, startQuest, storyLead, trackedQuest, type ConditionContext, type QuestEvent, type QuestLog, type QuestObjective, type QuestStateProbe, type SkillExperience } from '../src/index.ts';
 
 const { quests, npcs, creatures, districts, levels } = GAME_CONTENT;
 const probe: QuestStateProbe = { countItem: () => 0, isEquipped: () => false, levelOf: () => 0 };
@@ -217,4 +217,20 @@ test('quest props in the wilds do not all stand on one spot', () => {
     spots.set(spot, (spots.get(spot) ?? 0) + 1);
   }
   assert.ok(Math.max(...spots.values()) <= 3, JSON.stringify([...spots]));
+});
+
+test('the salvage bell begins the story without displacing recruits already training', () => {
+  const id = GAME_CONTENT.newCharacter.startingQuestId;
+  assert.ok(id);
+  const tutorial = quests.get(id);
+  assert.ok(tutorial);
+  const fresh = startQuest(tutorial, probe).progress;
+  assert.equal(fresh.stepId, 'landing');
+  const ring = advanceQuest(tutorial, fresh, { type: 'interactedWith', objectId: 'landing-bell' }, probe);
+  assert.equal(ring.progress.stepId, 'vale');
+
+  const old = { ...fresh, stepId: 'pistol', stepIndex: 5, objectiveProgress: [1, 0] };
+  const resumed = realignedProgress(tutorial, old);
+  assert.equal(tutorial.steps[resumed.stepIndex]?.id, 'pistol');
+  assert.deepEqual(resumed.objectiveProgress, [1, 0]);
 });

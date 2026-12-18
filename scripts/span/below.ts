@@ -1,4 +1,4 @@
-import { kestrelMarks } from './kestrel.ts';
+import { kestrelMarks, undertow } from './kestrel.ts';
 import { readFileSync } from 'node:fs';
 
 type Json = Record<string, any>;
@@ -43,14 +43,15 @@ let deep = 0;
 const deepCreatures = vault.creatures.map((creature: Json) => (creature.creature === 'vault-echo' ? { ...creature, creature: DEEP[deep++ % DEEP.length] } : creature));
 
 export const BELOW: readonly Json[] = [
-  retitle({ ...intake, decals: [...intake.decals, ...kestrelMarks('kestrel-intake')], creatures: intakeCreatures }, {
+  retitle({ ...intake, steps: undertow, decals: [...intake.decals, ...kestrelMarks('kestrel-intake')], creatures: intakeCreatures }, {
     id: 'kestrel-intake',
-    name: 'Kestrel Intake',
-    subtitle: 'Site Kestrel, B1 · the Roster',
+    name: 'The Undertow',
+    subtitle: 'Bellwater Lock · flooded customs house',
+    ambience: { darkness: 0.53, tint: '#36726c', fog: '#113738', weather: ['mist'], haze: 1.1 },
     tier: 2,
     region: 'kestrel-reach',
     condition: 'pristine',
-    objects: { 'intake-lift-up': 'kestrel-lift-up', 'intake-lift-down': null, 'culture-bench': 'faint-trace', 'amber-trace': 'cable-drum', 'specimen-tank': 'the-roster' },
+    objects: { 'vending-machine': null, 'intake-lift-up': 'kestrel-lift-up', 'intake-lift-down': null, 'culture-bench': 'faint-trace', 'amber-trace': 'cable-drum', 'specimen-tank': 'the-roster' },
     creatures: { 'moth-lantern': 'sim-wisp' },
     areas: { 'lift-lobby': 'B1 Lift Lobby', processing: 'Processing Hall', 'lab-a': 'Print Room', ward: 'Recovery Ward', 'amber-cells': 'Roster Holding', 'lower-lift': 'Sealed Lift' },
     npcs: [{ id: 'kestrel-intake-hask', npc: 'officer-hask', at: { room: 'processing', dx: 15, dy: 2 } }],
