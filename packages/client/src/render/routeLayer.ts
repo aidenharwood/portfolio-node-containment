@@ -1,25 +1,34 @@
 import type { TilePoint } from '@containment/shared';
-import { Color, DynamicDrawUsage, InstancedMesh, MeshBasicMaterial, Object3D, Shape, ShapeGeometry } from 'three';
+import { BufferGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, InstancedMesh, MeshBasicMaterial, Object3D } from 'three';
 
 const MAX_CHEVRONS = 240;
 const ROUTE_HEIGHT = 0.035;
-const ROUTE_COLOR = new Color(0x3cff6e);
-const MIN_GLOW = 0.55;
+const ROUTE_COLOR = new Color(0xffbc55);
+const MIN_GLOW = 0.69;
 const WAVE_SPEED = 6;
 const WAVE_LENGTH = 7;
 const FADE_IN_TILES = 2;
 
-function chevronGeometry(): ShapeGeometry {
-  const shape = new Shape();
-  shape.moveTo(-0.2, -0.1);
-  shape.lineTo(0, 0.1);
-  shape.lineTo(0.2, -0.1);
-  shape.lineTo(0.2, -0.02);
-  shape.lineTo(0, 0.18);
-  shape.lineTo(-0.2, -0.02);
-  shape.closePath();
-  const geometry = new ShapeGeometry(shape);
-  geometry.rotateX(-Math.PI / 2);
+function chevronGeometry(): BufferGeometry {
+  const points: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+  const chevron = (width: number, tip: number, thickness: number, tint: number) => {
+    const base = points.length / 3;
+    const color = new Color(tint);
+    for (const x of [-width, 0, width]) {
+      const z = Math.abs(x) * 0.76 - tip;
+      points.push(x, 0, z, x, 0, z + thickness);
+      colors.push(...color.toArray(), ...color.toArray());
+    }
+    for (const i of [base, base + 2]) indices.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
+  };
+  chevron(0.29, 0.215, 0.218, 0x1f1b2d);
+  chevron(0.245, 0.164, 0.115, 0xffffff);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
   return geometry;
 }
 
@@ -30,7 +39,7 @@ export class RouteLayer {
   private path: readonly TilePoint[] = [];
 
   constructor() {
-    const material = new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false });
+    const material = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false });
     this.mesh = new InstancedMesh(chevronGeometry(), material, MAX_CHEVRONS);
     this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     this.mesh.frustumCulled = false;

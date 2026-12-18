@@ -135,7 +135,7 @@ export class GameRenderer {
   private readonly scene = new Scene();
   private readonly entities = new Map<EntityId, EntityView>();
   private readonly hoverRing = createGroundRing(0xffd23f, 0.34, 0.42);
-  private readonly selfRing = createGroundRing(0x4fd8ff, 0.3, 0.36);
+  private readonly selfRing = createGroundRing(0x52f5ff, 0.32, 0.38, true);
   private readonly click = createClickMarker();
   private readonly beacons: Group[] = [];
   private readonly raycaster = new Raycaster();
@@ -177,7 +177,6 @@ export class GameRenderer {
     this.weather = new WeatherLayer(this.skyMask);
     this.scene.matrixAutoUpdate = false;
     this.scene.add(this.projectiles.root, this.particles.root, this.groundItems.root, this.hoverRing, this.selfRing, this.click.group, this.route.mesh, this.encounters.mesh, this.weather.root);
-
   }
 
   resize(): void {
@@ -853,7 +852,7 @@ export class GameRenderer {
     if (!marker || age >= 1) return;
     this.click.group.position.set(marker.tile.x, this.groundOf(marker.tile.x, marker.tile.y) + 0.04, marker.tile.y);
     this.click.group.scale.setScalar(1 + age * 0.6);
-    this.click.material.color.setHex(marker.tone === 'walk' ? 0xffd23f : 0xff5e3a);
+    this.click.material.color.setHex(marker.tone === 'walk' ? 0xffbc55 : 0xff5e3a);
     this.click.material.opacity = 1 - age;
   }
 }

@@ -24,8 +24,8 @@ export function setContainmentFieldOpacity(field: Group, opacity: number): void 
 }
 
 const MARKER_COLORS: Readonly<Record<QuestMarkerKind, readonly [number, number]>> = {
-  available: [0xffd23f, 0xfff1a8],
-  objective: [0x4fd8ff, 0xc8f6ff],
+  available: [0xffad31, 0xfff1a8],
+  objective: [0x25ddea, 0xc8f6ff],
   target: [0xff5e3a, 0xffc4a8],
 };
 
@@ -53,18 +53,29 @@ export function createQuestMarker(kind: QuestMarkerKind): Group {
     const radius = 4 - Math.abs(y);
     for (let x = -radius; x <= radius; x++) {
       for (let z = -radius; z <= radius; z++) {
-        if (Math.abs(x) + Math.abs(z) <= radius) model.set(x, y, z, Math.abs(x) + Math.abs(z) + Math.abs(y) < 2 ? inner : outer, VOXEL_EMISSIVE);
+        const distance = Math.abs(x) + Math.abs(z);
+        if (distance + Math.abs(y) <= 1) model.set(x, y, z, inner, VOXEL_EMISSIVE);
+        else if (distance === radius && (x === 0 || z === 0)) model.set(x, y, z, outer, VOXEL_EMISSIVE);
       }
     }
   }
-  const marker = createVoxelObject(model.mesh(0.035), { castShadow: false });
+  const marker = createVoxelObject(model.mesh(0.045), { castShadow: false });
   marker.name = `marker:${kind}`;
   return marker;
 }
 
-export function createGroundRing(color: number, inner: number, outer: number): Mesh {
+export function createGroundRing(color: number, inner: number, outer: number, segmented = false): Mesh {
+  const geometry = new RingGeometry(inner, outer, 40);
+  if (segmented) {
+    const indices = geometry.getIndex()!;
+    const arcs = [];
+    for (let i = 0; i < indices.count; i++) {
+      if (Math.floor(i / 6) % 10 >= 2) arcs.push(indices.getX(i));
+    }
+    geometry.setIndex(arcs);
+  }
   const ring = new Mesh(
-    new RingGeometry(inner, outer, 40),
+    geometry,
     new MeshBasicMaterial({ color, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }),
   );
   ring.rotation.x = -Math.PI / 2;
@@ -75,11 +86,9 @@ export function createGroundRing(color: number, inner: number, outer: number): M
 export function createClickMarker(): { readonly group: Group; readonly material: MeshBasicMaterial } {
   const material = new MeshBasicMaterial({ color: 0xffd23f, transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: AdditiveBlending });
   const group = new Group();
-  for (const angle of [Math.PI / 4, -Math.PI / 4]) {
-    const bar = new Mesh(new BoxGeometry(0.5, 0.03, 0.08), material);
-    bar.rotation.y = angle;
-    group.add(bar);
-  }
+  const outline = new Mesh(new RingGeometry(0.24, 0.33, 4), material);
+  outline.rotation.x = -Math.PI / 2;
+  group.add(outline, new Mesh(new BoxGeometry(0.1, 0.025, 0.1), material));
   group.visible = false;
   return { group, material };
 }
