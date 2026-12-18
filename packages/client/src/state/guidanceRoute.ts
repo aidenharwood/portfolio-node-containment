@@ -55,23 +55,67 @@ const routeLength = (route: readonly TilePoint[]): number => {
   return total;
 };
 
+const STEPS: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+
+const spotKey = (x: number, y: number): string => `${x},${y}`;
+
+function lastWithin(indices: readonly number[] | undefined, above: number, limit: number): number {
+  if (!indices) return -1;
+  let low = 0;
+  let high = indices.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((indices[middle] as number) <= limit) low = middle + 1;
+    else high = middle;
+  }
+  const found = low > 0 ? (indices[low - 1] as number) : -1;
+  return found > above ? found : -1;
+}
+
+const SCAN_REACH = 64;
+
+function scanAhead(route: readonly TilePoint[], index: number, limit: number): number {
+  const tile = route[index] as TilePoint;
+  for (let ahead = limit; ahead > index + 1; ahead--) {
+    const later = route[ahead] as TilePoint;
+    if (sameTile(later, tile)) return ahead + 1;
+    if (Math.abs(later.x - tile.x) + Math.abs(later.y - tile.y) === 1) return ahead;
+  }
+  return index + 1;
+}
+
 export function untangle(route: readonly TilePoint[], reach = Infinity): TilePoint[] {
+  if (reach <= SCAN_REACH) {
+    const result: TilePoint[] = [];
+    for (let index = 0; index < route.length; index = scanAhead(route, index, Math.min(route.length - 1, index + reach))) result.push(route[index] as TilePoint);
+    return result;
+  }
+  const visits = new Map<string, number[]>();
+  route.forEach(({ x, y }, index) => {
+    const key = spotKey(x, y);
+    const list = visits.get(key);
+    if (list) list.push(index);
+    else visits.set(key, [index]);
+  });
   const result: TilePoint[] = [];
   let index = 0;
   while (index < route.length) {
     const tile = route[index] as TilePoint;
     result.push(tile);
+    const limit = Math.min(route.length - 1, index + reach);
     let next = index + 1;
-    for (let ahead = Math.min(route.length - 1, index + reach); ahead > index + 1; ahead--) {
-      const later = route[ahead] as TilePoint;
-      if (sameTile(later, tile)) {
-        next = ahead + 1;
-        break;
-      }
-      if (Math.abs(later.x - tile.x) + Math.abs(later.y - tile.y) === 1) {
-        next = ahead;
-        break;
-      }
+    let farthest = -1;
+    for (const [dx, dy] of STEPS) {
+      const ahead = lastWithin(visits.get(spotKey(tile.x + dx, tile.y + dy)), index + 1, limit);
+      if (ahead <= farthest) continue;
+      farthest = ahead;
+      next = dx === 0 && dy === 0 ? ahead + 1 : ahead;
     }
     index = next;
   }

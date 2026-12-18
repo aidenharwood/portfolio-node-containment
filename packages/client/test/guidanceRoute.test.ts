@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { FIXTURE_CONTENT as GAME_CONTENT } from '@containment/shared/fixtures';
 import { createObjectWalkabilityGrid, doorTilesOf, levelRegions, withOpenDoors, type GuidanceTarget, type LevelId, type TilePoint } from '@containment/shared';
-import { GuidanceRoute } from '../src/state/guidanceRoute.ts';
+import { GuidanceRoute, untangle } from '../src/state/guidanceRoute.ts';
 import type { WorldState } from '../src/state/worldState.ts';
 
 const level = GAME_CONTENT.levels.get('fx-floor' as LevelId);
@@ -105,4 +105,44 @@ describe('guidance route', () => {
     }
     assert.equal(lookups, 0);
   });
+});
+
+const scanUntangle = (route: readonly TilePoint[], reach = Infinity): TilePoint[] => {
+  const result: TilePoint[] = [];
+  let index = 0;
+  while (index < route.length) {
+    const tile = route[index] as TilePoint;
+    result.push(tile);
+    let next = index + 1;
+    for (let ahead = Math.min(route.length - 1, index + reach); ahead > index + 1; ahead--) {
+      const later = route[ahead] as TilePoint;
+      if (later.x === tile.x && later.y === tile.y) {
+        next = ahead + 1;
+        break;
+      }
+      if (Math.abs(later.x - tile.x) + Math.abs(later.y - tile.y) === 1) {
+        next = ahead;
+        break;
+      }
+    }
+    index = next;
+  }
+  return result;
+};
+
+test('untangling cuts the same loops and doubling back as scanning every later tile', () => {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  for (let trial = 0; trial < 200; trial++) {
+    const route: TilePoint[] = [{ x: 10, y: 10 }];
+    const length = 2 + Math.floor(random() * 200);
+    for (let step = 1; step < length; step++) {
+      const last = route[route.length - 1] as TilePoint;
+      route.push({ x: last.x + Math.floor(random() * 3) - 1, y: last.y + Math.floor(random() * 3) - 1 });
+    }
+    for (const reach of [Infinity, 100, 8, 48, 1, 2]) assert.deepEqual(untangle(route, reach), scanUntangle(route, reach), `trial ${trial} reach ${reach}`);
+  }
 });
