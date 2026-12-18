@@ -201,7 +201,17 @@
   ],
   "creatures": [],
   "lights": [],
-  "decals": [],
+  "decals": [
+    { "kind": "stencil", "pattern": "compass", "tint": "#ffb338", "at": { "room": "the-mess", "dx": 5, "dy": 6 }, "width": 2, "height": 2 },
+    { "kind": "stencil", "pattern": "compass", "tint": "#ffb338", "at": { "room": "commons-stores", "dx": 5, "dy": 6 }, "width": 2, "height": 2 },
+    { "kind": "stencil", "pattern": "compass", "tint": "#ffb338", "at": { "room": "fabrication-shed", "dx": 5, "dy": 6 }, "width": 2, "height": 2 },
+    { "kind": "stencil", "pattern": "compass", "tint": "#ffb338", "at": { "room": "commons-clinic", "dx": 5, "dy": 6 }, "width": 2, "height": 2 },
+    { "kind": "stencil", "pattern": "compass", "tint": "#ffb338", "at": { "room": "barracks-41", "dx": 5, "dy": 6 }, "width": 2, "height": 2 },
+    { "kind": "stencil", "pattern": "stripe", "tint": "#bce9df", "at": { "room": "fabrication-shed", "dx": 1, "dy": 3 }, "width": 2, "height": 1 },
+    { "kind": "stencil", "pattern": "stripe", "tint": "#bce9df", "at": { "room": "fabrication-shed", "dx": 4, "dy": 3 }, "width": 2, "height": 1 },
+    { "kind": "stencil", "pattern": "stripe", "tint": "#bce9df", "at": { "room": "fabrication-shed", "dx": 7, "dy": 3 }, "width": 2, "height": 1 },
+    { "kind": "stencil", "pattern": "stripe", "tint": "#bce9df", "at": { "room": "the-mess", "dx": 1, "dy": 1 }, "width": 2, "height": 1 }
+  ],
   "setPieces": [
     { "id": "kestrel-commons-landmark", "prefab": "landmark-commons-clock", "at": { "room": "ground", "dx": 45, "dy": 33 }, "facing": "south" }
   ],

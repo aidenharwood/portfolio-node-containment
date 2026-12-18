@@ -1,3 +1,4 @@
+import { kestrelMarks } from './kestrel.ts';
 import { readFileSync } from 'node:fs';
 
 type Json = Record<string, any>;
@@ -42,7 +43,7 @@ let deep = 0;
 const deepCreatures = vault.creatures.map((creature: Json) => (creature.creature === 'vault-echo' ? { ...creature, creature: DEEP[deep++ % DEEP.length] } : creature));
 
 export const BELOW: readonly Json[] = [
-  retitle({ ...intake, creatures: intakeCreatures }, {
+  retitle({ ...intake, decals: [...intake.decals, ...kestrelMarks('kestrel-intake')], creatures: intakeCreatures }, {
     id: 'kestrel-intake',
     name: 'Kestrel Intake',
     subtitle: 'Site Kestrel, B1 · the Roster',

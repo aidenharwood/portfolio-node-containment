@@ -118,7 +118,14 @@
   ],
   "decals": [
     { "kind": "lane-paint", "pattern": "border", "tint": "#e8a21c", "at": { "room": "amber-cells", "dx": 1, "dy": 1 }, "width": 38, "height": 10 },
-    { "kind": "wear", "at": { "room": "lift-lobby", "dx": 2, "dy": 2 }, "width": 6, "height": 3 }
+    { "kind": "wear", "at": { "room": "lift-lobby", "dx": 2, "dy": 2 }, "width": 6, "height": 3 },
+    { "kind": "stencil", "pattern": "compass", "tint": "#bce9df", "at": { "room": "processing", "dx": 4, "dy": 3 }, "width": 1, "height": 1 },
+    { "kind": "stencil", "pattern": "compass", "tint": "#bce9df", "at": { "room": "processing", "dx": 8, "dy": 3 }, "width": 1, "height": 1 },
+    { "kind": "stencil", "pattern": "compass", "tint": "#bce9df", "at": { "room": "processing", "dx": 12, "dy": 3 }, "width": 1, "height": 1 },
+    { "kind": "stencil", "pattern": "compass", "tint": "#bce9df", "at": { "room": "processing", "dx": 18, "dy": 3 }, "width": 1, "height": 1 },
+    { "kind": "stencil", "pattern": "compass", "tint": "#bce9df", "at": { "room": "processing", "dx": 22, "dy": 3 }, "width": 1, "height": 1 },
+    { "kind": "stencil", "pattern": "compass", "tint": "#ffb338", "at": { "room": "processing", "dx": 15, "dy": 3 }, "width": 1, "height": 1 },
+    { "kind": "stencil", "pattern": "compass", "tint": "#ffb338", "at": { "room": "lab-a", "dx": 4, "dy": 1 }, "width": 1, "height": 1 }
   ],
   "setPieces": [],
   "dressing": {

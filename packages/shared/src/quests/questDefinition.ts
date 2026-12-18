@@ -29,6 +29,7 @@ export type QuestObjective =
 export interface QuestStepDefinition {
   readonly id: string;
   readonly journal: string;
+  readonly fieldNote?: string;
   readonly objectives: readonly QuestObjective[];
   readonly onComplete?: readonly GameEffect[];
   readonly either?: boolean;

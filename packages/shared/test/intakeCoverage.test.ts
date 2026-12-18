@@ -91,3 +91,10 @@ test('the intake trains every skill at least once', () => {
   }
   assert.deepEqual(SKILL_IDS.filter((skill) => !trained.has(skill)), []);
 });
+
+test('each intake step has coaching that fits the objective tracker', () => {
+  for (const { where, step } of steps) {
+    assert.ok(step.fieldNote && step.fieldNote.trim(), where);
+    assert.ok(step.fieldNote.length <= 180, where);
+  }
+});

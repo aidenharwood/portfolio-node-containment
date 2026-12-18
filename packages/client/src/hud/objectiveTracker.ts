@@ -1,3 +1,4 @@
+import { fieldNote } from './fieldNote.ts';
 import { combatLevel, countItem, experienceForLevel, GAME_CONTENT, SKILL_INFO, type QuestObjective, levelForExperience, salvageSourceOf, objectiveDistricts, storyLead, trackedQuest, type ActiveQuest, type SelfState, type WorldObjectId } from '@containment/shared';
 import { lineIcon } from './skillIcons.ts';
 import type { GuidanceTracking } from '../state/guidanceTracking.ts';
@@ -69,6 +70,7 @@ export class ObjectiveTracker {
     const underLevel = quest.recommendedLevel !== undefined && yours < quest.recommendedLevel;
     return h('div', { className: `objective-quest category-${quest.category}` },
       h('p', { className: 'objective-quest-name' }, quest.name),
+      step?.fieldNote && fieldNote(step.fieldNote),
       underLevel && h('p', { className: 'objective-level' }, `Recommended combat level ${quest.recommendedLevel} · yours ${yours}`),
       step.either && h('p', { className: 'objective-either' }, 'Either of these:'),
       h('ul', {},

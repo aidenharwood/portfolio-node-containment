@@ -1,3 +1,4 @@
+import { kestrelMarks } from './kestrel.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
 import { cutSquare, type LandMap } from '../../packages/shared/src/world/landPlan.ts';
 import { buildDistrict } from '../../packages/shared/src/world/layout.ts';
@@ -296,17 +297,7 @@ export function dressStreets(layout: DistrictLayout, land: LandMap, keepOff: Rea
   for (const placement of built.objects) if (loose(placement.objectId)) remember(placement.objectId, placement.position.x, placement.position.y);
 
   const placed: Placement[] = [];
-  const decals: Decal[] = [];
-  // Cohort 41 roll call. The last mark is the player spawn, facing Vale.
-  if (layout.id === 'site-kestrel') {
-    for (let row = 0; row < 3; row++) {
-      for (let file = 0; file < 10; file++) {
-        const dx = 21 + file * 2 + (file >= 5 ? 2 : 0);
-        decals.push({ kind: 'stencil', pattern: 'compass', tint: '#bce9df', at: { room: 'ground', dx, dy: 24 + row * 2 }, width: 1, height: 1 });
-      }
-    }
-    decals.push({ kind: 'stencil', pattern: 'compass', tint: '#ffb338', at: { room: 'ground', dx: 31, dy: 23 }, width: 1, height: 1 });
-  }
+  const decals: Decal[] = kestrelMarks(layout.id);
   const footprint = (object: string, origin: TilePoint, facing: Facing): TilePoint[] => {
     const foot = OBJECTS.get(object)?.footprint ?? { width: 1, height: 1 };
     const turned = facing === 'east' || facing === 'west';

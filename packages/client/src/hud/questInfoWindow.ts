@@ -1,3 +1,4 @@
+import { fieldNote } from './fieldNote.ts';
 import {
   GAME_CONTENT,
   objectiveGoal,
@@ -85,6 +86,7 @@ export class QuestInfoWindow {
         ),
       !progress && giver && h('p', { className: 'quest-journal' }, ready ? `Speak with ${giver} to begin.` : `Offered by ${giver} once the requirements are met.`),
       step && h('p', { className: 'quest-journal' }, step.journal),
+      step?.fieldNote && fieldNote(step.fieldNote),
       step?.either && h('p', { className: 'quest-section-label' }, 'Either of these'),
       step &&
         h('ul', { className: 'quest-objectives' },

@@ -4680,3 +4680,13 @@
   .deployment.ready { transition: none; }
   .deployment-signal { animation: none; background-size: 100% 100%; }
 }
+
+.field-note {
+  margin: 6px 0 8px;
+  padding: 5px 8px;
+  border-left: 2px solid #78daca;
+  background: #14383799;
+  color: #d3f6ef;
+  font-size: var(--text-small);
+  line-height: 1.4;
+}
