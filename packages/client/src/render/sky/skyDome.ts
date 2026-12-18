@@ -28,6 +28,7 @@ uniform vec3 skyArch;
 uniform vec3 skyLights;
 uniform vec3 skyShape;
 uniform float skyTime;
+uniform float skyNight;
 uniform float skyExposure;
 varying vec3 vSkyDirection;
 ${SCENE_OF_DISPLAY}
@@ -39,6 +40,24 @@ float skyNoise( vec2 p ) {
 	vec2 f = fract( p );
 	vec2 u = f * f * ( 3.0 - 2.0 * f );
 	return mix( mix( skyHash( i ), skyHash( i + vec2( 1.0, 0.0 ) ), u.x ), mix( skyHash( i + vec2( 0.0, 1.0 ) ), skyHash( i + vec2( 1.0, 1.0 ) ), u.x ), u.y );
+}
+vec3 breachLight( vec3 direction, vec3 color ) {
+	const vec3 axis = vec3( -0.42008, 0.10978, -0.90083 );
+	const vec3 east = vec3( 0.90631, 0.0, -0.42262 );
+	if ( skyNight <= 0.0 || dot( direction, axis ) < 0.991 ) return color;
+	vec2 p = vec2( dot( direction, east ), dot( direction, cross( east, axis ) ) );
+	float radius = length( p );
+	float angle = atan( p.y, p.x + 1e-6 );
+	float segment = floor( ( angle + 3.14159 ) * 24.0 );
+	float gap = skyHash( vec2( segment, 13.0 ) );
+	float offset = abs( radius - 0.043 - 0.001 * sin( angle * 3.0 + skyTime * 0.35 ) );
+	float glow = exp( -offset * 68.0 ) * 0.32 + exp( -offset * 350.0 ) * 0.48;
+	float core = ( 1.0 - smoothstep( 0.0005, 0.0018, offset ) ) * step( 0.14, gap );
+	vec3 horizon = color * mix( 0.28, 1.0, smoothstep( 0.013, 0.05, radius ) );
+	vec3 flare = vec3( 1.0, 0.055, 0.59 ) * glow + vec3( 0.66, 0.49, 0.54 ) * core;
+	vec2 shard = floor( p * 340.0 );
+	float debris = step( 0.905, skyHash( shard ) ) * ( 1.0 - smoothstep( 0.004, 0.023, offset ) );
+	return mix( color, ( horizon + flare ) * ( 1.0 - 0.9 * debris ), skyNight );
 }
 void main() {
 	vec3 direction = normalize( vSkyDirection );
@@ -61,6 +80,7 @@ void main() {
 	float archHaze = smoothstep( 0.0, 0.04, elevation ) * skyShape.z;
 	color = mix( color, skyArch * ( 1.0 - 0.18 * seam ) + skyLights * spark * 2.0, body * archHaze );
 	color *= 1.0 - rim * 0.3 * archHaze;
+	color = breachLight( direction, color );
 	vec2 plane = direction.xz / ( rise + 0.1 );
 	vec2 drift = skyTime * vec2( 0.004, 0.0025 );
 	float billow = skyNoise( plane * 0.9 + drift ) * 0.65 + skyNoise( plane * 2.3 - drift * 1.7 ) * 0.35;
@@ -91,6 +111,7 @@ export class SkyDome {
         skyLights: { value: new Color() },
         skyShape: { value: new Vector3(0.3, 0, 0) },
         skyTime: { value: 0 },
+        skyNight: { value: 0 },
         skyExposure: { value: 1 },
       },
       vertexShader: VERTEX,
@@ -114,6 +135,7 @@ export class SkyDome {
     (uniforms['skyLights']!.value as Color).copy(look.lights);
     (uniforms['skyShape']!.value as Vector3).set(look.spread, look.clouds, look.archShow);
     uniforms['skyExposure']!.value = exposure;
+    uniforms['skyNight']!.value = look.open * look.night;
   }
 
   setTime(time: number): void {
