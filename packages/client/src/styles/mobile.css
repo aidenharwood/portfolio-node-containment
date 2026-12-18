@@ -204,6 +204,10 @@ body {
     box-shadow: none;
   }
 
+  .operative-id {
+    display: none;
+  }
+
   .hud-vitals {
     padding: 5px 8px 6px;
   }
@@ -757,7 +761,7 @@ body {
   }
 
   .objectives-toggle {
-    padding: 8px 10px 8px 0;
+    padding: 5px 12px 5px 8px;
     font-size: var(--text-small);
   }
 
@@ -882,21 +886,10 @@ body {
   }
 }
 
-.side-panel-heading {
-  display: none;
-}
-
 @media (pointer: coarse), (max-width: 760px), (max-height: 520px) {
   .side-panel-heading {
-    display: block;
-    margin: 0 0 6px;
-    padding: 0;
-    font-family: var(--font-display);
-    font-size: var(--text-label);
-    font-weight: 600;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--color-accent);
+    margin-bottom: 6px;
+    font-size: var(--text-body);
   }
 
   .party-leave {
@@ -1087,11 +1080,6 @@ body {
 @media (max-width: 760px), (max-height: 520px) {
   .game-screen:has(.skill-guide-window:not([hidden]), .quest-info-window:not([hidden]), .item-sources-window:not([hidden])) :is(.hud-objectives, .hud-chat-above, .party-frame, .hud-top-right) {
     visibility: hidden;
-  }
-
-  .hud-vitals {
-    background: rgba(6, 12, 16, 0.78);
-    opacity: 1;
   }
 }
 

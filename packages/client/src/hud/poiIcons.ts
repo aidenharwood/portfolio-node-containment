@@ -1,17 +1,18 @@
 import { POINT_OF_INTEREST_LABELS, type PointOfInterestKind } from '@containment/shared';
+import { MAP_AMBER, MAP_CYAN } from './mapPalette.ts';
 import { h } from '../ui/dom.ts';
 
 const TINTS: Readonly<Record<PointOfInterestKind, string>> = {
-  tram: '#4fd8ff',
+  tram: MAP_CYAN,
   passage: '#9fb4ff',
-  contracts: '#ffd23f',
-  shop: '#ffd23f',
+  contracts: '#f686cc',
+  shop: '#ffe5a6',
   market: '#7cf29a',
   storage: '#a9bcc6',
-  crafting: '#ffb347',
+  crafting: MAP_AMBER,
   medical: '#ff5e5e',
-  quest: '#ffd23f',
-  gathering: '#7cf29a',
+  quest: MAP_AMBER,
+  gathering: '#5bffba',
 };
 
 const PLATE_FILL = 'rgba(3, 8, 11, 0.92)';

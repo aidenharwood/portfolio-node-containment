@@ -3,14 +3,14 @@ import { lineIcon } from './skillIcons.ts';
 export type PanelIconId = 'inventory' | 'equipment' | 'skills' | 'quests' | 'contracts' | 'bestiary' | 'social' | 'dossier';
 
 const PANEL_ICON_PATHS: Readonly<Record<PanelIconId, readonly string[]>> = {
-  inventory: ['M5 9a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11H5z', 'M9 6V4h6v2', 'M8 13h8', 'M12 13v3'],
-  equipment: ['M8 3L4 6v14h16V6l-4-3', 'M8 3a4 4 0 0 0 8 0', 'M4 12h16'],
-  skills: ['M4 20h16', 'M7 16v4', 'M12 11v9', 'M17 6v14'],
-  quests: ['M12 6C10 4.5 7 4 4 4v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z', 'M12 6v14'],
-  contracts: ['M9 3h6v3H9z', 'M9 4.5H5V21h14V4.5h-4', 'M9 14l2 2 4-4'],
-  bestiary: ['M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z', 'M12 8c-1.2 1.3-1.2 6.7 0 8 1.2-1.3 1.2-6.7 0-8z'],
-  social: ['M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M3 20a6 6 0 0 1 12 0', 'M16 5a3 3 0 0 1 0 6', 'M18 14.5a6 6 0 0 1 3 5.5'],
-  dossier: ['M3 5h18v14H3z', 'M10 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0z', 'M5 16a3 3 0 0 1 6 0', 'M14 10h4', 'M14 14h4'],
+  inventory: ['M3 9l3-4h12l3 4v10l-2 2H5l-2-2z', 'M9 5V2h6v3M3 11h6v3h6v-3h6M7 15v3m10-3v3'],
+  equipment: ['M4 3h5l3 4 3-4h5v6l2 3-3 5v4H5v-4l-3-5 2-3z', 'M5 10l7 3 7-3M12 13v4M6 17h12'],
+  skills: ['M3 21v-6h3v6zM10 21V11h3v10zM17 21V7h3v14z', 'M3 10l5-5 3 2 5-5'],
+  quests: ['M12 2l9 9-9 11-9-11z', 'M12 7v5m0 3v1'],
+  contracts: ['M5 3h11l4 4v14H5zM15 3v5h5', 'M9 9h2m-2 4h7m-7 4h5'],
+  bestiary: ['M2 12l5-6h10l5 6-5 6H7z', 'M12 6l3 6-3 6-3-6zM2 7V3h4m12 0h4v4M2 17v4h4m12 0h4v-4'],
+  social: ['M3 3h15v11H9l-5 4v-4H3z', 'M21 9v9h-2v3l-5-3h-4M7 8h7'],
+  dossier: ['M2 5h17l3 3v11H2z', 'M10 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM5 16l1-2h4l1 2M14 10h4m-4 4h4'],
 };
 
 export function panelIcon(id: PanelIconId): SVGSVGElement {

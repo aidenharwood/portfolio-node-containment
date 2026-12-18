@@ -565,10 +565,9 @@ export function createGameScreen(app: AppNavigator): Screen {
     followDistrict();
   };
 
-  chat.element.prepend(vitals.element);
   const chatAbove = h('div', { className: 'hud-chat-above' }, boosts.element, chat.toasts);
   chat.element.append(chatAbove);
-  const topLeft = h('div', { className: 'hud-top-left' }, party.element);
+  const topLeft = h('div', { className: 'hud-top-left' }, vitals.element, party.element);
   const element = h(
     'div',
     { className: 'screen game-screen' },
@@ -632,13 +631,14 @@ export function createGameScreen(app: AppNavigator): Screen {
     .filter((rect) => rect.height > 0)
     .map((rect) => rect.top));
   const placeCompactHud = () => {
-    const objectivesHome = compactLandscape.matches && !sidePanel.isCollapsed ? topLeft : topRight;
+    const compact = isCompactLayout();
+    const objectivesHome = !compact || (compactLandscape.matches && !sidePanel.isCollapsed) ? topLeft : topRight;
     if (objectives.element.parentElement !== objectivesHome) objectivesHome.append(objectives.element);
     if (activity.element.parentElement !== chatAbove) chatAbove.insertBefore(activity.element, chat.toasts);
-    if (isCompactLayout()) {
+    if (compact) {
       if (chatAbove.lastElementChild !== vitals.element) chatAbove.append(vitals.element);
-    } else if (chat.element.firstElementChild !== vitals.element) {
-      chat.element.prepend(vitals.element);
+    } else if (topLeft.firstElementChild !== vitals.element) {
+      topLeft.prepend(vitals.element);
     }
   };
   let panelYieldedToDialogue: string | null = null;

@@ -65,8 +65,8 @@ export class ChatLog {
     this.connection = connection;
     this.log = h('div', { className: 'chat-log', role: 'log', ariaLive: 'polite' });
     this.toasts = h('div', { className: 'chat-toasts', role: 'status' });
-    this.input = h('input', { className: 'chat-input', maxLength: 200, placeholder: isCoarsePointer() ? 'Tap to speak · /help' : 'Press Enter to speak · /help for commands' });
-    const form = h('form', { className: 'chat-form' }, h('span', { className: 'chat-prompt' }, '›'), this.input);
+    this.input = h('input', { className: 'chat-input', ariaLabel: 'Message', maxLength: 200, placeholder: isCoarsePointer() ? 'Tap to speak · /help' : 'Enter to chat  ·  /help for commands' });
+    const form = h('form', { className: 'chat-form' }, h('span', { className: 'chat-prompt', ariaHidden: 'true' }, '›_'), this.input);
     form.onsubmit = (event) => {
       event.preventDefault();
       const command = parseChatInput(this.input.value);

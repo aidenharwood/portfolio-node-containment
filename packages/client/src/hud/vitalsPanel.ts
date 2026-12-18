@@ -3,6 +3,8 @@ import { h, replaceChildren } from '../ui/dom.ts';
 
 export class VitalsPanel {
   readonly element: HTMLElement;
+  private readonly name = h('span', { className: 'operative-name' });
+  private readonly level = h('span', { className: 'operative-level', title: 'Combat level' });
   private readonly integrityFill = h('span', { className: 'vitals-fill' });
   private readonly integrityText = h('span', { className: 'vitals-value' });
   private selfSignature = '';
@@ -11,6 +13,11 @@ export class VitalsPanel {
 
   constructor() {
     this.element = h('section', { className: 'hud-vitals' },
+      h('div', { className: 'operative-id' },
+        h('img', { src: '/favicon.svg', alt: '', width: 34, height: 34 }),
+        this.name,
+        this.level,
+      ),
       h('div', { className: 'vitals-header' }, h('span', { className: 'vitals-label' }, 'Integrity'), this.integrityText),
       h('div', { className: 'vitals-bar' }, this.integrityFill),
       this.target,
@@ -35,6 +42,9 @@ export class VitalsPanel {
   }
 
   update(world: WorldState): void {
+    const self = world.self;
+    if (self && this.name.textContent !== self.name) this.name.textContent = self.name;
+    if (self && this.level.textContent !== `Lv ${self.combatLevel}`) this.level.textContent = `Lv ${self.combatLevel}`;
     const vitals = world.selfVitals;
     const alert = world.combatTargetId !== null || (vitals !== null && vitals.integrity < vitals.maxIntegrity);
     this.element.classList.toggle('alert', alert);

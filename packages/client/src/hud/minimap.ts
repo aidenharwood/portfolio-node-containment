@@ -1,10 +1,11 @@
 import { heightShade, shadeHex } from './heightShade.ts';
-import { GAME_CONTENT, mapScenery, pointsOfInterest, TILE_KINDS, type Facing, type MapSceneryKind, type PointOfInterest, type TileLayout, type TilePoint } from '@containment/shared';
+import { GAME_CONTENT, mapScenery, pointsOfInterest, type Facing, type MapSceneryKind, type PointOfInterest, type TileLayout, type TilePoint } from '@containment/shared';
 import { sceneRasterFor } from '../render/far/farJobs.ts';
 import { rasterLayout } from '../render/far/sceneRaster.ts';
 import type { WorldState } from '../state/worldState.ts';
 import { h } from '../ui/dom.ts';
 import type { ClickTone } from './clickIndicator.ts';
+import { MAP_CYAN, MAP_PINK, MAP_TILES } from './mapPalette.ts';
 import { settingsIcon } from './panelIcons.ts';
 import { drawPoiIcon } from './poiIcons.ts';
 
@@ -13,7 +14,7 @@ const PIXELS_PER_TILE = 4.5;
 const WINDOW_TILES = 128;
 const WINDOW_SLACK = 24;
 const MAP_WIDTH = 256;
-const MAP_HEIGHT = 224;
+const MAP_HEIGHT = 192;
 const HALF_WIDTH = MAP_WIDTH / 2;
 const HALF_HEIGHT = MAP_HEIGHT / 2;
 const EDGE_INSET = 3;
@@ -23,25 +24,11 @@ const ICON_SIZE = 11;
 const RESOURCE_ICON_SIZE = 8;
 const DESTINATION_COLORS: Readonly<Record<ClickTone, string>> = { walk: '#ffd23f', interact: '#ff5e3a' };
 
-const TILE_COLORS: Partial<Record<string, string>> = {
-  wall: '#5d7180',
-  glass: '#7fe7ff',
-  coolant: '#2a8fb8',
-  hazard: '#a88417',
-  door: '#c9a227',
-  carpet: '#3a3150',
-  terrazzo: '#4a4c4e',
-  ceramic: '#5a666c',
-  boards: '#4a3a2a',
-  track: '#2a2420',
-  cliff: '#6a6258',
-};
-
 const SCENERY_COLORS: Readonly<Record<MapSceneryKind, string>> = {
-  deck: '#2b3a44',
-  fixture: '#4f8a96',
-  obstacle: '#43525c',
-  loose: '#3a4a54',
+  deck: '#303f63',
+  fixture: '#77c7d2',
+  obstacle: '#4a5f81',
+  loose: '#465175',
 };
 
 function paintScenery(context: CanvasRenderingContext2D, kind: MapSceneryKind, position: TilePoint): void {
@@ -105,7 +92,7 @@ export function paintTileBase(layout: TileLayout, width: number, height: number,
     for (let x = 0; x < width; x++) {
       const kind = layout.tileAt({ x, y });
       if (kind === 'void') continue;
-      const rgb = rgbOf(shadeHex(TILE_COLORS[kind] ?? (TILE_KINDS[kind].walkable ? '#1f2d36' : '#0b1014'), heightShade(layout, x, y)));
+      const rgb = rgbOf(shadeHex(MAP_TILES[kind], heightShade(layout, x, y)));
       const index = (y * width + x) * 4;
       pixels[index] = rgb[0];
       pixels[index + 1] = rgb[1];
@@ -214,6 +201,14 @@ export class Minimap {
     for (const { kind, position: at } of this.scenery) {
       if (at.x >= x - 1 && at.y >= y - 1 && at.x <= x + WINDOW_TILES && at.y <= y + WINDOW_TILES) paintScenery(context, kind, at);
     }
+    context.fillStyle = 'rgba(130, 190, 255, 0.12)';
+    const step = 8;
+    for (let i = 0; i < WINDOW_TILES; i += step) {
+      const gridX = Math.ceil(x / step) * step + i;
+      const gridY = Math.ceil(y / step) * step + i;
+      context.fillRect(gridX * BASE_PIXELS_PER_TILE, y * BASE_PIXELS_PER_TILE, 1, canvas.height);
+      context.fillRect(x * BASE_PIXELS_PER_TILE, gridY * BASE_PIXELS_PER_TILE, canvas.width, 1);
+    }
     context.restore();
     this.window = { canvas, x, y };
     return this.window;
@@ -231,7 +226,7 @@ export class Minimap {
     this.view = { centerX: position.x, centerY: position.y, rotation };
 
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    context.fillStyle = '#020406';
+    context.fillStyle = MAP_TILES.void;
     context.fillRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
     this.paintWorld(context, base, position, rotation, now, self.id);
     this.paintPointsOfInterest(context, position, rotation);
@@ -264,7 +259,7 @@ export class Minimap {
       context.fillRect((item.position.x + 0.5) * BASE_PIXELS_PER_TILE - size / 2, (item.position.y + 0.5) * BASE_PIXELS_PER_TILE - size / 2, size, size);
     }
     context.lineWidth = pixel;
-    context.strokeStyle = 'rgba(2, 4, 6, 0.9)';
+    context.strokeStyle = 'rgba(7, 10, 25, 0.9)';
     for (const entity of this.world.entities.values()) {
       if (entity.id === selfId || entity.dyingAt !== null) continue;
       const point = this.world.renderPosition(entity, now);
@@ -293,8 +288,8 @@ export class Minimap {
 
   private paintVignette(context: CanvasRenderingContext2D): void {
     const gradient = context.createRadialGradient(HALF_WIDTH, HALF_HEIGHT, HALF_HEIGHT * 0.6, HALF_WIDTH, HALF_HEIGHT, HALF_WIDTH * 1.4);
-    gradient.addColorStop(0, 'rgba(2, 4, 6, 0)');
-    gradient.addColorStop(1, 'rgba(2, 4, 6, 0.75)');
+    gradient.addColorStop(0, 'rgba(7, 10, 25, 0)');
+    gradient.addColorStop(1, 'rgba(7, 10, 25, 0.75)');
     context.fillStyle = gradient;
     context.fillRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
   }
@@ -345,8 +340,8 @@ export class Minimap {
   private paintViewCone(context: CanvasRenderingContext2D): void {
     const reach = HALF_HEIGHT * 0.75;
     const gradient = context.createRadialGradient(HALF_WIDTH, HALF_HEIGHT, 0, HALF_WIDTH, HALF_HEIGHT, reach);
-    gradient.addColorStop(0, 'rgba(79, 216, 255, 0.22)');
-    gradient.addColorStop(1, 'rgba(79, 216, 255, 0)');
+    gradient.addColorStop(0, 'rgba(82, 245, 255, 0.22)');
+    gradient.addColorStop(1, 'rgba(82, 245, 255, 0)');
     context.fillStyle = gradient;
     context.beginPath();
     context.moveTo(HALF_WIDTH, HALF_HEIGHT);
@@ -367,10 +362,10 @@ export class Minimap {
     context.closePath();
     context.lineJoin = 'round';
     context.lineWidth = 2.5;
-    context.strokeStyle = '#020406';
+    context.strokeStyle = '#070a19';
     context.stroke();
-    context.fillStyle = '#4fd8ff';
-    context.shadowColor = '#4fd8ff';
+    context.fillStyle = MAP_CYAN;
+    context.shadowColor = MAP_CYAN;
     context.shadowBlur = 8;
     context.fill();
     context.restore();
@@ -380,25 +375,25 @@ export class Minimap {
     const angle = rotation - Math.PI / 2;
     const { x, y } = clampToEdge(Math.cos(angle) * MAP_WIDTH, Math.sin(angle) * MAP_WIDTH, 9);
     context.fillStyle = 'rgba(3, 8, 11, 0.9)';
-    context.strokeStyle = 'rgba(255, 94, 94, 0.6)';
+    context.strokeStyle = MAP_PINK;
     context.lineWidth = 1;
     context.beginPath();
     context.arc(HALF_WIDTH + x, HALF_HEIGHT + y, 8, 0, Math.PI * 2);
     context.fill();
     context.stroke();
-    context.fillStyle = '#ff5e5e';
-    context.font = '700 10px "Chakra Petch", sans-serif';
+    context.fillStyle = '#ffffff';
+    context.font = '700 12px "Rajdhani", sans-serif';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillText('N', HALF_WIDTH + x, HALF_HEIGHT + y + 0.5);
   }
 
   private paintFrame(context: CanvasRenderingContext2D): void {
-    context.strokeStyle = 'rgba(79, 216, 255, 0.28)';
+    context.strokeStyle = 'rgba(82, 245, 255, 0.28)';
     context.lineWidth = 1;
     context.strokeRect(0.5, 0.5, MAP_WIDTH - 1, MAP_HEIGHT - 1);
     const arm = 12;
-    context.strokeStyle = 'rgba(79, 216, 255, 0.85)';
+    context.strokeStyle = 'rgba(82, 245, 255, 0.85)';
     context.lineWidth = 2;
     context.beginPath();
     for (const [x, y, sx, sy] of [[1, 1, 1, 1], [MAP_WIDTH - 1, 1, -1, 1], [1, MAP_HEIGHT - 1, 1, -1], [MAP_WIDTH - 1, MAP_HEIGHT - 1, -1, -1]] as const) {

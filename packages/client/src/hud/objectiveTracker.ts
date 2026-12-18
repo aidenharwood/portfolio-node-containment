@@ -1,4 +1,5 @@
 import { combatLevel, countItem, experienceForLevel, GAME_CONTENT, SKILL_INFO, type QuestObjective, levelForExperience, salvageSourceOf, objectiveDistricts, storyLead, trackedQuest, type ActiveQuest, type SelfState, type WorldObjectId } from '@containment/shared';
+import { lineIcon } from './skillIcons.ts';
 import type { GuidanceTracking } from '../state/guidanceTracking.ts';
 import { h, replaceChildren } from '../ui/dom.ts';
 
@@ -48,10 +49,14 @@ export class ObjectiveTracker {
       replaceChildren(this.element);
       return;
     }
-    const toggle = h('button', { className: 'objectives-toggle', type: 'button', onclick: () => {
+    const toggle = h('button', { className: 'objectives-toggle', type: 'button', ariaExpanded: String(!this.collapsed), onclick: () => {
       this.collapsed = !this.collapsed;
       this.render();
-    } }, this.collapsed ? 'Objectives ▸' : 'Objectives ▾');
+    } },
+      lineIcon(['M12 2l10 10-10 10L2 12z', 'M12 8l4 4-4 4-4-4z'], 'objective-icon'),
+      'Objectives',
+      lineIcon([this.collapsed ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'], 'objective-caret'),
+    );
     replaceChildren(this.element, toggle, !this.collapsed && h('div', { className: 'objectives-list' }, block));
   }
 

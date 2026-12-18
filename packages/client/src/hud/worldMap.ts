@@ -1,3 +1,4 @@
+import { MAP_AMBER, MAP_CYAN, MAP_TILES } from './mapPalette.ts';
 import { heightShade, shadeHex } from './heightShade.ts';
 import {
   countItem,
@@ -40,7 +41,6 @@ const TAP_SLOP = 8;
 const MAX_SCALE = 28;
 const READABLE_SCALE = 5;
 const ZOOM_STEP = 1.4;
-const OBJECTIVE_COLOR = '#ffb347';
 const ICON_SIZE = 18;
 const RESOURCE_ICON_SIZE = 13;
 const ICON_LABEL_SCALE = 10;
@@ -100,7 +100,7 @@ export class WorldMap {
   private paintQueued = false;
   private readonly levelPoints = new Map<LevelId, readonly PointOfInterest[]>();
   private readonly levelLabels = new Map<LevelId, { readonly districts: readonly DistrictLabel[]; readonly regions: readonly RegionLabel[] }>();
-  private tileCache:{ readonly key: string; readonly image: HTMLCanvasElement } | null = null;
+  private tileCache: { readonly key: string; readonly image: HTMLCanvasElement } | null = null;
 
   constructor(connection: GameConnection, world: WorldState, questTracking: GuidanceTracking) {
     this.connection = connection;
@@ -510,6 +510,7 @@ export class WorldMap {
     const frame = this.frameOf(view);
     const objectives = this.objectiveDistrictIds();
     this.paintTiles(context, level, objectives, frame);
+    this.paintGrid(context, frame);
     this.paintObjectiveOutlines(context, level, objectives, frame);
     const transit = this.mode === 'transit';
     this.paintPointsOfInterest(context, level, frame, transit);
@@ -530,6 +531,15 @@ export class WorldMap {
     context.drawImage(image, minX, minY, maxX - minX, maxY - minY, frame.offsetX + minX * frame.scale, frame.offsetY + minY * frame.scale, (maxX - minX) * frame.scale, (maxY - minY) * frame.scale);
   }
 
+  private paintGrid(context: CanvasRenderingContext2D, frame: MapFrame): void {
+    const step = (frame.scale >= READABLE_SCALE ? 8 : 64) * frame.scale;
+    const width = this.canvas.clientWidth;
+    const height = this.canvas.clientHeight;
+    context.fillStyle = 'rgba(130, 190, 255, 0.10)';
+    for (let x = frame.offsetX % step; x < width; x += step) context.fillRect(Math.round(x), 0, 1, height);
+    for (let y = frame.offsetY % step; y < height; y += step) context.fillRect(0, Math.round(y), width, 1);
+  }
+
   private tileImage(level: ResolvedLevel, objectives: ReadonlySet<DistrictId>): HTMLCanvasElement {
     const key = `${level.id}|${[...objectives].filter((id) => level.districts.some(({ districtId }) => districtId === id)).sort().join(',')}`;
     if (this.tileCache?.key === key) return this.tileCache.image;
@@ -548,7 +558,9 @@ export class WorldMap {
         if (kind === 'void') continue;
         const district = level.layout.districtAt({ x, y });
         const target = district !== undefined && objectives.has(district);
-        const base = kind === 'coolant' ? '#1f5f7a' : kind === 'track' ? '#2a2420' : kind === 'door' ? '#2f5a6a' : kind === 'cliff' ? '#6a6258' : TILE_KINDS[kind].walkable ? (target ? '#3d3216' : '#1c2a33') : target ? '#7a5a22' : '#40525e';
+        const base = target && kind !== 'door' && kind !== 'track'
+          ? TILE_KINDS[kind].walkable ? '#65482b' : '#9e7b4d'
+          : MAP_TILES[kind];
         const hex = shadeHex(base, heightShade(scene, x, y));
         let rgb = colors.get(hex);
         if (!rgb) {
@@ -579,7 +591,7 @@ export class WorldMap {
   private paintSettlementLabels(context: CanvasRenderingContext2D, level: ResolvedLevel, frame: MapFrame): void {
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.font = '700 14px "Chakra Petch", sans-serif';
+    context.font = '700 16px "Rajdhani", sans-serif';
     for (const { regionId, x, y } of this.labelsOf(level).regions) {
       const name = (GAME_CONTENT.regions.get(regionId)?.name ?? regionId).toUpperCase();
       const labelX = frame.offsetX + x * frame.scale;
@@ -587,14 +599,15 @@ export class WorldMap {
       const labelWidth = context.measureText(name).width + 16;
       context.fillStyle = 'rgba(3, 8, 11, 0.8)';
       context.fillRect(labelX - labelWidth / 2, labelY - 11, labelWidth, 22);
-      context.fillStyle = '#e8f4f8';
-      context.fillText(name, labelX, labelY);
+      context.fillStyle = MAP_CYAN;
+      context.fillRect(labelX - labelWidth / 2, labelY - 11, 2, 22);
+      context.fillText(name, labelX, labelY + 1);
     }
   }
 
   private paintObjectiveOutlines(context: CanvasRenderingContext2D, level: ResolvedLevel, objectives: ReadonlySet<DistrictId>, frame: MapFrame): void {
     if (objectives.size === 0) return;
-    context.strokeStyle = OBJECTIVE_COLOR;
+    context.strokeStyle = MAP_AMBER;
     context.lineWidth = 2;
     context.setLineDash([5, 4]);
     for (const { districtId, bounds: rect } of this.labelsOf(level).districts) {
@@ -608,8 +621,10 @@ export class WorldMap {
     const labelled = frame.scale >= ICON_LABEL_SCALE;
     const showResources = frame.scale >= READABLE_SCALE;
     const alpha = transit ? 0.55 : 1;
+    const widthLimit = this.canvas.clientWidth + ICON_SIZE;
+    const heightLimit = this.canvas.clientHeight + ICON_SIZE;
     context.save();
-    context.font = '600 11px "Chakra Petch", sans-serif';
+    context.font = '600 13px "Rajdhani", sans-serif';
     context.textAlign = 'left';
     context.textBaseline = 'middle';
     for (const point of this.pointsOn(level)) {
@@ -617,6 +632,7 @@ export class WorldMap {
       if (point.kind === 'gathering' && !showResources) continue;
       const x = frame.offsetX + (point.position.x + 0.5) * frame.scale;
       const y = frame.offsetY + (point.position.y + 0.5) * frame.scale;
+      if (x < -ICON_SIZE && !labelled || x > widthLimit || y < -ICON_SIZE || y > heightLimit) continue;
       const size = point.kind === 'gathering' ? RESOURCE_ICON_SIZE : ICON_SIZE;
       drawPoiIcon(context, point.kind, x, y, size, alpha);
       if (!labelled || transit || point.kind === 'gathering') continue;
@@ -684,7 +700,7 @@ export class WorldMap {
       context.strokeStyle = known ? '#e8f4f8' : '#6f8794';
       context.stroke();
       if (!known) continue;
-      context.font = '600 13px "Chakra Petch", sans-serif';
+      context.font = '600 13px "Rajdhani", sans-serif';
       context.textAlign = 'left';
       const labelWidth = context.measureText(station.name).width + 10;
       context.fillStyle = 'rgba(3, 8, 11, 0.75)';
@@ -710,7 +726,7 @@ export class WorldMap {
     context.lineTo(from.x, from.y + dy);
     context.lineTo(from.x + 5, from.y + dy - Math.sign(dy) * 6);
     context.stroke();
-    context.font = '600 11px "Chakra Petch", sans-serif';
+    context.font = '600 13px "Rajdhani", sans-serif';
     context.textAlign = 'left';
     context.fillStyle = color;
     context.fillText(`${goesDown ? 'Down' : 'Up'} to ${awayLevel?.name ?? 'elsewhere'}`, from.x + 8, from.y + dy);
@@ -725,13 +741,13 @@ export class WorldMap {
     const y = frame.offsetY + (position.y + 0.5) * frame.scale;
     context.beginPath();
     context.arc(x, y, 6, 0, Math.PI * 2);
-    context.fillStyle = '#4fd8ff';
-    context.shadowColor = '#4fd8ff';
+    context.fillStyle = MAP_CYAN;
+    context.shadowColor = MAP_CYAN;
     context.shadowBlur = 12;
     context.fill();
     context.shadowBlur = 0;
-    context.font = '700 11px "Chakra Petch", sans-serif';
-    context.fillStyle = '#4fd8ff';
+    context.font = '700 13px "Rajdhani", sans-serif';
+    context.fillStyle = MAP_CYAN;
     context.fillText('YOU', x, y - 14);
   }
 }
