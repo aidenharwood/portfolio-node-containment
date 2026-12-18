@@ -481,7 +481,7 @@ Everything in the world is built procedurally from voxels at runtime; there are 
   - quest markers and hover, self and click markers;
   - raycast picking: entities, then objects, then walls block, then the ground plane resolves to a tile.
 - **`cameraRig.ts`** is the orbit camera. Drag or middle-drag orbits, Q/E or the arrow keys rotate and tilt, the wheel zooms, and Home resets. It tilts from 10 to 82 degrees and pulls back from 3.5 to 30 tiles, so a low view shows the sky and the far view. It keeps its eye 1.2 above the ground under it and halfway to the player (`clearedEyeHeight`), rising at once and easing back down, so it never sinks into a slope. Its near plane grows with the zoom from 0.3 to 0.9 for depth precision; its far plane is the view distance.
-- **`portraitStudio.ts`** is one shared offscreen WebGL renderer that draws every `AvatarPreview` (creator, roster, dossier) into its own 2D canvas. It avoids exhausting browser WebGL contexts.
+- **`portraitStudio.ts`** is one shared offscreen WebGL renderer that draws every `AvatarPreview` (creator, roster, dossier) into its own 2D canvas. It avoids exhausting browser WebGL contexts. It draws only previews whose canvas is visible (`portraitShown`), and creates its renderer the first time one is: the equipment and dossier tabs keep their previews while hidden, and copying them out of WebGL every frame had taken most of the main thread in play.
 
 To add a look:
 

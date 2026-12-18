@@ -15,6 +15,11 @@ import { createVoxelObject } from './voxel/voxelMaterials.ts';
 import { VoxelModel } from './voxel/voxelModel.ts';
 import { noise3 } from './voxel/palette.ts';
 
+export const portraitShown = (canvas: HTMLCanvasElement): boolean => {
+  if (!canvas.isConnected || canvas.width === 0 || canvas.height === 0) return false;
+  return typeof canvas.checkVisibility === 'function' ? canvas.checkVisibility({ visibilityProperty: true }) : canvas.offsetParent !== null;
+};
+
 export interface PortraitSubject {
   readonly canvas: HTMLCanvasElement;
   readonly rig: CharacterRig;
@@ -67,19 +72,25 @@ class PortraitStudio {
   }
 
   private readonly tick = (now: number): void => {
+    this.frame = requestAnimationFrame(this.tick);
+    const shown = [...this.subjects].filter((subject) => portraitShown(subject.canvas));
+    if (shown.length === 0) {
+      this.lastFrame = now;
+      return;
+    }
     const renderer = this.ensureRenderer();
     const delta = Math.min(0.1, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
     const time = now / 1000;
-    const neededWidth = Math.max(...[...this.subjects].map((subject) => subject.canvas.width), 1);
-    const neededHeight = Math.max(...[...this.subjects].map((subject) => subject.canvas.height), 1);
+    const neededWidth = Math.max(...shown.map((subject) => subject.canvas.width), 1);
+    const neededHeight = Math.max(...shown.map((subject) => subject.canvas.height), 1);
     if (renderer.domElement.width < neededWidth || renderer.domElement.height < neededHeight) {
       renderer.setPixelRatio(1);
       renderer.setSize(Math.max(neededWidth, renderer.domElement.width), Math.max(neededHeight, renderer.domElement.height), false);
     }
     const canvasHeight = renderer.domElement.height;
 
-    for (const subject of this.subjects) {
+    for (const subject of shown) {
       const { canvas } = subject;
       const context = canvas.getContext('2d');
       if (!context) continue;
@@ -106,7 +117,6 @@ class PortraitStudio {
       context.clearRect(0, 0, canvas.width, canvas.height);
       context.drawImage(renderer.domElement, 0, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
     }
-    this.frame = requestAnimationFrame(this.tick);
   };
 }
 
