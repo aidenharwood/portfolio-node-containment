@@ -30,17 +30,19 @@ class PortraitStudio {
   private readonly camera = new PerspectiveCamera(28, 1, 0.1, 50);
   private readonly stage = new Group();
   private readonly pedestal = buildPedestal();
-  private readonly rimLight = new PointLight(0x4fd8ff, 6, 6, 2);
+  private readonly rimLight = new PointLight(0x27e3ff, 6, 6, 2);
   private readonly subjects = new Set<PortraitSubject>();
   private frame = 0;
   private lastFrame = performance.now();
 
   constructor() {
-    const key = new DirectionalLight(0xffffff, 1.6);
-    key.position.set(2, 4, 4);
+    const key = new DirectionalLight(0xfff4eb, 2.1);
+    key.position.set(2, 3, 5);
     const fill = new HemisphereLight(0xbfdcff, 0x101820, 1.1);
-    this.rimLight.position.set(-1.2, 1.6, -1.5);
-    this.scene.add(key, fill, this.rimLight, this.stage, this.pedestal);
+    const edge = new PointLight(0xff2385, 7, 4, 2);
+    edge.position.set(1.3, 1.4, -0.8);
+    this.rimLight.position.set(-1.3, 1.6, 0.3);
+    this.scene.add(key, fill, edge, this.rimLight, this.stage, this.pedestal);
   }
 
   register(subject: PortraitSubject): void {
@@ -85,8 +87,8 @@ class PortraitStudio {
       this.stage.add(subject.rig.root);
       subject.rig.root.rotation.y = subject.yaw();
       this.pedestal.visible = subject.pedestal;
-      this.pedestal.rotation.y = time * 0.3;
-      this.rimLight.intensity = 5 + Math.sin(time * 2) * 1.5;
+      this.pedestal.rotation.y = subject.yaw();
+      this.rimLight.intensity = 5 + Math.sin(time * 2) * 0.35;
 
       const height = subject.rig.height;
       this.camera.aspect = canvas.width / canvas.height;
@@ -114,7 +116,13 @@ function buildPedestal(): Group {
     for (let z = -14; z <= 14; z++) {
       const distance = Math.hypot(x, z);
       if (distance <= 12) model.set(x, -1, z, distance > 10.5 ? 0x2f4250 : noise3(x, 0, z) > 0.5 ? 0x15212a : 0x1a2730);
-      if (distance > 12.6 && distance <= 13.6 && (Math.atan2(z, x) * 6) % 2 > 0.4) model.set(x, -1, z, 0x4fd8ff, VOXEL_EMISSIVE);
+      if (distance <= 12) model.set(x, -2, z, 0x1b2236);
+      if (distance > 12 && distance <= 13.5) {
+        const angle = Math.atan2(z, x);
+        const tick = Math.cos(angle * 8) > 0.75;
+        if (!tick) model.set(x, -1, z, z < -8 ? 0xff237d : 0x13d4e8, VOXEL_EMISSIVE);
+        model.set(x, -2, z, tick ? 0x9ba8bf : 0x233049);
+      }
     }
   }
   return createVoxelObject(model.mesh(0.045), { castShadow: false, receiveShadow: false });

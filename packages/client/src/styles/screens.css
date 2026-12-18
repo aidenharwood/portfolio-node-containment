@@ -21,14 +21,15 @@
 }
 
 .screen-header h1 {
-  font-size: 30px;
+  font-size: 32px;
+  font-weight: 700;
   text-transform: uppercase;
 }
 
 .status-screen {
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at center, #0b1a22, var(--color-void));
+  background: linear-gradient(#050922ab, #050618ed), #070a1a url('/halcyon.webp') 64% center / cover;
 }
 
 .status-card {
@@ -297,24 +298,10 @@
   gap: 18px;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
   .roster-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-}
-
-.roster-vacant {
-  justify-content: center;
-  min-height: 220px;
-  backdrop-filter: none;
-  background: rgba(3, 8, 11, 0.55);
-  border-style: dashed;
-  cursor: default;
-  opacity: 0.45;
-}
-
-.roster-vacant:hover {
-  transform: none;
 }
 
 .roster-card {
@@ -341,6 +328,24 @@
 
 .roster-avatar {
   height: 210px;
+  background: radial-gradient(ellipse at 50% 90%, #133457, transparent 69%);
+}
+
+.roster-card[data-file]::after {
+  content: attr(data-file);
+  position: absolute;
+  top: 11px;
+  left: 15px;
+  font: 700 19px var(--font-display);
+  color: var(--color-accent);
+}
+
+.roster-card[data-file] {
+  background: linear-gradient(155deg, #171c34f5, #080e20f5 70%);
+}
+
+@media (max-width: 760px), (max-height: 520px) {
+  .roster-card[data-file]::after { display: none; }
 }
 
 .roster-card {
@@ -378,7 +383,7 @@
 .roster-new {
   justify-content: center;
   min-height: 300px;
-  background: transparent;
+  background: #08112699;
   border-style: dashed;
   color: var(--color-text-muted);
   font-family: var(--font-display);
@@ -482,9 +487,21 @@
   padding: 20px;
   border: 1px solid var(--color-line);
   background:
-    linear-gradient(var(--color-line) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(90deg, var(--color-line) 1px, transparent 1px) 0 0 / 24px 24px,
-    radial-gradient(circle at 50% 80%, rgba(79, 216, 255, 0.12), transparent 70%);
+    linear-gradient(#81baff18 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, #81baff18 1px, transparent 1px) 0 0 / 24px 24px,
+    radial-gradient(ellipse at 20% 70%, #11deff32, transparent 65%),
+    radial-gradient(ellipse at 85% 30%, #ff297933, transparent 60%), #060d20d6;
+}
+
+.stage-frame::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  --corner: linear-gradient(var(--color-accent), var(--color-accent));
+  background: var(--corner) top left / 18px 2px, var(--corner) top left / 2px 18px,
+              var(--corner) bottom right / 18px 2px, var(--corner) bottom right / 2px 18px;
+  background-repeat: no-repeat;
 }
 
 .stage-frame::after {

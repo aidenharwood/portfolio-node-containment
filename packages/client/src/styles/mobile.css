@@ -546,12 +546,6 @@ body {
     font-size: 28px;
   }
 
-  .roster-vacant {
-    display: flex;
-    min-height: 48px;
-    padding: 10px 12px;
-  }
-
   .roster-new .roster-meta {
     flex-basis: 100%;
     text-align: center;

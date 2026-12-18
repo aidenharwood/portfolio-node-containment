@@ -40,7 +40,7 @@ export function createRosterScreen(app: AppNavigator, roster: readonly Character
     input.focus();
   };
 
-  const cards = roster.map((character) => {
+  const cards = roster.map((character, index) => {
     const preview = new AvatarPreview(
       { appearance: character.appearance, gear: equippedItemIds(character.equipment), facing: 'south', walking: false },
       { width: 172, height: 210, pedestal: true },
@@ -50,8 +50,8 @@ export function createRosterScreen(app: AppNavigator, roster: readonly Character
     const deploy = () => app.connection.send({ type: 'character.select', characterId: character.id });
     return h(
       'article',
-      { className: 'roster-card panel', tabIndex: 0, onclick: deploy, onkeydown: (event) => event.key === 'Enter' && event.target === event.currentTarget && deploy() },
-      h('div', { className: 'roster-avatar' }, preview.element),
+      { className: 'roster-card panel', dataset: { file: String(index + 1).padStart(2, '0') }, tabIndex: 0, onclick: deploy, onkeydown: (event) => event.key === 'Enter' && event.target === event.currentTarget && deploy() },
+      h('div', { className: 'roster-avatar', onclick: (event) => event.stopPropagation() }, preview.element),
       h('h3', { className: 'roster-name' }, character.name),
       h('p', { className: 'roster-meta' }, 'Directorate operative'),
       h('dl', { className: 'roster-stats' },
@@ -92,9 +92,6 @@ export function createRosterScreen(app: AppNavigator, roster: readonly Character
             h('span', {}, 'Open new personnel file'),
             h('span', { className: 'roster-meta' }, `${roster.length} / ${maxCharacters} files`),
           ),
-        ...Array.from({ length: Math.max(0, maxCharacters - roster.length - (canCreate ? 1 : 0)) }, () =>
-          h('div', { className: 'roster-card roster-vacant panel', ariaHidden: 'true' }, h('span', { className: 'roster-meta' }, 'Vacant')),
-        ),
       ),
     ),
   );
