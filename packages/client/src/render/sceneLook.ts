@@ -96,6 +96,16 @@ void main() {
 }`,
 };
 
+const hotCoreOf = (target: string): string => `float hotPeak = max( max( ${target}.r, ${target}.g ), ${target}.b );\n${target}.rgb = mix( ${target}.rgb, vec3( hotPeak ), smoothstep( ${HOT_FROM.toFixed(2)}, ${HOT_TO.toFixed(2)}, hotPeak ) * hotCore );`;
+
+const TONED_EDGES_SHADER = {
+  uniforms: { ...FXAAShader.uniforms, toneMappingExposure: { value: BASE_EXPOSURE }, hotCore: { value: 0 } },
+  vertexShader: FXAAShader.vertexShader,
+  fragmentShader: FXAAShader.fragmentShader
+    .replace('uniform vec2 resolution;', 'uniform vec2 resolution;\n#include <tonemapping_pars_fragment>\nuniform float hotCore;')
+    .replace('return texture( tex2D, uv );', `vec4 toned = texture( tex2D, uv );\n${hotCoreOf('toned')}\ntoned.rgb = ACESFilmicToneMapping( toned.rgb );\nreturn sRGBTransferOETF( toned );`),
+};
+
 const LIGHT_DIRECTION = new Vector3(...KEY_LIGHT_OFFSET).normalize();
 const LIGHT_RIGHT = new Vector3().crossVectors(LIGHT_DIRECTION, new Vector3(0, 1, 0)).normalize();
 const LIGHT_UP = new Vector3().crossVectors(LIGHT_RIGHT, LIGHT_DIRECTION).normalize();
@@ -255,7 +265,7 @@ export class SceneLook {
   private readonly mistColor = new Color();
   private readonly snappedFocus = new Vector3();
   private readonly finish = new ShaderPass(FINISH_SHADER);
-  private readonly edges = new ShaderPass(FXAAShader);
+  private readonly edges = new ShaderPass(TONED_EDGES_SHADER);
   private readonly occlusion: AmbientOcclusionPass | null;
   private readonly scene: Scene;
   private direct = false;
@@ -294,7 +304,9 @@ export class SceneLook {
     Object.assign(this.output.uniforms, { hotCore: this.hotCore });
     this.output.material.fragmentShader = this.output.material.fragmentShader
       .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\nuniform float hotCore;')
-      .replace('gl_FragColor = texture2D( tDiffuse, vUv );', `gl_FragColor = texture2D( tDiffuse, vUv );\nfloat hotPeak = max( max( gl_FragColor.r, gl_FragColor.g ), gl_FragColor.b );\ngl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( hotPeak ), smoothstep( ${HOT_FROM.toFixed(2)}, ${HOT_TO.toFixed(2)}, hotPeak ) * hotCore );`);
+      .replace('gl_FragColor = texture2D( tDiffuse, vUv );', `gl_FragColor = texture2D( tDiffuse, vUv );\n${hotCoreOf('gl_FragColor')}`);
+    this.edges.material.toneMapped = false;
+    Object.assign(this.edges.uniforms, { hotCore: this.hotCore });
     this.composer.addPass(this.output);
     this.composer.addPass(this.edges);
     this.composer.addPass(this.finish);
@@ -333,6 +345,7 @@ export class SceneLook {
     this.composer.setSize(width, height);
     this.applySamples(samplesFor(this.graphics.antialiasing, pixelRatio));
     this.edges.enabled = edgeSmoothingFor(this.graphics.antialiasing, pixelRatio);
+    this.output.enabled = !this.edges.enabled;
     this.edges.uniforms.resolution!.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
     this.finish.uniforms.texel!.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
     this.bloom.materialHighPassFilter.uniforms['sourceTexel']!.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
@@ -373,6 +386,7 @@ export class SceneLook {
       attachDepth(this.composer.renderTarget2, settings.ambientOcclusion);
     }
     this.renderer.toneMappingExposure = BASE_EXPOSURE * settings.brightness;
+    this.edges.uniforms.toneMappingExposure!.value = this.renderer.toneMappingExposure;
     setFieldDetail(settings.surfaces);
     const lightLimit = lightLimitFor(settings.lights);
     if (lightLimit !== this.lightLimit || regrid) {
