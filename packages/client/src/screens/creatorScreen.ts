@@ -1,3 +1,4 @@
+import { CLIENT_REALM } from '@containment/shared';
 import {
   AUGMENTS,
   BODY_TYPES,
@@ -190,8 +191,8 @@ export function createCreatorScreen(app: AppNavigator, canGoBack: boolean): Scre
     backdrop.element,
     h('div', { className: 'creator-layout' },
       h('header', { className: 'screen-header' },
-        h('div', {}, h('p', { className: 'eyebrow' }, 'Form 7-A · Personnel Intake'), h('h1', {}, 'New Operative')),
-        canGoBack && h('button', { className: 'button ghost', onclick: () => app.showRoster() }, 'Back to files'),
+        h('div', {}, h('p', { className: 'eyebrow' }, CLIENT_REALM === 'breakwater' ? 'Breakwater · Intake' : 'The Span · Intake'), h('h1', {}, 'New Operative')),
+        h('button', { className: 'button ghost', onclick: () => canGoBack ? app.showRoster() : app.showWorlds() }, canGoBack ? 'Back to files' : 'Worlds'),
       ),
       h('div', { className: 'creator-columns' },
         h('div', { className: 'creator-form panel' }, identitySection, appearanceSection),

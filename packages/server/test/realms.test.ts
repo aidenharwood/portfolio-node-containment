@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { buildGameContent, createDefaultDraft, GAME_CONTENT } from '@containment/shared';
+import { createCharacterRecord } from '../src/characters/characterFactory.ts';
+import { CharacterRepository } from '../src/characters/characterRepository.ts';
+import { openDatabase } from '../src/persistence/database.ts';
+import { MarketRepository } from '../src/persistence/marketRepository.ts';
+
+test('original Span saves stay in the original roster and Breakwater has a separate market and spawn', () => {
+  const db = openDatabase(':memory:');
+  try {
+    const original = buildGameContent('span');
+    const accountId = 'account-1';
+    db.exec("INSERT INTO accounts VALUES ('account-1','one','x',0)");
+    const draft = { ...createDefaultDraft(), name: 'River Tarn' };
+    const span = new CharacterRepository(db, original);
+    const fresh = new CharacterRepository(db, GAME_CONTENT, 'breakwater');
+    const first = createCharacterRecord(draft, { id: 'first', accountId }, original);
+    const second = createCharacterRecord(draft, { id: 'second', accountId }, GAME_CONTENT);
+    span.insert(first);
+    assert.equal(fresh.countForAccount(accountId), 0);
+    assert.equal(fresh.isNameTaken(draft.name), false);
+    assert.equal(fresh.findOwned(accountId, first.id), null);
+    assert.equal(fresh.delete(accountId, first.id), false);
+    fresh.insert(second);
+    assert.deepEqual(span.listForAccount(accountId).map(record => record.location.position), [{ x: 336, y: 666 }]);
+    assert.deepEqual(fresh.listForAccount(accountId).map(record => record.location.position), [{ x: 478, y: 667 }]);
+    assert.equal(span.findEntryByName(draft.name)?.characterId, first.id);
+    assert.equal(fresh.findEntryByName(draft.name)?.characterId, second.id);
+    const market = new MarketRepository(db, 'breakwater');
+    market.save({ id: 'offer', ownerId: second.id, side: 'sell', itemId: 'scrap-metal', price: 1, quantity: 1,
+      filled: 0, open: true, sequence: 1, uncollectedItems: 0, uncollectedScrip: 0 });
+    assert.equal(new MarketRepository(db).load().length, 0);
+    assert.equal(market.load().length, 1);
+    assert.ok(fresh.delete(accountId, second.id));
+    assert.equal(market.load().length, 0);
+    assert.equal(span.countForAccount(accountId), 1);
+  } finally {
+    db.close();
+  }
+});

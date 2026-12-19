@@ -1,3 +1,4 @@
+import { CLIENT_REALM } from '@containment/shared';
 import type { ClientMessage, ServerMessage, ServerMessageOf, ServerMessageType } from '@containment/shared';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'closed';
@@ -18,7 +19,7 @@ export class GameConnection {
 
   static defaultUrl(): string {
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${protocol}//${location.host}/ws`;
+    return `${protocol}//${location.host}/ws${CLIENT_REALM === 'breakwater' ? '?world=breakwater' : ''}`;
   }
 
   connect(): Promise<void> {

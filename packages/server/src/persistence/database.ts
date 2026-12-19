@@ -35,6 +35,23 @@ const MIGRATIONS: readonly string[] = [
   CREATE INDEX market_orders_by_owner ON market_orders(owner_id);
   `,
   `CREATE TABLE kitefall (account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, record TEXT NOT NULL);`,
+  `
+  CREATE TABLE breakwater_characters (
+    id TEXT PRIMARY KEY,
+    account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    record TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX breakwater_by_account ON breakwater_characters(account_id);
+  CREATE TABLE breakwater_orders (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES breakwater_characters(id) ON DELETE CASCADE,
+    record TEXT NOT NULL
+  );
+  CREATE INDEX breakwater_by_owner ON breakwater_orders(owner_id);
+  `,
 ];
 
 export type Database = DatabaseSync;

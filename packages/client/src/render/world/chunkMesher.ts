@@ -1,4 +1,4 @@
-import type { TileRect } from '@containment/shared';
+import { CLIENT_REALM, type TileRect } from '@containment/shared';
 import type { FarBuild } from '../far/farBuild.ts';
 import type { Landmark } from '../far/farLandmarks.ts';
 import type { FarCellSize } from '../far/farTerrainMesher.ts';
@@ -311,6 +311,8 @@ export function chunkMesherPool(): ChunkMesherPool | null {
     return shared;
   }
   const size = workerCountFor(navigator.hardwareConcurrency, isConstrained());
-  shared = new ChunkMesherPool(size, () => new Worker(new URL('./chunkWorker.ts', import.meta.url), { type: 'module' }) as MesherWorker);
+  shared = new ChunkMesherPool(size, () => (CLIENT_REALM === 'breakwater'
+    ? new Worker(new URL('./chunkWorker.ts', import.meta.url), { type: 'module', name: 'breakwater' })
+    : new Worker(new URL('./chunkWorker.ts', import.meta.url), { type: 'module', name: 'span' })) as MesherWorker);
   return shared;
 }

@@ -6,10 +6,14 @@ import type { MessageRouter } from './messageRouter.ts';
 
 const MAX_MESSAGE_BYTES = 8 * 1024;
 
-export function attachWebSocketGateway(httpServer: Server, router: MessageRouter): WebSocketServer {
+export function attachWebSocketGateway(httpServer: Server, original: MessageRouter, breakwater?: MessageRouter): WebSocketServer {
   const server = new WebSocketServer({ server: httpServer, path: '/ws', maxPayload: MAX_MESSAGE_BYTES });
 
   server.on('connection', (socket, request) => {
+    // The connection owns its realm until disconnect. A character message
+    // cannot switch repositories or move a player into the other simulation.
+    const router = breakwater && new URL(request.url ?? '/', 'http://localhost').searchParams.get('world') === 'breakwater'
+      ? breakwater : original;
     const session = new ClientSession(socket, request.socket.remoteAddress ?? 'unknown');
     let queue = Promise.resolve();
 

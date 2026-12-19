@@ -7,18 +7,20 @@ import { CLEARANCE_GALLOWGLASS, CLEARANCE_INTAKE, CLEARANCE_NULL } from './clear
 
 export { CLEARANCE_GALLOWGLASS, CLEARANCE_INTAKE, CLEARANCE_NULL };
 
-export const SPAN_LIFTS: readonly WorldObjectDefinition[] = [
-  liftObject({ id: 'kestrel-lift-down', verb: 'Descend', where: 'The Undertow, B1', site: 'Bellwater Lock', districtId: 'kestrel-intake', position: spanAnchor('kestrel-intake', 'arrival'), clearance: CLEARANCE_INTAKE }),
-  liftObject({ id: 'kestrel-lift-up', verb: 'Ascend', where: 'the Pump House', site: 'Bellwater Lock', districtId: 'site-kestrel', position: spanAnchor('site-kestrel', 'lift-arrival') }),
-  liftObject({ id: 'gallowglass-lift-down', verb: 'Descend', where: 'the Gallowglass undercity', site: 'Site Gallowglass', districtId: 'gallowglass-undercity', position: spanAnchor('gallowglass-undercity', 'arrival'), clearance: CLEARANCE_GALLOWGLASS }),
-  liftObject({ id: 'gallowglass-lift-up', verb: 'Ascend', where: 'the Gallowglass headhouse', site: 'Site Gallowglass', districtId: 'site-gallowglass', position: spanAnchor('site-gallowglass', 'lift-arrival') }),
-  liftObject({ id: 'tallow-lift-down', verb: 'Descend', where: 'Tallow Holding, B1', site: 'Site Tallow', districtId: 'tallow-holding', position: spanAnchor('tallow-holding', 'arrival') }),
-  liftObject({ id: 'tallow-lift-up', verb: 'Ascend', where: 'the Tallow forward post', site: 'Site Tallow', districtId: 'site-tallow', position: spanAnchor('site-tallow', 'lift-arrival') }),
-  liftObject({ id: 'vesper-lift-down', verb: 'Descend', where: 'Vesper Deep, B1', site: 'Site Vesper', districtId: 'vesper-deep', position: spanAnchor('vesper-deep', 'arrival') }),
-  liftObject({ id: 'vesper-lift-up', verb: 'Ascend', where: 'the Vesper headhouse', site: 'Site Vesper', districtId: 'site-vesper', position: spanAnchor('site-vesper', 'lift-arrival') }),
-  liftObject({ id: 'null-lift-down', verb: 'Descend', where: 'Null Below', site: 'Site Null', districtId: 'null-below', position: spanAnchor('null-below', 'arrival'), clearance: CLEARANCE_NULL }),
-  liftObject({ id: 'null-lift-up', verb: 'Ascend', where: 'the Null headhouse', site: 'Site Null', districtId: 'site-null', position: spanAnchor('site-null', 'lift-arrival') }),
+export const liftsFor = (anchor: typeof spanAnchor): readonly WorldObjectDefinition[] => [
+  liftObject({ id: 'kestrel-lift-down', verb: 'Descend', where: 'The Undertow, B1', site: 'Bellwater Lock', districtId: 'kestrel-intake', position: anchor('kestrel-intake', 'arrival'), clearance: CLEARANCE_INTAKE }),
+  liftObject({ id: 'kestrel-lift-up', verb: 'Ascend', where: 'the Pump House', site: 'Bellwater Lock', districtId: 'site-kestrel', position: anchor('site-kestrel', 'lift-arrival') }),
+  liftObject({ id: 'gallowglass-lift-down', verb: 'Descend', where: 'the Gallowglass undercity', site: 'Site Gallowglass', districtId: 'gallowglass-undercity', position: anchor('gallowglass-undercity', 'arrival'), clearance: CLEARANCE_GALLOWGLASS }),
+  liftObject({ id: 'gallowglass-lift-up', verb: 'Ascend', where: 'the Gallowglass headhouse', site: 'Site Gallowglass', districtId: 'site-gallowglass', position: anchor('site-gallowglass', 'lift-arrival') }),
+  liftObject({ id: 'tallow-lift-down', verb: 'Descend', where: 'Tallow Holding, B1', site: 'Site Tallow', districtId: 'tallow-holding', position: anchor('tallow-holding', 'arrival') }),
+  liftObject({ id: 'tallow-lift-up', verb: 'Ascend', where: 'the Tallow forward post', site: 'Site Tallow', districtId: 'site-tallow', position: anchor('site-tallow', 'lift-arrival') }),
+  liftObject({ id: 'vesper-lift-down', verb: 'Descend', where: 'Vesper Deep, B1', site: 'Site Vesper', districtId: 'vesper-deep', position: anchor('vesper-deep', 'arrival') }),
+  liftObject({ id: 'vesper-lift-up', verb: 'Ascend', where: 'the Vesper headhouse', site: 'Site Vesper', districtId: 'site-vesper', position: anchor('site-vesper', 'lift-arrival') }),
+  liftObject({ id: 'null-lift-down', verb: 'Descend', where: 'Null Below', site: 'Site Null', districtId: 'null-below', position: anchor('null-below', 'arrival'), clearance: CLEARANCE_NULL }),
+  liftObject({ id: 'null-lift-up', verb: 'Ascend', where: 'the Null headhouse', site: 'Site Null', districtId: 'site-null', position: anchor('site-null', 'lift-arrival') }),
 ];
+
+export const SPAN_LIFTS = liftsFor(spanAnchor);
 
 const relic = (id: string, name: string, examine: string, model: WorldObjectDefinition['model'], verb: string, text: string): WorldObjectDefinition => ({
   id,

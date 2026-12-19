@@ -1,3 +1,4 @@
+import { CLIENT_REALM } from '@containment/shared';
 import { equippedItemIds, GAME_CONTENT, type CharacterSummary } from '@containment/shared';
 import type { AppNavigator } from '../app.ts';
 import { AvatarPreview } from '../ui/avatarPreview.ts';
@@ -81,8 +82,8 @@ export function createRosterScreen(app: AppNavigator, roster: readonly Character
       'div',
       { className: 'roster-layout' },
       h('header', { className: 'screen-header' },
-        h('div', {}, h('p', { className: 'eyebrow' }, `Signed in as ${app.username}`), h('h1', {}, 'Personnel Files')),
-        h('button', { className: 'button ghost', onclick: () => app.connection.send({ type: 'auth.logout' }) }, 'Sign out'),
+        h('div', {}, h('p', { className: 'eyebrow' }, CLIENT_REALM === 'breakwater' ? 'Breakwater' : 'The Span'), h('h1', {}, 'Personnel Files')),
+        h('button', { className: 'button ghost', onclick: () => app.showWorlds() }, 'Worlds'),
       ),
       h('div', { className: 'roster-grid' },
         ...cards,

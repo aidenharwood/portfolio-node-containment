@@ -1,6 +1,7 @@
 import { flightScreen } from './kitefall/screen.ts';
-import type { CharacterSummary } from '@containment/shared';
+import { CLIENT_REALM, type Realm, type CharacterSummary } from '@containment/shared';
 import type { GameConnection } from './net/gameConnection.ts';
+import { createWorldsScreen } from './screens/worldsScreen.ts';
 import { createCreatorScreen } from './screens/creatorScreen.ts';
 import { createGameScreen } from './screens/gameScreen.ts';
 import { createLoginScreen } from './screens/loginScreen.ts';
@@ -15,6 +16,7 @@ export interface AppNavigator {
   readonly connection: GameConnection;
   readonly world: WorldState;
   readonly username: string;
+  showWorlds(): void;
   showRoster(): void;
   showCreator(): void;
 }
@@ -66,17 +68,22 @@ export class App implements AppNavigator {
     this.mount('creator', createCreatorScreen(this, this.roster.length > 0));
   }
 
-  private showWorlds(): void {
+  showWorlds(): void {
+    history.replaceState(null, '', location.pathname);
+    this.mount('worlds', createWorldsScreen(realm => this.enterRealm(realm), () => this.connection.send({ type: 'auth.logout' })));
+  }
+
+  private enterRealm(realm: Realm): void {
+    // A full navigation replaces both the socket and all cached terrain workers.
     const url = new URL(location.href);
-    const direct = url.searchParams.get('world') === 'kitefall';
-    if (direct) {
-      url.searchParams.delete('world');
-      history.replaceState(null, '', url);
+    url.searchParams.set('world', realm);
+    if (realm !== CLIENT_REALM) {
+      location.assign(url);
+      return;
     }
-    this.mount('worlds', flightScreen(this.connection, () => {
-      if (this.roster.length) this.showRoster();
-      else this.showCreator();
-    }, direct));
+    history.replaceState(null, '', url);
+    if (this.roster.length === 0) this.showCreator();
+    else this.showRoster();
   }
 
   private listen(): void {
@@ -93,14 +100,18 @@ export class App implements AppNavigator {
     });
     this.connection.on('auth.loggedOut', () => {
       tokenStore.clear();
-      this.showLogin();
+      history.replaceState(null, '', location.pathname);
+      if (CLIENT_REALM === 'breakwater') location.reload();
+      else this.showLogin();
     });
     this.connection.on('character.roster', ({ characters, maxCharacters }) => {
       this.roster = characters;
       this.maxCharacters = maxCharacters;
-      if (new URL(location.href).searchParams.get('world') === 'kitefall') this.showWorlds();
-      else if (characters.length === 0) this.showCreator();
-      else this.showRoster();
+      const selected = new URL(location.href).searchParams.get('world');
+      if (selected === 'kitefall') {
+        this.mount('worlds', flightScreen(this.connection, () => this.enterRealm('span'), true));
+      } else if (selected === 'breakwater' || selected === 'span') this.enterRealm(selected);
+      else this.showWorlds();
     });
     this.connection.on('world.entered', () => {
       if (this.screenName !== 'game') this.mount('game', createGameScreen(this));

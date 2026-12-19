@@ -1,3 +1,4 @@
+import { CLIENT_REALM } from '@containment/shared';
 import { MAP_AMBER, MAP_CYAN, MAP_TILES } from './mapPalette.ts';
 import { heightShade, shadeHex } from './heightShade.ts';
 import {
@@ -203,7 +204,7 @@ export class WorldMap {
       this.element,
       h('header', { className: 'world-map-bar' },
         h('div', { className: 'world-map-title' },
-          h('h3', {}, transit ? 'Span Transit' : 'The Span'),
+          h('h3', {}, CLIENT_REALM === 'breakwater' ? (transit ? 'Breakwater Transit' : 'Breakwater') : (transit ? 'Span Transit' : 'The Span')),
           h('p', { className: 'world-map-hint' }, transit && boarding ? `On the platform at ${boarding.name}` : 'Drag to pan, pinch or scroll to zoom'),
         ),
         this.levelPicker(shown, objectives),
