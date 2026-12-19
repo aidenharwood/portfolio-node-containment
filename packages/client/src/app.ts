@@ -15,7 +15,6 @@ export interface AppNavigator {
   readonly connection: GameConnection;
   readonly world: WorldState;
   readonly username: string;
-  showWorlds(): void;
   showRoster(): void;
   showCreator(): void;
 }
@@ -67,7 +66,7 @@ export class App implements AppNavigator {
     this.mount('creator', createCreatorScreen(this, this.roster.length > 0));
   }
 
-  showWorlds(): void {
+  private showWorlds(): void {
     const url = new URL(location.href);
     const direct = url.searchParams.get('world') === 'kitefall';
     if (direct) {
@@ -99,7 +98,7 @@ export class App implements AppNavigator {
     this.connection.on('character.roster', ({ characters, maxCharacters }) => {
       this.roster = characters;
       this.maxCharacters = maxCharacters;
-      if (this.screenName !== 'roster') this.showWorlds();
+      if (new URL(location.href).searchParams.get('world') === 'kitefall') this.showWorlds();
       else if (characters.length === 0) this.showCreator();
       else this.showRoster();
     });

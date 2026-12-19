@@ -191,7 +191,7 @@ export function createCreatorScreen(app: AppNavigator, canGoBack: boolean): Scre
     h('div', { className: 'creator-layout' },
       h('header', { className: 'screen-header' },
         h('div', {}, h('p', { className: 'eyebrow' }, 'Form 7-A · Personnel Intake'), h('h1', {}, 'New Operative')),
-        !canGoBack ? h('button', { className: 'button ghost', onclick: () => app.showWorlds() }, 'Worlds') : h('button', { className: 'button ghost', onclick: () => app.showRoster() }, 'Back to files'),
+        canGoBack && h('button', { className: 'button ghost', onclick: () => app.showRoster() }, 'Back to files'),
       ),
       h('div', { className: 'creator-columns' },
         h('div', { className: 'creator-form panel' }, identitySection, appearanceSection),
