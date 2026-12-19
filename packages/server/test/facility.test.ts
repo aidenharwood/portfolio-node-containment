@@ -41,7 +41,7 @@ test('Borrowed Time can be investigated in reverse order without leaving Site 09
     const path=findPath(grid,{from:h.player.position,to,arriveAdjacent:true});
     assert.ok(path);
     for(let i=0;i<path.length;i+=10) {
-      const target=path[Math.min(i+9,path.length-1)]!;
+      const target: TilePoint=path[Math.min(i+9,path.length-1)]!;
       h.send({type:'world.walk',target});
       h.ticksUntil(()=>h.player.path.length===0);
       assert.deepEqual(h.player.position,target);
