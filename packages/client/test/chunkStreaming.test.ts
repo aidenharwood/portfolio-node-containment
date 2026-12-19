@@ -97,6 +97,44 @@ test('a chunk budget drops the least wanted chunks outside the build reach and n
   });
 });
 
+test('a scene that releases uploaded arrays rebuilds its chunks once the WebGL context is restored', () => {
+  withFrames(() => {
+    const vertexArrays = (scene: LevelScene): number[] => {
+      const lengths: number[] = [];
+      scene.root.traverse((object) => {
+        if (object instanceof Mesh && object.geometry.attributes.position) lengths.push(object.geometry.attributes.position.array.length);
+      });
+      return lengths;
+    };
+    const upload = (scene: LevelScene): void => {
+      scene.root.traverse((object) => {
+        if (object instanceof Mesh) for (const attribute of Object.values(object.geometry.attributes)) (attribute as { onUploadCallback(): void }).onUploadCallback();
+      });
+    };
+    const focus = { x: 48, y: 16 };
+    const reach = { build: 1, retain: 1 };
+    const released = new LevelScene(wilds, { content: FIXTURE_CONTENT, releaseArrays: true });
+    released.stream(focus, Infinity, reach);
+    const built = [...released.builtChunks].sort();
+    upload(released);
+    assert.ok(vertexArrays(released).some((length) => length === 0));
+    released.rebuildAfterContextRestored();
+    assert.deepEqual(released.builtChunks, []);
+    released.stream(focus, Infinity, reach);
+    assert.deepEqual([...released.builtChunks].sort(), built);
+    assert.ok(vertexArrays(released).every((length) => length > 0));
+    released.dispose();
+
+    const kept = new LevelScene(wilds, { content: FIXTURE_CONTENT, releaseArrays: false });
+    kept.stream(focus, Infinity, reach);
+    upload(kept);
+    assert.ok(vertexArrays(kept).every((length) => length > 0));
+    kept.rebuildAfterContextRestored();
+    assert.deepEqual([...kept.builtChunks].sort(), built);
+    kept.dispose();
+  });
+});
+
 test('constrained devices stream a small reach under a budget, whether or not they have workers', () => {
   assert.deepEqual(streamReachFor(true, true), streamReachFor(false, true));
   assert.ok((streamReachFor(true, true).keep ?? Infinity) < Infinity);

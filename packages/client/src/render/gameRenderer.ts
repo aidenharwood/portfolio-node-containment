@@ -165,11 +165,13 @@ export class GameRenderer {
   private readonly shaderWarmup = createShaderWarmup();
   private warmed = false;
   private lastFrame = performance.now();
+  private readonly onContextRestored = (): void => this.zone?.rebuildAfterContextRestored();
 
   constructor(canvas: HTMLCanvasElement, world: WorldState) {
     this.canvas = canvas;
     this.world = world;
     this.look = new SceneLook(canvas, this.scene, this.cameraRig.camera);
+    canvas.addEventListener('webglcontextrestored', this.onContextRestored);
     this.cameraRig.setFar(this.farReach);
     chunkMesherPool();
     this.stopHitListener = world.onCombatHit((event) => this.pendingHits.push({ event, launched: false, impacted: false, lastTip: null }));
@@ -418,6 +420,7 @@ export class GameRenderer {
   }
 
   dispose(): void {
+    this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
     this.stopHitListener();
     this.stopEffectListener();
     this.projectiles.dispose();

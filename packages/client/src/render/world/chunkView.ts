@@ -32,6 +32,7 @@ import { BEAM_GEOMETRY, createLightBeam } from './lightBeams.ts';
 import { DecorMerger, OBJECT_FACING_YAW, objectGround, objectModelOrigin, occupiedTiles, scatterMeshes, type ChunkObjects, type IndexedPlacement } from './chunkObjects.ts';
 import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectAnimation, type ObjectFacts } from './objectMeshes.ts';
 import { freezeMatrices } from './frozenMatrices.ts';
+import { releaseArraysOnUpload } from './releasedArrays.ts';
 import { groundAt } from './ground.ts';
 import { bandsOf, hasStructure, ownedLayoutOf, planChunkStructure, type ChunkStructure, type TopTexels } from './chunkStructure.ts';
 import type { RoofBox } from './roofs.ts';
@@ -166,7 +167,7 @@ export class ChunkView {
   private readonly footprints: Footprint[] = [];
   private readonly layout: ActiveZone['layout'];
 
-  constructor(zone: ActiveZone, region: TileRect, contents: ChunkContents, ringMaterial: Material, options: { readonly separateObjects?: boolean; readonly content?: GameContent; readonly requestStructure?: (region: TileRect) => StructureJob; readonly requestObjects?: (region: TileRect) => ObjectsJob } = {}) {
+  constructor(zone: ActiveZone, region: TileRect, contents: ChunkContents, ringMaterial: Material, options: { readonly separateObjects?: boolean; readonly content?: GameContent; readonly requestStructure?: (region: TileRect) => StructureJob; readonly requestObjects?: (region: TileRect) => ObjectsJob; readonly releaseArrays?: boolean } = {}) {
     this.content = options.content ?? GAME_CONTENT;
     this.layout = zone.layout;
     this.ringMaterial = ringMaterial;
@@ -198,6 +199,15 @@ export class ChunkView {
     });
     if (structured) this.planStructure(zone, region, contents.objects, options.requestStructure);
     this.steps.push(() => freezeMatrices(this.root));
+    if (options.releaseArrays) this.steps.push(() => this.releaseArrays());
+  }
+
+  private releaseArrays(): void {
+    const objectGroups = new Set<Object3D>(this.objects.map((view) => view.group));
+    releaseArraysOnUpload(this.root, {
+      keepsSubtree: (object) => objectGroups.has(object),
+      keepsGeometry: (geometry) => SHARED_GEOMETRY.has(geometry) || OBJECT_LIBRARY.shares(geometry),
+    });
   }
 
   get ready(): boolean {
