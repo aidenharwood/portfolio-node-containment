@@ -1,4 +1,4 @@
-import { WATCH_DIALOGUES, firstLight } from './span/quests/breakwater.ts';
+import { WATCH_DIALOGUES, firstLight, watchDialogue } from './span/quests/breakwater.ts';
 import { drawLand } from '../world/landPlan.ts';
 import { parseLandPlan } from '../world/landSchema.ts';
 import { buildDistrict } from '../world/layout.ts';
@@ -31,7 +31,7 @@ import { buildInstallations } from './installations.ts';
 import { SHIPPED_LANDS } from './land/index.ts';
 import { buildLevelIndex, locate, type LevelIndex } from './levelIndex.ts';
 import { OVERWORLD, OVERWORLD_RECIPE, SPAWN_DISTRICT_ID } from './levels/overworld.ts';
-import { shoalKit } from './span/shoal.ts';
+import { reefLife, shoalKit } from './span/shoal.ts';
 import { BELOW_LEVELS, SHOAL_RECIPE } from './levels/below.ts';
 import { CURRENCY_ITEMS } from './catalog/currency.ts';
 import { CREATURE_UNIQUES, FIELD_GEAR, FIELD_GEAR_RECIPES } from './catalog/uniques.ts';
@@ -129,7 +129,7 @@ export function buildGameContent(realm: Realm): GameContent {
   }
 
   const quests = realm === 'span' ? SPAN_QUESTS : SPAN_QUESTS.map(firstLight);
-  const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : [...SPAN_QUEST_DIALOGUES, ...WATCH_DIALOGUES];
+  const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : [...SPAN_QUEST_DIALOGUES.map(watchDialogue), ...WATCH_DIALOGUES];
   const lines = realm === 'span' ? SPAN_QUESTLINES : SPAN_QUESTLINES.map(line => line.id === 'act-one-intake'
     ? { ...line, summary: 'The Daystar picks out a second lighthouse beneath the waves.' } : line);
 
@@ -149,7 +149,7 @@ export function buildGameContent(realm: Realm): GameContent {
     lands,
     regions: indexById(SPAN_REGIONS),
     tram: buildTramNetwork(SPAN_TRAM_STATIONS, SPAN_TRAM_LINES, DISTRICTS, LEVEL_INDEX),
-    creatures: indexById<CreatureDefinition>(SPAN_CREATURES),
+    creatures: indexById<CreatureDefinition>(island ? SPAN_CREATURES.map(reefLife) : SPAN_CREATURES),
     shops: indexById(SPAN_SHOPS),
     recipes: indexById<RecipeDefinition>([...WARD_RECIPES, ...FIELD_GEAR_RECIPES, ...SPAN_QUEST_RECIPES]),
     contracts: indexById<ContractDefinition>(CONTRACTS),

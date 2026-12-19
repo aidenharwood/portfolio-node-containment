@@ -68,7 +68,7 @@ const creatures: Spot[] = [
 export const SHOAL = {
   id: 'ember-shoal', name: 'Ember Shoal', subtitle: 'The lantern watch', tier: 1,
   region: 'kestrel-reach', condition: 'pristine',
-  ambience: { darkness: 0.08, tint: '#ffe7bd', fog: '#70bec5', sky: '#9ddfdb', weather: [], haze: 0.75 },
+  ambience: { darkness: 0.19, tint: '#ffebcf', fog: '#70bec5', sky: '#9ddfdb', weather: [], haze: 0.75 },
   size: { width: 64, height: 64 }, steps, tiles: [],
   areas: [
     { room: 'court', name: 'Lantern Court', safe: true },

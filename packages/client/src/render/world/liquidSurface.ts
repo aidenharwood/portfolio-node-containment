@@ -108,7 +108,7 @@ export interface LiquidPalette {
 export const COOLANT_PALETTE: LiquidPalette = { deep: 0x041f2a, shallow: 0x13607a, glow: 0x3fa8c0, foam: 0xa8e8f0, level: -0.07, body: 0.9, caustics: 0.6 };
 
 export const WATER_PALETTE: LiquidPalette = { deep: 0x1e3a48, shallow: 0x3a6070, glow: 0x3a7080, foam: 0x8aa6aa, level: -0.105, body: 0.3, caustics: 0.25 };
-export const SHOAL_WATER: LiquidPalette = { deep: 0x0c626f, shallow: 0x41d7be, glow: 0x27c4ab, foam: 0xcfffe1, level: -0.105, body: 0.62, caustics: 0.55 };
+export const SHOAL_WATER: LiquidPalette = { deep: 0x0c626f, shallow: 0x41d7be, glow: 0x27c4ab, foam: 0xcfffe1, level: -0.105, body: 0.36, caustics: 0.38 };
 
 export function shoreDepths(isOpen: (x: number, y: number) => boolean, region: TileRect, reach = SHORE_REACH): Float32Array {
   const margin = Math.ceil(reach) + 1;
@@ -196,6 +196,9 @@ export class LiquidSurface {
     const positions: number[] = [];
     const depths: number[] = [];
     const indices: number[] = [];
+    // Extend only the outermost band of the island's open sea. Keep shore
+    // vertices on the tile grid so foam and the shallow seabed still agree.
+    const edge = (p: number, limit: number) => palette !== SHOAL_WATER ? p : p === 0 ? -160 : p === limit ? limit + 160 : p;
     const isLiquid = (x: number, y: number) => layout.tileAt({ x, y }) === kind;
     const beyondShore = (x: number, y: number): boolean => {
       const tile: TileKindId = layout.tileAt({ x, y });
@@ -208,7 +211,7 @@ export class LiquidSurface {
         const base = positions.length / 3;
         const corners: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]];
         for (const [u, v] of corners) {
-          positions.push(x - 0.5 + u, palette.level + layout.heightAt({ x, y }) * STEP_HEIGHT, y - 0.5 + v);
+          positions.push(edge(x+u,layout.width)-0.5, palette.level + layout.heightAt({ x, y }) * STEP_HEIGHT, edge(y+v,layout.height)-0.5);
           depths.push(shore[(y - region.y + v) * (region.width + 1) + x - region.x + u] as number);
         }
         indices.push(base, base + 2, base + 1, base, base + 3, base + 2);

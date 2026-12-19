@@ -248,6 +248,7 @@ export class GameRenderer {
     this.look.resetLights();
 
     const start = this.world.selfEntity?.to ?? active.definition.spawn;
+    this.cameraRig.frameLanternCourt(active.definition.definition.id === 'ember-shoal');
     this.cameraRig.follow(new Vector3(start.x, 0.8 + this.groundOf(start.x, start.y), start.y));
     this.cameraRig.snapToFocus();
     this.zone.stream(start);

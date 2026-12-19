@@ -18,6 +18,10 @@ interface Tailoring {
 }
 
 const UNIFORMS: Readonly<Record<Uniform, Tailoring>> = {
+  lightkeeper: { cloth: 0x10605f, panel: 0xffcd65, light: 0xff9b35, cut: 'coat' },
+  rigger: { cloth: 0xffe4b0, panel: 0xb74325, light: 0xffbe52, cut: 'apron' },
+  netter: { cloth: 0xd75e35, panel: 0x167579, light: 0xffd26a, cut: 'apron' },
+  diver: { cloth: 0x124354, panel: 0x42b798, light: 0xffae2f, cut: 'jacket' },
   recruit: { cloth: 0x354866, panel: ENAMEL, light: CYAN, cut: 'jacket' },
   command: { cloth: GRAPHITE, panel: ENAMEL, light: AMBER, cut: 'armour' },
   security: { cloth: 0x134960, panel: 0x799aa8, light: CYAN, cut: 'armour' },
@@ -128,6 +132,20 @@ export function uniformBoots(model: VoxelModel, uniform: Uniform, x0: number, x1
 
 export function uniformHead(model: VoxelModel, uniform: Uniform): void {
   const { panel, light, cut } = UNIFORMS[uniform];
+  if (uniform === 'lightkeeper' || uniform === 'netter') {
+    const lacquer = uniform === 'lightkeeper' ? 0x126061 : 0xd88132;
+    for (let y=31; y<=36; y++) {
+      const radius = y===31 ? 7 : y===36 ? 3 : 5;
+      for (let x=-radius; x<=radius; x++) for (let z=-radius; z<=radius; z++) {
+        if (x*x+z*z <= radius*radius) model.set(x,y,z, y===32 ? 0xf4af47 : lacquer);
+      }
+    }
+    model.fill(-1,32,5,1,34,5,0xffedba).set(0,33,6,light,VOXEL_EMISSIVE);
+  }
+  if (uniform === 'diver' || uniform === 'rigger') {
+    model.fill(-4,29,-4,4,30,4,0x693825);
+    for (const x of [-2,2]) model.fill(x-1,28,4,x+1,31,5,0xe99434).fill(x-1,29,6,x+1,30,6,0x12485c).set(x,30,6,0x70ead1);
+  }
   if (uniform === 'command') {
     model.fill(-4, 31, -4, 4, 33, 4, (_x, y) => y === 32 ? GRAPHITE : RUBBER);
     model.fill(-3, 31, 5, 3, 31, 6, GRAPHITE).fill(-1, 32, 4, 1, 32, 4, panel).set(0, 33, 4, light, VOXEL_EMISSIVE);

@@ -1,3 +1,4 @@
+import { REEF_CREATURES } from './reefCreatures.ts';
 import type { CreatureModel } from '@containment/shared';
 import { Group } from 'three';
 import { jitter, noise3 } from '../voxel/palette.ts';
@@ -38,6 +39,6 @@ class PlaceholderRig implements EntityRig {
   }
 }
 
-const FACTORIES: Readonly<Record<CreatureModel, () => EntityRig>> = { placeholder: () => new PlaceholderRig(), ...WARD_CREATURE_FACTORIES };
+const FACTORIES: Readonly<Record<CreatureModel, () => EntityRig>> = { placeholder: () => new PlaceholderRig(), ...WARD_CREATURE_FACTORIES, ...REEF_CREATURES };
 
 export const createCreatureRig = (model: CreatureModel): EntityRig => FACTORIES[model]();

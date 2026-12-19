@@ -4,6 +4,7 @@ const PITCH_RANGE = { minimum: MathUtils.degToRad(10), maximum: MathUtils.degToR
 const DISTANCE_RANGE = { minimum: 3.5, maximum: 30 } as const;
 const DEFAULT_ORBIT = { yaw: MathUtils.degToRad(18), pitch: MathUtils.degToRad(32), distance: 15.5 } as const;
 const PORTRAIT_ORBIT = { pitch: MathUtils.degToRad(41), distance: 22 } as const;
+const LANTERN_ORBIT = { pitch: MathUtils.degToRad(38), distance: 27 } as const;
 const CLIP_PLANES = { near: 0.3, far: 900 } as const;
 const NEAR_PER_DISTANCE = 0.03;
 const NEAR_LIMIT = 0.9;
@@ -39,6 +40,16 @@ export class CameraRig {
   private readonly heldKeys = new Set<string>();
   private initialized = false;
   private sized = false;
+  private lanternCourt = false;
+
+  // Only set an opening shot on first login. Walking through a level transition
+  // should preserve the player's zoom and angle.
+  frameLanternCourt(enabled: boolean): void {
+    this.lanternCourt = enabled;
+    if (this.initialized || !enabled || this.viewWidth < this.viewHeight) return;
+    this.pitch = this.desiredPitch = LANTERN_ORBIT.pitch;
+    this.distance = this.desiredDistance = LANTERN_ORBIT.distance;
+  }
   private viewWidth = 1;
   private viewHeight = 1;
   private viewShift = 0;
@@ -111,7 +122,7 @@ export class CameraRig {
 
   reset(): void {
     this.desiredYaw = DEFAULT_ORBIT.yaw + Math.round((this.desiredYaw - DEFAULT_ORBIT.yaw) / (Math.PI * 2)) * Math.PI * 2;
-    const orbit = this.viewWidth < this.viewHeight ? PORTRAIT_ORBIT : DEFAULT_ORBIT;
+    const orbit = this.viewWidth < this.viewHeight ? PORTRAIT_ORBIT : this.lanternCourt ? LANTERN_ORBIT : DEFAULT_ORBIT;
     this.desiredPitch = orbit.pitch;
     this.desiredDistance = orbit.distance;
   }

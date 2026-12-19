@@ -1,3 +1,4 @@
+import type { CreatureDefinition } from '../../combat/creatures.ts';
 import type { WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
 import type { TilePoint } from '../../world/geometry.ts';
 
@@ -40,7 +41,7 @@ export function shoalKit(kit: readonly WorldObjectDefinition[], port: TilePoint,
     switch (obj.id) {
       case 'shoal-lens': return { ...obj, light: { color: '#ffb646', radius: 3, intensity: 0.65 },
         interactions: [{ verb: 'Align', effects: [{ type: 'notify', text: 'The lens throws a sliver of sunlight through the tower. A second light blinks under the reef.' }] }] };
-      case 'shoal-beacon': return { ...obj, modelScale: 2, light: { color: '#ffd582', radius: 6, intensity: 0.7 },
+      case 'shoal-beacon': return { ...obj, modelScale: 1.7, light: { color: '#ffd582', radius: 6, intensity: 0.7 },
         interactions: [{ verb: 'Signal', effects: [{ type: 'notify', text: 'You open the shutters. Far out in the channel a skiff answers with three flashes.' }] }] };
       case 'shoal-loft': return { ...obj, modelScale: 2 };
       case 'shoal-light': return { ...obj, light: { color: '#ffbc5e', radius: 3, intensity: 0.42 } };
@@ -50,4 +51,17 @@ export function shoalKit(kit: readonly WorldObjectDefinition[], port: TilePoint,
       default: return obj;
     }
   });
+}
+
+// The reef and the mainland training pens share study records, drops and
+// combat tuning. Only the Breakwater bestiary has the marine species.
+export function reefLife(c: CreatureDefinition): CreatureDefinition {
+  switch (c.id) {
+    case 'training-drone': return { ...c, model: 'watchSnail', name: 'Brass Snail', examine: 'A tiny gun nest on a sliding foot. Close the gap and strike the soft hinge under its shell.' };
+    case 'echo-decoy': return { ...c, model: 'choirRay', name: 'Choir Ray', examine: 'Its fins hum in two keys. A well-placed coil dart breaks the chord.' };
+    case 'plated-drone': return { ...c, model: 'mirrorCrab', name: 'Mirror Crab', examine: 'The purple shell reflects every blow. A thought travels straight through.' };
+    case 'sim-wisp': return { ...c, model: 'lanternJelly', name: 'Lantern Jelly', examine: 'Light from another morning beats inside its bell.',
+      containment: { ...c.containment!, procedures: 'Weaken the jelly and seal it while it still shines. A single specimen can hold the memory of an entire crew.' } };
+    default: return c;
+  }
 }

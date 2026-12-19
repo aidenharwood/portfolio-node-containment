@@ -40,7 +40,7 @@ export type HairStyle = (typeof HAIR_STYLES)[number];
 export type FaceMark = (typeof FACE_MARKS)[number];
 export type Augment = (typeof AUGMENTS)[number];
 
-export type Uniform = 'recruit' | 'command' | 'security' | 'records' | 'clinic' | 'workshop' | 'market' | 'field' | 'street' | 'arcade' | 'courier' | 'choir' | 'salvage' | 'civic';
+export type Uniform = 'lightkeeper' | 'netter' | 'diver' | 'rigger' | 'recruit' | 'command' | 'security' | 'records' | 'clinic' | 'workshop' | 'market' | 'field' | 'street' | 'arcade' | 'courier' | 'choir' | 'salvage' | 'civic';
 
 export interface CharacterAppearance {
   readonly uniform?: Uniform;
