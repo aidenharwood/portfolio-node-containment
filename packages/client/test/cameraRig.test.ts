@@ -60,3 +60,20 @@ test('the near plane follows the zoom for depth precision and the far plane the 
   rig.setFar(1300);
   assert.equal(rig.camera.far, 1300);
 });
+
+test('portrait starts wider, keeps pinch zoom on resize and restores framing on reset', () => {
+  const rig = new CameraRig();
+  rig.resize(390, 667);
+  rig.follow(new Vector3());
+  settle(rig);
+  const distance = () => rig.camera.position.distanceTo(rig.focusPoint);
+  assert.ok(Math.abs(distance() - 22) < 0.01);
+  rig.zoom(0.5);
+  rig.resize(667, 390);
+  rig.resize(390, 667);
+  settle(rig);
+  assert.ok(Math.abs(distance() - 11) < 0.01);
+  rig.reset();
+  settle(rig);
+  assert.ok(Math.abs(distance() - 22) < 0.01);
+});

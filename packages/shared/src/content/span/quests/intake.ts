@@ -33,7 +33,7 @@ export const INTAKE_QUESTS: readonly QuestDefinition[] = [
       {
         id: 'landing',
         journal: 'You wake between the funnels of a grounded tug at Bellwater Lock. Ring the bronze Salvage Bell beside you to call the pilot.',
-        fieldNote: 'Click the bell to walk over and ring it. Drag to look around. Right-click an object for more actions.',
+        fieldNote: 'Click the bell to ring it. Drag to rotate. Right-click for options.',
         objectives: [{ type: 'interactWith', objectId: 'landing-bell', label: 'Ring the Salvage Bell' }],
       },
       { id: 'vale', journal: 'Walk north between the red funnels to Sergeant Vale inside the Pilot House.', fieldNote: 'Click ground to walk or click Vale to approach and talk. Drag to turn the camera.', objectives: [{ type: 'talkTo', npcId: 'sergeant-vale', label: 'Report to Sergeant Vale' }], onComplete: [{ type: 'giveItem', itemId: 'meridian-scrip', count: 30 }] },

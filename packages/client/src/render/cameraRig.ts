@@ -3,6 +3,7 @@ import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
 const PITCH_RANGE = { minimum: MathUtils.degToRad(10), maximum: MathUtils.degToRad(82) } as const;
 const DISTANCE_RANGE = { minimum: 3.5, maximum: 30 } as const;
 const DEFAULT_ORBIT = { yaw: MathUtils.degToRad(18), pitch: MathUtils.degToRad(32), distance: 15.5 } as const;
+const PORTRAIT_ORBIT = { pitch: MathUtils.degToRad(41), distance: 22 } as const;
 const CLIP_PLANES = { near: 0.3, far: 900 } as const;
 const NEAR_PER_DISTANCE = 0.03;
 const NEAR_LIMIT = 0.9;
@@ -37,6 +38,7 @@ export class CameraRig {
   private desiredDistance: number = DEFAULT_ORBIT.distance;
   private readonly heldKeys = new Set<string>();
   private initialized = false;
+  private sized = false;
   private viewWidth = 1;
   private viewHeight = 1;
   private viewShift = 0;
@@ -57,6 +59,15 @@ export class CameraRig {
     this.viewWidth = Math.max(1, width);
     this.viewHeight = Math.max(1, height);
     this.camera.aspect = this.viewWidth / this.viewHeight;
+    // Frame the narrow viewport once. Opening drawers and rotating the
+    // phone must never discard a player's zoom or pitch.
+    if (!this.sized && width > 1 && height > 1) {
+      this.sized = true;
+      if (width < height) {
+        this.pitch = this.desiredPitch = PORTRAIT_ORBIT.pitch;
+        this.distance = this.desiredDistance = PORTRAIT_ORBIT.distance;
+      }
+    }
     this.applyViewShift();
   }
 
@@ -100,8 +111,9 @@ export class CameraRig {
 
   reset(): void {
     this.desiredYaw = DEFAULT_ORBIT.yaw + Math.round((this.desiredYaw - DEFAULT_ORBIT.yaw) / (Math.PI * 2)) * Math.PI * 2;
-    this.desiredPitch = DEFAULT_ORBIT.pitch;
-    this.desiredDistance = DEFAULT_ORBIT.distance;
+    const orbit = this.viewWidth < this.viewHeight ? PORTRAIT_ORBIT : DEFAULT_ORBIT;
+    this.desiredPitch = orbit.pitch;
+    this.desiredDistance = orbit.distance;
   }
 
   pressKey(key: string, pressed: boolean): boolean {
