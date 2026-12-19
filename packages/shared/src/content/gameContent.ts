@@ -1,3 +1,4 @@
+import { pilotDialogue, tugOpening } from './span/quests/breakwater.ts';
 import { drawLand } from '../world/landPlan.ts';
 import { parseLandPlan } from '../world/landSchema.ts';
 import { buildDistrict } from '../world/layout.ts';
@@ -122,6 +123,10 @@ export function buildGameContent(realm: Realm): GameContent {
     return location;
   }
 
+  const quests = realm === 'span' ? SPAN_QUESTS : SPAN_QUESTS.map(tugOpening);
+  const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : SPAN_QUEST_DIALOGUES.map(pilotDialogue);
+  const lines = realm === 'span' ? SPAN_QUESTLINES : SPAN_QUESTLINES.map(line => line.id === 'act-one-intake'
+    ? { ...line, summary: 'A stranded tug picks up a distress call from its own crew.' } : line);
   const START = DISTRICTS.get(SPAWN_DISTRICT_ID)?.anchors?.start as TilePoint;
 
   return {
@@ -130,16 +135,9 @@ export function buildGameContent(realm: Realm): GameContent {
     npcs: indexById([...SPAN_NPCS, ...WILD_NPCS, ...QUEST_FOLK_NPCS]),
     worldObjects: indexById(INSTALLED.objects),
     assemblies: ASSEMBLY_INDEX,
-    dialogues: indexById<DialogueDefinition>(combineDialogues([...SPAN_BASE_DIALOGUES, ...WILD_DIALOGUES, ...QUEST_FOLK_DIALOGUES, ...SPAN_QUEST_DIALOGUES], (questId) => SPAN_QUESTS.find((quest) => quest.id === questId)?.name ?? questId)),
-    quests: indexById<QuestDefinition>(realm === 'span' ? SPAN_QUESTS.map(quest => {
-      if (quest.id !== TUTORIAL_QUEST_ID) return quest;
-      return { ...quest, steps: quest.steps.map(step => {
-        if (step.id === 'landing') return { ...step, journal: 'You wake on the jetty at Bellwater Lock. Ring the bronze Salvage Bell beside you to call the pilot.' };
-        if (step.id === 'vale') return { ...step, journal: 'Follow the route north from the amber mark to Sergeant Vale inside the Pilot House.' };
-        return step;
-      }) };
-    }) : SPAN_QUESTS),
-    questlines: indexById<QuestlineDefinition>(SPAN_QUESTLINES),
+    dialogues: indexById<DialogueDefinition>(combineDialogues([...SPAN_BASE_DIALOGUES, ...WILD_DIALOGUES, ...QUEST_FOLK_DIALOGUES, ...conversations], (questId) => quests.find((quest) => quest.id === questId)?.name ?? questId)),
+    quests: indexById<QuestDefinition>(quests),
+    questlines: indexById<QuestlineDefinition>(lines),
     districts: DISTRICTS,
     levels: LEVEL_INDEX.levels,
     levelOfDistrict: LEVEL_INDEX.levelOfDistrict,

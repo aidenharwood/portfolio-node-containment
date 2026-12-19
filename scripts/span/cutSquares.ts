@@ -444,7 +444,7 @@ function layoutFor(cut: Cut): DistrictLayout {
   }
 
   if (id === 'site-kestrel') {
-    objects.push({ id: 'bellwater-landing-bell', object: 'landing-bell', at: { room: 'ground', dx: 28, dy: 26 } });
+    objects.push({ id: 'breakwater-deck-radio', object: 'tug-radio', at: { room: 'ground', dx: 28, dy: 26 } });
     for (const dx of [25, 34]) {
       objects.push({ id: 'kestrel-stack-' + dx, object: 'ship-funnel', at: { room: 'ground', dx, dy: 23 } });
       taken.push({ x: dx, y: 23, r: 3 });

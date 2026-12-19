@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LAYOUT_SOURCES } from '../src/content/districts/layouts/index.ts';
 import { DISTRICT_LAYOUT_SCHEMA } from '../src/world/layoutSchema.ts';
-import { advanceQuest, realignedProgress, awaitsContainment, creatureIdsForObjective, GAME_CONTENT, npcIdsForObjective, objectIdsForObjective, objectiveDistricts, selectEntryNode, SKILL_IDS, startQuest, storyLead, trackedQuest, type ConditionContext, type QuestEvent, type QuestLog, type QuestObjective, type QuestStateProbe, type SkillExperience } from '../src/index.ts';
+import { advanceQuest, buildGameContent, realignedProgress, awaitsContainment, creatureIdsForObjective, GAME_CONTENT, npcIdsForObjective, objectIdsForObjective, objectiveDistricts, selectEntryNode, SKILL_IDS, startQuest, storyLead, trackedQuest, type ConditionContext, type QuestEvent, type QuestLog, type QuestObjective, type QuestStateProbe, type SkillExperience } from '../src/index.ts';
 
 const { quests, npcs, creatures, districts, levels } = GAME_CONTENT;
 const probe: QuestStateProbe = { countItem: () => 0, isEquipped: () => false, levelOf: () => 0 };
@@ -220,9 +220,10 @@ test('quest props in the wilds do not all stand on one spot', () => {
 });
 
 test('the salvage bell begins the story without displacing recruits already training', () => {
-  const id = GAME_CONTENT.newCharacter.startingQuestId;
+  const span = buildGameContent('span');
+  const id = span.newCharacter.startingQuestId;
   assert.ok(id);
-  const tutorial = quests.get(id);
+  const tutorial = span.quests.get(id);
   assert.ok(tutorial);
   const fresh = startQuest(tutorial, probe).progress;
   assert.equal(fresh.stepId, 'landing');
@@ -233,4 +234,13 @@ test('the salvage bell begins the story without displacing recruits already trai
   const resumed = realignedProgress(tutorial, old);
   assert.equal(tutorial.steps[resumed.stepIndex]?.id, 'pistol');
   assert.deepEqual(resumed.objectiveProgress, [1, 0]);
+});
+
+test('Breakwater answers the distress call and signals the pilot before joining training', () => {
+  const tutorial = quests.get(GAME_CONTENT.newCharacter.startingQuestId!)!;
+  const fresh = startQuest(tutorial, probe).progress;
+  const call = advanceQuest(tutorial, fresh, { type: 'interactedWith', objectId: 'tug-radio' }, probe);
+  assert.equal(call.progress.stepId, 'whistle');
+  const signal = advanceQuest(tutorial, call.progress, { type: 'interactedWith', objectId: 'ship-funnel' }, probe);
+  assert.equal(signal.progress.stepId, 'vale');
 });

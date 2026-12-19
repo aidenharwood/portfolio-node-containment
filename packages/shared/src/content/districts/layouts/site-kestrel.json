@@ -130,7 +130,7 @@
     { "id": "training-yard-flood-mast-2", "object": "flood-mast", "at": { "room": "training-yard", "dx": 30, "dy": 1 } },
     { "id": "training-yard-barricade-3", "object": "barricade", "at": { "room": "training-yard", "dx": 20, "dy": 13 } },
     { "id": "training-yard-barricade-4", "object": "barricade", "at": { "room": "training-yard", "dx": 3, "dy": 13 } },
-    { "id": "bellwater-landing-bell", "object": "landing-bell", "at": { "room": "ground", "dx": 28, "dy": 26 } },
+    { "id": "breakwater-deck-radio", "object": "tug-radio", "at": { "room": "ground", "dx": 28, "dy": 26 } },
     { "id": "kestrel-stack-25", "object": "ship-funnel", "at": { "room": "ground", "dx": 25, "dy": 23 } },
     { "id": "kestrel-stack-34", "object": "ship-funnel", "at": { "room": "ground", "dx": 34, "dy": 23 } },
     { "id": "site-kestrel-lantern-26-21", "object": "quay-lantern", "at": { "room": "ground", "dx": 26, "dy": 21 } },

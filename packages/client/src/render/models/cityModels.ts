@@ -1190,6 +1190,23 @@ const marketStall: Builder = (seed) => {
 };
 
 // A suspended bronze diving bell. A single reinforced porthole faces the jetty.
+const shipRadio: Builder = () => {
+  const radio = new VoxelModel();
+  radio.fill(-7, 0, -5, 7, 2, 5, CITY.darkSteel);
+  radio.fill(-4, 3, -3, 4, 9, 3, grain(0x267379));
+  radio.fill(-7, 10, -4, 7, 21, 4, grain(0xd56919));
+  radio.fill(-6, 11, 5, 6, 20, 5, CITY.iron);
+  radio.fill(-5, 16, 6, 2, 19, 6, CITY.cyan, VOXEL_EMISSIVE);
+  radio.fill(-2, 16, 7, -2, 19, 7, CITY.led, VOXEL_EMISSIVE);
+  for (let x = -5; x <= 1; x += 2) radio.fill(x, 12, 6, x, 14, 6, CITY.steel);
+  for (const y of [12, 17]) radio.fill(4, y, 6, 5, y + 1, 7, CITY.lamp);
+  radio.fill(-7, 22, -1, 7, 23, 1, CITY.ink);
+  for (const x of [-6, 4]) radio.fill(x, 21, -2, x + 2, 24, 2, CITY.graphite);
+  radio.fill(6, 20, -4, 6, 32, -4, CITY.steel);
+  radio.fill(5, 32, -5, 7, 34, -3, CITY.red, VOXEL_EMISSIVE);
+  return parts(radio, 35);
+};
+
 // Twin raked stacks flank the old tug's wheelhouse. The painted white
 // chevrons mark the waterline when the wreck is lying on its side.
 const shipFunnel: Builder = (seed) => {
@@ -2135,6 +2152,7 @@ export const CITY_BUILDERS: Readonly<Record<CityModel, Builder>> = {
   contractBoard,
   marketStall,
   headframe,
+  shipRadio,
   shipFunnel,
   tideBell,
   quayLantern,
