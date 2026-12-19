@@ -85,7 +85,7 @@ function core() {
     if(r>=0) live.fill(x,-r,z,x,r,z,r%5===0?0xffec8f:0xff5017,lit);
   }
   m.fill(-20,58,26,20,67,29,black);
-  sign(m,'CORE 03',0,60,30,amber);
+  sign(m,'CORE-03',0,60,30,amber);
   return done(m,72,{model:live,animate(part,t){
     part.position.y=2.28+Math.sin(t)*0.12;
     part.rotation.y=t*0.6;
@@ -148,7 +148,7 @@ function array() {
     eyes.fill(x-1,y-3,z+6,x+1,y+3,z+6,black).set(x+1,y+2,z+7,cold,lit);
   }
   m.fill(-25,58,-4,25,67,4,black);
-  sign(m,'ON AIR',0,60,5,red);
+  sign(m,'ON-AIR',0,60,5,red);
   return done(m,68,{model:eyes,animate(part,t){part.position.x=Math.round(2*Math.sin(t*1.4))/16;}});
 }
 

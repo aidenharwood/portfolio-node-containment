@@ -30,3 +30,16 @@ test('the two maglocks slide together and are already closed when a recruit retu
   right!.animate(returning, 0, 0, true);
   assert.ok(returning.visible && returning.position.x === 0);
 });
+
+test('all facility fixtures including animated signs build and animate on both sides of a lockdown', () => {
+  for (const [name, build] of Object.entries(SITE_09_BUILDERS)) {
+    const model = build(1);
+    assert.ok(model.base.bounds, name);
+    for (const {animate} of model.animated) {
+      const part = new Group();
+      animate(part, 0, 1, false);
+      animate(part, 1, 1, true);
+      assert.ok(part.position.toArray().every(Number.isFinite), name);
+    }
+  }
+});
