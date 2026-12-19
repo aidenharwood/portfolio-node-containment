@@ -77,3 +77,22 @@ test('portrait starts wider, keeps pinch zoom on resize and restores framing on 
   settle(rig);
   assert.ok(Math.abs(distance() - 22) < 0.01);
 });
+
+test('Site 09 clears the phone HUD on arrival and keeps player framing between levels', () => {
+  const rig = new CameraRig();
+  rig.resize(390, 780);
+  rig.frameSiteIntake(true);
+  rig.follow(new Vector3(32, 0.8, 24));
+  settle(rig);
+  const distance = () => rig.camera.position.distanceTo(rig.focusPoint);
+  assert.ok(Math.abs(distance() - 25.4) < 0.01);
+  assert.ok(Math.abs(MathUtils.radToDeg(pitchOf(rig)) - 27) < 0.01);
+  rig.zoom(0.5);
+  rig.frameSiteIntake(false);
+  rig.frameSiteIntake(true);
+  settle(rig);
+  assert.ok(Math.abs(distance() - 12.7) < 0.01);
+  rig.reset();
+  settle(rig);
+  assert.ok(Math.abs(distance() - 25.4) < 0.01);
+});

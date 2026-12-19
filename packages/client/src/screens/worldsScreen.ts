@@ -6,7 +6,7 @@ export function createWorldsScreen(enter: (realm: Realm) => void, logout: () => 
   const backdrop = createBackdrop();
   const card = (realm: Realm, title: string, label: string, details: string) =>
     h('button', { className: 'realm-card panel ' + realm, onclick: () => enter(realm) },
-      h('img', { src: realm === 'breakwater' ? '/ember-shoal.webp' : '/span.png', alt: '' }),
+      h('img', { src: realm === 'breakwater' ? '/site-09.webp' : '/span.png', alt: '' }),
       h('span', { className: 'eyebrow' }, label),
       h('strong', {}, title),
       h('span', {}, details),
@@ -19,7 +19,7 @@ export function createWorldsScreen(enter: (realm: Realm) => void, logout: () => 
         h('button', { className: 'button ghost', onclick: logout }, 'Sign out')),
       h('div', { className: 'realm-grid' },
         card('span', 'The Span', 'Original world', 'Return to the original coast with your existing characters and gear.'),
-        card('breakwater', 'Breakwater', 'New map · Prototype', 'Begin on Ember Shoal and trace a distress call beneath Mirror Reef.')),
+        card('breakwater', 'Breakwater', 'New map · Prototype', 'Report to Site 09. Your biometric scan matches something inside containment.')),
       h('p', { className: 'realm-caption' }, 'One login. Each world has its own characters, progress and market.'),
     ));
   return { element, unmount: () => backdrop.dispose() };

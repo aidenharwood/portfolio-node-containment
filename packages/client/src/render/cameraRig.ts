@@ -4,7 +4,9 @@ const PITCH_RANGE = { minimum: MathUtils.degToRad(10), maximum: MathUtils.degToR
 const DISTANCE_RANGE = { minimum: 3.5, maximum: 30 } as const;
 const DEFAULT_ORBIT = { yaw: MathUtils.degToRad(18), pitch: MathUtils.degToRad(32), distance: 15.5 } as const;
 const PORTRAIT_ORBIT = { pitch: MathUtils.degToRad(41), distance: 22 } as const;
-const LANTERN_ORBIT = { pitch: MathUtils.degToRad(38), distance: 27 } as const;
+// Clear the top-left objective panel and look under the cell canopy.
+const PORTRAIT_INTAKE = { pitch: MathUtils.degToRad(27), distance: 25.4 } as const;
+const INTAKE_ORBIT = { pitch: MathUtils.degToRad(32), distance: 21.5 } as const;
 const CLIP_PLANES = { near: 0.3, far: 900 } as const;
 const NEAR_PER_DISTANCE = 0.03;
 const NEAR_LIMIT = 0.9;
@@ -40,16 +42,28 @@ export class CameraRig {
   private readonly heldKeys = new Set<string>();
   private initialized = false;
   private sized = false;
-  private lanternCourt = false;
+  private siteIntake = false;
 
   // Only set an opening shot on first login. Walking through a level transition
   // should preserve the player's zoom and angle.
-  frameLanternCourt(enabled: boolean): void {
-    this.lanternCourt = enabled;
-    if (this.initialized || !enabled || this.viewWidth < this.viewHeight) return;
-    this.pitch = this.desiredPitch = LANTERN_ORBIT.pitch;
-    this.distance = this.desiredDistance = LANTERN_ORBIT.distance;
+  frameSiteIntake(enabled: boolean): void {
+    this.siteIntake = enabled;
+    if (this.initialized || !enabled) return;
+    this.frameOpening();
   }
+
+  private get openingOrbit() {
+    const portrait = this.viewWidth < this.viewHeight;
+    if (this.siteIntake) return portrait ? PORTRAIT_INTAKE : INTAKE_ORBIT;
+    return portrait ? PORTRAIT_ORBIT : DEFAULT_ORBIT;
+  }
+
+  private frameOpening(): void {
+    const orbit = this.openingOrbit;
+    this.pitch = this.desiredPitch = orbit.pitch;
+    this.distance = this.desiredDistance = orbit.distance;
+  }
+
   private viewWidth = 1;
   private viewHeight = 1;
   private viewShift = 0;
@@ -74,10 +88,7 @@ export class CameraRig {
     // phone must never discard a player's zoom or pitch.
     if (!this.sized && width > 1 && height > 1) {
       this.sized = true;
-      if (width < height) {
-        this.pitch = this.desiredPitch = PORTRAIT_ORBIT.pitch;
-        this.distance = this.desiredDistance = PORTRAIT_ORBIT.distance;
-      }
+      if (width < height) this.frameOpening();
     }
     this.applyViewShift();
   }
@@ -122,7 +133,7 @@ export class CameraRig {
 
   reset(): void {
     this.desiredYaw = DEFAULT_ORBIT.yaw + Math.round((this.desiredYaw - DEFAULT_ORBIT.yaw) / (Math.PI * 2)) * Math.PI * 2;
-    const orbit = this.viewWidth < this.viewHeight ? PORTRAIT_ORBIT : this.lanternCourt ? LANTERN_ORBIT : DEFAULT_ORBIT;
+    const orbit = this.openingOrbit;
     this.desiredPitch = orbit.pitch;
     this.desiredDistance = orbit.distance;
   }

@@ -1,4 +1,4 @@
-import { SHOAL } from './shoal.ts';
+import { SITE_09 } from './site09.ts';
 import { kestrelMarks, undertow } from './kestrel.ts';
 import { readFileSync } from 'node:fs';
 
@@ -128,5 +128,5 @@ export const BELOW: readonly Json[] = [
     landmarks: ['heart'],
     ambience: { darkness: 0.8, tint: '#3c3a5a', fog: '#1a1830', fixtures: 'failing', weather: ['spores'], haze: 1.3 },
   }),
-  SHOAL,
+  SITE_09,
 ];

@@ -100,7 +100,7 @@ export const occupiedTiles = (placements: readonly IndexedPlacement[], content: 
   new Set(placements.flatMap(({ placement }) => objectFootprintTiles(content.worldObjects.get(placement.objectId), placement).map(tileKey)));
 
 export const scatterMeshes = (layout: OwnedLayout, region: TileRect, occupied: ReadonlySet<string>, decals: ReadonlyMap<string, readonly DecalCell[]>): VoxelMeshes =>
-  layout.shoal ? EMPTY : buildFloorScatter(layout, region, (tile) => occupied.has(tileKey(tile)), decals).mesh(MODEL_VOXEL_SIZE);
+  layout.site09 ? EMPTY : buildFloorScatter(layout, region, (tile) => occupied.has(tileKey(tile)), decals).mesh(MODEL_VOXEL_SIZE);
 
 const PLACEMENTS = new WeakMap<ResolvedLevel, ReadonlyMap<ChunkKey, readonly IndexedPlacement[]>>();
 

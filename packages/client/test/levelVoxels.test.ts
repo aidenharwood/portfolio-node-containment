@@ -199,14 +199,14 @@ test('trees on the edge of a wood lift their crowns to show their trunks', () =>
   }
 });
 
-test('Ember Shoal paints its own continuous materials and leaves the sea surface open', () => {
-  const kinds = ['grass', 'paving', 'dirt', 'boards', 'ceramic', 'gravel', 'water'] as const;
+test('Site 09 paints its own continuous materials and leaves the coolant channels open', () => {
+  const kinds = ['wall', 'plating', 'grate', 'concrete', 'hazard', 'water'] as const;
   const base = layoutOf([kinds]);
-  const shoal = { ...base, shoal: true };
+  const site09 = { ...base, site09: true };
   for (let x=0; x<kinds.length; x++) {
-    assert.notEqual(tileVoxels(shoal, { x, y: 0 }), tileVoxels(base, { x, y: 0 }), kinds[x]);
+    assert.notEqual(tileVoxels(site09, { x, y: 0 }), tileVoxels(base, { x, y: 0 }), kinds[x]);
   }
-  const sea = buildTileVolume(shoal, { x: 6, y: 0, width: 1, height: 1 });
-  assert.equal(sea.kindAt(6*R, 0, 0), VOXEL_SOLID);
-  assert.equal(sea.kindAt(6*R, 1, 0), VOXEL_EMPTY);
+  const sea = buildTileVolume(site09, { x: 5, y: 0, width: 1, height: 1 });
+  assert.equal(sea.kindAt(5*R, 0, 0), VOXEL_SOLID);
+  assert.equal(sea.kindAt(5*R, 1, 0), VOXEL_EMPTY);
 });

@@ -31,6 +31,10 @@ export function storeLocation(location: WorldLocation, content: GameContent): Di
 }
 
 export function restoreLocation(stored: unknown, content: GameContent): WorldLocation {
+  // The retired prototype used a different floor plan. Bring anyone still
+  // there to the clean checkpoint without changing their quest or equipment.
+  if (content.levels.has('site-09') && ((isDistrictLocation(stored) && stored.districtId === 'ember-shoal') ||
+      (isLevelLocation(stored) && stored.levelId === 'ember-shoal'))) return content.newCharacter.startingLocation;
   if (isLevelLocation(stored)) {
     return isWalkable(stored, content) ? stored : mainFloorSpawn(content);
   }

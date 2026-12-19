@@ -1,4 +1,4 @@
-import { watchIcon } from '../models/watchGear.ts';
+import { siteIcon } from '../models/siteGear.ts';
 import type { GearForm, GearMotif, ItemDefinition, ItemIconShape } from '@containment/shared';
 import { iconForm } from './itemFormPasses.ts';
 import { reshapeForForm } from '../voxel/formReshape.ts';
@@ -907,8 +907,8 @@ const BUILDERS: Readonly<Record<ItemIconShape, ItemBuilder>> = {
 };
 
 export function buildItemModel(item: ItemDefinition): VoxelModel {
-  if (item.equipment?.visual.watchIssue) {
-    const icon = watchIcon(item.icon);
+  if (item.equipment?.visual.siteIssue) {
+    const icon = siteIcon(item.icon);
     if (icon) return icon;
   }
   const palette = itemPalette(item);

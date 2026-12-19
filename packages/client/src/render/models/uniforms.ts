@@ -18,10 +18,10 @@ interface Tailoring {
 }
 
 const UNIFORMS: Readonly<Record<Uniform, Tailoring>> = {
-  lightkeeper: { cloth: 0x10605f, panel: 0xffcd65, light: 0xff9b35, cut: 'coat' },
-  rigger: { cloth: 0xffe4b0, panel: 0xb74325, light: 0xffbe52, cut: 'apron' },
-  netter: { cloth: 0xd75e35, panel: 0x167579, light: 0xffd26a, cut: 'apron' },
-  diver: { cloth: 0x124354, panel: 0x42b798, light: 0xffae2f, cut: 'jacket' },
+  siteLead: { cloth: 0xe4e8f4, panel: 0x1e2940, light: CYAN, cut: 'coat' },
+  siteEngineer: { cloth: 0x28314a, panel: 0xef6228, light: AMBER, cut: 'armour' },
+  siteSupply: { cloth: 0x211e33, panel: 0xad2556, light: MAGENTA, cut: 'jacket' },
+  siteTactical: { cloth: 0x121626, panel: 0x475578, light: 0xfe2454, cut: 'armour' },
   recruit: { cloth: 0x354866, panel: ENAMEL, light: CYAN, cut: 'jacket' },
   command: { cloth: GRAPHITE, panel: ENAMEL, light: AMBER, cut: 'armour' },
   security: { cloth: 0x134960, panel: 0x799aa8, light: CYAN, cut: 'armour' },
@@ -132,19 +132,15 @@ export function uniformBoots(model: VoxelModel, uniform: Uniform, x0: number, x1
 
 export function uniformHead(model: VoxelModel, uniform: Uniform): void {
   const { panel, light, cut } = UNIFORMS[uniform];
-  if (uniform === 'lightkeeper' || uniform === 'netter') {
-    const lacquer = uniform === 'lightkeeper' ? 0x126061 : 0xd88132;
-    for (let y=31; y<=36; y++) {
-      const radius = y===31 ? 7 : y===36 ? 3 : 5;
-      for (let x=-radius; x<=radius; x++) for (let z=-radius; z<=radius; z++) {
-        if (x*x+z*z <= radius*radius) model.set(x,y,z, y===32 ? 0xf4af47 : lacquer);
-      }
-    }
-    model.fill(-1,32,5,1,34,5,0xffedba).set(0,33,6,light,VOXEL_EMISSIVE);
+  if (uniform === 'siteLead' || uniform === 'siteSupply') {
+    model.fill(-4,27,4,-1,28,4,RUBBER).fill(-3,28,5,-1,28,5,light,VOXEL_EMISSIVE);
+    model.fill(-5,26,-1,-4,30,2,GRAPHITE).set(-5,29,2,light,VOXEL_EMISSIVE);
   }
-  if (uniform === 'diver' || uniform === 'rigger') {
-    model.fill(-4,29,-4,4,30,4,0x693825);
-    for (const x of [-2,2]) model.fill(x-1,28,4,x+1,31,5,0xe99434).fill(x-1,29,6,x+1,30,6,0x12485c).set(x,30,6,0x70ead1);
+  if (uniform === 'siteTactical' || uniform === 'siteEngineer') {
+    model.fill(-4,30,-4,4,33,4,GRAPHITE).fill(-4,29,3,4,30,4,RUBBER);
+    model.fill(-4,28,4,4,30,5,RUBBER).fill(-3,29,6,3,29,6,light,VOXEL_EMISSIVE);
+    for (const x of [-4,4]) model.fill(x,26,-3,x,30,3,panel);
+    if (uniform === 'siteTactical') model.fill(-2,24,3,2,27,5,RUBBER).fill(-1,25,6,1,26,6,GRAPHITE);
   }
   if (uniform === 'command') {
     model.fill(-4, 31, -4, 4, 33, 4, (_x, y) => y === 32 ? GRAPHITE : RUBBER);

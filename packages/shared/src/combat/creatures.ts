@@ -7,10 +7,10 @@ import type { CombatStyle, ProjectileKind } from './weapons.ts';
 export type CreatureId = string;
 
 export type CreatureModel =
-  | 'watchSnail'
-  | 'choirRay'
-  | 'mirrorCrab'
-  | 'lanternJelly'
+  | 'needleTurret'
+  | 'staticVeil'
+  | 'riotFrame'
+  | 'redaction'
   | 'placeholder'
   | 'canalRat'
   | 'pigeon'

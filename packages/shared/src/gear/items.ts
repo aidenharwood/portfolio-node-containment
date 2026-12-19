@@ -88,7 +88,7 @@ export const GEAR_FORMS = ['scrap', 'ferro', 'plasteel', 'duralloy', 'sinter', '
 export type GearForm = (typeof GEAR_FORMS)[number];
 
 export interface GearVisual {
-  readonly watchIssue?: boolean;
+  readonly siteIssue?: boolean;
   readonly primary: string;
   readonly secondary: string;
   readonly emissive?: string;

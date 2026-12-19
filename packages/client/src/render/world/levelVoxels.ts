@@ -1,4 +1,4 @@
-import { paintShoal } from './shoalGround.ts';
+import { paintSite09 } from './site09Ground.ts';
 import { isBuildingWall, isOutdoorFloor, TILE_KINDS, tileKey, type DecalCell, type RegionId, type TileKindId, type TileLayout, type TilePoint, type TileRect, type WallMaterialId } from '@containment/shared';
 import { DenseVolume, RaisedCanvas, type VoxelCanvas } from '../voxel/denseVolume.ts';
 import { darken, jitter, lighten, mix, noise3 } from '../voxel/palette.ts';
@@ -93,7 +93,7 @@ export type Side = 'north' | 'south' | 'east' | 'west';
 const isWallKind = (kind: TileKindId): boolean => TILE_KINDS[kind].structure === 'wall';
 
 export interface OwnedLayout extends TileLayout {
-  readonly shoal?: boolean;
+  readonly site09?: boolean;
   readonly wayfinding?: ReadonlyMap<number, Frontage>;
   readonly ownerAt?: (point: TilePoint) => string | undefined;
   readonly interiorAt?: (point: TilePoint) => boolean;
@@ -153,7 +153,7 @@ export function paintTileRows(volume: DenseVolume, layout: OwnedLayout, region: 
       const kind = layout.tileAt({ x: tx, y: ty });
       if (kind === 'void') continue;
       const base = tileBase(layout, tx, ty);
-      if (layout.shoal) { paintShoal(canvas, kind, tx, ty); continue; }
+      if (layout.site09) { paintSite09(canvas, kind, tx, ty); continue; }
       const land = landSpotOf(layout.paletteRegionAt ?? layout.regionAt, tx, ty);
       const palette = dominantLand(land);
       canvas.lift = base;

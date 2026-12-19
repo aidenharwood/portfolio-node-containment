@@ -236,13 +236,13 @@ test('the salvage bell begins the story without displacing recruits already trai
   assert.deepEqual(resumed.objectiveProgress, [1, 0]);
 });
 
-test('a fresh watch aligns the sun lens, speaks to Nia and calls the skiff', () => {
+test('a recruit checks in, reports the duplicate to Nia and seals Cell 09', () => {
   const tutorial = quests.get(GAME_CONTENT.newCharacter.startingQuestId!)!;
   const fresh = startQuest(tutorial, probe).progress;
-  const lens = advanceQuest(tutorial, fresh, { type: 'interactedWith', objectId: 'shoal-lens' }, probe);
-  assert.equal(lens.progress.stepId, 'vale');
-  const keeper = advanceQuest(tutorial, lens.progress, { type: 'talkedTo', npcId: 'keeper-nia' }, probe);
-  assert.equal(keeper.progress.stepId, 'whistle');
-  const signal = advanceQuest(tutorial, keeper.progress, { type: 'interactedWith', objectId: 'shoal-beacon' }, probe);
+  const scan = advanceQuest(tutorial, fresh, { type: 'interactedWith', objectId: 's09-reader' }, probe);
+  assert.equal(scan.progress.stepId, 'vale');
+  const director = advanceQuest(tutorial, scan.progress, { type: 'talkedTo', npcId: 'dr-nia' }, probe);
+  assert.equal(director.progress.stepId, 'whistle');
+  const signal = advanceQuest(tutorial, director.progress, { type: 'interactedWith', objectId: 's09-vault' }, probe);
   assert.equal(signal.progress.stepId, 'kit');
 });
