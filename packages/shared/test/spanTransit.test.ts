@@ -50,7 +50,7 @@ test('every free end of the drawn track stops at a lit buffer on a ballast apron
   const level = GAME_CONTENT.levels.get('overworld')!;
   const ends = freeTrackEnds();
   const corners = ends.map(({ tiles: [first] }) => first.x + ',' + first.y).sort();
-  assert.deepEqual(corners, ['425,756', '596,436', '991,436']);
+  assert.deepEqual(corners, ['528,756', '596,436', '991,436']);
   const facings: Readonly<Record<string, string>> = { '1,0': 'west', '-1,0': 'east', '0,1': 'north', '0,-1': 'south' };
   for (const { tiles, outward } of ends) {
     for (const tile of tiles) {

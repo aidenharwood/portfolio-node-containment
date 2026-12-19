@@ -115,24 +115,24 @@ import dropEdge from './drop-edge.json' with { type: 'json' };
 import glassStrand from './glass-strand.json' with { type: 'json' };
 import drillField from './drill-field.json' with { type: 'json' };
 import signalHill from './signal-hill.json' with { type: 'json' };
+import seamWood from './seam-wood.json' with { type: 'json' };
 import recruitLines from './recruit-lines.json' with { type: 'json' };
 import siteKestrel from './site-kestrel.json' with { type: 'json' };
 import kestrelLake from './kestrel-lake.json' with { type: 'json' };
-import rangeRoad from './range-road.json' with { type: 'json' };
-import seamWood from './seam-wood.json' with { type: 'json' };
+import lakeside from './lakeside.json' with { type: 'json' };
 import litanyFields from './litany-fields.json' with { type: 'json' };
 import paleSteppe from './pale-steppe.json' with { type: 'json' };
 import shardGate from './shard-gate.json' with { type: 'json' };
 import rimMeadow from './rim-meadow.json' with { type: 'json' };
 import whiteGate from './white-gate.json' with { type: 'json' };
 import paradeGround from './parade-ground.json' with { type: 'json' };
-import kestrelCommons from './kestrel-commons.json' with { type: 'json' };
 import lowerLawns from './lower-lawns.json' with { type: 'json' };
-import firingLine from './firing-line.json' with { type: 'json' };
 import quietField from './quiet-field.json' with { type: 'json' };
+import kestrelCommons from './kestrel-commons.json' with { type: 'json' };
+import rangeRoad from './range-road.json' with { type: 'json' };
+import firingLine from './firing-line.json' with { type: 'json' };
 import steppeFoot from './steppe-foot.json' with { type: 'json' };
 import tuningFields from './tuning-fields.json' with { type: 'json' };
-import lakeside from './lakeside.json' with { type: 'json' };
 import brimShore from './brim-shore.json' with { type: 'json' };
 import gullPoint from './gull-point.json' with { type: 'json' };
 import saltDunes from './salt-dunes.json' with { type: 'json' };
@@ -260,24 +260,24 @@ export const LAYOUT_SOURCES: Readonly<Record<DistrictId, unknown>> = {
   'glass-strand': glassStrand,
   'drill-field': drillField,
   'signal-hill': signalHill,
+  'seam-wood': seamWood,
   'recruit-lines': recruitLines,
   'site-kestrel': siteKestrel,
   'kestrel-lake': kestrelLake,
-  'range-road': rangeRoad,
-  'seam-wood': seamWood,
+  'lakeside': lakeside,
   'litany-fields': litanyFields,
   'pale-steppe': paleSteppe,
   'shard-gate': shardGate,
   'rim-meadow': rimMeadow,
   'white-gate': whiteGate,
   'parade-ground': paradeGround,
-  'kestrel-commons': kestrelCommons,
   'lower-lawns': lowerLawns,
-  'firing-line': firingLine,
   'quiet-field': quietField,
+  'kestrel-commons': kestrelCommons,
+  'range-road': rangeRoad,
+  'firing-line': firingLine,
   'steppe-foot': steppeFoot,
   'tuning-fields': tuningFields,
-  'lakeside': lakeside,
   'brim-shore': brimShore,
   'gull-point': gullPoint,
   'salt-dunes': saltDunes,
@@ -406,24 +406,24 @@ export const SQUARE_LAYOUT_IDS: readonly DistrictId[] = [
   'glass-strand',
   'drill-field',
   'signal-hill',
+  'seam-wood',
   'recruit-lines',
   'site-kestrel',
   'kestrel-lake',
-  'range-road',
-  'seam-wood',
+  'lakeside',
   'litany-fields',
   'pale-steppe',
   'shard-gate',
   'rim-meadow',
   'white-gate',
   'parade-ground',
-  'kestrel-commons',
   'lower-lawns',
-  'firing-line',
   'quiet-field',
+  'kestrel-commons',
+  'range-road',
+  'firing-line',
   'steppe-foot',
   'tuning-fields',
-  'lakeside',
   'brim-shore',
   'gull-point',
   'salt-dunes',

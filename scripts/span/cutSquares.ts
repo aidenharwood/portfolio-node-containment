@@ -444,11 +444,15 @@ function layoutFor(cut: Cut): DistrictLayout {
   }
 
   if (id === 'site-kestrel') {
-    objects.push({ id: 'bellwater-landing-bell', object: 'landing-bell', at: { room: 'ground', dx: 14, dy: 26 } });
+    objects.push({ id: 'bellwater-landing-bell', object: 'landing-bell', at: { room: 'ground', dx: 28, dy: 26 } });
+    for (const dx of [25, 34]) {
+      objects.push({ id: 'kestrel-stack-' + dx, object: 'ship-funnel', at: { room: 'ground', dx, dy: 23 } });
+      taken.push({ x: dx, y: 23, r: 3 });
+    }
     taken.push({ ...place!.start!, r: 6 });
   }
   const lanterns: Record<string, [number, number][]> = {
-    'site-kestrel': [[14, 22], [17, 22], [22, 26], [29, 24], [36, 30], [38, 35], [13, 45], [18, 45]],
+    'site-kestrel': [[26, 21], [33, 21], [24, 29], [35, 29], [36, 34], [41, 34], [19, 38], [10, 38]],
     'kestrel-commons': [[25, 12], [27, 12], [24, 23], [27, 23], [13, 27], [17, 27], [37, 27], [46, 31], [51, 31], [29, 45], [34, 45]],
     'recruit-lines': [[19, 29], [24, 29], [29, 33], [34, 37], [43, 25], [48, 30]],
   };
@@ -476,13 +480,13 @@ function layoutFor(cut: Cut): DistrictLayout {
 
   const hostileGround = !groundSafe;
   if (hostileGround && (place?.wildlife ?? true)) {
-    const nodeKinds = NODES_BY_TIER[tier] ?? [];
+    const nodeKinds = id === 'kestrel-lake' ? ['scrap-pile', 'faint-trace', 'allotment-bed'] : NODES_BY_TIER[tier] ?? [];
     const nodeCount = place ? 2 : 3;
     for (let index = 0; index < nodeCount; index++) putObject(nodeKinds[(index + cut.row + cut.column) % nodeKinds.length]!, 6);
     let hostileTiles = 0;
     for (let y = 0; y < SQUARE; y++) for (let x = 0; x < SQUARE; x++) if (walkableAt(x, y) && !inBuilding(x, y)) hostileTiles++;
     const pool = place?.creatures ?? CREATURES_BY_TIER[tier] ?? [];
-    const target = Math.max(0, Math.round((hostileTiles * (place ? 4 : 4.5)) / 1000));
+    const target = Math.max(0, Math.round((hostileTiles * (place ? 4 : id === 'cargo-spill' ? 5.5 : 4.5)) / 1000));
     let placed = 0;
     for (let index = 0; index < target * 3 && placed < target; index++) {
       const creature = pool[placed % pool.length]!;

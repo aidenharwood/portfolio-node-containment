@@ -1190,6 +1190,34 @@ const marketStall: Builder = (seed) => {
 };
 
 // A suspended bronze diving bell. A single reinforced porthole faces the jetty.
+// Twin raked stacks flank the old tug's wheelhouse. The painted white
+// chevrons mark the waterline when the wreck is lying on its side.
+const shipFunnel: Builder = (seed) => {
+  const model = new VoxelModel();
+  const enamel = grain(0xb13228, 0.11);
+  const salt = grain(0xffedbc, 0.08);
+  const iron = grain(0x253842, 0.12);
+  const top = 50 + seed % 4;
+  model.fill(-8, 0, -8, 7, 3, 7, iron);
+  for (let y = 4; y <= top; y++) {
+    const z = Math.floor((y - 4) / 12) - 2;
+    const rim = y < 8 || y === 14 || y === 38 || y >= top - 4;
+    cylinder(model, 0, z, rim ? 7.5 : 6.5, y, y, rim ? iron : y < 15 ? CITY.composite : enamel);
+    if (y >= 20 && y < 30) {
+      for (let x = -5; x <= 5; x++) {
+        const edge = Math.round(Math.sqrt(42 - x*x));
+        const stripe = y - Math.abs(x);
+        if (stripe >= 20 && stripe < 25) model.fill(x, y, z + edge, x, y, z + edge, salt);
+      }
+    }
+  }
+  cylinder(model, 0, 1, 5, top, top, CITY.ink);
+  for (const x of [-4, 0, 4]) model.fill(x, 9, 5, x+1, 12, 5, CITY.band, VOXEL_EMISSIVE);
+  for (let y = 5; y < 37; y += 4) model.fill(-2, y, -8, 2, y, -8, CITY.steel);
+  for (const x of [-2, 2]) model.fill(x, 4, -8, x, 38, -8, CITY.iron);
+  return parts(model, top + 1);
+};
+
 const tideBell: Builder = () => {
   const model = new VoxelModel();
   const bronze = grain(0xba7135, 0.08);
@@ -2107,6 +2135,7 @@ export const CITY_BUILDERS: Readonly<Record<CityModel, Builder>> = {
   contractBoard,
   marketStall,
   headframe,
+  shipFunnel,
   tideBell,
   quayLantern,
   mooringPost,

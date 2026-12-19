@@ -11,7 +11,7 @@ const mark = (room: string, dx: number, dy: number, tint: string, width = 1, hei
 export function kestrelMarks(id: string): Mark[] {
   const marks: Mark[] = [];
   if (id === 'site-kestrel') {
-    marks.push(mark('ground', 16, 26, amber));
+    marks.push(mark('ground', 30, 27, amber));
     for (const [x, y, tint] of [[5, 4, '#ff976e'], [17, 4, '#81ddff'], [5, 8, '#ce9cff']] as const) {
       marks.push(mark('training-yard', x - 2, y - 1, tint, 11, 3, 'border'));
       for (const offset of [0, 6]) marks.push(mark('training-yard', x + offset, y, tint));
@@ -40,12 +40,16 @@ export function waterfront(id: string): DistrictLayout['steps'] {
     for (const [x, y, width, height] of rects) steps.push({ kind: 'patch', rect: { x, y, width, height }, tile });
   };
   if (id === 'site-kestrel') {
-    paint('water', [7, 7, 50, 50]);
-    paint('concrete', [7, 26, 6, 6], [27, 11, 30, 13], [42, 7, 15, 14], [42, 25, 15, 13], [24, 37, 33, 20]);
-    paint('boards', [8, 7, 18, 15], [14, 20, 4, 11], [12, 29, 22, 3], [22, 24, 36, 3], [6, 31, 18, 14], [13, 44, 6, 14], [16, 49, 9, 4]);
-    paint('grate', [33, 6, 4, 32], [22, 35, 22, 3], [47, 20, 5, 6]);
-    paint('plating', [28, 27, 6, 6], [38, 33, 4, 6]);
-    paint('boards', [9, 45, 4, 3], [22, 20, 3, 10], [6, 20, 4, 7]);
+    // A salvage hulk run aground between the western prison quay and
+    // the eastern breakers. Narrow gangways across the cut meet on deck.
+    paint('water', [6, 6, 52, 52]);
+    paint('rust', [6, 9, 15, 44], [21, 38, 37, 20], [41, 15, 17, 13], [44, 27, 10, 12]);
+    paint('concrete', [6, 22, 11, 3], [6, 36, 14, 4], [12, 51, 4, 7], [47, 7, 4, 10]);
+    paint('rust', [24, 9, 12, 24], [22, 11, 16, 20], [26, 7, 8, 3], [28, 6, 4, 2]);
+    paint('boards', [24, 10, 12, 20], [27, 29, 6, 6], [28, 6, 4, 5], [15, 21, 12, 3], [32, 26, 19, 3]);
+    paint('grate', [27, 34, 24, 4], [37, 32, 4, 7], [15, 36, 15, 3], [28, 19, 4, 6]);
+    paint('plating', [24, 24, 12, 6], [37, 34, 5, 4], [44, 29, 9, 7]);
+    paint('hazard', [24, 24, 1, 6], [35, 24, 1, 2], [35, 29, 1, 1]);
   }
   if (id === 'kestrel-commons') {
     paint('water', [7, 7, 50, 39]);

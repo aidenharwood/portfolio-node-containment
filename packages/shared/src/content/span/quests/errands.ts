@@ -42,7 +42,7 @@ export const ERRAND_QUESTS: readonly QuestDefinition[] = [
     steps: [
       { id: 'draw', journal: 'Draw your scrap coil pistol and hold it like you mean it.', objectives: [{ type: 'equipItem', itemId: 'scrap-coil-pistol', label: 'Equip the coil pistol' }] },
       { id: 'targets', journal: 'Score the three range targets Brandt has staked out: two on the Firing Line and one on Range Road, east of Lantern Quay.', objectives: [{ type: 'interactWith', objectId: 'range-target', count: 3, label: 'Score range targets' }] },
-      { id: 'live', journal: 'Live fire. The lawn rats have dug in on the Lower Lawns and round Kestrel Lake, just west of the ranges. Clear six of them.', objectives: [{ type: 'defeat', creatureId: 'lawn-rat', count: 6, label: 'Defeat lawn rats' }] },
+      { id: 'live', journal: 'Live fire. The lawn rats have dug in on the Lower Lawns and round Kestrel Lake, north of Range Road. Clear six of them.', objectives: [{ type: 'defeat', creatureId: 'lawn-rat', count: 6, label: 'Defeat lawn rats' }] },
       {
         id: 'qualify',
         journal: 'Brandt signs off at Marksmanship 8. Shoot feral hounds and lawn rats with a ranged weapon until you get there.',

@@ -12,9 +12,9 @@ export const GRID: readonly string[] = [
   '.HHHH#SSSSSS#GGGG.',
   '..HHH##SSSS##GGGG.',
   '..HHK#######~GGG..',
-  '..KKKKKKK~~~GGG...',
-  '..KKKKKKK~~.GG....',
-  '...KKKKK..........',
+  '..KKK.KKKK~~GGG...',
+  '..KKKKKKKK~.GG....',
+  '...KK...KK........',
   '..................',
 ];
 
@@ -70,9 +70,9 @@ export interface PlaceSpec {
 }
 
 export const PLACES: readonly PlaceSpec[] = [
-  { id: 'site-kestrel', column: 5, row: 10, kind: 'site', pad: 'concrete', tier: 1 },
-  { id: 'kestrel-commons', column: 5, row: 11, kind: 'hub', pad: 'paving', station: { id: 'kestrel-commons-station', name: 'Lantern Quay' } },
-  { id: 'recruit-lines', column: 4, row: 10, kind: 'town', pad: 'paving' },
+  { id: 'site-kestrel', column: 7, row: 10, kind: 'site', pad: 'concrete', tier: 1 },
+  { id: 'kestrel-commons', column: 7, row: 11, kind: 'hub', pad: 'paving', station: { id: 'kestrel-commons-station', name: 'Lantern Quay' } },
+  { id: 'recruit-lines', column: 6, row: 10, kind: 'town', pad: 'paving' },
   { id: 'harrowgate', column: 2, row: 6, kind: 'hub', pad: 'paving', station: { id: 'harrowgate-halt', name: 'Harrowgate Halt' } },
   { id: 'harrow-lanes', column: 2, row: 7, kind: 'town', pad: 'gravel' },
   { id: 'site-orchard', column: 4, row: 5, kind: 'site', pad: 'concrete', tier: 5 },
@@ -118,7 +118,7 @@ const stationRow = (row: number): number => row * SQUARE + STATION_TRACK_ROW;
 
 export const RAIL: readonly (readonly RailPoint[])[] = [
   [
-    { x: 6 * SQUARE + 40, y: stationRow(11) },
+    { x: 8 * SQUARE + 15, y: stationRow(11) },
     { x: 3 * SQUARE + 20, y: stationRow(11) },
     { x: 3 * SQUARE + 20, y: stationRow(6) },
     { x: 1 * SQUARE + 20, y: stationRow(6) },
@@ -153,6 +153,16 @@ export const SEAMS: readonly SeamSpec[] = [
 ];
 
 export const WILD_PINS: Readonly<Record<string, string>> = {
+  // The industrial shore leads into the inland training grounds. Keep the
+  // tutorial lake one square east of the lift, across from the range.
+  '4,9': 'Kestrel Lawns',
+  '2,10': 'Drill Field', '3,10': 'Signal Hill', '4,10': 'Seam Wood',
+  '8,10': 'Kestrel Lake', '9,10': 'Lakeside',
+  '2,11': 'Rim Meadow', '3,11': 'White Gate', '4,11': 'Parade Ground',
+  '5,11': 'Lower Lawns', '6,11': 'Quiet Field',
+  '8,11': 'Range Road', '9,11': 'Firing Line',
+  '3,12': 'Brim Shore', '4,12': 'Gull Point',
+  '8,12': 'Salt Dunes', '9,12': 'Lantern Cove',
   '3,8': 'Sluice Row',
   '4,2': 'Arcade Mile',
   '13,7': 'Glass Flats',

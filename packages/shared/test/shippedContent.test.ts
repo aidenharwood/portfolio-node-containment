@@ -90,3 +90,13 @@ test('every renamed item points from a retired id to a live one', () => {
     assert.equal(GAME_CONTENT.items.has(to), true, `${to} does not exist`);
   }
 });
+
+test('the tutorial lake east of the tug supplies every gathering lesson', () => {
+  const start = GAME_CONTENT.districts.get('site-kestrel')?.square;
+  const lake = GAME_CONTENT.districts.get('kestrel-lake');
+  assert.ok(start && lake?.square);
+  assert.equal(lake.square.column, start.column + 1);
+  assert.equal(lake.square.row, start.row);
+  const sources = new Set(lake.objects.map(object => object.objectId));
+  for (const id of ['scrap-pile', 'faint-trace', 'allotment-bed']) assert.ok(sources.has(id), id);
+});

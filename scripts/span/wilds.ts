@@ -71,7 +71,7 @@ export const WILD_POIS: Readonly<Record<string, WildPoi>> = {
   'parade-ground': P('drill-bell', B('parade-pavilion', 'Parade Pavilion', 'hall')),
   'lower-lawns': P('lawn-clock', B('gardeners-shed', 'Gardener’s Shed', 'home')),
   'firing-line': P('range-tower', B('range-hut', 'Range Hut', 'office', { fit: 'command' }), 'secret'),
-  'quiet-field': P('seam-pylon', B('quiet-field-kennels', 'Quiet Field Kennels', 'holding', { creatures: ['feral-hound', 'feral-hound'] })),
+  'quiet-field': P('seam-pylon', B('quiet-field-kennels', 'Quiet Field Quarantine', 'holding', { creatures: ['lawn-rat', 'lawn-rat'] })),
   lakeside: P('lake-gauge', B('lakeside-cottage', 'Lakeside Cottage', 'home')),
   'brim-shore': P('cove-lantern', B('net-loft', 'Net Loft', 'workshop')),
   'gull-point': P('gull-point-light', B('keepers-cottage', 'Keeper’s Cottage', 'home', { npc: 'keeper-ivo' }), 'secret'),

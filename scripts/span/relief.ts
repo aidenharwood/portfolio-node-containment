@@ -108,7 +108,7 @@ function dunesAt(x: number, y: number): number {
 
 const SHAPERS: Readonly<Record<string, Shaper>> = {
   K: {
-    inland: (p) => 3.5 + 5.5 * smoothstep(8, 120, p.coast) + 4.5 * p.macro + 3 * (1 - smoothstep(0, 30, p.massif)),
+    inland: (p) => 4.5 + 7 * smoothstep(8, 75, p.coast) + 5 * p.macro + 3 * (1 - smoothstep(0, 30, p.massif)),
     ramp: (p) => 14 + 46 * (1 - p.headland),
     hills: 4,
   },

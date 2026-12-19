@@ -32,11 +32,11 @@ export const INTAKE_QUESTS: readonly QuestDefinition[] = [
     steps: [
       {
         id: 'landing',
-        journal: 'You wake on the jetty at Bellwater Lock. Ring the bronze Salvage Bell beside you to call the pilot.',
+        journal: 'You wake between the funnels of a grounded tug at Bellwater Lock. Ring the bronze Salvage Bell beside you to call the pilot.',
         fieldNote: 'Click the bell to walk over and ring it. Drag to look around. Right-click an object for more actions.',
         objectives: [{ type: 'interactWith', objectId: 'landing-bell', label: 'Ring the Salvage Bell' }],
       },
-      { id: 'vale', journal: 'Follow the route north from the amber mark to Sergeant Vale inside the Pilot House.', fieldNote: 'Click ground to walk or click Vale to approach and talk. Drag to turn the camera.', objectives: [{ type: 'talkTo', npcId: 'sergeant-vale', label: 'Report to Sergeant Vale' }], onComplete: [{ type: 'giveItem', itemId: 'meridian-scrip', count: 30 }] },
+      { id: 'vale', journal: 'Walk north between the red funnels to Sergeant Vale inside the Pilot House.', fieldNote: 'Click ground to walk or click Vale to approach and talk. Drag to turn the camera.', objectives: [{ type: 'talkTo', npcId: 'sergeant-vale', label: 'Report to Sergeant Vale' }], onComplete: [{ type: 'giveItem', itemId: 'meridian-scrip', count: 30 }] },
       {
         id: 'kit',
         journal: 'Draw your issue kit from Armourer Kade in the Salvage Works.',
@@ -209,7 +209,7 @@ export const INTAKE_DIALOGUES: readonly DialogueDefinition[] = [
       { node: 'chat' },
     ],
     nodes: {
-      bell: say('Ring the Salvage Bell on the jetty first. I need to know how many answer.'),
+      bell: say('Ring the Salvage Bell on the deck first. I need to know how many answer.'),
       welcome: say('Thirty answers. I counted twice. We hauled you up at low water, tangled in an eel net. You were calling for your crew. Here, take this for a hot meal.', 'welcome-2'),
       'welcome-2': say('The pumps are sealed until you have a salvage licence. Cross the timber bridge east to Kade at the Salvage Works. Win a fight with each of his three weapons and bring one specimen back alive.'),
       yard: say('Baton and plate, then follow the iron walkway south to the Dry Dock. Beat a drone. Then Brandt has you.'),
@@ -220,7 +220,7 @@ export const INTAKE_DIALOGUES: readonly DialogueDefinition[] = [
       oath: say('Left hand on the rail. Repeat after me. What the sea gives up, I bring ashore. What calls from below, I answer. I leave no name uncounted.', 'oath-2'),
       'oath-2': say('Licence granted. The Pump House lift is yours. Before you go below, ask Lune why your name was already in the ledger.'),
       reissued: say('Cohort 41. Thirty-one of us went into Site Tallow two years ago. Nobody came out. Then the Roster printed our names again. Every time a page came through, the harbour gave up another body. Breathing.', 'reissued-2'),
-      'reissued-2': say('You were the last. I was the first. That sound under the jetty is the rest of us still calling for help. The Directorate pays us to keep the pumps running. If you want to know what happened at Tallow, walk spinward, round the Massif the way the Span turns. Start at Harrowgate, over the Seam. They need operatives.'),
+      'reissued-2': say('You were the last. I was the first. That sound under the deck is the rest of us still calling for help. The Directorate pays us to keep the pumps running. If you want to know what happened at Tallow, walk spinward, round the Massif the way the Span turns. Start at Harrowgate, over the Seam. They need operatives.'),
       chat: { speaker: 'npc', text: 'Listen when the tide turns. If the bell rings by itself, fetch me.', options: [bye] },
     },
   },

@@ -88,6 +88,11 @@ export const QUEST_PLACEMENTS: Readonly<Record<string, QuestPlacements>> = {
       { id: 'kestrel-commons-quest-returns-board', object: 'returns-board', at: { room: 'commons-stores', dx: 4, dy: 0 } },
     ],
   },
+  'kestrel-lake': {
+    objects: [
+      { id: 'kestrel-lake-quest-shore-trace', object: 'faint-trace', at: { room: 'ground', dx: 27, dy: 24 } },
+    ],
+  },
   'kestrel-intake': {
     objects: [
       { id: 'kestrel-intake-quest-old-lift-book', object: 'old-lift-book', at: { room: 'processing', dx: 15, dy: 6 } },
@@ -174,7 +179,7 @@ export const QUEST_PLACEMENTS: Readonly<Record<string, QuestPlacements>> = {
   },
   'the-bow': {
     objects: [
-      { id: 'the-bow-quest-meridian-nameplate', object: 'meridian-nameplate', at: { room: 'ground', dx: 52, dy: 34 } },
+      { id: 'the-bow-quest-meridian-nameplate', object: 'meridian-nameplate', at: { room: 'ground', dx: 52, dy: 38 } },
     ],
   },
   'the-choir': {

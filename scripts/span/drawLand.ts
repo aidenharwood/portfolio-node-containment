@@ -5,7 +5,7 @@ import { printLandPlan } from '../../packages/shared/src/world/printLandPlan.ts'
 import type { TilePoint, TileRect } from '../../packages/shared/src/world/geometry.ts';
 import { TILE_KINDS, type TileKindId } from '../../packages/shared/src/world/tiles.ts';
 import { valueNoise } from '../../packages/shared/src/world/noise.ts';
-import { codeAt, COLUMNS, HEIGHT, HULL, LAND_ID, landSquares, MASSIF, padOf, placeAt, PLACES, placeById, random, REGIONS, regionAtSquare, regionOfCode, ROWS, SQUARE, WIDTH } from './atlas.ts';
+import { codeAt, COLUMNS, HEIGHT, HULL, LAND_ID, landSquares, MASSIF, padOf, placeAt, PLACES, placeById, random, REGIONS, regionAtSquare, regionOfCode, ROWS, SQUARE, WIDTH, WILD_PINS } from './atlas.ts';
 import { LAYOUT_SOURCES } from '../../packages/shared/src/content/districts/layouts/index.ts';
 import { BRIDGE_PLANS_FOR_LAND, bridgeTiles } from './bridges.ts';
 import { isLandTile, isSeamTile, nearPad, nearRail, nearSeam, railSegments, seamEdges } from './plan.ts';
@@ -109,7 +109,7 @@ const SPILL_HEAD = 7;
 const spillLength = spill.slice(1).reduce((total, point, index) => total + Math.hypot(point.x - spill[index]!.x, point.y - spill[index]!.y), 0);
 const spillLevel = (along: number): number => Math.max(0, Math.round(SPILL_HEAD * (1 - along / spillLength)));
 const LAKES: readonly Lake[] = [
-  { x: 7 * SQUARE + 30, y: 11 * SQUARE + 26, r: 17 },
+  { x: 8 * SQUARE + 30, y: 11 * SQUARE + 26, r: 17 },
   { x: 10 * SQUARE + 40, y: 1 * SQUARE + 34, r: 21 },
   { x: 11 * SQUARE + 6, y: 1 * SQUARE + 40, r: 12 },
 ];
@@ -117,6 +117,14 @@ const squareOf = new Map(Object.values(LAYOUT_SOURCES).flatMap((source) => {
   const layout = source as { readonly id?: string; readonly square?: { readonly column: number; readonly row: number } };
   return layout.id && layout.square ? [[layout.id, layout.square] as const] : [];
 }));
+// Terraform the pinned districts at their atlas positions even when the
+// previous export predates a coastline change.
+for (const { id, column, row } of PLACES) squareOf.set(id, { column, row });
+for (const { column, row, region } of landSquares()) {
+  if (region.code !== 'K' || placeAt(column, row)) continue;
+  const name = WILD_PINS[column + ',' + row]!;
+  squareOf.set(name.toLowerCase().replaceAll(' ', '-'), { column, row });
+}
 const C = regionBox('C');
 const towers: { x: number; y: number; size: number; tile: TileKindId; height: number }[] = [];
 for (let y = C.y + 6; y < C.y + C.height - 8; y += 30) {
