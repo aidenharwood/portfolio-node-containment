@@ -10,7 +10,7 @@ export const OVERWORLD_RECIPE: LevelRecipe = (context) => {
   const land = context.landOf('the-span');
   return {
     id: 'overworld',
-    name: 'The Span',
+    name: 'Breakwater',
     kind: 'floor',
     depth: 0,
     capacity: 300,

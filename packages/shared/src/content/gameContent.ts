@@ -106,12 +106,12 @@ function originalGeography() {
     ...SHIPPED_CONTEXT, landOf: () => land, districtOf: id => districts.get(id)!,
   });
   const lifts = liftsFor((id, anchor) => districts.get(id)!.anchors![anchor]!);
-  return { districts, overworld, lifts, lands: new Map([[land.plan.id, land]]) };
+  return { districts, overworld: { ...overworld, name: 'The Span' }, lifts, lands: new Map([[land.plan.id, land]]) };
 }
 
 export function buildGameContent(realm: Realm): GameContent {
   const { districts: DISTRICTS, overworld, lifts, lands } = realm === 'span' ? originalGeography() : {
-    districts: indexById(SPAN_DISTRICTS), overworld: { ...OVERWORLD, name: 'Breakwater' }, lifts: SPAN_LIFTS, lands: SHIPPED_LANDS,
+    districts: indexById(SPAN_DISTRICTS), overworld: OVERWORLD, lifts: SPAN_LIFTS, lands: SHIPPED_LANDS,
   };
   const INSTALLED = buildInstallations([STORAGE_LOCKER, ...CITY_KIT_OBJECTS, ...LANDMARK_OBJECTS, ...TRANSIT_OBJECTS, ...SPAN_KIT.objects, ...WILD_KIT.objects, ...MEGASTRUCTURE_KIT.objects, ...lifts, ...SPAN_RELICS, ...WARD_SPOTS, ...WARD_STATIONS, ...SPAN_QUEST_OBJECTS]);
   const ASSEMBLY_INDEX: ReadonlyMap<AssemblyId, AssemblyDefinition> = indexById([...ASSEMBLIES, ...TRANSIT_ASSEMBLIES, ...INSTALLED.assemblies]);
