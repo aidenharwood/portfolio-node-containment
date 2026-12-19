@@ -34,6 +34,7 @@ const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX market_orders_by_owner ON market_orders(owner_id);
   `,
+  `CREATE TABLE kitefall (account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, record TEXT NOT NULL);`,
 ];
 
 export type Database = DatabaseSync;

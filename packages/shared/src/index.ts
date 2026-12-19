@@ -1,3 +1,4 @@
+export * from './kitefall.ts';
 export * from './ids.ts';
 export * from './result.ts';
 

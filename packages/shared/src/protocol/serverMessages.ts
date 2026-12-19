@@ -107,6 +107,7 @@ export const ENTITY_CUES = ['levelUp', 'heal', 'work'] as const;
 export type EntityCue = (typeof ENTITY_CUES)[number];
 
 export type ServerMessage =
+  | { readonly type: 'kite.state'; readonly flier: import('../kitefall.ts').Flier | null }
   | { readonly type: 'auth.accepted'; readonly token: string; readonly username: string }
   | { readonly type: 'auth.rejected'; readonly reason: string }
   | { readonly type: 'auth.loggedOut' }

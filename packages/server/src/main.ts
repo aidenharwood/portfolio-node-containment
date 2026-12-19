@@ -1,3 +1,4 @@
+import { Kitefall } from './kitefall.ts';
 import { createServer } from 'node:http';
 import { findContentIssues, GAME_CONTENT } from '@containment/shared';
 import { AccountRepository } from './auth/accountRepository.ts';
@@ -32,7 +33,7 @@ const gameplay = new Gameplay(GAME_CONTENT, characters, {
   autosaveIntervalMs: config.autosaveIntervalMs,
   market: new MarketRepository(database),
 });
-const router = new MessageRouter(auth, characters, gameplay);
+const router = new MessageRouter(auth, characters, gameplay, new Kitefall(database));
 
 const httpServer = createServer(createStaticFileHandler(config.clientDistPath));
 attachWebSocketGateway(httpServer, router);
