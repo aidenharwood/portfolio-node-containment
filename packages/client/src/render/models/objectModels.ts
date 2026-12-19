@@ -13,7 +13,7 @@ import { TRANSIT_BUILDERS } from './transitModels.ts';
 
 export interface AnimatedPart {
   readonly model: VoxelModel;
-  animate(part: Object3D, time: number, seed: number): void;
+  animate(part: Object3D, time: number, seed: number, used?: boolean): void;
 }
 
 export interface ObjectModelParts {

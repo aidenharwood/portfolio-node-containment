@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { countItem, createDefaultDraft, GAME_CONTENT as content, STUDY_INTERACTION } from '@containment/shared';
+import { countItem, createDefaultDraft, GAME_CONTENT as content, STUDY_INTERACTION, usedObjectsOf } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { createHarness, finishDialogue } from './support/testHarness.ts';
 
@@ -50,12 +50,18 @@ test('Second Skin can be played from an empty pack to the surface lift and back 
     h.ticksUntil(() => player.activity === null);
   };
 
+  const used = (id: string) => usedObjectsOf(player.record.flags).includes(level.objects.find(obj => obj.objectId === id)!.instanceId);
+  check('landing');
+  use('s09-vault');
+  assert.equal(used('s09-vault'), false, 'An early attempt must not consume the lockdown');
   check('landing');
   use('s09-reader');
+  assert.ok(used('s09-reader'));
   check('vale');
   talk('dr-nia');
   check('whistle');
   use('s09-vault');
+  assert.ok(used('s09-vault'));
   check('kit');
   talk('tech-bo');
   check('equip');

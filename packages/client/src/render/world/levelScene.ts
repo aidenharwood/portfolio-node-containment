@@ -418,8 +418,9 @@ export class LevelScene {
     for (const view of this.objects.values()) {
       if (view.definition.door) this.slideDoor(view, doors, nearDoors);
       const depleted = depletedObjects.has(view.instanceId);
+      const used = usedObjects.has(view.instanceId);
       for (const { part, animate } of view.animated) {
-        animate(part, time, view.seed);
+        animate(part, time, view.seed, used);
         part.updateMatrix();
         if (depleted) part.visible = false;
       }
@@ -429,7 +430,7 @@ export class LevelScene {
         view.group.scale.y = eased(view.group.scale.y, targetHeight, 0.12);
         view.group.updateMatrix();
       }
-      const isObjective = !depleted && !usedObjects.has(view.instanceId) && objectiveObjectIds.has(view.definition.id) && !(view.definition.countsAs && assemblyInstanceOf(view.instanceId));
+      const isObjective = !depleted && !used && objectiveObjectIds.has(view.definition.id) && !(view.definition.countsAs && assemblyInstanceOf(view.instanceId));
       view.objectiveRing.visible = isObjective;
       if (isObjective) {
         const pulse = 1 + Math.sin(time * 3 + view.seed) * 0.08;

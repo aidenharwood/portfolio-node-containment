@@ -25,6 +25,25 @@ function collar(m:VoxelModel,r:number,y:number,h:number,color:number,emissive=fa
   }
 }
 
+// Each half carries three letters. Keep the clock on the individual mesh
+// so two players can see a different seal state in the same room.
+function maglock(side: -1 | 1): AnimatedPart {
+  const m = new VoxelModel();
+  const x = (n:number) => side === 1 ? n : -n-1;
+  m.fill(x(0),23,23,x(23),36,25,iron).fill(x(0),25,26,x(23),34,26,black);
+  for (const y of [23,35]) m.fill(x(0),y,27,x(23),y+1,27,hazard);
+  m.fill(x(17),26,27,x(21),33,28,steel).fill(x(18),27,29,x(20),32,29,black)
+    .fill(x(19),28,30,x(19),31,30,acid,lit);
+  sign(m,side < 0 ? 'SEA' : 'LED',x(6),27,27,acid);
+  return { model:m, animate(part,t,_seed,used) {
+    part.visible = !!used;
+    if (!used) { part.userData.closing = t; return; }
+    const elapsed = t - (part.userData.closing ?? -1);
+    const remaining = Math.max(0, 1 - elapsed / 0.65);
+    part.position.x = side * 1.28 * remaining * remaining;
+  }};
+}
+
 function vault():ObjectModelParts {
   const m=new VoxelModel();
   // Pressure vessel, independent locking rings, rear inspection lamp.
@@ -92,7 +111,12 @@ function vault():ObjectModelParts {
     const d=Math.hypot(x,y);
     if(d>=11 && d<12.5) subject.set(x,49+y,-5,hot,lit);
   }
-  return done(m,86,{model:subject,animate(part,t){part.position.set(0,-0.24+0.065*Math.sin(1.8*t),0.47);part.rotation.y=0.09*Math.sin(t*0.79);}});
+  return done(m,86,{
+    model:subject, animate(part,t) {
+      part.position.set(0,-0.24+0.065*Math.sin(1.8*t),0.47);
+      part.rotation.y=0.09*Math.sin(t*0.79);
+    },
+  }, maglock(-1), maglock(1));
 }
 
 function reader():ObjectModelParts {
@@ -103,7 +127,20 @@ function reader():ObjectModelParts {
   m.fill(-3,20,1,3,20,3,cold,lit).fill(-8,18,-6,8,29,-4,black);
   m.fill(-8,29,-6,8,29,-4,cyan,lit);
   sign(m,'SCAN',0,22,-3,cyan);
-  return done(m,30);
+  // Two matching profiles flicker into view above the reader after the scan.
+  const matches = new VoxelModel();
+  for (const side of [-1,1]) {
+    const x = side*5, color = side<0 ? cyan : hot;
+    matches.fill(x-2,37,-4,x+2,41,-4,color,lit)
+      .fill(x-1,36,-4,x+1,36,-4,color,lit)
+      .fill(x-3,32,-4,x+3,34,-4,color,lit)
+      .fill(x-4,32,-4,x+4,32,-4,color,lit)
+      .fill(x-2,39,-3,x+2,39,-3,black);
+  }
+  return done(m,30,{ model:matches, animate(part,t,_seed,used) {
+    part.visible = !!used;
+    part.position.y = Math.sin(t*3)*0.045;
+  }});
 }
 
 function bay(kind:'lift'|'armoury'|'canteen'):ObjectModelParts {

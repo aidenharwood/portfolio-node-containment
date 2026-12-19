@@ -1,6 +1,8 @@
 import type { ItemDefinition } from '../../gear/items.ts';
 import type { CreatureDefinition } from '../../combat/creatures.ts';
 import type { WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
+import { active } from '../catalog/dialogueKit.ts';
+import { TUTORIAL_QUEST_ID } from './quests/intake.ts';
 import type { TilePoint } from '../../world/geometry.ts';
 
 type Piece = [WorldObjectModel, string, string, string, number?, number?];
@@ -41,9 +43,14 @@ export function site09Kit(kit: readonly WorldObjectDefinition[], port: TilePoint
   return [...kit, ...extra].map(obj => {
     switch (obj.id) {
       case 's09-reader': return { ...obj, light: { color: '#24ddff', radius: 3, intensity: 0.8 },
-        interactions: [{ verb: 'Scan', effects: [{ type: 'notify', text: 'IDENTITY COLLISION  •  Two live matches. One at the scanner. One inside Cell 09.' }] }] };
+        interactions: [{ verb: 'Scan', oncePerCharacter: true,
+          alreadyUsedText: 'Two matching pulses. One is a beat ahead of yours.',
+          effects: [{ type: 'notify', text: 'IDENTITY COLLISION  •  Two live matches. One at the scanner. One inside Cell 09.' }] }] };
       case 's09-vault': return { ...obj, light: { color: '#ff174b', radius: 6, intensity: 1.5 },
-        interactions: [{ verb: 'Seal', effects: [{ type: 'notify', text: 'Maglocks engaged. The thing inside mouths your name. Four movement alerts appear in Isolation.' }] }] };
+        interactions: [{ verb: 'Seal', oncePerCharacter: true, conditions: [active(TUTORIAL_QUEST_ID, 'whistle')],
+          failureText: 'A doctor must authorise a lockdown. Check in with Dr Nia at the scanner.',
+          alreadyUsedText: 'Seal intact. Something is tapping on the glass in time with your pulse.',
+          effects: [{ type: 'notify', text: 'Maglocks engaged. The thing inside mouths your name. Four movement alerts appear in Isolation.' }] }] };
       case 's09-pylon': return { ...obj, light: { color: '#ff2459', radius: 4, intensity: 0.9, flicker:true } };
       case 's09-strip': return { ...obj, light: { color: '#33eaff', radius: 3, intensity: 0.62 } };
       case 's09-lift': return { ...obj, interactions: [{ verb: 'Ascend to Bellwater Lock', effects: [{ type: 'teleport', districtId: 'site-kestrel', position: port }] }] };
