@@ -117,7 +117,9 @@ test('a segment meets a box only between its ends', () => {
 test('a chunk of the Kestrel hub carries one roof piece per building it holds, through packing', () => {
   const overworld = GAME_CONTENT.levels.get('overworld') as ResolvedLevel;
   const layout = ownedLayoutOf(overworld, overworld.scene);
-  const region = { x: 320, y: 704, width: 32, height: 32 };
+  const hub = GAME_CONTENT.districts.get('kestrel-commons')?.square;
+  assert.ok(hub);
+  const region = { x: hub.column * 64, y: hub.row * 64, width: 32, height: 32 };
   const plan = planChunkStructure(layout, decalsForLevel(overworld), region);
   for (const step of plan.steps) step();
   const structure = plan.result();

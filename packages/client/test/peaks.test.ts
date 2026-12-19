@@ -86,13 +86,18 @@ const isRock = (x: number, y: number): boolean => scene.tileAt({ x, y }) === 'ro
 
 test('the Massif breaks off the grid lines in spurs and lobes and climbs from its foot in ledges', () => {
   const south: number[] = [];
-  for (let x = 386; x <= 555; x++) {
-    let y = 720;
-    while (y > 560 && !isRock(x, y)) y--;
+  // Measure the uninterrupted wild face. The two harbour districts to
+  // the west now have level foundations right against the mountain.
+  const foot = GAME_CONTENT.districts.get('lakeside')?.square;
+  assert.ok(foot);
+  const edge = foot.row * 64;
+  for (let x = foot.column * 64; x < (foot.column + 1) * 64; x++) {
+    let y = edge + 63;
+    while (y > edge - 64 && !isRock(x, y)) y--;
     south.push(y);
   }
   assert.ok(Math.max(...south) - Math.min(...south) >= 12, `south foot ${Math.min(...south)}..${Math.max(...south)}`);
-  assert.ok(south.filter((y) => y > 648).length >= south.length * 0.4, `${south.filter((y) => y > 648).length} of ${south.length} off the line`);
+  assert.ok(south.filter((y) => y > edge + 8).length >= south.length * 0.4, `${south.filter((y) => y > edge + 8).length} of ${south.length} off the line`);
   const west: number[] = [];
   for (let y = 386; y <= 630; y++) {
     let x = 250;
