@@ -31,7 +31,7 @@ import { buildInstallations } from './installations.ts';
 import { SHIPPED_LANDS } from './land/index.ts';
 import { buildLevelIndex, locate, type LevelIndex } from './levelIndex.ts';
 import { OVERWORLD, OVERWORLD_RECIPE, SPAWN_DISTRICT_ID } from './levels/overworld.ts';
-import { reefLife, shoalKit } from './span/shoal.ts';
+import { reefLife, shoalKit, watchGear } from './span/shoal.ts';
 import { BELOW_LEVELS, SHOAL_RECIPE } from './levels/below.ts';
 import { CURRENCY_ITEMS } from './catalog/currency.ts';
 import { CREATURE_UNIQUES, FIELD_GEAR, FIELD_GEAR_RECIPES } from './catalog/uniques.ts';
@@ -135,7 +135,7 @@ export function buildGameContent(realm: Realm): GameContent {
 
 
   return {
-    items: indexById([...CURRENCY_ITEMS, ...WARD_MATERIALS, ...WARD_FOOD, ...WARD_KITS, ...WARD_GEAR, ...WARD_UNIQUES, ...MASTERY_MANTLES, ...CREATURE_UNIQUES, ...FIELD_GEAR, ...SPAN_QUEST_ITEMS]),
+    items: indexById([...CURRENCY_ITEMS, ...WARD_MATERIALS, ...WARD_FOOD, ...WARD_KITS, ...(island ? WARD_GEAR.map(watchGear) : WARD_GEAR), ...WARD_UNIQUES, ...MASTERY_MANTLES, ...CREATURE_UNIQUES, ...FIELD_GEAR, ...SPAN_QUEST_ITEMS]),
     renamedItems: RENAMED_WARD_ITEMS,
     npcs: indexById([...SPAN_NPCS, ...WILD_NPCS, ...QUEST_FOLK_NPCS]),
     worldObjects: indexById(INSTALLED.objects),

@@ -1,3 +1,4 @@
+import type { ItemDefinition } from '../../gear/items.ts';
 import type { CreatureDefinition } from '../../combat/creatures.ts';
 import type { WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
 import type { TilePoint } from '../../world/geometry.ts';
@@ -64,4 +65,21 @@ export function reefLife(c: CreatureDefinition): CreatureDefinition {
       containment: { ...c.containment!, procedures: 'Weaken the jelly and seal it while it still shines. A single specimen can hold the memory of an entire crew.' } };
     default: return c;
   }
+}
+
+const watchIssue: Readonly<Record<string,string>> = {
+  'scrap-shock-baton': 'A brass boat hook wired to a pilot lamp. The inner curve sparks when it touches metal.',
+  'scrap-coil-pistol': 'A short flare pistol rebuilt to fire a coil dart. Three hot rings around the barrel.',
+  'scrap-psi-focus': 'A hand lens in a ring of brass, tuned to the beat of the Daystar.',
+  'scrap-carapace': 'Overlapping green scales on an oilskin vest. A glass pressure gauge sits over the heart.',
+  'scrap-gauntlets': 'Rigger’s cuffs with brass plates over the wrists and a hook for the safety line.',
+};
+
+// Keep the recipes, trade IDs and combat stats of already issued equipment.
+export function watchGear(item: ItemDefinition): ItemDefinition {
+  const examine = watchIssue[item.id];
+  if (!examine || !item.equipment) return item;
+  const primary = '#18847c', secondary = '#ffc162';
+  const visual = { ...item.equipment.visual, primary, secondary, emissive: '#73f5e3', watchIssue: true };
+  return { ...item, examine, iconColors: [primary,secondary], equipment: { ...item.equipment, visual } };
 }

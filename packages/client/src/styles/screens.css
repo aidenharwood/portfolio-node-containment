@@ -739,3 +739,9 @@
   .realm-layout .screen-header h1 { font-size: 24px; }
   .realm-layout .screen-header { margin-bottom: 14px; }
 }
+.realm-card.breakwater img { object-position: 50% 24%; image-rendering: auto; }
+@media (max-width: 640px) and (max-height: 710px) {
+  .realm-card { padding: 11px 14px; gap: 4px; }
+  .realm-card img { height: clamp(58px, 12dvh, 84px); }
+  .realm-caption { padding-top: 10px; }
+}

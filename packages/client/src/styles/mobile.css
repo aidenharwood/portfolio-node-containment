@@ -1216,3 +1216,14 @@ body {
     display: none;
   }
 }
+
+@media (max-width: 760px) and (min-height: 521px) {
+  .hud-top-left > .hud-objectives .objectives-list {
+    max-height: min(var(--objectives-room, 25dvh), 25dvh);
+    scrollbar-width: thin;
+  }
+
+  .hud-top-left > .hud-objectives .objective-label {
+    overflow-wrap: anywhere;
+  }
+}

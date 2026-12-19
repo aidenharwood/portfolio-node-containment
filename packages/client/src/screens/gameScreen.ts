@@ -647,7 +647,10 @@ export function createGameScreen(app: AppNavigator): Screen {
     .map((rect) => rect.top));
   const placeCompactHud = () => {
     const compact = isCompactLayout();
-    const objectivesHome = !compact || (compactLandscape.matches && !sidePanel.isCollapsed) ? topLeft : topRight;
+    // Use the space beside the minimap before covering the character or the
+    // next quest target. Fall back to stacking when large text leaves no room.
+    const besideMap = compactPortrait.matches && sidePanel.isCollapsed && topLeft.clientWidth >= 148;
+    const objectivesHome = !compact || besideMap || (compactLandscape.matches && !sidePanel.isCollapsed) ? topLeft : topRight;
     if (objectives.element.parentElement !== objectivesHome) objectivesHome.append(objectives.element);
     if (activity.element.parentElement !== chatAbove) chatAbove.insertBefore(activity.element, chat.toasts);
     if (compact) {

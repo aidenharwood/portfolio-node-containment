@@ -6,7 +6,7 @@ export function createWorldsScreen(enter: (realm: Realm) => void, logout: () => 
   const backdrop = createBackdrop();
   const card = (realm: Realm, title: string, label: string, details: string) =>
     h('button', { className: 'realm-card panel ' + realm, onclick: () => enter(realm) },
-      h('img', { src: '/' + realm + '.png', alt: '' }),
+      h('img', { src: realm === 'breakwater' ? '/ember-shoal.webp' : '/span.png', alt: '' }),
       h('span', { className: 'eyebrow' }, label),
       h('strong', {}, title),
       h('span', {}, details),
@@ -19,8 +19,8 @@ export function createWorldsScreen(enter: (realm: Realm) => void, logout: () => 
         h('button', { className: 'button ghost', onclick: logout }, 'Sign out')),
       h('div', { className: 'realm-grid' },
         card('span', 'The Span', 'Original world', 'Return to the original coast with your existing characters and gear.'),
-        card('breakwater', 'Breakwater', 'New map · Prototype', 'Begin on Ember Shoal. Train with the lighthouse keeper and uncover the signal beneath Mirror Reef.')),
-      h('p', { className: 'realm-caption' }, 'Your login works in both worlds. Characters, progress and markets stay in the world you choose.'),
+        card('breakwater', 'Breakwater', 'New map · Prototype', 'Begin on Ember Shoal and trace a distress call beneath Mirror Reef.')),
+      h('p', { className: 'realm-caption' }, 'One login. Each world has its own characters, progress and market.'),
     ));
   return { element, unmount: () => backdrop.dispose() };
 }

@@ -10,6 +10,15 @@ test('original Span saves stay in the original roster and Breakwater has a separ
   const db = openDatabase(':memory:');
   try {
     const original = buildGameContent('span');
+    assert.equal(original.levels.has('ember-shoal'), false);
+    assert.equal(GAME_CONTENT.levels.has('ember-shoal'), true);
+    for (const id of ['scrap-shock-baton','scrap-coil-pistol','scrap-psi-focus','scrap-carapace','scrap-gauntlets']) {
+      const spanKit = original.items.get(id)?.equipment;
+      const islandKit = GAME_CONTENT.items.get(id)?.equipment;
+      assert.ok(islandKit?.visual.watchIssue, id);
+      assert.ok(!spanKit?.visual.watchIssue, id);
+      assert.deepEqual(islandKit.stats, spanKit?.stats);
+    }
     const accountId = 'account-1';
     db.exec("INSERT INTO accounts VALUES ('account-1','one','x',0)");
     const draft = { ...createDefaultDraft(), name: 'River Tarn' };

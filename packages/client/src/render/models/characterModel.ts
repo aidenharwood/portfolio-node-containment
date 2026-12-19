@@ -1,3 +1,4 @@
+import { watchTool, watchVest } from './watchGear.ts';
 import {
   GAME_CONTENT,
   type BodyType,
@@ -606,10 +607,11 @@ function buildTorso(build: Build, visuals: GearVisuals, uniform: Uniform): Voxel
     model.paintExisting(-build.hipHalf, HIP_Y, -2, build.hipHalf, HIP_Y, 2, 0x121518);
     model.set(0, HIP_Y, 3, 0x8f8a74);
   }
-  if (torso) TORSO_GEAR[torso.shape](model, build, torso);
+  if (torso?.watchIssue) watchVest(model,build.shoulderHalf,13);
+  else if (torso) TORSO_GEAR[torso.shape](model, build, torso);
   else uniformTorso(model, uniform, build.hipHalf, build.shoulderHalf, (y, x) => torsoFront(build, y, x), !visuals.back);
-  if (torso?.motif) TORSO_MOTIF[torso.motif](model, build, torso);
-  const torsoPaint = torso && formPaintOf(torso);
+  if (torso?.motif && !torso.watchIssue) TORSO_MOTIF[torso.motif](model, build, torso);
+  const torsoPaint = torso && !torso.watchIssue && formPaintOf(torso);
   if (torsoPaint) torsoForm(model, { half: (y) => torsoHalf(build, y), front: (y, x) => torsoFront(build, y, x), shoulderHalf: build.shoulderHalf, hipHalf: build.hipHalf }, torsoPaint);
   if (visuals.back) {
     const backPaint = formPaintOf(visuals.back);
@@ -666,7 +668,9 @@ function buildArm(appearance: CharacterAppearance, build: Build, visuals: GearVi
   const shoulderPaint = torso?.shape === 'plate' ? formPaintOf(torso) : null;
   if (shoulderPaint) shoulderForm(model, armFrame, shoulderPaint, SHOULDER_Y + 1);
   const glovePaint = gloves && formPaintOf(gloves);
-  if (glovePaint) gloveForm(model, armFrame, glovePaint);
+  if (gloves?.watchIssue) {
+    model.fill(x0-1,15,-2,x1+1,15,1,0xffbe50).set(armFrame.outer,14,2,0x73f5e3,VOXEL_EMISSIVE);
+  } else if (glovePaint) gloveForm(model, armFrame, glovePaint);
 
   if (side < 0 && visuals.secondary) HELD_GEAR[visuals.secondary.shape](model, visuals.secondary, x1);
   return model;
@@ -712,6 +716,10 @@ function addWeaponMotif(model: VoxelModel, gear: WornGear<'primary'>, handX: num
 
 function buildHeld(gear: WornGear<'primary'>, handX: number): VoxelModel {
   const model = new VoxelModel();
+  if (gear.watchIssue) {
+    const tool = watchTool(gear.shape,handX);
+    if (tool) return tool;
+  }
   HELD_GEAR[gear.shape](model, gear, handX);
   addWeaponMotif(model, gear, gear.shape === 'resonator' ? RESONATOR_AXIS : handX);
   const paint = formPaintOf(gear);
