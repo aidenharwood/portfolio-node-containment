@@ -82,7 +82,7 @@ export function createRosterScreen(app: AppNavigator, roster: readonly Character
       { className: 'roster-layout' },
       h('header', { className: 'screen-header' },
         h('div', {}, h('p', { className: 'eyebrow' }, `Signed in as ${app.username}`), h('h1', {}, 'Personnel Files')),
-        h('button', { className: 'button ghost', onclick: () => app.connection.send({ type: 'auth.logout' }) }, 'Sign out'),
+        h('button', { className: 'button ghost', onclick: () => app.showWorlds() }, 'Worlds'),
       ),
       h('div', { className: 'roster-grid' },
         ...cards,

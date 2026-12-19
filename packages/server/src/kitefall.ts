@@ -3,7 +3,9 @@ import type { Database } from './persistence/database.ts';
 
 export class Kitefall {
   private readonly db: Database;
-  constructor(db: Database) { this.db = db; }
+  constructor(db: Database) {
+    this.db = db;
+  }
 
   // Read the latest state even when the same account plays from multiple tabs.
   handle(account: string, message: ClientMessageOf<'kite.open' | 'kite.act'>): Flier | null {

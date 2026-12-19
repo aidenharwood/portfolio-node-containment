@@ -1,3 +1,4 @@
+import { flightScreen } from './kitefall/screen.ts';
 import type { CharacterSummary } from '@containment/shared';
 import type { GameConnection } from './net/gameConnection.ts';
 import { createCreatorScreen } from './screens/creatorScreen.ts';
@@ -8,12 +9,13 @@ import { tokenStore } from './state/tokenStore.ts';
 import { WorldState } from './state/worldState.ts';
 import { h, type Screen } from './ui/dom.ts';
 
-type ScreenName = 'login' | 'roster' | 'creator' | 'game' | 'connecting';
+type ScreenName = 'worlds' | 'login' | 'roster' | 'creator' | 'game' | 'connecting';
 
 export interface AppNavigator {
   readonly connection: GameConnection;
   readonly world: WorldState;
   readonly username: string;
+  showWorlds(): void;
   showRoster(): void;
   showCreator(): void;
 }
@@ -65,6 +67,19 @@ export class App implements AppNavigator {
     this.mount('creator', createCreatorScreen(this, this.roster.length > 0));
   }
 
+  showWorlds(): void {
+    const url = new URL(location.href);
+    const direct = url.searchParams.get('world') === 'kitefall';
+    if (direct) {
+      url.searchParams.delete('world');
+      history.replaceState(null, '', url);
+    }
+    this.mount('worlds', flightScreen(this.connection, () => {
+      if (this.roster.length) this.showRoster();
+      else this.showCreator();
+    }, direct));
+  }
+
   private listen(): void {
     this.connection.on('auth.accepted', ({ token, username }) => {
       this.resuming = false;
@@ -84,7 +99,8 @@ export class App implements AppNavigator {
     this.connection.on('character.roster', ({ characters, maxCharacters }) => {
       this.roster = characters;
       this.maxCharacters = maxCharacters;
-      if (characters.length === 0) this.showCreator();
+      if (this.screenName !== 'roster') this.showWorlds();
+      else if (characters.length === 0) this.showCreator();
       else this.showRoster();
     });
     this.connection.on('world.entered', () => {

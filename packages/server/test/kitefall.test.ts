@@ -16,21 +16,25 @@ test('Kitefall saves one independent traveller per account without a Span charac
     assert.equal(saved?.step, 1);
     assert.equal(world.handle('b', { type: 'kite.open' }), null);
     assert.equal(db.prepare('SELECT * FROM characters').get(), undefined);
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });
 
 test('the entire tutorial is playable, including a failed fight and retreat', () => {
   const p = newFlier('Ivy', 1);
-  function act(...actions: FlightAction[]) { for (const a of actions) fly(p, a); }
+  function act(...actions: FlightAction[]) {
+    for (const a of actions) fly(p, a);
+  }
   act('horn', 'loom', 'moth', 'winch');
   assert.equal(p.step, 0);
   assert.equal(p.wing, 0);
-  act('sora','flax','flax','ore','loom','wear','moth','moth','moth','winch','market','eat');
+  act('sora', 'flax', 'flax', 'ore', 'loom', 'wear', 'moth', 'moth', 'moth', 'winch', 'market', 'eat');
   assert.equal(p.step, 9);
-  act('guardian','guardian','guardian');
+  act('guardian', 'guardian', 'guardian');
   assert.equal(p.x, perches.inn[0]);
   assert.equal(p.wing, 2);
-  act('guardian','guard','inn','guardian','guard','guardian','guard','guardian','horn');
+  act('guardian', 'guard', 'inn', 'guardian', 'guard', 'guardian', 'guard', 'guardian', 'horn');
   assert.equal(p.step, lessons.length);
   assert.equal(p.shells, 12);
 });
