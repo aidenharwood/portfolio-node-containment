@@ -251,7 +251,9 @@ export function createGameScreen(app: AppNavigator): Screen {
     const district = world.currentDistrict();
     if (!district) return;
     const layerLabel = world.layer > 1 ? ` · Layer ${world.layer}` : '';
-    replaceChildren(zoneBanner, h('p', { className: 'zone-subtitle' }, district.subtitle + layerLabel), h('h2', { className: 'zone-name' }, district.name));
+    const sector = world.currentSector();
+    const label = sector ? district.name + (sector.safe ? ' · Secure' : ' · Live threats') : district.subtitle;
+    replaceChildren(zoneBanner, h('p', { className: 'zone-subtitle' }, label + layerLabel), h('h2', { className: 'zone-name' }, sector?.name ?? district.name));
     zoneBanner.classList.remove('visible');
     void zoneBanner.offsetWidth;
     zoneBanner.classList.add('visible');
@@ -271,8 +273,10 @@ export function createGameScreen(app: AppNavigator): Screen {
 
   const followDistrict = () => {
     const district = world.currentDistrict();
-    if (!district || district.id === shownDistrictId) return;
-    shownDistrictId = district.id;
+    if (!district) return;
+    const key = district.id + '/' + (world.currentSector()?.id ?? '');
+    if (key === shownDistrictId) return;
+    shownDistrictId = key;
     minimap.refreshTitle();
     showZoneBanner();
   };

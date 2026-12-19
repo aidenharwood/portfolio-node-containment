@@ -1,5 +1,6 @@
 import {
   chunkKeyOf,
+  innermostArea,
   createObjectWalkabilityGrid,
   doorTilesOf,
   withOpenDoors,
@@ -246,6 +247,12 @@ export class WorldState {
 
   get selfEntity(): ClientEntity | undefined {
     return this.selfEntityId ? this.entities.get(this.selfEntityId) : undefined;
+  }
+
+  currentSector() {
+    const level = this.zone?.definition;
+    const position = this.selfEntity?.to;
+    return level?.id === 'site-09' && position ? innermostArea(level.areas, position) : undefined;
   }
 
   currentDistrict(): DistrictDefinition | undefined {

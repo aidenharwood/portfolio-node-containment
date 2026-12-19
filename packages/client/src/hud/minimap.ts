@@ -143,7 +143,7 @@ export class Minimap {
   }
 
   refreshTitle(): void {
-    const name = this.world.currentDistrict()?.name ?? this.world.zone?.definition.name ?? '';
+    const name = this.world.currentSector()?.name ?? this.world.currentDistrict()?.name ?? this.world.zone?.definition.name ?? '';
     this.title.textContent = this.world.layer > 1 ? `${name} · L${this.world.layer}` : name;
   }
 

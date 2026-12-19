@@ -6,11 +6,41 @@ import { CHARACTER_VOXEL_SIZE } from '../world/worldScale.ts';
 import { swingCurve, type EntityRig } from './entityRig.ts';
 
 const ink = 0x101123, steel = 0x405372, ceramic = 0xd1d9d7, red = 0xff243c, amber = 0xffa628;
-type Species = 'needleTurret' | 'staticVeil' | 'riotFrame' | 'redaction';
+type Species = 'needleTurret' | 'staticVeil' | 'riotFrame' | 'redaction' | 'strainer' | 'cinder' | 'monitor';
 
 function subject(species: Species): VoxelModel {
   const m = new VoxelModel();
-  if (species === 'needleTurret') {
+  if (species === 'strainer') {
+    // Jointed outriggers and a ratchet jaw below a single sight.
+    m.fill(-5,4,-6,5,11,5,steel).fill(-4,12,-5,4,13,3,ceramic)
+      .fill(-5,3,6,5,10,7,ink).fill(-2,11,5,2,11,6,red,glow);
+    for (let x=-4;x<=4;x+=2) m.fill(x,7,8,x,10,8,ceramic).fill(x+1,3,8,x+1,6,8,ceramic);
+    for (const s of [-1,1]) for (const z of [-5,0,5]) {
+      m.fill(s*5,6,z-1,s*8,8,z+1,ink).fill(s*8,2,z,s*9,7,z+1,steel)
+        .fill(s*8,0,z,s*10,2,z+1,ink).set(s*9,6,z+2,amber,glow);
+    }
+  } else if (species === 'cinder') {
+    m.fill(-4,6,-3,4,17,3,0x5a2632).fill(-3,19,-3,3,25,3,ink)
+      .fill(-2,21,4,2,23,4,amber,glow).fill(-4,24,-3,4,25,5,0xb24a19);
+    for(let y=9;y<=17;y+=3) m.fill(-3,y,4,3,y,4,0xff6115,glow);
+    for(const s of [-1,1]) {
+      m.fill(s*2,2,-2,s*3,7,2,ink).fill(s*4,14,-3,s*9,18,3,steel)
+        .fill(s*7,7,-1,s*9,14,3,ink).fill(s*7,5,0,s*9,7,4,amber,glow);
+      for(let i=0;i<4;i++) m.fill(s*(i+2),i*2,-1,s*(i+2),i*2+1,1,0xff6014,glow);
+    }
+  } else if (species === 'monitor') {
+    m.fill(-8,7,-5,8,18,5,0x33142d).fill(-9,6,1,9,19,5,steel)
+      .fill(-8,7,6,8,18,6,ink).fill(-7,8,7,7,17,7,0x601448);
+    for(let x=-6;x<=6;x++){
+      const h=3-Math.floor(Math.abs(x)/2);
+      m.fill(x,13-h,8,x,13+h,8,0xff2876,glow);
+    }
+    m.fill(-1,10,9,1,16,9,ink).set(1,15,10,0xffffff,glow);
+    for(const s of [-1,1]) for(let i=0;i<=6;i++) {
+      m.set(s*(i+1),19+i,0,steel);
+      m.fill(s*(3+Math.floor(i/2)),i,0,s*(4+Math.floor(i/2)),i,1,ink);
+    }
+  } else if (species === 'needleTurret') {
     m.fill(-4,4,-4,4,6,4,steel).fill(-2,7,-2,2,9,2,ink);
     for (const s of [-1,1]) {
       for (const t of [-1,1]) {
@@ -79,7 +109,7 @@ function subject(species: Species): VoxelModel {
 }
 
 function factory(species: Species): () => EntityRig {
-  const floats = species === 'staticVeil' || species === 'redaction';
+  const floats = species === 'staticVeil' || species === 'redaction' || species === 'monitor' || species === 'cinder';
   let mesh: ReturnType<VoxelModel['mesh']> | undefined;
   return () => {
     mesh ??= subject(species).mesh(CHARACTER_VOXEL_SIZE,[0,0,0]);
@@ -103,6 +133,7 @@ function factory(species: Species): () => EntityRig {
 }
 
 export const BREACH_CREATURES = {
+  strainer: factory('strainer'), cinder: factory('cinder'), monitor: factory('monitor'),
   needleTurret: factory('needleTurret'), staticVeil: factory('staticVeil'),
   riotFrame: factory('riotFrame'), redaction: factory('redaction'),
 };

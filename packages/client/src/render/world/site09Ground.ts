@@ -56,8 +56,48 @@ function deck(kind:TileKindId,x:number,z:number):number {
   return kind==='concrete' ? 0x495367 : 0x5c6e80;
 }
 
+// Keep distinct metal finishes even with post-processing and point lights off.
+// Each wing has its own edge lighting and wayfinding stripe.
+function wing(x:number,z:number): { deck:number; accent:number; cx:number; cz:number } | undefined {
+  if(z>=60) return x>=52
+    ? {deck:0x39283f,accent:0xff306d,cx:74,cz:76}
+    : {deck:0x584337,accent:0xff9127,cx:30,cz:71};
+  if(z>=37) {
+    if(x>=87) return {deck:0x224859,accent:0x2cade9,cx:98,cz:49};
+    if(x>=56) return {deck:0x79919f,accent:0x39ecff,cx:71,cz:48};
+  }
+  if(x>=87) return {deck:0x255052,accent:0x36f4a1,cx:98,cz:16};
+  if(x>=59) return {deck:0x3b354f,accent:0xb875ff,cx:73,cz:19};
+  if(z<13) return {deck:0x483948,accent:0xff568a,cx:29,cz:7};
+  return undefined;
+}
+
+function wingPanel(x:number,z:number,kind:TileKindId,zone:NonNullable<ReturnType<typeof wing>>):number {
+  const u=x%R, v=z%R;
+  const dx=Math.abs(x+0.5-(zone.cx+0.5)*R), dz=Math.abs(z+0.5-(zone.cz+0.5)*R);
+  const radial=Math.hypot(dx,dz);
+  // Painted circles isolate major equipment. Segment them at each eighth turn.
+  if(zone.cz!==7 && Math.abs(radial-42)<2 && Math.floor((Math.atan2(dz,dx)+0.03)*16)%4!==0) return zone.accent;
+  if(kind==='hazard') return (x+z)%8<4 ? warning : ink;
+  if(kind==='grate'){
+    if(u===0 || v===0) return edge;
+    if(u===1 && v<6) return zone.accent;
+    return (x+z)%3===0 ? 0x37425d : ink;
+  }
+  if((Math.abs(dx-16)<1 || Math.abs(dz-16)<1) && (x+z)%16<11) return zone.accent;
+  if(u===0 || v===0) return ink;
+  if(u===1 || v===1) return edge;
+  if((u===2 || u===7) && (v===2 || v===7)) return ironBolt;
+  if(zone.cz===16 && (u+v)%7===1) return 0x326964;
+  if(zone.cz===48 && (u===6 || v===6)) return 0x98b4bd;
+  return zone.deck;
+}
+
+const ironBolt=0x212937;
+
 export function paintSite09(c:VoxelCanvas,kind:TileKindId,tx:number,ty:number):void {
   const wear=noise3(tx,ty,0,83);
+  const zone=wing(tx,ty);
   for(let x=tx*R;x<(tx+1)*R;x++) for(let z=ty*R;z<(ty+1)*R;z++) {
     c.set(x,0,z,ink);
     if (kind==='water') continue;
@@ -65,13 +105,13 @@ export function paintSite09(c:VoxelCanvas,kind:TileKindId,tx:number,ty:number):v
       const f=x%8===0 || z%8===0;
       for(let y=1;y<=17;y++) {
         const lamp=y===14 && x%16<11 && z%16<11;
-        const col=lamp ? ice : y===6 || y===7 ? 0xab2849 : y<5 || y===15 || f ? ink : y===17 ? edge : 0x41536a;
+        const col=lamp ? zone?.accent ?? ice : y===6 || y===7 ? zone?.accent ?? 0xab2849 : y<5 || y===15 || f ? ink : y===17 ? edge : 0x41536a;
         c.set(x,y,z,col,lamp?VOXEL_EMISSIVE:undefined);
       }
       continue;
     }
-    const color=deck(kind,x,z);
-    const lit=color===ice || color===scarlet;
+    const color=zone ? wingPanel(x,z,kind,zone) : deck(kind,x,z);
+    const lit=color===ice || color===scarlet || (color===zone?.accent && (x+z)%16<4);
     c.set(x,1,z,lit ? color : jitter(jitter(color,0.026,wear),0.018,noise3(x,z,1)),lit?VOXEL_EMISSIVE:undefined);
   }
 }

@@ -1,3 +1,4 @@
+import { FACILITY_CREATURES, FACILITY_DIALOGUES, FACILITY_QUESTS, FACILITY_STAFF } from './span/facility.ts';
 import { SITE_DIALOGUES, secondSkin, siteDialogue } from './span/quests/breakwater.ts';
 import { drawLand } from '../world/landPlan.ts';
 import { parseLandPlan } from '../world/landSchema.ts';
@@ -128,8 +129,8 @@ export function buildGameContent(realm: Realm): GameContent {
     return location;
   }
 
-  const quests = realm === 'span' ? SPAN_QUESTS : SPAN_QUESTS.map(secondSkin);
-  const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : [...SPAN_QUEST_DIALOGUES.map(siteDialogue), ...SITE_DIALOGUES];
+  const quests = realm === 'span' ? SPAN_QUESTS : [...SPAN_QUESTS.map(secondSkin), ...FACILITY_QUESTS];
+  const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : [...SPAN_QUEST_DIALOGUES.map(siteDialogue), ...SITE_DIALOGUES, ...FACILITY_DIALOGUES];
   const lines = realm === 'span' ? SPAN_QUESTLINES : SPAN_QUESTLINES.map(line => line.id === 'act-one-intake'
     ? { ...line, summary: 'Site 09 detects two live operatives sharing a single identity.' } : line);
 
@@ -137,19 +138,22 @@ export function buildGameContent(realm: Realm): GameContent {
   return {
     items: indexById([...CURRENCY_ITEMS, ...WARD_MATERIALS, ...WARD_FOOD, ...WARD_KITS, ...(siteEnabled ? WARD_GEAR.map(siteGear) : WARD_GEAR), ...WARD_UNIQUES, ...MASTERY_MANTLES, ...CREATURE_UNIQUES, ...FIELD_GEAR, ...SPAN_QUEST_ITEMS]),
     renamedItems: RENAMED_WARD_ITEMS,
-    npcs: indexById([...SPAN_NPCS, ...WILD_NPCS, ...QUEST_FOLK_NPCS]),
+    npcs: indexById([...SPAN_NPCS, ...WILD_NPCS, ...QUEST_FOLK_NPCS, ...(siteEnabled ? FACILITY_STAFF : [])]),
     worldObjects: indexById(INSTALLED.objects),
     assemblies: ASSEMBLY_INDEX,
     dialogues: indexById<DialogueDefinition>(combineDialogues([...SPAN_BASE_DIALOGUES, ...WILD_DIALOGUES, ...QUEST_FOLK_DIALOGUES, ...conversations], (questId) => quests.find((quest) => quest.id === questId)?.name ?? questId)),
     quests: indexById<QuestDefinition>(quests),
-    questlines: indexById<QuestlineDefinition>(lines),
+    questlines: indexById<QuestlineDefinition>(siteEnabled ? [...lines, {
+      id:'s09-night-shift', name:'Night Shift', kind:'side', summary:'Find the missing patients on the closed wards of Site 09.',
+      questIds:FACILITY_QUESTS.map(quest => quest.id),
+    }] : lines),
     districts: DISTRICTS,
     levels: LEVEL_INDEX.levels,
     levelOfDistrict: LEVEL_INDEX.levelOfDistrict,
     lands,
     regions: indexById(SPAN_REGIONS),
     tram: buildTramNetwork(SPAN_TRAM_STATIONS, SPAN_TRAM_LINES, DISTRICTS, LEVEL_INDEX),
-    creatures: indexById<CreatureDefinition>(siteEnabled ? SPAN_CREATURES.map(breachLife) : SPAN_CREATURES),
+    creatures: indexById<CreatureDefinition>(siteEnabled ? [...SPAN_CREATURES.map(breachLife), ...FACILITY_CREATURES] : SPAN_CREATURES),
     shops: indexById(SPAN_SHOPS),
     recipes: indexById<RecipeDefinition>([...WARD_RECIPES, ...FIELD_GEAR_RECIPES, ...SPAN_QUEST_RECIPES]),
     contracts: indexById<ContractDefinition>(CONTRACTS),

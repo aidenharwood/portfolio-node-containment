@@ -1,3 +1,4 @@
+import { FACILITY_OBJECTS } from './facility.ts';
 import type { ItemDefinition } from '../../gear/items.ts';
 import type { CreatureDefinition } from '../../combat/creatures.ts';
 import type { WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
@@ -19,6 +20,10 @@ const pieces: Piece[] = [
   ['site09Cable','cable','Optical trunk','Two identical pulses run in opposite directions.'],
 ];
 const fittings: [WorldObjectModel, string, string, string, string][] = [
+  ['site09Spool','spool','Induction winding','Reclaim copper wire from the turbine coils.','cable-drum'],
+  ['site09Shaft','shaft','Filter winch','Raise silt iron from the coolant bed.','dredge-spot'],
+  ['site09Fibre','fibre','Filament bed','Long reeds growing between electrodes.','reed-bed'],
+  ['site09Leak','leak','Condensate leak','A deep trace caught in the cold trap.','culvert-trace'],
   ['site09Press','press','Fabricator','A servo press extrudes field equipment from reclaimed plating.','ward-fabricator'],
   ['site09Furnace','furnace','Refinery','An induction coil inside a ceramic blast shield.','ward-refinery'],
   ['site09Synth','synth','Synthesiser','A sterile mixing chamber with a single-use hypodermic feed.','ward-synthesiser'],
@@ -40,7 +45,7 @@ export function site09Kit(kit: readonly WorldObjectDefinition[], port: TilePoint
     if (!definition) throw new Error('Unknown Site 09 workstation ' + source);
     extra.push({ id: 's09-' + key, model, name, examine, blocksMovement: true, interactions: definition.interactions, furnishing: { mount: 'free', homes: ['street'] } });
   }
-  return [...kit, ...extra].map(obj => {
+  return [...kit, ...extra, ...FACILITY_OBJECTS].map(obj => {
     switch (obj.id) {
       case 's09-reader': return { ...obj, light: { color: '#24ddff', radius: 3, intensity: 0.8 },
         interactions: [{ verb: 'Scan', oncePerCharacter: true,

@@ -2,28 +2,8 @@ import { noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE as lit, VOXEL_GLASS as glass } from '../voxel/voxelKinds.ts';
 import { VoxelModel } from '../voxel/voxelModel.ts';
 import type { AnimatedPart, ObjectModelParts } from './objectModels.ts';
-import { textCells, textWidth } from './glyphs.ts';
-
-const black=0x090d1b, rubber=0x151b2c, iron=0x31394c, steel=0x66758a, white=0xb9c6d4;
-const crimson=0x98203d, red=0xff1539, hot=0xff4278, violet=0xc346ff;
-const cyan=0x24eeff, cold=0xbaffff, acid=0x5affbc, amber=0xffb32c;
-const done=(base:VoxelModel,heightVoxels:number,...animated:AnimatedPart[]):ObjectModelParts=>({base,heightVoxels,animated});
-
-function sign(m:VoxelModel,text:string,x:number,y:number,z:number,color:number,scale=1) {
-  const left=x-Math.floor(textWidth(text)*scale/2);
-  for(const cell of textCells(text)) {
-    const u=left+cell.x*scale,v=y+cell.y*scale;
-    m.fill(u,v,z,u+scale-1,v+scale-1,z,color,lit);
-  }
-}
-const hazard=(x:number,y:number)=>((x+y+128)%8<4 ? 0xffad17 : black);
-
-function collar(m:VoxelModel,r:number,y:number,h:number,color:number,emissive=false) {
-  for(let x=-r;x<=r;x++) for(let z=-r;z<=r;z++) {
-    const d=Math.max(Math.abs(x),Math.abs(z),(Math.abs(x)+Math.abs(z))*0.70);
-    if (d<=r && d>r-3) m.fill(x,y,z,x,y+h-1,z,color,emissive ? lit : undefined);
-  }
-}
+import { black, rubber, iron, steel, white, crimson, red, hot, violet, cyan, cold, acid, amber, done, sign, hazard, collar } from './siteParts.ts';
+import { FACILITY_BUILDERS } from './facilityModels.ts';
 
 // Each half carries three letters. Keep the clock on the individual mesh
 // so two players can see a different seal state in the same room.
@@ -257,6 +237,7 @@ function tray(id:'culture'|'drone'|'residue') {
 }
 
 export const SITE_09_BUILDERS = {
+  ...FACILITY_BUILDERS,
   site09Vault:vault, site09Reader:reader, site09Lift:()=>bay('lift'), site09Rations:()=>bay('canteen'),
   site09Armoury:()=>bay('armoury'), site09Rack:rack, site09Pylon:pylon,
   site09Press:()=>bench('press'), site09Furnace:()=>bench('furnace'), site09Synth:()=>bench('synth'),

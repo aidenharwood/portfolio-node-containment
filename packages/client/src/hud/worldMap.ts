@@ -593,6 +593,23 @@ export class WorldMap {
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.font = '700 16px "Rajdhani", sans-serif';
+    if (level.id === 'site-09') {
+      // A single district contains the entire site. Identify actual destinations
+      // on the floor plan, leaving enough space to see the icons below them.
+      const small = frame.scale < 3.2;
+      context.font = '700 ' + (small ? 10 : 12) + 'px "Rajdhani", sans-serif';
+      for (const { id, name, rect, safe } of level.areas) {
+        const text = id === 'intake' ? 'INTAKE' : name.toUpperCase();
+        const x = frame.offsetX + (rect.x + rect.width / 2) * frame.scale;
+        const y = frame.offsetY + (rect.y + 2) * frame.scale;
+        const w = context.measureText(text).width + 8;
+        context.fillStyle = 'rgba(5, 9, 23, 0.92)';
+        context.fillRect(x-w/2, y-7, w, 14);
+        context.fillStyle = safe ? MAP_CYAN : MAP_AMBER;
+        context.fillText(text, x, y+1);
+      }
+      return;
+    }
     for (const { regionId, x, y } of this.labelsOf(level).regions) {
       const name = (GAME_CONTENT.regions.get(regionId)?.name ?? regionId).toUpperCase();
       const labelX = frame.offsetX + x * frame.scale;
