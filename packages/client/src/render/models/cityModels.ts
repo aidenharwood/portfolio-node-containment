@@ -1,3 +1,4 @@
+import { SHOAL_BUILDERS } from './shoalModels.ts';
 import type { WorldObjectModel } from '@containment/shared';
 import type { Object3D } from 'three';
 import { darken, jitter, lighten, noise3 } from '../voxel/palette.ts';
@@ -2096,6 +2097,7 @@ const spindleNeedle: Builder = () => {
 };
 
 export const CITY_BUILDERS: Readonly<Record<CityModel, Builder>> = {
+  ...SHOAL_BUILDERS,
   streetLamp,
   pathLight,
   bollard,

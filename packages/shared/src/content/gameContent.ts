@@ -1,4 +1,4 @@
-import { pilotDialogue, tugOpening } from './span/quests/breakwater.ts';
+import { WATCH_DIALOGUES, firstLight } from './span/quests/breakwater.ts';
 import { drawLand } from '../world/landPlan.ts';
 import { parseLandPlan } from '../world/landSchema.ts';
 import { buildDistrict } from '../world/layout.ts';
@@ -31,7 +31,8 @@ import { buildInstallations } from './installations.ts';
 import { SHIPPED_LANDS } from './land/index.ts';
 import { buildLevelIndex, locate, type LevelIndex } from './levelIndex.ts';
 import { OVERWORLD, OVERWORLD_RECIPE, SPAWN_DISTRICT_ID } from './levels/overworld.ts';
-import { BELOW_LEVELS } from './levels/below.ts';
+import { shoalKit } from './span/shoal.ts';
+import { BELOW_LEVELS, SHOAL_RECIPE } from './levels/below.ts';
 import { CURRENCY_ITEMS } from './catalog/currency.ts';
 import { CREATURE_UNIQUES, FIELD_GEAR, FIELD_GEAR_RECIPES } from './catalog/uniques.ts';
 import { MASTERY_MANTLES } from './catalog/mastery.ts';
@@ -101,7 +102,7 @@ export type Realm = 'span' | 'breakwater';
 function originalGeography() {
   const land = drawLand(parseLandPlan(originalLand));
   const squares = SQUARE_LAYOUT_IDS.map(id => buildDistrict(ORIGINAL_LAYOUTS[id] ?? LAYOUT_SOURCES[id], land));
-  const districts = indexById([...squares, ...SPAN_BELOW]);
+  const districts = indexById([...squares, ...SPAN_BELOW.filter(d => d.id !== 'ember-shoal')]);
   const overworld = OVERWORLD_RECIPE({
     ...SHIPPED_CONTEXT, landOf: () => land, districtOf: id => districts.get(id)!,
   });
@@ -113,9 +114,13 @@ export function buildGameContent(realm: Realm): GameContent {
   const { districts: DISTRICTS, overworld, lifts, lands } = realm === 'span' ? originalGeography() : {
     districts: indexById(SPAN_DISTRICTS), overworld: OVERWORLD, lifts: SPAN_LIFTS, lands: SHIPPED_LANDS,
   };
-  const INSTALLED = buildInstallations([STORAGE_LOCKER, ...CITY_KIT_OBJECTS, ...LANDMARK_OBJECTS, ...TRANSIT_OBJECTS, ...SPAN_KIT.objects, ...WILD_KIT.objects, ...MEGASTRUCTURE_KIT.objects, ...lifts, ...SPAN_RELICS, ...WARD_SPOTS, ...WARD_STATIONS, ...SPAN_QUEST_OBJECTS]);
+  const kit = [STORAGE_LOCKER, ...CITY_KIT_OBJECTS, ...LANDMARK_OBJECTS, ...TRANSIT_OBJECTS, ...SPAN_KIT.objects, ...WILD_KIT.objects, ...MEGASTRUCTURE_KIT.objects, ...lifts, ...SPAN_RELICS, ...WARD_SPOTS, ...WARD_STATIONS, ...SPAN_QUEST_OBJECTS];
+  const island = realm === 'breakwater';
+  const spawn = island ? 'ember-shoal' : SPAWN_DISTRICT_ID;
+  const START = DISTRICTS.get(spawn)!.anchors!.start!;
+  const INSTALLED = buildInstallations(island ? shoalKit(kit, DISTRICTS.get(SPAWN_DISTRICT_ID)!.anchors!.start!, START) : kit);
   const ASSEMBLY_INDEX: ReadonlyMap<AssemblyId, AssemblyDefinition> = indexById([...ASSEMBLIES, ...TRANSIT_ASSEMBLIES, ...INSTALLED.assemblies]);
-  const LEVEL_INDEX: LevelIndex = buildLevelIndex([overworld, ...BELOW_LEVELS], DISTRICTS, ASSEMBLY_INDEX);
+  const LEVEL_INDEX: LevelIndex = buildLevelIndex([overworld, ...BELOW_LEVELS, ...(island ? [SHOAL_RECIPE(SHIPPED_CONTEXT)] : [])], DISTRICTS, ASSEMBLY_INDEX);
 
   function placed(districtId: DistrictId, position: TilePoint): WorldLocation {
     const location = locate(LEVEL_INDEX, districtId, position);
@@ -123,11 +128,11 @@ export function buildGameContent(realm: Realm): GameContent {
     return location;
   }
 
-  const quests = realm === 'span' ? SPAN_QUESTS : SPAN_QUESTS.map(tugOpening);
-  const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : SPAN_QUEST_DIALOGUES.map(pilotDialogue);
+  const quests = realm === 'span' ? SPAN_QUESTS : SPAN_QUESTS.map(firstLight);
+  const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : [...SPAN_QUEST_DIALOGUES, ...WATCH_DIALOGUES];
   const lines = realm === 'span' ? SPAN_QUESTLINES : SPAN_QUESTLINES.map(line => line.id === 'act-one-intake'
-    ? { ...line, summary: 'A stranded tug picks up a distress call from its own crew.' } : line);
-  const START = DISTRICTS.get(SPAWN_DISTRICT_ID)?.anchors?.start as TilePoint;
+    ? { ...line, summary: 'The Daystar picks out a second lighthouse beneath the waves.' } : line);
+
 
   return {
     items: indexById([...CURRENCY_ITEMS, ...WARD_MATERIALS, ...WARD_FOOD, ...WARD_KITS, ...WARD_GEAR, ...WARD_UNIQUES, ...MASTERY_MANTLES, ...CREATURE_UNIQUES, ...FIELD_GEAR, ...SPAN_QUEST_ITEMS]),
@@ -149,8 +154,8 @@ export function buildGameContent(realm: Realm): GameContent {
     recipes: indexById<RecipeDefinition>([...WARD_RECIPES, ...FIELD_GEAR_RECIPES, ...SPAN_QUEST_RECIPES]),
     contracts: indexById<ContractDefinition>(CONTRACTS),
     newCharacter: {
-      startingLocation: placed(SPAWN_DISTRICT_ID, START),
-      trainingLocation: placed(SPAWN_DISTRICT_ID, START),
+      startingLocation: placed(spawn, START),
+      trainingLocation: placed(spawn, START),
       startingQuestId: TUTORIAL_QUEST_ID,
       kit: STANDARD_ISSUE_KIT,
     },

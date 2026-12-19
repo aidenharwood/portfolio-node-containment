@@ -24,7 +24,7 @@ test('original Span saves stay in the original roster and Breakwater has a separ
     assert.equal(fresh.delete(accountId, first.id), false);
     fresh.insert(second);
     assert.deepEqual(span.listForAccount(accountId).map(record => record.location.position), [{ x: 336, y: 666 }]);
-    assert.deepEqual(fresh.listForAccount(accountId).map(record => record.location.position), [{ x: 478, y: 667 }]);
+    assert.deepEqual(fresh.listForAccount(accountId).map(record => record.location), [{ levelId: 'ember-shoal', position: { x: 32, y: 24 } }]);
     assert.equal(span.findEntryByName(draft.name)?.characterId, first.id);
     assert.equal(fresh.findEntryByName(draft.name)?.characterId, second.id);
     const market = new MarketRepository(db, 'breakwater');

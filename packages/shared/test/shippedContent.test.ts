@@ -41,16 +41,16 @@ test('every Site lift runs from its headhouse down to its facility level and bac
   }
 });
 
-test('the opening quest can be finished between Site Kestrel and Kestrel Commons', () => {
+test('the opening quest can be finished on Ember Shoal', () => {
   const opening = GAME_CONTENT.quests.get(GAME_CONTENT.newCharacter.startingQuestId ?? '');
   assert.ok(opening, 'new characters start on a quest');
-  const home = ['site-kestrel', 'kestrel-commons'].map((id) => GAME_CONTENT.districts.get(id));
+  const home = ['ember-shoal'].map((id) => GAME_CONTENT.districts.get(id));
   const placed = new Set(home.flatMap((district) => (district?.creatures ?? []).map((creature) => creature.creatureId)));
   const people = new Set(home.flatMap((district) => (district?.npcs ?? []).map((npc) => npc.npcId)));
   for (const step of opening.steps) {
     for (const objective of step.objectives) {
-      if (objective.type === 'defeat' || objective.type === 'contain') assert.ok(placed.has(objective.creatureId), `${objective.creatureId} lives at Kestrel`);
-      if (objective.type === 'talkTo') assert.ok(people.has(objective.npcId), `${objective.npcId} stands at Kestrel`);
+      if (objective.type === 'defeat' || objective.type === 'contain') assert.ok(placed.has(objective.creatureId), `${objective.creatureId} lives on the shoal`);
+      if (objective.type === 'talkTo') assert.ok(people.has(objective.npcId), `${objective.npcId} stands on the shoal`);
     }
   }
 });

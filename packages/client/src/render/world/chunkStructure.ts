@@ -138,6 +138,7 @@ const OWNED = new WeakMap<TileLayout, { readonly definition: ResolvedLevel; read
 
 export function ownedLayoutOf(definition: ResolvedLevel, layout: SceneLayout): OwnedLayout {
   const { land } = definition.definition;
+  if (definition.definition.id === 'ember-shoal') return { width: layout.width, height: layout.height, tileAt: p => layout.tileAt(p), heightAt: p => layout.heightAt(p), shoal: true };
   if (!land) return layout;
   const known = OWNED.get(layout);
   if (known?.definition === definition) return known.owned;

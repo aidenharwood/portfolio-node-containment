@@ -108,6 +108,7 @@ export interface LiquidPalette {
 export const COOLANT_PALETTE: LiquidPalette = { deep: 0x041f2a, shallow: 0x13607a, glow: 0x3fa8c0, foam: 0xa8e8f0, level: -0.07, body: 0.9, caustics: 0.6 };
 
 export const WATER_PALETTE: LiquidPalette = { deep: 0x1e3a48, shallow: 0x3a6070, glow: 0x3a7080, foam: 0x8aa6aa, level: -0.105, body: 0.3, caustics: 0.25 };
+export const SHOAL_WATER: LiquidPalette = { deep: 0x0c626f, shallow: 0x41d7be, glow: 0x27c4ab, foam: 0xcfffe1, level: -0.105, body: 0.62, caustics: 0.55 };
 
 export function shoreDepths(isOpen: (x: number, y: number) => boolean, region: TileRect, reach = SHORE_REACH): Float32Array {
   const margin = Math.ceil(reach) + 1;

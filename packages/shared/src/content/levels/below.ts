@@ -12,6 +12,8 @@ const below = (id: string, name: string, depth: number, districtId: string): Lev
   connectors: [],
 });
 
+export const SHOAL_RECIPE = below('ember-shoal', 'Ember Shoal', 0, 'ember-shoal');
+
 export const BELOW_LEVEL_RECIPES: readonly LevelRecipe[] = [
   below('kestrel-b1', 'Bellwater Lock B1', -1, 'kestrel-intake'),
   below('gallowglass-b1', 'Site Gallowglass B1', -1, 'gallowglass-undercity'),

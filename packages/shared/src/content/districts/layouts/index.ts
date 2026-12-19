@@ -142,6 +142,7 @@ import gallowglassUndercity from './gallowglass-undercity.json' with { type: 'js
 import nullBelow from './null-below.json' with { type: 'json' };
 import tallowHolding from './tallow-holding.json' with { type: 'json' };
 import vesperDeep from './vesper-deep.json' with { type: 'json' };
+import emberShoal from './ember-shoal.json' with { type: 'json' };
 
 export const LAYOUT_SOURCES: Readonly<Record<DistrictId, unknown>> = {
   'combine-blocks': combineBlocks,
@@ -287,6 +288,7 @@ export const LAYOUT_SOURCES: Readonly<Record<DistrictId, unknown>> = {
   'null-below': nullBelow,
   'tallow-holding': tallowHolding,
   'vesper-deep': vesperDeep,
+  'ember-shoal': emberShoal,
 };
 
 export const SQUARE_LAYOUT_IDS: readonly DistrictId[] = [
@@ -436,4 +438,5 @@ export const BELOW_LAYOUT_IDS: readonly DistrictId[] = [
   'null-below',
   'tallow-holding',
   'vesper-deep',
+  'ember-shoal',
 ];

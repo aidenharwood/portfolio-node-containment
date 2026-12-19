@@ -236,11 +236,13 @@ test('the salvage bell begins the story without displacing recruits already trai
   assert.deepEqual(resumed.objectiveProgress, [1, 0]);
 });
 
-test('Breakwater answers the distress call and signals the pilot before joining training', () => {
+test('a fresh watch aligns the sun lens, speaks to Nia and calls the skiff', () => {
   const tutorial = quests.get(GAME_CONTENT.newCharacter.startingQuestId!)!;
   const fresh = startQuest(tutorial, probe).progress;
-  const call = advanceQuest(tutorial, fresh, { type: 'interactedWith', objectId: 'tug-radio' }, probe);
-  assert.equal(call.progress.stepId, 'whistle');
-  const signal = advanceQuest(tutorial, call.progress, { type: 'interactedWith', objectId: 'ship-funnel' }, probe);
-  assert.equal(signal.progress.stepId, 'vale');
+  const lens = advanceQuest(tutorial, fresh, { type: 'interactedWith', objectId: 'shoal-lens' }, probe);
+  assert.equal(lens.progress.stepId, 'vale');
+  const keeper = advanceQuest(tutorial, lens.progress, { type: 'talkedTo', npcId: 'keeper-nia' }, probe);
+  assert.equal(keeper.progress.stepId, 'whistle');
+  const signal = advanceQuest(tutorial, keeper.progress, { type: 'interactedWith', objectId: 'shoal-beacon' }, probe);
+  assert.equal(signal.progress.stepId, 'kit');
 });

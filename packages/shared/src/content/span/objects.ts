@@ -124,5 +124,5 @@ export const SPAN_WILD_PROPS: readonly WorldObjectDefinition[] = [
 export const SPAN_KIT: FurnishingKit = {
   objects: [...SPAN_LANDMARKS, ...SPAN_WILD_PROPS, ...SPAN_STREET_PROPS, ...SPAN_CONTAINMENT_PROPS],
   prefabs: SPAN_LANDMARK_PREFABS,
-  signatures: {},
+  signatures: { street: ['shoal-light'] },
 };

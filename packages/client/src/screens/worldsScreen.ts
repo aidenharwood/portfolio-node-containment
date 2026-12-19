@@ -19,7 +19,7 @@ export function createWorldsScreen(enter: (realm: Realm) => void, logout: () => 
         h('button', { className: 'button ghost', onclick: logout }, 'Sign out')),
       h('div', { className: 'realm-grid' },
         card('span', 'The Span', 'Original world', 'Return to the original coast with your existing characters and gear.'),
-        card('breakwater', 'Breakwater', 'New map · Prototype', 'Start a fresh operative on the salvage tug and explore the rebuilt Kestrel coast.')),
+        card('breakwater', 'Breakwater', 'New map · Prototype', 'Begin on Ember Shoal. Train with the lighthouse keeper and uncover the signal beneath Mirror Reef.')),
       h('p', { className: 'realm-caption' }, 'Your login works in both worlds. Characters, progress and markets stay in the world you choose.'),
     ));
   return { element, unmount: () => backdrop.dispose() };

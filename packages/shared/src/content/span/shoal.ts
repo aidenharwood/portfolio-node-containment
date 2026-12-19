@@ -1,0 +1,53 @@
+import type { WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
+import type { TilePoint } from '../../world/geometry.ts';
+
+type Piece = [WorldObjectModel, string, string, string, number?, number?];
+const pieces: Piece[] = [
+  ['shoalBeacon','beacon','The Daystar','A lighthouse with a second, inverted gallery under the water.',5,5],
+  ['shoalLens','lens','Sun lens','A brass gimbal holds a disk of sea glass. Its shadow falls towards the sun.'],
+  ['shoalSkiff','skiff','Quay skiff','On the transom, in flaking gold leaf, a promise to bring everyone home.',3,2],
+  ['shoalLoft','loft','The Rigging Loft','Copper scales on a roof built like the hull of a boat.',5,4],
+  ['shoalAwning','awning','Sail market','Stripes of sailcloth stitched together from different wrecks.',3,2],
+  ['shoalBanner','banner','Watch pennant','A white sun on vermilion. A keeper is on duty.'],
+  ['shoalPine','pine','Salt pine','The whole crown leans away from the channel.'],
+  ['shoalShale','shale','Basalt','A shelf of black stone thick with orange lichen.'],
+  ['shoalLight','light','Pilot flame','A pocket of morning in a bottle of green glass.'],
+  ['shoalGull','gull','Boot gull','Watches the laces of passing boots with professional interest.'],
+];
+const fittings: [WorldObjectModel, string, string, string, string][] = [
+  ['shoalPress','press','Rigger’s press','A pedal closes the brass jaws of this fabricator.','ward-fabricator'],
+  ['shoalKiln','kiln','Shell kiln','The refinery runs on sun-heated salt.','ward-refinery'],
+  ['shoalStill','still','Glass still','A synthesiser with a cooling coil full of seawater.','ward-synthesiser'],
+  ['shoalKettle','kettle','Smoke pot','A squat iron cooker full of applewood chips.','ward-cooker'],
+  ['shoalChest','chest','Sea chest','All the lockers on the coast share one bottom.','storage-locker'],
+  ['shoalOrders','orders','Watch orders','Contracts from both sides of the channel.','contract-board'],
+  ['shoalFlower','flower','Salt greens','Salty leaves with a sharp medicinal smell.','allotment-bed'],
+  ['shoalSpring','spring','Tide glass','Blue crystals trail a faint trace of dust.','faint-trace'],
+  ['shoalWreck','wreck','Broken capstan','A rich seam of salvage under the barnacles.','scrap-pile'],
+];
+
+export function shoalKit(kit: readonly WorldObjectDefinition[], port: TilePoint, arrival: TilePoint): WorldObjectDefinition[] {
+  const extra = pieces.map(([model,key,name,examine,width=1,height=1]): WorldObjectDefinition => ({
+    id: 'shoal-' + key, model, name, examine, blocksMovement: key !== 'gull', footprint: { width, height },
+    interactions: [], furnishing: { mount: 'free', homes: ['street'] },
+  }));
+  for (const [model,key,name,examine,source] of fittings) {
+    const definition = kit.find(obj => obj.id === source);
+    if (!definition) throw new Error('Unknown shoal workstation ' + source);
+    extra.push({ id: 'shoal-' + key, model, name, examine, blocksMovement: true, interactions: definition.interactions, furnishing: { mount: 'free', homes: ['street'] } });
+  }
+  return [...kit, ...extra].map(obj => {
+    switch (obj.id) {
+      case 'shoal-lens': return { ...obj, light: { color: '#ffb646', radius: 3, intensity: 0.65 },
+        interactions: [{ verb: 'Align', effects: [{ type: 'notify', text: 'The lens throws a sliver of sunlight through the tower. A second light blinks under the reef.' }] }] };
+      case 'shoal-beacon': return { ...obj, modelScale: 2, light: { color: '#ffd582', radius: 6, intensity: 0.7 },
+        interactions: [{ verb: 'Signal', effects: [{ type: 'notify', text: 'You open the shutters. Far out in the channel a skiff answers with three flashes.' }] }] };
+      case 'shoal-loft': return { ...obj, modelScale: 2 };
+      case 'shoal-light': return { ...obj, light: { color: '#ffbc5e', radius: 3, intensity: 0.42 } };
+      case 'shoal-skiff': return { ...obj, interactions: [{ verb: 'Sail to Bellwater Lock', effects: [{ type: 'teleport', districtId: 'site-kestrel', position: port }] }] };
+      case 'tug-radio': return { ...obj, name: 'Shoal ferry radio', examine: 'The keeper offers free passage to Ember Shoal.',
+        interactions: [{ verb: 'Sail to Ember Shoal', effects: [{ type: 'teleport', districtId: 'ember-shoal', position: arrival }] }] };
+      default: return obj;
+    }
+  });
+}
