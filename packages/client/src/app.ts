@@ -1,5 +1,4 @@
 import { flightScreen } from './kitefall/screen.ts';
-import { createGrainholmScreen } from './grainholm/screen.ts';
 import { CLIENT_REALM, type Realm, type CharacterSummary } from '@containment/shared';
 import type { GameConnection } from './net/gameConnection.ts';
 import { createWorldsScreen } from './screens/worldsScreen.ts';
@@ -11,7 +10,7 @@ import { tokenStore } from './state/tokenStore.ts';
 import { WorldState } from './state/worldState.ts';
 import { h, type Screen } from './ui/dom.ts';
 
-type ScreenName = 'worlds' | 'login' | 'roster' | 'creator' | 'game' | 'connecting' | 'grainholm';
+type ScreenName = 'worlds' | 'login' | 'roster' | 'creator' | 'game' | 'connecting';
 
 export interface AppNavigator {
   readonly connection: GameConnection;
@@ -71,14 +70,7 @@ export class App implements AppNavigator {
 
   showWorlds(): void {
     history.replaceState(null, '', location.pathname);
-    this.mount('worlds', createWorldsScreen(realm => this.enterRealm(realm), () => this.showGrainholm(), () => this.connection.send({ type: 'auth.logout' })));
-  }
-
-  showGrainholm(): void {
-    const url = new URL(location.href);
-    url.searchParams.set('world', 'grainholm');
-    history.replaceState(null, '', url);
-    this.mount('grainholm', createGrainholmScreen(() => this.showWorlds()));
+    this.mount('worlds', createWorldsScreen(realm => this.enterRealm(realm), () => this.connection.send({ type: 'auth.logout' })));
   }
 
   private enterRealm(realm: Realm): void {
@@ -118,8 +110,6 @@ export class App implements AppNavigator {
       const selected = new URL(location.href).searchParams.get('world');
       if (selected === 'kitefall') {
         this.mount('worlds', flightScreen(this.connection, () => this.enterRealm('span'), true));
-      } else if (selected === 'grainholm') {
-        if (this.screenName !== 'grainholm') this.showGrainholm();
       } else if (selected === 'meridian') this.enterRealm('breakwater');
       else if (selected === 'breakwater' || selected === 'span') this.enterRealm(selected);
       else this.showWorlds();
@@ -128,7 +118,7 @@ export class App implements AppNavigator {
       if (this.screenName !== 'game') this.mount('game', createGameScreen(this));
     });
     this.connection.onStatus((status) => {
-      if (status === 'closed' && this.screenName !== 'grainholm') this.mount('connecting', statusScreen('Connection to world lost.', true));
+      if (status === 'closed') this.mount('connecting', statusScreen('Connection to world lost.', true));
     });
   }
 

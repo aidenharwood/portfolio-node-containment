@@ -32,6 +32,7 @@ import { buildEnclosingRock, cutRockAlong, isEnclosedLevel, type EnclosingRock }
 import { setFieldSkyMask } from './voxel/fieldLights.ts';
 import { objectModelOrigin } from './world/chunkView.ts';
 import { groundAt, rayGround } from './world/ground.ts';
+import { setPointSpread } from './points/pointMaterials.ts';
 
 export interface RenderOverlay {
   readonly hover: PickTarget | null;
@@ -146,6 +147,7 @@ export class GameRenderer {
   private rock: EnclosingRock | null = null;
   private arrival = Infinity;
   private farReach = farReachFor(DEFAULT_SETTINGS);
+  private points = DEFAULT_SETTINGS.renderer === 'points';
   private readonly weather: WeatherLayer;
   private readonly skyMask = new SkyMask();
   private weatherDensity = 1;
@@ -197,6 +199,10 @@ export class GameRenderer {
     this.far?.setReach(this.farReach);
     this.look.reachTo(this.far ? this.farReach : null);
     if (this.look.applyGraphics(settings)) this.resize();
+    const points = settings.renderer === 'points';
+    if (points === this.points) return;
+    this.points = points;
+    if (this.zone) this.rebuildZone();
   }
 
   private followAmbience(focus: Vector3, delta: number, snap: boolean): void {
@@ -235,7 +241,7 @@ export class GameRenderer {
     this.entities.clear();
     const active = this.world.zone;
     if (!active) return;
-    this.zone = new LevelScene(active);
+    this.zone = new LevelScene(active, { points: this.points });
     this.scene.add(this.zone.root);
     if (active.definition.definition.land) {
       this.far = new FarView(active.definition, active.layout, this.farReach, (root) => this.look.prepare(root, this.scene, this.cameraRig.camera));
@@ -326,6 +332,7 @@ export class GameRenderer {
     this.route.update(overlay.guidanceRoute, time, this.groundOfTile, overlay.pinned);
     this.encounters.update(this.world.telegraphs.values(), this.world.hazards.values(), now, this.groundOfTile);
 
+    if (this.points) setPointSpread(this.cameraRig.camera.fov, this.look.renderer.domElement.height);
     this.look.render(this.cameraRig.camera, delta);
   }
 

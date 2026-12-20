@@ -740,15 +740,6 @@
   .realm-layout .screen-header { margin-bottom: 14px; }
 }
 .realm-card.breakwater img { object-position: 50% 24%; image-rendering: auto; }
-.realm-card.experimental { --tone: #9be37a; grid-column: 1 / -1; flex-direction: row; align-items: stretch; padding: 14px; gap: 18px; }
-.realm-card.experimental img { width: 38%; aspect-ratio: auto; min-height: 120px; image-rendering: auto; }
-.realm-card.experimental .realm-text { display: flex; flex-direction: column; gap: 6px; flex: 1; }
-.realm-card.experimental strong { font-size: 28px; }
-@media (max-width: 640px) {
-  .realm-card.experimental { padding: 11px 14px; gap: 12px; }
-  .realm-card.experimental img { width: 34%; min-height: 0; height: auto; }
-  .realm-card.experimental strong { font-size: 24px; }
-}
 @media (max-width: 640px) and (max-height: 710px) {
   .realm-card { padding: 11px 14px; gap: 4px; }
   .realm-card img { height: clamp(58px, 12dvh, 84px); }

@@ -6,10 +6,12 @@ import type { SceneRaster } from '../far/sceneRaster.ts';
 import { unpackObjects, type ChunkObjects, type PackedObjects } from './chunkObjects.ts';
 import { OBJECT_LIBRARY } from './objectMeshes.ts';
 import { unpackStructure, type ChunkStructure, type PackedStructure } from './chunkStructure.ts';
+import { unpackPoints, type PackedPoints, type PointStructure } from '../points/pointStructure.ts';
 import { isConstrained, workerCountFor } from '../../state/deviceBudget.ts';
 
 export interface StructureJob {
   readonly structure: ChunkStructure | null;
+  readonly points: PointStructure | null;
   readonly failed: boolean;
   cancel(): void;
 }
@@ -24,6 +26,7 @@ export interface StructureRequest {
   readonly id: number;
   readonly levelId: string;
   readonly region: TileRect;
+  readonly points?: boolean;
 }
 
 export interface ObjectsRequest {
@@ -57,6 +60,7 @@ export type WorkerRequest = StructureRequest | ObjectsRequest | RasterRequest | 
 
 export type WorkerResult =
   | { readonly id: number; readonly structure: PackedStructure }
+  | { readonly id: number; readonly points: PackedPoints }
   | { readonly id: number; readonly objects: PackedObjects }
   | { readonly id: number; readonly raster: SceneRaster }
   | { readonly id: number; readonly far: FarBuild }
@@ -76,6 +80,7 @@ interface Pending {
 
 class PoolJob implements StructureJob, ObjectsJob {
   structure: ChunkStructure | null = null;
+  points: PointStructure | null = null;
   objects: ChunkObjects | null = null;
   failed = false;
   cancelled = false;
@@ -196,10 +201,11 @@ export class ChunkMesherPool {
     return this.busy.size;
   }
 
-  request(levelId: string, region: TileRect, priority: () => number): StructureJob {
+  request(levelId: string, region: TileRect, priority: () => number, points = false): StructureJob {
     const job = new PoolJob((cancelled) => this.drop(cancelled));
-    this.enqueue(job, (id) => ({ id, levelId, region }), priority, JOB_TIMEOUT_MS, (reply) => {
+    this.enqueue(job, (id) => ({ id, levelId, region, points }), priority, JOB_TIMEOUT_MS, (reply) => {
       if ('structure' in reply) job.structure = unpackStructure(reply.structure);
+      else if ('points' in reply) job.points = unpackPoints(reply.points);
       else job.fail();
     });
     return job;

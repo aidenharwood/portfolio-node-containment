@@ -97,6 +97,7 @@ export class LevelScene {
   private readonly retiring = new Map<ChunkKey, ChunkView>();
   private settleAfter = 0;
   private readonly editable: boolean;
+  private readonly points: boolean;
   private readonly releaseArrays: boolean;
   private readonly content: GameContent | undefined;
   private deferredCentre: ChunkKey | null = null;
@@ -111,8 +112,9 @@ export class LevelScene {
   private streamed: StreamReach = DEFAULT_REACH;
   private readonly ringMaterial = new MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.8, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
 
-  constructor(zone: ActiveZone, options: { readonly editable?: boolean; readonly content?: GameContent; readonly workers?: boolean; readonly releaseArrays?: boolean } = {}) {
+  constructor(zone: ActiveZone, options: { readonly editable?: boolean; readonly content?: GameContent; readonly workers?: boolean; readonly releaseArrays?: boolean; readonly points?: boolean } = {}) {
     this.root.matrixAutoUpdate = false;
+    this.points = options.points ?? false;
     this.zone = zone;
     this.content = options.content;
     this.editable = options.editable ?? false;
@@ -525,9 +527,9 @@ export class LevelScene {
     };
     const mesher = this.mesher;
     const levelId = this.zone.definition.id;
-    const requestStructure = mesher ? (area: typeof region) => mesher.request(levelId, area, () => this.priorityOf(coord)) : undefined;
+    const requestStructure = mesher ? (area: typeof region) => mesher.request(levelId, area, () => this.priorityOf(coord), this.points) : undefined;
     const requestObjects = mesher ? (area: typeof region) => mesher.requestObjects(levelId, area, () => this.priorityOf(coord)) : undefined;
-    const view = new ChunkView(this.zone, region, contents, this.ringMaterial, { separateObjects: this.editable, releaseArrays: this.releaseArrays, ...(this.content ? { content: this.content } : {}), ...(requestStructure ? { requestStructure } : {}), ...(requestObjects ? { requestObjects } : {}) });
+    const view = new ChunkView(this.zone, region, contents, this.ringMaterial, { separateObjects: this.editable, releaseArrays: this.releaseArrays, points: this.points, ...(this.content ? { content: this.content } : {}), ...(requestStructure ? { requestStructure } : {}), ...(requestObjects ? { requestObjects } : {}) });
     this.chunks.set(key, { coord, view });
     if (this.editable) this.signatures.set(key, chunkSignature(this.zone, coord, this.lighting));
     return view;

@@ -37,8 +37,8 @@ const FACES: readonly FaceDefinition[] = [
 
 const UP_FACE = 2;
 const DOWN_FACE = 3;
-const AMBIENT_OCCLUSION = [0.6, 0.75, 0.88, 1];
-const EDGE_LIFT = 1.05;
+export const AMBIENT_OCCLUSION = [0.6, 0.75, 0.88, 1] as const;
+export const EDGE_LIFT = 1.05;
 
 interface FaceProbe {
   readonly normal: Vector;
@@ -274,4 +274,79 @@ export function meshVoxels(source: VoxelSource | VoxelGrid, bounds: VoxelBounds,
   }
 
   return { solid: buffers.solid.toGeometry(), emissive: buffers.emissive.toGeometry(), glass: buffers.glass.toGeometry() };
+}
+
+export const neighbourBit = (dx: number, dy: number, dz: number): number => {
+  const at = dx + 1 + (dy + 1) * 3 + (dz + 1) * 9;
+  return at < 13 ? at : at - 1;
+};
+
+export interface SurveyFace {
+  readonly axis: number;
+  readonly corners: readonly (readonly [number, number])[];
+  readonly probes: readonly number[];
+}
+
+export const SURVEY_FACES: readonly SurveyFace[] = FACE_PROBES.map((face, index) => {
+  const axis = FACES[index]!.axis;
+  const uAxis = (axis + 1) % 3;
+  const vAxis = (axis + 2) % 3;
+  const bit = (probe: Vector): number => neighbourBit(probe[0], probe[1], probe[2]);
+  return {
+    axis,
+    corners: face.corners.map((corner) => [corner[uAxis]!, corner[vAxis]!] as const),
+    probes: [0, 1, 2, 3].flatMap((corner) => [face.edgeU, face.edgeV, face.sideU, face.sideV, face.diagonal].map((probes) => bit(probes[corner]!))),
+  };
+});
+
+export interface SurveyOptions {
+  readonly clipBounds?: VoxelBounds;
+  readonly groundY?: number;
+  readonly skipDown?: boolean;
+}
+
+export type SurveySink = (x: number, y: number, z: number, kind: number, color: number, faces: number, occluders: number) => void;
+
+export function surveyVoxels(source: VoxelSource | VoxelGrid, bounds: VoxelBounds, options: SurveyOptions, sink: SurveySink, cells?: ArrayLike<number>): void {
+  const { kindAt, colorAt } = 'kinds' in source ? gridReaders(source) : { kindAt: (x: number, y: number, z: number) => source.kindAt(x, y, z), colorAt: (x: number, y: number, z: number) => source.colorAt(x, y, z) };
+  const clip = options.clipBounds;
+  const neighborKind = (x: number, y: number, z: number): number => {
+    if (clip && (x < clip.min[0] || y < clip.min[1] || z < clip.min[2] || x >= clip.max[0] || y >= clip.max[1] || z >= clip.max[2])) return VOXEL_EMPTY;
+    return kindAt(x, y, z);
+  };
+  const groundY = options.groundY ?? -Infinity;
+  const skipFace = options.skipDown ? DOWN_FACE : -1;
+  const visit = (x: number, y: number, z: number): void => {
+    const kind = kindAt(x, y, z);
+    if (kind === VOXEL_EMPTY) return;
+    let faces = 0;
+    for (let faceIndex = 0; faceIndex < FACE_COUNT; faceIndex++) {
+      if (faceIndex === skipFace) continue;
+      if (shouldEmitFace(kind, neighborKind(x + (NORMALS[faceIndex * 3] as number), y + (NORMALS[faceIndex * 3 + 1] as number), z + (NORMALS[faceIndex * 3 + 2] as number)))) faces |= 1 << faceIndex;
+    }
+    if (faces === 0) return;
+    let occluders = 0;
+    if (kind !== VOXEL_EMISSIVE) {
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dy === 0 && dz === 0) continue;
+            if (y + dy < groundY || occludes(kindAt(x + dx, y + dy, z + dz))) occluders |= 1 << neighbourBit(dx, dy, dz);
+          }
+        }
+      }
+    }
+    sink(x, y, z, kind, colorAt(x, y, z), faces, occluders);
+  };
+  if (cells) {
+    for (let cell = 0; cell < cells.length; cell += 3) visit(cells[cell]!, cells[cell + 1]!, cells[cell + 2]!);
+    return;
+  }
+  const [minX, minY, minZ] = bounds.min;
+  const [maxX, maxY, maxZ] = bounds.max;
+  for (let y = minY; y < maxY; y++) {
+    for (let z = minZ; z < maxZ; z++) {
+      for (let x = minX; x < maxX; x++) visit(x, y, z);
+    }
+  }
 }

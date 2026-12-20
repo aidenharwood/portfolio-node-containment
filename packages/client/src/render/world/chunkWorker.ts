@@ -5,6 +5,7 @@ import { rasterizeScene, rasterTransfer, runPlan } from '../far/sceneRaster.ts';
 import { decalsForLevel } from './floorDecals.ts';
 import { ownedLayoutOf, packStructure, planChunkStructure } from './chunkStructure.ts';
 import { buildChunkObjects, MeshShelf, packObjects } from './chunkObjects.ts';
+import { packPoints, planChunkPoints } from '../points/pointStructure.ts';
 import type { StructureReply, WorkerRequest } from './chunkMesher.ts';
 
 const scope = self as unknown as { onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null; postMessage(message: StructureReply, transfer: Transferable[]): void };
@@ -32,6 +33,13 @@ scope.onmessage = (event) => {
       } else {
         scope.postMessage({ id, landmarks: runPlan(planLandmarks(level, GAME_CONTENT, level.scene)) }, []);
       }
+      return;
+    }
+    if (request.points) {
+      const plan = planChunkPoints(ownedLayoutOf(level, level.scene), decalsForLevel(level), request.region);
+      for (const step of plan.steps) step();
+      const { packed, transfer } = packPoints(plan.result());
+      scope.postMessage({ id, points: packed }, transfer);
       return;
     }
     const plan = planChunkStructure(ownedLayoutOf(level, level.scene), decalsForLevel(level), request.region);

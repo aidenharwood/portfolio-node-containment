@@ -60,7 +60,7 @@ Environment variables for the server: `GAME_SERVER_PORT` (default 7420), `DATABA
   - *Overrun*: retake Site Tallow, find your own name on its casualty board, and face the Cohort.
   - *Lost*: Site Vesper went quiet. Break the hymn and defeat the Precentor.
   - *Inverted*: at Site Null the cells are on the outside. Face the Warden of Null, then choose to re-seal it or sign out of the Roster.
-- **Grainholm (experimental):** a separate island on the world picker, stored as points in a shared sparse voxel DAG and drawn by a per-pixel search on the GPU. Every grain is made of grains, so you can shrink to 1/32 scale and the detail keeps going. It needs no character and keeps no progress.
+- **Point renderer (experimental):** set Renderer to Points in the graphics settings to draw the same voxel worlds without meshes. A per-pixel search of a sparse voxel octree finds each voxel on the GPU, lit and faded exactly like the meshes.
 - **Guidance:** one tracked quest draws a walking route, objective markers and a transit plan through the trams and lifts. The world map is fully charted.
 
 ## Repository layout

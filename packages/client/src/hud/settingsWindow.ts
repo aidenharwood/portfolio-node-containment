@@ -8,6 +8,8 @@ import {
   DETAIL_LEVELS,
   FRAME_CAP_LABELS,
   FRAME_CAPS,
+  RENDERER_LABELS,
+  RENDERER_MODES,
   GLOW_LABELS,
   GLOW_LEVELS,
   GRAPHICS_PRESETS,
@@ -156,6 +158,7 @@ export class SettingsWindow {
     const viewDistance = choiceRow('View distance', VIEW_DISTANCES, VIEW_DISTANCE_LABELS, (value) => store.update({ viewDistance: value }));
     const antialiasing = choiceRow('Anti-aliasing', ANTIALIASING_MODES, ANTIALIASING_LABELS, (value) => store.update({ antialiasing: value }));
     const frameCap = choiceRow('Frame rate', FRAME_CAPS, FRAME_CAP_LABELS, (value) => store.update({ frameCap: value }));
+    const renderer = choiceRow('Renderer', RENDERER_MODES, RENDERER_LABELS, (value) => store.update({ renderer: value }));
     const shadows = choiceRow('Shadows', SHADOW_QUALITIES, SHADOW_LABELS, (value) => store.update({ shadows: value }));
     const lights = choiceRow('Dynamic lights', DETAIL_LEVELS, DETAIL_LABELS, (value) => store.update({ lights: value }));
     const brightness = sliderControl('Brightness', BRIGHTNESS_MIN, BRIGHTNESS_MAX, BRIGHTNESS_STEP, (value) => store.update({ brightness: value }));
@@ -186,6 +189,7 @@ export class SettingsWindow {
           row('View distance', 'How far the land runs before it fades into the sky. Extreme reaches furthest but costs the most.', viewDistance.element, true),
           row('Anti-aliasing', 'Smooths jagged block edges. Auto picks a level from your resolution.', antialiasing.element, true),
           row('Frame rate', 'Caps how often the view redraws to save power and heat.', frameCap.element, true),
+          row('Renderer', 'Experimental: Points draws the world by searching a voxel octree for every pixel instead of building meshes.', renderer.element, true),
         ),
         group('Lighting',
           row('Shadows', 'Detail of the shadows cast by the sun. Ultra is crispest but costs the most.', shadows.element, true),
@@ -224,6 +228,7 @@ export class SettingsWindow {
       viewDistance.sync(settings.viewDistance);
       antialiasing.sync(settings.antialiasing);
       frameCap.sync(settings.frameCap);
+      renderer.sync(settings.renderer);
       shadows.sync(settings.shadows);
       lights.sync(settings.lights);
       brightness.sync(settings.brightness);

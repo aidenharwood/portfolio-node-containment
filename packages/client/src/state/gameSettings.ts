@@ -24,6 +24,9 @@ export type ViewDistance = (typeof VIEW_DISTANCES)[number];
 export const FRAME_CAPS = ['uncapped', '60', '30'] as const;
 export type FrameCap = (typeof FRAME_CAPS)[number];
 
+export const RENDERER_MODES = ['meshes', 'points'] as const;
+export type RendererMode = (typeof RENDERER_MODES)[number];
+
 export const GRAPHICS_PRESETS = ['low', 'medium', 'high', 'ultra'] as const;
 export type GraphicsPreset = (typeof GRAPHICS_PRESETS)[number];
 export type PresetChoice = GraphicsPreset | 'custom';
@@ -51,6 +54,7 @@ export interface GameSettings {
   readonly sharpen: boolean;
   readonly brightness: number;
   readonly frameCap: FrameCap;
+  readonly renderer: RendererMode;
   readonly fpsCounter: boolean;
   readonly scanlines: boolean;
   readonly uiScale: number;
@@ -71,6 +75,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   ...PRESET_SETTINGS.high,
   brightness: 1,
   frameCap: 'uncapped',
+  renderer: 'meshes',
   fpsCounter: false,
   scanlines: true,
   uiScale: 1,
@@ -137,6 +142,11 @@ export const WEATHER_LABELS: Readonly<Record<WeatherLevel, string>> = {
   off: 'Off',
   reduced: 'Reduced',
   full: 'Full',
+};
+
+export const RENDERER_LABELS: Readonly<Record<RendererMode, string>> = {
+  meshes: 'Meshes',
+  points: 'Points',
 };
 
 export const FRAME_CAP_LABELS: Readonly<Record<FrameCap, string>> = {
@@ -241,6 +251,7 @@ export function normalizeSettings(raw: unknown, defaults: GameSettings = DEFAULT
     sharpen: post(source.sharpen, defaults.sharpen),
     brightness: typeof source.brightness === 'number' ? clampBrightness(source.brightness) : defaults.brightness,
     frameCap: oneOf(FRAME_CAPS, source.frameCap, defaults.frameCap),
+    renderer: oneOf(RENDERER_MODES, source.renderer, defaults.renderer),
     fpsCounter: flag(source.fpsCounter, defaults.fpsCounter),
     scanlines: flag(source.scanlines, defaults.scanlines),
     uiScale: typeof source.uiScale === 'number' ? clampUiScale(source.uiScale) : defaults.uiScale,

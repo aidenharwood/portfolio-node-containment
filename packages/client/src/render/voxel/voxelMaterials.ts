@@ -1,4 +1,4 @@
-import { Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Material } from 'three';
+import { Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Material, type MeshBasicMaterialParameters } from 'three';
 import { receiveGlowAir } from '../sky/air.ts';
 import { receiveFieldLights } from './fieldLights.ts';
 import type { VoxelMeshes } from './voxelMesher.ts';
@@ -21,12 +21,15 @@ function thinFog(material: MeshBasicMaterial, chromaGain = false): MeshBasicMate
   return material;
 }
 
+export const emissiveVoxelMaterial = (parameters: MeshBasicMaterialParameters = {}): MeshBasicMaterial =>
+  thinFog(new MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new Color(EMISSIVE_GAIN, EMISSIVE_GAIN, EMISSIVE_GAIN), ...parameters }), true);
+
 export const VOXEL_MATERIALS = {
   solid: receiveFieldLights(new MeshLambertMaterial({ vertexColors: true })),
   actor: receiveFieldLights(new MeshLambertMaterial({ vertexColors: true }), ACTOR_FILL),
   actorFlash: receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, emissive: 0xffe8e0, emissiveIntensity: 0.3 }), ACTOR_FILL),
   glassFlash: receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.65, depthWrite: false, emissive: 0xffffff, emissiveIntensity: 0.5 })),
-  emissive: thinFog(new MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new Color(EMISSIVE_GAIN, EMISSIVE_GAIN, EMISSIVE_GAIN) }), true),
+  emissive: emissiveVoxelMaterial(),
   glass: receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.32, depthWrite: false })),
   fadedSolid: receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.16, depthWrite: false })),
   fadedEmissive: thinFog(new MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.2, depthWrite: false })),

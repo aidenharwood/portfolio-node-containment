@@ -23,7 +23,7 @@ import { VoxelModel } from '../voxel/voxelModel.ts';
 import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
 import { receiveFieldLights } from '../voxel/fieldLights.ts';
 import { createVoxelObject, type VoxelLayer, type VoxelObjectOptions } from '../voxel/voxelMaterials.ts';
-import { FadeBatch, type TopMaterials } from './fadeBatch.ts';
+import { FadeBatch, type Fadeable, type TopMaterials } from './fadeBatch.ts';
 import { createFootprintShadows, type Footprint } from './footprintShadows.ts';
 import { FACING_STEP, type FillLight, type SconceSpot } from './wallLights.ts';
 import { LiquidSurface, STILLWATER_WATER, WATER_PALETTE } from './liquidSurface.ts';
@@ -38,6 +38,9 @@ import { bandsOf, hasStructure, ownedLayoutOf, planChunkStructure, type ChunkStr
 import type { RoofBox } from './roofs.ts';
 import type { ObjectsJob, StructureJob } from './chunkMesher.ts';
 import { MODEL_VOXEL_SIZE } from './worldScale.ts';
+import type { OwnedLayout } from './levelVoxels.ts';
+import { PointChunk } from '../points/pointChunk.ts';
+import { planChunkPoints, type PointStructure } from '../points/pointStructure.ts';
 
 export interface LightSource {
   readonly position: Vector3;
@@ -50,7 +53,7 @@ export interface LightSource {
 
 export interface WallPiece {
   readonly tile: TilePoint;
-  readonly batch: FadeBatch;
+  readonly batch: Fadeable;
   readonly index: number;
   faded: boolean;
 }
@@ -58,7 +61,7 @@ export interface WallPiece {
 export interface RoofView {
   readonly building: number;
   readonly box: RoofBox;
-  readonly batch: FadeBatch;
+  readonly batch: Fadeable;
   readonly index: number;
   faded: boolean;
   hidden: boolean;
@@ -152,9 +155,10 @@ export class ChunkView {
   private received: ChunkObjects | null = null;
   private litter: Mesh | null = null;
   private readonly fixturePieces: { readonly tile: TilePoint; readonly meshes: VoxelMeshes }[] = [];
-  private readonly batches: FadeBatch[] = [];
+  private readonly batches: Fadeable[] = [];
   private readonly steps: (((deadline: number) => boolean | void) | undefined)[] = [];
   private structure: ChunkStructure | null = null;
+  private pointChunk: PointChunk | null = null;
   private job: StructureJob | null = null;
   private readonly topTextures: DataTexture[] = [];
   private readonly topMaterials: MeshLambertMaterial[] = [];
@@ -167,7 +171,7 @@ export class ChunkView {
   private readonly footprints: Footprint[] = [];
   private readonly layout: ActiveZone['layout'];
 
-  constructor(zone: ActiveZone, region: TileRect, contents: ChunkContents, ringMaterial: Material, options: { readonly separateObjects?: boolean; readonly content?: GameContent; readonly requestStructure?: (region: TileRect) => StructureJob; readonly requestObjects?: (region: TileRect) => ObjectsJob; readonly releaseArrays?: boolean } = {}) {
+  constructor(zone: ActiveZone, region: TileRect, contents: ChunkContents, ringMaterial: Material, options: { readonly separateObjects?: boolean; readonly content?: GameContent; readonly requestStructure?: (region: TileRect) => StructureJob; readonly requestObjects?: (region: TileRect) => ObjectsJob; readonly releaseArrays?: boolean; readonly points?: boolean } = {}) {
     this.content = options.content ?? GAME_CONTENT;
     this.layout = zone.layout;
     this.ringMaterial = ringMaterial;
@@ -197,7 +201,8 @@ export class ChunkView {
         });
       });
     });
-    if (structured) this.planStructure(zone, region, contents.objects, options.requestStructure);
+    if (structured && options.points) this.planPoints(zone, region, contents.objects, options.requestStructure);
+    else if (structured) this.planStructure(zone, region, contents.objects, options.requestStructure);
     this.steps.push(() => freezeMatrices(this.root));
     if (options.releaseArrays) this.steps.push(() => this.releaseArrays());
   }
@@ -256,6 +261,7 @@ export class ChunkView {
     this.water?.dispose();
     this.job?.cancel();
     this.objectsJob?.cancel();
+    this.pointChunk?.dispose();
     for (const texture of this.topTextures) texture.dispose();
     for (const material of this.topMaterials) material.dispose();
   }
@@ -302,11 +308,59 @@ export class ChunkView {
     this.steps.push(() => this.addRoofs());
     this.steps.push(() => {
       this.structure = null;
-      this.coolant = LiquidSurface.build(layout, 'coolant', region);
-      if (this.coolant) this.root.add(this.coolant.mesh);
-      this.water = LiquidSurface.build(layout, 'water', region, layout.stillwater ? STILLWATER_WATER : WATER_PALETTE);
-      if (this.water) this.root.add(this.water.mesh);
+      this.addLiquids(layout, region);
     });
+  }
+
+  private addLiquids(layout: OwnedLayout, region: TileRect): void {
+    this.coolant = LiquidSurface.build(layout, 'coolant', region);
+    if (this.coolant) this.root.add(this.coolant.mesh);
+    this.water = LiquidSurface.build(layout, 'water', region, layout.stillwater ? STILLWATER_WATER : WATER_PALETTE);
+    if (this.water) this.root.add(this.water.mesh);
+  }
+
+  private planPoints(zone: ActiveZone, region: TileRect, objects: readonly IndexedPlacement[], request: ((region: TileRect) => StructureJob) | undefined): void {
+    const layout = ownedLayoutOf(zone.definition, zone.layout);
+    const decals = decalsForLevel(zone.definition);
+    this.steps.push(() => this.addLitter(this.received?.scatter ?? scatterMeshes(layout, region, occupiedTiles(objects, this.content), decals)));
+    const held: { points: PointStructure | null } = { points: null };
+    const local = (): void => {
+      const plan = planChunkPoints(layout, decals, region);
+      this.steps.splice(this.nextStep + 1, 0, ...plan.steps, () => {
+        held.points = plan.result();
+      });
+    };
+    const job = request?.(region) ?? null;
+    this.job = job;
+    if (job) {
+      this.steps.push((deadline) => {
+        if (job.points) {
+          held.points = job.points;
+          return true;
+        }
+        if (!job.failed && deadline !== Infinity) return false;
+        job.cancel();
+        local();
+        return true;
+      });
+    } else {
+      this.steps.push(local);
+    }
+    this.steps.push(() => {
+      if (held.points) this.addPoints(held.points);
+      held.points = null;
+      this.addLiquids(layout, region);
+    });
+  }
+
+  private addPoints(structure: PointStructure): void {
+    const chunk = new PointChunk(structure, this.region);
+    this.pointChunk = chunk;
+    this.root.add(chunk.root);
+    this.batches.push(chunk.walls, chunk.roofs);
+    chunk.wallTiles.forEach((tile, index) => this.walls.push({ tile, batch: chunk.walls, index, faded: false }));
+    chunk.roofPieces.forEach((piece, index) => this.roofs.push({ building: piece.building, box: piece.box, batch: chunk.roofs, index, faded: false, hidden: false }));
+    if (structure.shells) this.addBatch('towerShells', structure.shells.tiles, new FadeBatch(structure.shells.parts), this.walls);
   }
 
   private addLitter(meshes: VoxelMeshes): void {
