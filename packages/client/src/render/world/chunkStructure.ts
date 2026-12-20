@@ -4,8 +4,8 @@ import { VOXEL_EMPTY, VOXEL_SOLID, type VoxelGrid, type VoxelSource } from '../v
 import type { DenseVolume } from '../voxel/denseVolume.ts';
 import { packGeometry, packMeshes, unpackGeometry, unpackMeshes, type PackedGeometry, type PackedMeshes } from '../voxel/packedMeshes.ts';
 import { meshVoxels, type TopSink, type VoxelMeshes } from '../voxel/voxelMesher.ts';
-import { facetted } from '../voxel/meshStyle.ts';
-import { meshFacetGround, type GroundTexels } from './facetGround.ts';
+import { groundField, retro } from '../voxel/meshStyle.ts';
+import { meshFacetGround, meshTileGround, type GroundTexels } from './facetGround.ts';
 import { mergeVoxelGeometries } from '../voxel/mergeVoxelGeometry.ts';
 import { mergeBatch, type BatchLayer, type BatchLayerName, type BatchParts } from './fadeBatch.ts';
 import { createTileVolume, drawnTopAt, groundBottomAt, groundTopAt, landPaletteAt, paintTileRows, regionTop, rockFace, tileBase, type OwnedLayout } from './levelVoxels.ts';
@@ -426,7 +426,7 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
   const texelWidth = region.width * R;
   const floorTops = new TopSheet(texelWidth, region.height * R, region.x * R, region.y * R);
   const wallTops = new TopSheet(texelWidth, region.height * R, region.x * R, region.y * R);
-  const groundTexels: GroundTexels | null = facetted() ? { data: new Uint8Array(texelWidth * region.height * R * 4), width: texelWidth, height: region.height * R, originX: region.x * R, originZ: region.y * R } : null;
+  const groundTexels: GroundTexels | null = groundField() ? { data: new Uint8Array(texelWidth * region.height * R * 4), width: texelWidth, height: region.height * R, originX: region.x * R, originZ: region.y * R } : null;
   const floorClip = {
     min: [region.x * R, 0, region.y * R] as const,
     max: [(region.x + region.width) * R, groundTop, lastRow * R] as const,
@@ -443,7 +443,7 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
     steps.push(() => {
       const bounds = { min: [floorClip.min[0], 0, strip.y * R] as const, max: [floorClip.max[0], groundTop, (strip.y + strip.height) * R] as const };
       if (groundTexels) {
-        floors.push({ meshes: NO_MESHES, tops: meshFacetGround(ground, strip, groundTexels, (tx, ty) => SOFT_GROUND.has(layout.tileAt({ x: tx, y: ty }))) });
+        floors.push({ meshes: NO_MESHES, tops: (retro() ? meshTileGround : meshFacetGround)(ground, strip, groundTexels, (tx, ty) => SOFT_GROUND.has(layout.tileAt({ x: tx, y: ty }))) });
         return;
       }
       const meshes = meshVoxels(ground, bounds, { ...meshOptions, clipBounds: floorClip, skipDown: true, topSink: floorTops.sink }, groundCells(strip));

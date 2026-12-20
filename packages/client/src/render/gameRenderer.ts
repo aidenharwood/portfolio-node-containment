@@ -1,8 +1,8 @@
-import { DEFAULT_SETTINGS, particleDensityFor, weatherDensityFor, type GameSettings } from '../state/gameSettings.ts';
+import { DEFAULT_SETTINGS, particleDensityFor, RETRO_REACH, weatherDensityFor, type GameSettings } from '../state/gameSettings.ts';
 import { GAME_CONTENT, WEAPON_KIND_INFO, type EntityId, type Facing, type ItemId, type NpcQuestMarker, type TilePoint, type WorldObjectDefinition } from '@containment/shared';
 import { Color, CylinderGeometry, Group, MathUtils, Plane, Raycaster, Scene, Vector2, Vector3, MeshBasicMaterial, Mesh, OctahedronGeometry, type Object3D } from 'three';
 import type { ClientEntity, CombatHitEvent, WorldEffectEvent, WorldState } from '../state/worldState.ts';
-import { CameraRig } from './cameraRig.ts';
+import { CameraRig, RETRO_CAMERA, VOXEL_CAMERA } from './cameraRig.ts';
 import { FarView, farReachFor } from './far/farView.ts';
 import { CharacterRig } from './models/characterModel.ts';
 import { createCreatureRig } from './models/creatureModels.ts';
@@ -28,6 +28,7 @@ import { createShaderWarmup } from './world/shaderWarmup.ts';
 import { chunkMesherPool } from './world/chunkMesher.ts';
 import { WeatherLayer } from './world/weatherLayer.ts';
 import { SkyMask } from './world/skyMask.ts';
+import { retro } from './voxel/meshStyle.ts';
 import { buildEnclosingRock, cutRockAlong, isEnclosedLevel, type EnclosingRock } from './world/enclosingRock.ts';
 import { setFieldSkyMask } from './voxel/fieldLights.ts';
 import { objectModelOrigin } from './world/chunkView.ts';
@@ -128,8 +129,10 @@ const animationProgress = (startedAt: number, duration: number, now: number): nu
 
 const FACING_YAW: Readonly<Record<Facing, number>> = { south: 0, north: Math.PI, east: Math.PI / 2, west: -Math.PI / 2 };
 
+const reachFor = (settings: GameSettings): number => (retro() ? RETRO_REACH : farReachFor(settings));
+
 export class GameRenderer {
-  readonly cameraRig = new CameraRig();
+  readonly cameraRig = new CameraRig(retro() ? RETRO_CAMERA : VOXEL_CAMERA);
   private readonly canvas: HTMLCanvasElement;
   private readonly world: WorldState;
   private readonly look: SceneLook;
@@ -145,7 +148,7 @@ export class GameRenderer {
   private far: FarView | null = null;
   private rock: EnclosingRock | null = null;
   private arrival = Infinity;
-  private farReach = farReachFor(DEFAULT_SETTINGS);
+  private farReach = reachFor(DEFAULT_SETTINGS);
   private readonly weather: WeatherLayer;
   private readonly skyMask = new SkyMask();
   private weatherDensity = 1;
@@ -192,7 +195,7 @@ export class GameRenderer {
   applyGraphics(settings: GameSettings): void {
     this.weatherDensity = weatherDensityFor(settings.weather);
     this.particles.density = particleDensityFor(settings.particles);
-    this.farReach = farReachFor(settings);
+    this.farReach = reachFor(settings);
     this.cameraRig.setFar(this.farReach);
     this.far?.setReach(this.farReach);
     this.look.reachTo(this.far ? this.farReach : null);

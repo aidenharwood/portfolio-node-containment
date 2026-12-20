@@ -9,3 +9,7 @@ export function setRenderStyle(style: Renderer): void {
 }
 
 export const facetted = (): boolean => current === 'lowpoly';
+
+export const retro = (): boolean => current === 'retro';
+
+export const groundField = (): boolean => current !== 'voxel';

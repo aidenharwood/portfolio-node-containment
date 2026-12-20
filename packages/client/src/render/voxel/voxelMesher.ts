@@ -1,7 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { meshFacets } from './facetMesher.ts';
 import { GeometryBuffer, linearColor } from './geometryBuffer.ts';
-import { facetted } from './meshStyle.ts';
+import { facetted, retro } from './meshStyle.ts';
 import { gridReaders, occludes, VOXEL_EMISSIVE, VOXEL_EMPTY, VOXEL_GLASS, type VoxelBounds, type VoxelGrid, type VoxelSource } from './voxelKinds.ts';
 
 export interface VoxelMeshes {
@@ -108,6 +108,7 @@ export function meshVoxels(source: VoxelSource | VoxelGrid, bounds: VoxelBounds,
   const groundY = options.groundY ?? -Infinity;
   const skipFace = options.skipDown ? DOWN_FACE : -1;
   const topSink = options.topSink;
+  const flat = retro();
 
   const occludedAt = (x: number, y: number, z: number, at: number): number => {
     const dy = PROBES[at + 1] as number;
@@ -129,7 +130,7 @@ export function meshVoxels(source: VoxelSource | VoxelGrid, bounds: VoxelBounds,
       const nz = NORMALS[faceIndex * 3 + 2] as number;
       if (!shouldEmitFace(kind, neighborKind(x + nx, y + ny, z + nz))) continue;
       for (let corner = 0; corner < 4; corner++) {
-        if (kind === VOXEL_EMISSIVE) {
+        if (kind === VOXEL_EMISSIVE || flat) {
           occlusion[corner] = 3;
           lift[corner] = 1;
           continue;

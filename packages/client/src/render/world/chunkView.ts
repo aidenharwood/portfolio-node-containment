@@ -33,7 +33,7 @@ import { DecorMerger, OBJECT_FACING_YAW, objectGround, objectModelOrigin, occupi
 import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectAnimation, type ObjectFacts } from './objectMeshes.ts';
 import { freezeMatrices } from './frozenMatrices.ts';
 import { releaseArraysOnUpload } from './releasedArrays.ts';
-import { facetted } from '../voxel/meshStyle.ts';
+import { groundField } from '../voxel/meshStyle.ts';
 import { groundAt } from './ground.ts';
 import { bandsOf, hasStructure, ownedLayoutOf, planChunkStructure, type ChunkStructure, type TopTexels } from './chunkStructure.ts';
 import type { RoofBox } from './roofs.ts';
@@ -361,7 +361,7 @@ export class ChunkView {
   private topTexture(texels: TopTexels): DataTexture {
     const texture = new DataTexture(texels.data, texels.width, texels.height, RGBAFormat, UnsignedByteType);
     texture.colorSpace = SRGBColorSpace;
-    texture.magFilter = facetted() ? LinearFilter : NearestFilter;
+    texture.magFilter = groundField() ? LinearFilter : NearestFilter;
     texture.minFilter = LinearMipmapLinearFilter;
     texture.generateMipmaps = true;
     texture.needsUpdate = true;

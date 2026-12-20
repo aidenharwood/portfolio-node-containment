@@ -24,7 +24,7 @@ export type ViewDistance = (typeof VIEW_DISTANCES)[number];
 export const FRAME_CAPS = ['uncapped', '60', '30'] as const;
 export type FrameCap = (typeof FRAME_CAPS)[number];
 
-export const RENDERERS = ['voxel', 'lowpoly'] as const;
+export const RENDERERS = ['voxel', 'lowpoly', 'retro'] as const;
 export type Renderer = (typeof RENDERERS)[number];
 
 export const GRAPHICS_PRESETS = ['low', 'medium', 'high', 'ultra'] as const;
@@ -88,6 +88,7 @@ export const defaultSettingsFor = (constrained: boolean): GameSettings => (const
 export const RENDERER_LABELS: Readonly<Record<Renderer, string>> = {
   voxel: 'Voxel',
   lowpoly: 'Low-poly',
+  retro: 'Retro',
 };
 
 export const PRESET_LABELS: Readonly<Record<PresetChoice, string>> = {
@@ -116,6 +117,8 @@ const VIEW_REACHES: Readonly<Record<ViewDistance, number>> = { near: 600, far: 9
 const VIEW_DISTANCE_OF_SCALE: Readonly<Record<RenderScale, ViewDistance>> = { performance: 'near', balanced: 'far', sharp: 'vast', native: 'extreme' };
 
 export const viewReachFor = (distance: ViewDistance): number => VIEW_REACHES[distance];
+
+export const RETRO_REACH = 160;
 
 export const ANTIALIASING_LABELS: Readonly<Record<AntialiasingMode, string>> = {
   off: 'Off',
@@ -164,6 +167,10 @@ export function pixelRatioFor(scale: RenderScale, devicePixelRatio: number): num
   if (scale === 'sharp') return Math.min(device, 1.75);
   return device;
 }
+
+export const RETRO_ROWS = 340;
+
+export const retroPixelRatio = (cssHeight: number): number => 1 / Math.max(1, Math.round(cssHeight / RETRO_ROWS));
 
 export function samplesFor(mode: AntialiasingMode, pixelRatio: number): number {
   if (mode === 'off') return 0;

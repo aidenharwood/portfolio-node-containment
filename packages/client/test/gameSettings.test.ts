@@ -123,5 +123,7 @@ test('the renderer defaults to voxels, survives presets and can be asked for in 
   assert.equal(rendererFor('?world=span&renderer=lowpoly', 'voxel'), 'lowpoly');
   assert.equal(rendererFor('?renderer=voxel', 'lowpoly'), 'voxel');
   assert.equal(rendererFor('?renderer=pixels', 'lowpoly'), 'lowpoly');
+  assert.equal(normalizeSettings({ renderer: 'retro' }).renderer, 'retro');
+  assert.equal(rendererFor('?renderer=retro', 'voxel'), 'retro');
   assert.equal(rendererFor('', 'lowpoly'), 'lowpoly');
 });
