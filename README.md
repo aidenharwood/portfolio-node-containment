@@ -1,5 +1,7 @@
 # Containment Online
 
+[New Meridian world plan and first playable coast](NEW_MERIDIAN.md)
+
 A browser-based, point-and-click sci-fi MMO about containment. An eel boat hauls you out of Bellwater Lock on the south coast of **the Span**. Ring the salvage bell on the jetty to begin *Thirty Bells Below*. The Span is a precursor ring-habitat arc, and its builders, the Quiet, left it full of sealed reliquaries. The world is fully 3D voxels with a freely orbiting camera. You click to walk, hover for bubbles, right-click for every option, and train skills that level from XP. You carry a 28-slot inventory and an eleven-slot loadout.
 
 [Earlier world screenshots and field models](docs/visuals/README.md)

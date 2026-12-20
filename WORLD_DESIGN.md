@@ -1,5 +1,7 @@
 # World design guide
 
+[New Meridian world plan and first playable coast](NEW_MERIDIAN.md)
+
 Read this before adding or changing a district, a level or anything placed in one. It applies to humans and AI agents alike. Every district in the game follows these rules; there is no exemption list. The rules marked **checked** are enforced by `findWorldDesignIssues` (`packages/shared/src/content/worldDesignIntegrity.ts`), which runs inside `findContentIssues`: the server will not boot and `npm test` fails when one is broken. The rest is judgement, and reviewers hold changes to it.
 
 > **Status:** the overworld is the Span (`docs/superpowers/specs/2026-11-20-the-span-design.md`, reshaped by `docs/superpowers/specs/2026-11-23-the-span-unrolled.md`): one land plan, `content/land/the-span.json`, 18 × 14 squares of 64 (1152 × 896 tiles). It is an island, the Reach, cut into 138 land squares across six regions around the Quiet Massif, with five facility levels below ground (Kestrel Intake, the Gallowglass undercity, Tallow Holding, Vesper Deep and Null Below). Every wild square holds a point of interest: one building (a cottage, post, workshop, waystation, lab or a ruin with creatures in it), a `focal` landmark, and a region cache or skill-gated secret. Every region has its outpost, its Site and its settlement, built and peopled. Neighbouring regions meet across open ground, and a flush strip of precursor plating marks each Seam. The Span Transit runs the Ring Line and the Spindle Funicular through six terminals.
