@@ -1,13 +1,18 @@
-import { CLIENT_REALM } from '@containment/shared';
+import { FacilityRoute } from '../state/facilityRoute.ts';
+import { guidanceGoals, guidanceScene } from '../state/guidanceGoals.ts';
+import { facilityPoints, facilityTile, paintFacilityRoute } from './facilityMap.ts';
 import { MAP_AMBER, MAP_CYAN, MAP_TILES } from './mapPalette.ts';
 import { heightShade, shadeHex } from './heightShade.ts';
 import {
+  CLIENT_REALM,
+  innermostArea,
   countItem,
   trackedQuest,
   GAME_CONTENT,
   salvageGuide,
   linesThrough,
   objectiveDistricts,
+  objectFootprintTiles,
   POINT_OF_INTEREST_KINDS,
   pointsOfInterest,
   stationAt,
@@ -61,6 +66,7 @@ interface MapFrame {
 }
 
 interface MapView {
+  fitFacility: boolean;
   scale: number;
   centreX: number;
   centreY: number;
@@ -81,6 +87,7 @@ const levelOrder = (a: ResolvedLevel, b: ResolvedLevel): number =>
 const levelDepthLabel = (level: ResolvedLevel): string => (level.definition.kind === 'pocket' ? 'Pocket' : `Level ${level.definition.depth}`);
 
 export class WorldMap {
+  readonly facilityRoute = new FacilityRoute();
   readonly element = h('section', { className: 'world-map', hidden: true, role: 'dialog', ariaLabel: 'World map' });
   private readonly canvas = h('canvas', { className: 'world-map-canvas' });
   private legendOpen = !isCompactLayout() && window.innerHeight >= 800;
@@ -95,7 +102,9 @@ export class WorldMap {
   private shownLevelId: LevelId | null = null;
   private openedAtStationId: TramStationId | null = null;
   private stationHits: StationHit[] = [];
+  private sectorLabels: { x: number; y: number; width: number; centre: TilePoint }[] = [];
   private view: MapView | null = null;
+  private pinching = false;
   private pinchDistance: number | null = null;
   private lastPointerType = 'mouse';
   private paintQueued = false;
@@ -118,9 +127,15 @@ export class WorldMap {
       connection.on('tram.mapOpened', ({ stationId }) => this.show('transit', stationId)),
       connection.on('tram.departed', () => this.hide()),
       world.on('selfChanged', () => this.render()),
-      world.on('zoneChanged', () => this.hide()),
+      world.on('zoneChanged', () => {
+        this.facilityRoute.clear();
+        this.hide();
+      }),
     ];
-    questTracking.onChange(() => this.render());
+    questTracking.onChange(() => {
+      this.facilityRoute.clear();
+      this.render();
+    });
   }
 
   get isOpen(): boolean {
@@ -199,13 +214,16 @@ export class WorldMap {
     const objectives = this.objectiveDistrictIds();
     const boarding = this.boardingStation();
     const transit = this.mode === 'transit';
+    const facility = !transit && shown.id === 'site-09' && this.world.zone?.definition.id === shown.id;
+    const hint = facility ? (isCompactLayout() ? 'Tap for directions · Pinch to zoom' : 'Click for directions · Scroll to zoom')
+      : transit && boarding ? `On the platform at ${boarding.name}` : 'Drag to pan, pinch or scroll to zoom';
 
     replaceChildren(
       this.element,
       h('header', { className: 'world-map-bar' },
         h('div', { className: 'world-map-title' },
           h('h3', {}, CLIENT_REALM === 'breakwater' ? (transit ? 'Breakwater Transit' : 'Breakwater') : (transit ? 'Span Transit' : 'The Span')),
-          h('p', { className: 'world-map-hint' }, transit && boarding ? `On the platform at ${boarding.name}` : 'Drag to pan, pinch or scroll to zoom'),
+          h('p', { className: 'world-map-hint' }, hint),
         ),
         this.levelPicker(shown, objectives),
         h('button', { className: 'dialogue-close world-map-close', type: 'button', ariaLabel: 'Close map', onclick: () => this.hide() }, '×'),
@@ -222,8 +240,26 @@ export class WorldMap {
         ),
         transit ? this.destinationList(boarding) : null,
       ),
+      facility ? this.facilityBar(shown) : null,
     );
     this.queuePaint();
+  }
+
+  private facilityBar(level: ResolvedLevel): HTMLElement {
+    const route = this.facilityRoute.current(this.world.zone, this.world.selfEntity?.to);
+    if (!route) return h('div', { className: 'facility-key' },
+      h('span', {}, 'Safe sector'), h('span', {}, 'Hostile sector'), h('span', {}, '◆ Objective'),
+    );
+    const area = innermostArea(level.areas, route.at(-1)!);
+    const name = area?.id === 'intake' ? 'Intake' : area?.name ?? 'Site 09';
+    return h('div', { className: 'facility-key' },
+      h('span', { role: 'status' }, `${name} · ${route.length - 1} ${route.length === 2 ? 'step' : 'steps'}`),
+      h('button', { type: 'button', onclick: () => {
+        this.facilityRoute.clear();
+        this.render();
+      } }, 'Clear'),
+      h('button', { type: 'button', onclick: () => this.hide() }, 'Follow'),
+    );
   }
 
   private pointsOn(level: ResolvedLevel): readonly PointOfInterest[] {
@@ -339,7 +375,8 @@ export class WorldMap {
   private fitScale(level: ResolvedLevel): number {
     const width = this.canvas.clientWidth;
     const height = this.canvas.clientHeight;
-    return Math.max(0.5, Math.min((width - MAP_PADDING * 2) / level.scene.width, (height - MAP_PADDING * 2) / level.scene.height));
+    const padding = level.id === 'site-09' ? 14 : MAP_PADDING;
+    return Math.max(0.5, Math.min((width - padding * 2) / level.scene.width, (height - padding * 2) / level.scene.height));
   }
 
   private currentView(): MapView | null {
@@ -349,9 +386,10 @@ export class WorldMap {
     const fit = this.fitScale(level);
     const self = this.world.selfEntity;
     const onLevel = self && this.world.zone?.definition.id === level.id;
-    const scale = Math.min(MAX_SCALE, Math.max(fit, READABLE_SCALE));
+    const scale = Math.min(MAX_SCALE, level.id === 'site-09' ? fit : Math.max(fit, READABLE_SCALE));
     const zoomed = scale > fit;
     this.view = {
+      fitFacility: level.id === 'site-09',
       scale,
       centreX: zoomed && onLevel ? self.to.x + 0.5 : level.scene.width / 2,
       centreY: zoomed && onLevel ? self.to.y + 0.5 : level.scene.height / 2,
@@ -360,7 +398,14 @@ export class WorldMap {
   }
 
   private clampView(view: MapView, level: ResolvedLevel): void {
-    view.scale = Math.min(MAX_SCALE, Math.max(this.fitScale(level), view.scale));
+    const fit = this.fitScale(level);
+    if (view.fitFacility) {
+      view.scale = Math.min(fit, MAX_SCALE);
+      view.centreX = level.scene.width / 2;
+      view.centreY = level.scene.height / 2;
+      return;
+    }
+    view.scale = Math.min(MAX_SCALE, Math.max(fit, view.scale));
     const halfWidth = (this.canvas.clientWidth / 2 - MAP_PADDING) / view.scale;
     const halfHeight = (this.canvas.clientHeight / 2 - MAP_PADDING) / view.scale;
     const { width, height } = level.scene;
@@ -384,6 +429,7 @@ export class WorldMap {
     const tileX = (anchorX - frame.offsetX) / frame.scale;
     const tileY = (anchorY - frame.offsetY) / frame.scale;
     view.scale *= factor;
+    view.fitFacility = level.id === 'site-09' && view.scale <= this.fitScale(level);
     this.clampView(view, level);
     view.centreX = tileX - (anchorX - this.canvas.clientWidth / 2) / view.scale;
     view.centreY = tileY - (anchorY - this.canvas.clientHeight / 2) / view.scale;
@@ -402,6 +448,7 @@ export class WorldMap {
     }
     const view = this.currentView();
     if (!view) return;
+    view.fitFacility = false;
     view.scale = Math.max(view.scale, READABLE_SCALE * 1.6);
     view.centreX = self.to.x + 0.5;
     view.centreY = self.to.y + 0.5;
@@ -418,6 +465,7 @@ export class WorldMap {
     this.lastPointerType = event.pointerType;
     const point = this.localPoint(event);
     this.canvas.setPointerCapture(event.pointerId);
+    this.pinching = this.pointers.size > 0;
     this.pointers.set(event.pointerId, { ...point, startX: point.x, startY: point.y });
     this.pinchDistance = this.pointers.size === 2 ? this.spread() : null;
   }
@@ -454,7 +502,7 @@ export class WorldMap {
     const wasSingle = this.pointers.size === 1;
     this.pointers.delete(event.pointerId);
     this.pinchDistance = null;
-    if (!track || !wasSingle) return;
+    if (!track || !wasSingle || this.pinching) return;
     if (Math.hypot(track.x - track.startX, track.y - track.startY) > TAP_SLOP) return;
     this.tapAt(track.x, track.y);
   }
@@ -471,7 +519,21 @@ export class WorldMap {
   }
 
   private tapAt(x: number, y: number): void {
-    if (this.mode !== 'transit') return;
+    if (this.mode !== 'transit') {
+      const zone = this.world.zone;
+      const from = this.world.selfEntity?.to;
+      const view = this.currentView();
+      if (zone?.definition.id !== 'site-09' || this.shownLevelId !== zone.definition.id || !view || !from) return;
+      const frame = this.frameOf(view);
+      // Sector labels sit on the boundary, often over a wall or a coolant channel.
+      const label = this.sectorLabels.find(hit => Math.abs(x - hit.x) <= hit.width / 2 && Math.abs(y - hit.y) <= 8);
+      this.facilityRoute.pin(zone, from, label?.centre ?? {
+        x: Math.floor((x - frame.offsetX) / frame.scale),
+        y: Math.floor((y - frame.offsetY) / frame.scale),
+      });
+      this.render();
+      return;
+    }
     const radius = this.lastPointerType === 'mouse' ? MOUSE_HIT_RADIUS : TOUCH_HIT_RADIUS;
     const hit = this.stationHits
       .map((candidate) => ({ candidate, distance: Math.hypot(candidate.x - x, candidate.y - y) }))
@@ -509,12 +571,17 @@ export class WorldMap {
     context.clearRect(0, 0, width, height);
 
     const frame = this.frameOf(view);
-    const objectives = this.objectiveDistrictIds();
+    const objectives = level.id === 'site-09' ? new Set<DistrictId>() : this.objectiveDistrictIds();
     this.paintTiles(context, level, objectives, frame);
     this.paintGrid(context, frame);
     this.paintObjectiveOutlines(context, level, objectives, frame);
     const transit = this.mode === 'transit';
     this.paintPointsOfInterest(context, level, frame, transit);
+    if (level.id === 'site-09' && this.world.self) {
+      const scene = guidanceScene(this.world, level);
+      const { goals } = guidanceGoals(this.questTracking.target, this.world.self.quests, scene);
+      paintFacilityRoute(context, frame, goals, this.facilityRoute.current(this.world.zone, this.world.selfEntity?.to));
+    }
     this.paintSettlementLabels(context, level, frame);
     this.stationHits = transit ? this.paintNetwork(context, level, this.boardingStation(), frame) : [];
     this.paintSelf(context, level, frame);
@@ -559,9 +626,10 @@ export class WorldMap {
         if (kind === 'void') continue;
         const district = level.layout.districtAt({ x, y });
         const target = district !== undefined && objectives.has(district);
-        const base = target && kind !== 'door' && kind !== 'track'
-          ? TILE_KINDS[kind].walkable ? '#65482b' : '#9e7b4d'
-          : MAP_TILES[kind];
+        const base = level.id === 'site-09' ? facilityTile(level, { x, y }, kind)
+          : target && kind !== 'door' && kind !== 'track'
+            ? TILE_KINDS[kind].walkable ? '#65482b' : '#9e7b4d'
+            : MAP_TILES[kind];
         const hex = shadeHex(base, heightShade(scene, x, y));
         let rgb = colors.get(hex);
         if (!rgb) {
@@ -577,6 +645,15 @@ export class WorldMap {
       }
     }
     context.putImageData(pixels, 0, 0);
+    if (level.id === 'site-09') {
+      // Draw machinery in plan view so the suggested detours make sense.
+      context.fillStyle = 'rgba(4, 11, 30, 0.54)';
+      for (const placement of level.objects) {
+        const object = GAME_CONTENT.worldObjects.get(placement.objectId);
+        if (!object?.blocksMovement) continue;
+        for (const { x, y } of objectFootprintTiles(object, placement)) context.fillRect(x, y, 1, 1);
+      }
+    }
     this.tileCache = { key, image };
     return image;
   }
@@ -596,13 +673,17 @@ export class WorldMap {
     if (level.id === 'site-09') {
       // A single district contains the entire site. Identify actual destinations
       // on the floor plan, leaving enough space to see the icons below them.
-      const small = frame.scale < 3.2;
+      this.sectorLabels = [];
+      const small = frame.scale < 3.6;
       context.font = '700 ' + (small ? 10 : 12) + 'px "Rajdhani", sans-serif';
       for (const { id, name, rect, safe } of level.areas) {
         const text = id === 'intake' ? 'INTAKE' : name.toUpperCase();
         const x = frame.offsetX + (rect.x + rect.width / 2) * frame.scale;
-        const y = frame.offsetY + (rect.y + 2) * frame.scale;
+        const y = frame.offsetY + rect.y * frame.scale + (frame.scale < READABLE_SCALE ? 0 : 2 * frame.scale);
         const w = context.measureText(text).width + 8;
+        this.sectorLabels.push({ x, y, width: w, centre: {
+          x: rect.x + Math.floor(rect.width / 2), y: rect.y + Math.floor(rect.height / 2),
+        } });
         context.fillStyle = 'rgba(5, 9, 23, 0.92)';
         context.fillRect(x-w/2, y-7, w, 14);
         context.fillStyle = safe ? MAP_CYAN : MAP_AMBER;
@@ -638,6 +719,8 @@ export class WorldMap {
   private paintPointsOfInterest(context: CanvasRenderingContext2D, level: ResolvedLevel, frame: MapFrame, transit: boolean): void {
     const labelled = frame.scale >= ICON_LABEL_SCALE;
     const showResources = frame.scale >= READABLE_SCALE;
+    const overview = !showResources && level.id === 'site-09';
+    const icons: TilePoint[] = [];
     const alpha = transit ? 0.55 : 1;
     const widthLimit = this.canvas.clientWidth + ICON_SIZE;
     const heightLimit = this.canvas.clientHeight + ICON_SIZE;
@@ -645,13 +728,20 @@ export class WorldMap {
     context.font = '600 13px "Rajdhani", sans-serif';
     context.textAlign = 'left';
     context.textBaseline = 'middle';
-    for (const point of this.pointsOn(level)) {
+    const points = this.pointsOn(level);
+    const visible = level.id === 'site-09' && this.world.self ? facilityPoints(level, this.world.self.quests, points) : points;
+    for (const point of visible) {
       if (transit && point.kind === 'tram') continue;
       if (point.kind === 'gathering' && !showResources) continue;
+      if (overview && (point.kind === 'storage' || point.kind === 'crafting')) continue;
       const x = frame.offsetX + (point.position.x + 0.5) * frame.scale;
       const y = frame.offsetY + (point.position.y + 0.5) * frame.scale;
       if (x < -ICON_SIZE && !labelled || x > widthLimit || y < -ICON_SIZE || y > heightLimit) continue;
-      const size = point.kind === 'gathering' ? RESOURCE_ICON_SIZE : ICON_SIZE;
+      const size = overview ? 14 : point.kind === 'gathering' ? RESOURCE_ICON_SIZE : ICON_SIZE;
+      if (overview) {
+        if (icons.some(icon => Math.hypot(icon.x - x, icon.y - y) < size + 1)) continue;
+        icons.push({ x, y });
+      }
       drawPoiIcon(context, point.kind, x, y, size, alpha);
       if (!labelled || transit || point.kind === 'gathering') continue;
       const width = context.measureText(point.name).width + 8;

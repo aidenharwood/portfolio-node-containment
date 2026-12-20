@@ -565,7 +565,12 @@ export function createGameScreen(app: AppNavigator): Screen {
       fpsFrames = 0;
       fpsSince = now;
     }
-    renderer.render(now, { hover, clickMarker, objectiveObjectIds: objectiveObjects, npcMarkers, objectiveCreatureIds: objectiveCreatures, objectiveBeacons, guidanceRoute: guidanceRoute.current(now, guidanceTracking.target) });
+    const waypoint = worldMap.facilityRoute.current(world.zone, world.selfEntity?.to);
+    renderer.render(now, {
+      hover, clickMarker, objectiveObjectIds: objectiveObjects, npcMarkers, objectiveCreatureIds: objectiveCreatures,
+      objectiveBeacons, pinned: waypoint !== null,
+      guidanceRoute: waypoint ?? guidanceRoute.current(now, guidanceTracking.target),
+    });
     if (renderer.deploying) return;
     if (!deployment.classList.contains('ready')) {
       deployment.classList.add('ready');

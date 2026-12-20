@@ -40,6 +40,7 @@ export interface RenderOverlay {
   readonly npcMarkers: ReadonlyMap<string, NpcQuestMarker>;
   readonly objectiveCreatureIds: ReadonlySet<string>;
   readonly objectiveBeacons: readonly TilePoint[];
+  readonly pinned: boolean;
   readonly guidanceRoute: readonly TilePoint[];
 }
 
@@ -322,7 +323,7 @@ export class GameRenderer {
     this.updateHover(overlay.hover, now);
     this.updateClickMarker(overlay.clickMarker, now);
     this.updateBeacons(overlay.objectiveBeacons, time);
-    this.route.update(overlay.guidanceRoute, time, this.groundOfTile);
+    this.route.update(overlay.guidanceRoute, time, this.groundOfTile, overlay.pinned);
     this.encounters.update(this.world.telegraphs.values(), this.world.hazards.values(), now, this.groundOfTile);
 
     this.look.render(this.cameraRig.camera, delta);

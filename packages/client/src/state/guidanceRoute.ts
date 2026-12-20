@@ -13,17 +13,14 @@ import {
   tileKey,
   walkableTilesNear,
   type LevelId,
-  type LiveCreature,
-  type NpcId,
   type GuidanceTarget,
   type ResolvedLevel,
   type RouteGoal,
-  type RouteScene,
   type TilePoint,
   type TransitTarget,
   type WalkRegions,
 } from '@containment/shared';
-import { guidanceGoals } from './guidanceGoals.ts';
+import { guidanceGoals, guidanceScene } from './guidanceGoals.ts';
 import type { WorldState } from './worldState.ts';
 
 const REFRESH_MS = 2500;
@@ -263,7 +260,7 @@ export class GuidanceRoute {
     const { self, zone } = this.world;
     if (!self || !zone) return { route: [], goal: null, nextHop: null, depleted: false };
     const levelId = zone.definition.id;
-    const local = guidanceGoals(target, self.quests, this.scene(zone.definition), this.content);
+    const local = guidanceGoals(target, self.quests, guidanceScene(this.world, zone.definition), this.content);
     const depleted = local.allDepleted;
     const lost: PlannedRoute = { route: [], goal: null, nextHop: null, depleted };
     const goals = local.goals;
@@ -344,22 +341,5 @@ export class GuidanceRoute {
       this.budget -= search.expanded - before;
       if (this.budget <= 0) yield;
     }
-  }
-
-  private scene(level: ResolvedLevel): RouteScene {
-    const npcPositions = new Map<NpcId, TilePoint>();
-    const creatures: LiveCreature[] = [];
-    for (const entity of this.world.entities.values()) {
-      if (entity.npcId) npcPositions.set(entity.npcId, entity.to);
-      if (entity.creatureId && entity.dyingAt === null) creatures.push({ creatureId: entity.creatureId, position: entity.to });
-    }
-    const { depletedObjects, usedObjects } = this.world;
-    return {
-      level,
-      npcPositions,
-      creatures,
-      depletedInstances: usedObjects.size > 0 ? new Set([...depletedObjects, ...usedObjects]) : depletedObjects,
-      studiedCreatures: new Set(this.world.self?.studiedCreatures ?? []),
-    };
   }
 }

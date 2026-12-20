@@ -3,6 +3,7 @@ import { BufferGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, Instan
 
 const MAX_CHEVRONS = 240;
 const ROUTE_HEIGHT = 0.035;
+const PIN_COLOR = new Color(0x56ffff);
 const ROUTE_COLOR = new Color(0xffbc55);
 const MIN_GLOW = 0.69;
 const WAVE_SPEED = 6;
@@ -36,6 +37,7 @@ export class RouteLayer {
   readonly mesh: InstancedMesh;
   private readonly placement = new Object3D();
   private readonly tint = new Color();
+  private pinned = false;
   private path: readonly TilePoint[] = [];
 
   constructor() {
@@ -49,13 +51,17 @@ export class RouteLayer {
     this.mesh.count = 0;
   }
 
-  update(path: readonly TilePoint[], time: number, ground: (x: number, y: number) => number = () => 0): void {
-    if (path !== this.path) this.place(path, ground);
+  update(path: readonly TilePoint[], time: number, ground: (x: number, y: number) => number = () => 0, pinned = false): void {
+    if (path !== this.path || this.pinned !== pinned) {
+      this.pinned = pinned;
+      this.placement.scale.setScalar(pinned ? 1.5 : 1);
+      this.place(path, ground);
+    }
     const count = this.mesh.count;
     for (let index = 0; index < count; index++) {
       const wave = 0.5 + 0.5 * Math.sin((index / WAVE_LENGTH) * Math.PI * 2 - time * WAVE_SPEED);
       const fadeIn = Math.min(1, (index + 1) / (FADE_IN_TILES + 1));
-      this.tint.copy(ROUTE_COLOR).multiplyScalar((MIN_GLOW + (1 - MIN_GLOW) * wave) * fadeIn);
+      this.tint.copy(pinned ? PIN_COLOR : ROUTE_COLOR).multiplyScalar((MIN_GLOW + (1 - MIN_GLOW) * wave) * fadeIn);
       this.mesh.setColorAt(index, this.tint);
     }
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
