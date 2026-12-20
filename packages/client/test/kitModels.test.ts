@@ -104,7 +104,7 @@ test('nothing that should hang on a wall hangs in the air', () => {
   assert.ok(checked > 0);
 });
 
-test('Alderwick landmarks are grounded and each closed W1 valve shows a green lamp', async () => {
+test('Floodline landmarks are grounded and each closed W1 valve shows a green lamp', async () => {
   const { MERIDIAN_BUILDERS } = await import('../src/render/models/meridianModels.ts');
   const { Object3D } = await import('three');
   for (const [name, build] of Object.entries(MERIDIAN_BUILDERS)) {

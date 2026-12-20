@@ -5,7 +5,7 @@ import { MAP_AMBER, MAP_CYAN, MAP_TILES } from './mapPalette.ts';
 import { heightShade, shadeHex } from './heightShade.ts';
 import {
   CLIENT_REALM,
-  GREENWAY,
+  FLOODLINE,
   innermostArea,
   countItem,
   trackedQuest,
@@ -248,7 +248,7 @@ export class WorldMap {
 
   private facilityBar(level: ResolvedLevel): HTMLElement {
     const route = this.facilityRoute.current(this.world.zone, this.world.selfEntity?.to);
-    if (!route && level.id === GREENWAY) return h('div', { className: 'facility-key' },
+    if (!route && level.id === FLOODLINE) return h('div', { className: 'facility-key' },
       h('span', {}, 'Tap a landmark to plan a walk'), h('span', {}, '◆ Objective'),
     );
     if (!route) return h('div', { className: 'facility-key' },
@@ -530,7 +530,7 @@ export class WorldMap {
       if (!zone || !hasStreetPlan(zone.definition.id) || this.shownLevelId !== zone.definition.id || !view || !from) return;
       const frame = this.frameOf(view);
       // Sector labels sit on the boundary, often over a wall or a coolant channel.
-      const label = this.sectorLabels.find(hit => Math.abs(x - hit.x) <= hit.width / 2 && Math.abs(y - hit.y) <= (zone.definition.id === GREENWAY ? 16 : 8));
+      const label = this.sectorLabels.find(hit => Math.abs(x - hit.x) <= hit.width / 2 && Math.abs(y - hit.y) <= (zone.definition.id === FLOODLINE ? 16 : 8));
       this.facilityRoute.pin(zone, from, label?.centre ?? {
         x: Math.floor((x - frame.offsetX) / frame.scale),
         y: Math.floor((y - frame.offsetY) / frame.scale),
@@ -587,9 +587,9 @@ export class WorldMap {
       const local = level.id === this.world.zone?.definition.id;
       paintFacilityRoute(context, frame, goals, local ? this.facilityRoute.current(this.world.zone, this.world.selfEntity?.to) : null);
     }
-    if (level.id !== GREENWAY) this.paintSettlementLabels(context, level, frame);
+    if (level.id !== FLOODLINE) this.paintSettlementLabels(context, level, frame);
     this.stationHits = transit ? this.paintNetwork(context, level, this.boardingStation(), frame) : [];
-    if (level.id === GREENWAY) this.paintSettlementLabels(context, level, frame);
+    if (level.id === FLOODLINE && !transit) this.paintSettlementLabels(context, level, frame);
     this.paintSelf(context, level, frame);
   }
 
@@ -683,10 +683,11 @@ export class WorldMap {
       const small = frame.scale < 3.6;
       context.font = '700 ' + (small ? 10 : 12) + 'px "Rajdhani", sans-serif';
       for (const { id, name, rect, safe } of level.areas) {
-        if (id === 'parish' || id === 'reservoir') continue;
-        const text = id === 'boundary' ? 'W1 · PUMP HOUSE' : name.toUpperCase();
+        if (id === 'district' || id === 'reservoir') continue;
+        const text = id === 'boundary' ? 'W1 · AIRLOCK' : name.toUpperCase();
         const x = frame.offsetX + (rect.x + rect.width / 2) * frame.scale;
-        const y = frame.offsetY + rect.y * frame.scale + (frame.scale < READABLE_SCALE ? 0 : 2 * frame.scale);
+        const offset = id === 'tram-terminal' ? -12 : frame.scale < READABLE_SCALE ? 0 : 2 * frame.scale;
+        const y = frame.offsetY + rect.y * frame.scale + offset;
         const w = context.measureText(text).width + 8;
         this.sectorLabels.push({ x, y, width: w, centre: {
           x: rect.x + Math.floor(rect.width / 2), y: rect.y + Math.floor(rect.height / 2),
@@ -740,7 +741,7 @@ export class WorldMap {
     for (const point of visible) {
       if (transit && point.kind === 'tram') continue;
       if (point.kind === 'gathering' && !showResources) continue;
-      if (overview && level.id === GREENWAY && !['tram','passage','quest'].includes(point.kind)) continue;
+      if (overview && level.id === FLOODLINE && !['tram','passage','quest'].includes(point.kind)) continue;
       if (overview && (point.kind === 'storage' || point.kind === 'crafting')) continue;
       const x = frame.offsetX + (point.position.x + 0.5) * frame.scale;
       const y = frame.offsetY + (point.position.y + 0.5) * frame.scale;
@@ -864,7 +865,7 @@ export class WorldMap {
     context.fill();
     context.shadowBlur = 0;
     context.font = '700 13px "Rajdhani", sans-serif';
-    const labelY = y < 28 ? y + 16 : y - 16;
+    const labelY = y < 28 || (level.id === FLOODLINE && y < this.canvas.clientHeight - 28) ? y + 16 : y - 16;
     context.fillStyle = '#071022';
     context.fillRect(x-15, labelY-8, 30, 16);
     context.fillStyle = MAP_CYAN;

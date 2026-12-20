@@ -3,14 +3,14 @@ import { test } from 'node:test';
 import { createObjectWalkabilityGrid, GAME_CONTENT, innermostArea } from '@containment/shared';
 import { FacilityRoute } from '../src/state/facilityRoute.ts';
 
-const definition = GAME_CONTENT.levels.get('alderwick')!;
+const definition = GAME_CONTENT.levels.get('floodline')!;
 const grid = createObjectWalkabilityGrid(definition.layout, definition.objects, id => GAME_CONTENT.worldObjects.get(id));
 const zone = { definition, grid };
 const start = definition.spawn;
 
-test('each sector centre on the Alderwick map leads to walkable floor in that sector', () => {
+test('each sector centre on the Floodline map leads to walkable floor in that sector', () => {
   for (const { id, rect } of definition.areas) {
-    if (id === 'parish') continue;
+    if (id === 'district') continue;
     const route = new FacilityRoute();
     route.pin(zone, start, { x: rect.x + Math.floor(rect.width / 2), y: rect.y + Math.floor(rect.height / 2) });
     const path = route.current(zone, start);
@@ -21,7 +21,7 @@ test('each sector centre on the Alderwick map leads to walkable floor in that se
   }
 });
 
-test('a pump house pin follows progress, replans after a detour and yields to quest arrows at arrival', () => {
+test('a W1 airlock pin follows progress, replans after a detour and yields to quest arrows at arrival', () => {
   const route = new FacilityRoute();
   route.pin(zone, start, { x: 71, y: 21 });
   const original = route.current(zone, start)!;
@@ -49,12 +49,12 @@ test('map margins do not move a pin and a pin cannot survive a floor change or C
   assert.equal(route.current(zone, start), null);
 });
 
-test('a crossing leads to the pump house and a pin clears on descent', () => {
+test('a crossing leads to the W1 airlock and a pin clears on descent', () => {
   const route = new FacilityRoute();
   route.pin(zone,start,{x:71,y:21});
   const path = route.current(zone,start)!;
-  assert.ok(path.some(p=>definition.layout.tileAt(p)==='boards'));
-  assert.ok(!path.some(p=>innermostArea(definition.areas,p)?.id==='bank'));
+  assert.ok(path.some(p=>definition.layout.tileAt(p)==='grate'));
+  assert.ok(path.every(p=>innermostArea(definition.areas,p)?.safe !== false));
   const works = GAME_CONTENT.levels.get('stillwater')!;
   assert.equal(route.current({definition:works,grid},works.spawn),null);
 });

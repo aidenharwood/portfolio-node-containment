@@ -474,7 +474,7 @@ export class LevelScene {
     const feet = { x: focus.x, y: focus.y - ROOF_FEET, z: focus.z };
     for (const view of [...this.readyViews(), ...this.retiring.values()]) {
       // Cut only the building between the camera and the player.
-      if (this.zone.definition.id === 'alderwick') for (const block of view.objects) {
+      if (this.zone.definition.id === 'floodline') for (const block of view.objects) {
         const footprint = block.definition.footprint;
         if (!footprint || footprint.width < 4) continue;
         const { x, z } = block.group.position;

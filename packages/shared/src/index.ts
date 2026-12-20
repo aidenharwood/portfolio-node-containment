@@ -125,4 +125,4 @@ export * from './content/levels/recipes.ts';
 export * from './content/levels/shippedContext.ts';
 export { PREFABS } from './content/prefabs/index.ts';
 export * from './content/furnishingKit.ts';
-export { GREENWAY, WORKS } from './content/span/meridian.ts';
+export { FLOODLINE, WORKS } from './content/span/meridian.ts';

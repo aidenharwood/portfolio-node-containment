@@ -1,6 +1,6 @@
 import { HOTPOT, HOTPOT_RECIPE } from './span/hotpot.ts';
-import { GREENWAY, MERIDIAN_LEVELS, STROKE } from './span/meridian.ts';
-import { WELL_DIALOGUES, meridianQuest, coastDialogue } from './span/quests/meridian.ts';
+import { FLOODLINE, MERIDIAN_LEVELS, UNIT_THIRTEEN } from './span/meridian.ts';
+import { FLOODLINE_DIALOGUES, meridianQuest, coastDialogue } from './span/quests/meridian.ts';
 import { drawLand } from '../world/landPlan.ts';
 import { parseLandPlan } from '../world/landSchema.ts';
 import { buildDistrict } from '../world/layout.ts';
@@ -33,7 +33,7 @@ import { buildInstallations } from './installations.ts';
 import { SHIPPED_LANDS } from './land/index.ts';
 import { buildLevelIndex, locate, type LevelIndex } from './levelIndex.ts';
 import { OVERWORLD, OVERWORLD_RECIPE, SPAWN_DISTRICT_ID } from './levels/overworld.ts';
-import { breachLife, meridianKit, siteGear, wellEcho } from './span/waterworks.ts';
+import { FLOODLINE_CREATURES, breachLife, meridianKit, siteGear, wellEcho } from './span/waterworks.ts';
 import { BELOW_LEVELS } from './levels/below.ts';
 import { CURRENCY_ITEMS } from './catalog/currency.ts';
 import { CREATURE_UNIQUES, FIELD_GEAR, FIELD_GEAR_RECIPES } from './catalog/uniques.ts';
@@ -121,7 +121,7 @@ function corporateName(text: string): string {
 }
 
 function meridianStory(value: unknown): unknown {
-  if (value === TUTORIAL_QUEST_ID) return STROKE;
+  if (value === TUTORIAL_QUEST_ID) return UNIT_THIRTEEN;
   if (typeof value === 'string') return corporateName(value);
   if (Array.isArray(value)) return value.map(meridianStory);
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key,v]) => [key,meridianStory(v)]));
@@ -138,7 +138,7 @@ export function buildGameContent(realm: Realm): GameContent {
   };
   const kit = [STORAGE_LOCKER, ...CITY_KIT_OBJECTS, ...LANDMARK_OBJECTS, ...TRANSIT_OBJECTS, ...SPAN_KIT.objects, ...WILD_KIT.objects, ...MEGASTRUCTURE_KIT.objects, ...lifts, ...SPAN_RELICS, ...WARD_SPOTS, ...WARD_STATIONS, ...SPAN_QUEST_OBJECTS];
   const meridian = realm === 'breakwater';
-  const spawn = meridian ? GREENWAY : SPAWN_DISTRICT_ID;
+  const spawn = meridian ? FLOODLINE : SPAWN_DISTRICT_ID;
   const START = DISTRICTS.get(spawn)!.anchors!.start!;
   const INSTALLED = buildInstallations(meridian ? meridianKit(kit, DISTRICTS.get(SPAWN_DISTRICT_ID)!.anchors!.start!) : kit);
   const ASSEMBLY_INDEX: ReadonlyMap<AssemblyId, AssemblyDefinition> = indexById([...ASSEMBLIES, ...TRANSIT_ASSEMBLIES, ...INSTALLED.assemblies]);
@@ -154,9 +154,9 @@ export function buildGameContent(realm: Realm): GameContent {
     return indexById<T>(meridian ? meridianStory(entries) as T[] : entries);
   }
   const quests = realm === 'span' ? SPAN_QUESTS : SPAN_QUESTS.map(meridianQuest);
-  const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : [...SPAN_QUEST_DIALOGUES.map(coastDialogue), ...WELL_DIALOGUES];
+  const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : [...SPAN_QUEST_DIALOGUES.map(coastDialogue), ...FLOODLINE_DIALOGUES];
   const lines = realm === 'span' ? SPAN_QUESTLINES : SPAN_QUESTLINES.map(line => line.id === 'act-one-intake'
-    ? { ...line, summary: 'Trace an impossible water bill from Alderwick to a shipwreck in the Outer Reach.' } : line);
+    ? { ...line, summary: 'Trace a stolen identity from Floodline’s water grid to a shipwreck in the Outer Reach.' } : line);
 
   return {
     items: catalogue([...CURRENCY_ITEMS, ...WARD_MATERIALS, ...WARD_FOOD, ...(meridian ? [HOTPOT] : []), ...WARD_KITS, ...(meridian ? WARD_GEAR.map(siteGear) : WARD_GEAR), ...WARD_UNIQUES, ...MASTERY_MANTLES, ...CREATURE_UNIQUES, ...FIELD_GEAR, ...SPAN_QUEST_ITEMS]),
@@ -172,15 +172,20 @@ export function buildGameContent(realm: Realm): GameContent {
     levelOfDistrict: LEVEL_INDEX.levelOfDistrict,
     lands,
     regions: catalogue(SPAN_REGIONS),
-    tram: buildTramNetwork(SPAN_TRAM_STATIONS, SPAN_TRAM_LINES, DISTRICTS, LEVEL_INDEX),
-    creatures: catalogue<CreatureDefinition>(meridian ? [...SPAN_CREATURES.map(breachLife), wellEcho(SPAN_CREATURES.find(c => c.id === 'sim-wisp')!)] : SPAN_CREATURES),
+    tram: buildTramNetwork(
+      meridian ? [...SPAN_TRAM_STATIONS, { id:'floodline-station', name:'Floodline', districtId:FLOODLINE, areaId:'tram-terminal',
+        platform:DISTRICTS.get(FLOODLINE)!.anchors!.tramPlatform!, alwaysKnown:true }] : SPAN_TRAM_STATIONS,
+      meridian ? [...SPAN_TRAM_LINES, { id:'night-express', name:'Night Express', color:'#ff438e', stations:['floodline-station','kestrel-commons-station'] }] : SPAN_TRAM_LINES,
+      DISTRICTS, LEVEL_INDEX,
+    ),
+    creatures: catalogue<CreatureDefinition>(meridian ? [...SPAN_CREATURES.map(breachLife), ...FLOODLINE_CREATURES, wellEcho(SPAN_CREATURES.find(c => c.id === 'sim-wisp')!)] : SPAN_CREATURES),
     shops: catalogue(SPAN_SHOPS),
     recipes: catalogue<RecipeDefinition>([...WARD_RECIPES, ...(meridian ? [HOTPOT_RECIPE] : []), ...FIELD_GEAR_RECIPES, ...SPAN_QUEST_RECIPES]),
     contracts: catalogue<ContractDefinition>(CONTRACTS),
     newCharacter: {
       startingLocation: placed(spawn, START),
       trainingLocation: placed(spawn, START),
-      startingQuestId: meridian ? STROKE : TUTORIAL_QUEST_ID,
+      startingQuestId: meridian ? UNIT_THIRTEEN : TUTORIAL_QUEST_ID,
       kit: STANDARD_ISSUE_KIT,
     },
   };

@@ -26,7 +26,7 @@ export function createWorldsScreen(enter: (realm: Realm) => void, explore: () =>
         h('button', { className: 'button ghost', onclick: logout }, 'Sign out')),
       h('div', { className: 'realm-grid' },
         card('span', 'The Span', 'Original world', 'Return to the original coast with your existing characters and gear.'),
-        card('breakwater', 'New Meridian', 'MCorp · Alderwick', 'Start at the village well. Cross the river and re-contain a breach beneath the pump house.'),
+        card('breakwater', 'New Meridian', 'MCorp · Floodline', 'Scan in at Block 12. Hunt an identity thief in the water grid beneath MCorp’s neon streets.'),
         experiment),
       h('p', { className: 'realm-caption' }, 'One login. Each world has its own characters, progress and market. Grainholm needs no character and keeps no progress.'),
     ));

@@ -1,8 +1,8 @@
 import { walkingGrids } from './cityPaths.ts';
-import { GREENWAY, WORKS, findPath, samePoint, walkableTilesNear, type TilePoint } from '@containment/shared';
+import { FLOODLINE, WORKS, findPath, samePoint, walkableTilesNear, type TilePoint } from '@containment/shared';
 import type { ActiveZone } from './worldState.ts';
 
-export const hasStreetPlan = (id: string): boolean => id === GREENWAY || id === WORKS;
+export const hasStreetPlan = (id: string): boolean => id === FLOODLINE || id === WORKS;
 
 type Floor = Pick<ActiveZone, 'definition' | 'grid'>;
 

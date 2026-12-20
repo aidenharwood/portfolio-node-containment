@@ -1,15 +1,14 @@
-import { GREENWAY, GAME_CONTENT, innermostArea, npcQuestMarker, type PointOfInterest, type QuestLog, type ResolvedLevel, type RouteGoal, type TileKindId, type TilePoint } from '@containment/shared';
+import { FLOODLINE, GAME_CONTENT, innermostArea, npcQuestMarker, type PointOfInterest, type QuestLog, type ResolvedLevel, type RouteGoal, type TileKindId, type TilePoint } from '@containment/shared';
 import { MAP_AMBER, MAP_CYAN, MAP_TILES } from './mapPalette.ts';
 
-const COUNTRYSIDE: Partial<Record<TileKindId,string>> = {
-  grass:'#486f4a', water:'#23476a', dirt:'#c5a56c', paving:'#98887c', boards:'#c08147', soil:'#754e36',
+const CITY: Partial<Record<TileKindId,string>> = {
+  asphalt:'#53668b', water:'#071a32', grate:'#317b93', paving:'#303951', concrete:'#354660', rust:'#824547', plating:'#416486', hazard:'#d4913f',
 };
 
 export function facilityTile(level: ResolvedLevel, point: TilePoint, kind: TileKindId): string {
   const area = innermostArea(level.areas, point);
-  if (level.id === GREENWAY) {
-    if (kind === 'grass' && area?.id === 'bank') return '#834c3b';
-    return COUNTRYSIDE[kind] ?? MAP_TILES[kind];
+  if (level.id === FLOODLINE) {
+    return CITY[kind] ?? MAP_TILES[kind];
   }
   if (kind === 'water' || kind === 'coolant') return '#091327';
   if (kind === 'wall') return '#7faaca';

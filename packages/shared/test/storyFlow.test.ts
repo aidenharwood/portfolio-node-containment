@@ -236,14 +236,14 @@ test('the salvage bell begins the story without displacing recruits already trai
   assert.deepEqual(resumed.objectiveProgress, [1, 0]);
 });
 
-test('a recruit rings the Alderwick bell and draws equipment before entering W1', () => {
+test('a recruit scans the Floodline ration terminal and draws equipment before entering W1', () => {
   const tutorial = quests.get(GAME_CONTENT.newCharacter.startingQuestId!)!;
   const fresh = startQuest(tutorial, probe).progress;
-  const ring = advanceQuest(tutorial, fresh, { type: 'interactedWith', objectId: 'well-bell' }, probe);
-  assert.equal(ring.progress.stepId, 'vale');
-  const director = advanceQuest(tutorial, ring.progress, { type: 'talkedTo', npcId: 'dr-nia' }, probe);
-  assert.equal(director.progress.stepId, 'kit');
-  const kit = advanceQuest(tutorial, director.progress, { type: 'talkedTo', npcId: 'tech-bo' }, probe);
+  const scan = advanceQuest(tutorial, fresh, { type: 'interactedWith', objectId: 'ration-terminal' }, probe);
+  assert.equal(scan.progress.stepId, 'vale');
+  const nia = advanceQuest(tutorial, scan.progress, { type: 'talkedTo', npcId: 'dr-nia' }, probe);
+  assert.equal(nia.progress.stepId, 'kit');
+  const kit = advanceQuest(tutorial, nia.progress, { type: 'talkedTo', npcId: 'tech-bo' }, probe);
   assert.equal(kit.progress.stepId, 'equip');
 });
 

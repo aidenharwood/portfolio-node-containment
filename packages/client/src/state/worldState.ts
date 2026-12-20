@@ -254,7 +254,7 @@ export class WorldState {
     const position = this.selfEntity?.to;
     if (!position || !level) return undefined;
     const area = innermostArea(level.areas, position);
-    if (level.id === 'alderwick' && area?.id !== 'parish') return area;
+    if (level.id === 'floodline' && area?.id !== 'district') return area;
     return level.id === 'stillwater' ? area : undefined;
   }
 

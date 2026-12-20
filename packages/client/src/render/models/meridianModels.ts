@@ -1,146 +1,296 @@
 import { VoxelModel } from '../voxel/voxelModel.ts';
 import { VOXEL_EMISSIVE as lit } from '../voxel/voxelKinds.ts';
 import { MODEL_VOXEL_SIZE } from '../world/worldScale.ts';
-import { black, rubber, iron, steel, crimson, red, cyan, cold, acid, amber, done, sign, hazard, collar } from './siteParts.ts';
+import { black, rubber, iron, steel, white, crimson, red, hot, cyan, cold, acid, amber, done, sign, hazard, collar } from './siteParts.ts';
 
-const oak=0x552e26, plank=0xa05e38, trim=0xf9d891, lime=0xf4cb97, brass=0xffad21;
-const slate=0x365570, copper=0xbb442d, jade=0x16847b;
-const stone=(x:number,y:number,z:number) => (x+z+Math.floor(y/3)*5+256)%9===0 || y%4===0 ? 0x524657 : 0x96868a;
+const plum=0x402b53, blue=0x234460, pink=0xff288f, orange=0xff661e;
 
-// Stepped terracotta tiles with a timber fascia and a little copper ridge.
-function roof(m:VoxelModel, radius:number, z0:number, z1:number, eaves:number, tile:number) {
-  for(let x=-radius;x<=radius;x++) {
-    const y=eaves+Math.floor((radius-Math.abs(x))*0.68);
-    m.fill(x,y-2,z0,x,y-1,z1,oak);
-    m.fill(x,y,z0,x,y+1,z1,(_,h,z)=>h===y || (z+y*3+100)%9===0 ? tile : tile+0x160e08);
-    for(const z of [z0,z1]) m.fill(x,y-2,z,x,y,z,plank);
+// Keep the high-rises hollow. The setbacks give the roofs a readable
+// silhouette from street level and from the steep mobile camera.
+function shell(m:VoxelModel,w:number,d:number,y:number,top:number,tint:number) {
+  for (const s of [-1,1]) {
+    m.fill(-w,y,s*d,w,top,s*d,tint);
+    m.fill(s*w,y,-d,s*w,top,d,tint);
   }
-  const peak=eaves+Math.floor(radius*0.68);
-  m.fill(-2,peak,z0-1,2,peak+2,z1+1,0xe48040);
+  m.fill(-w,y,-d,w,y,d,black).fill(-w,top,-d,w,top,d,steel);
 }
 
-function house(kind:'home'|'inn'|'forge') {
-  const m=new VoxelModel();
-  const tile=kind==='home'?copper:kind==='inn'?jade:slate;
-  const plaster=kind==='forge'?0xbf8875:lime;
-  m.fill(-34,0,-26,34,4,26,stone);
-  for(const z of [-25,25]) {
-    m.fill(-32,5,z,32,33,z,plaster);
-    for (let x=-31;x<=31;x++) {
-      const top=55-Math.floor(Math.abs(x)*0.68);
-      m.fill(x,34,z,x,top,z,Math.abs(x)<2 || Math.abs(x)%14<2 ? oak:plaster);
-    }
-    for(const x of [-31,-10,10,31]) m.fill(x-1,4,z-1,x+1,34,z+1,oak);
-    for(const y of [6,29,33]) m.fill(-33,y,z-1,33,y+1,z+1,oak);
-  }
-  for(const side of [-1,1]) {
-    const x=32*side;
-    m.fill(x,4,-25,x,33,25,plaster);
-    for(const z of [-16,0,16]) m.fill(x-1,5,z,x+1,34,z+1,oak);
-    for(const y of [7,29]) m.fill(x-1,y,-26,x+1,y+1,26,plank);
-    const a=20*side;
-    m.fill(a-7,12,25,a+7,24,26,oak).fill(a-5,13,27,a+5,23,27,0xffbb59,lit);
-    m.fill(a,13,28,a,23,28,plank).fill(a-6,18,28,a+6,18,28,plank);
-    m.fill(a-8,10,26,a+8,11,30,oak).fill(a-6,12,29,a+6,13,30,0x4d882f);
-    for (const b of [-4,2,5]) m.fill(a+b,14,29,a+b+1,15,30,0xff5267);
-  }
-  m.fill(-8,4,25,8,27,27,oak).fill(-6,4,28,6,25,28,(x)=>x%4===0?oak:tile);
-  m.fill(3,13,29,4,14,30,brass).fill(-10,1,27,10,3,31,0xb49682);
-  roof(m,38,-29,29,34,tile);
-  m.fill(17,40,-16,24,60,-9,stone).fill(16,59,-17,25,61,-8,crimson);
-  if(kind==='home') {
-    m.fill(-5,38,26,5,47,26,oak).fill(-3,40,27,3,45,27,amber,lit);
-  } else {
-    m.fill(-14,35,26,14,44,27,oak).fill(-13,36,28,13,43,28,black);
-    sign(m,kind==='inn'?'INN':'FORGE',0,38,29,kind==='inn'?amber:cyan);
-  }
-  return done(m,62);
+function aircon(m:VoxelModel,x:number,y:number,z:number) {
+  m.fill(x-5,y,z-4,x+5,y+5,z+4,iron).fill(x-4,y+6,z-3,x+4,y+6,z+3,black);
+  for(let i=-3;i<=3;i+=2) m.fill(x+i,y+7,z-3,x+i,y+7,z+3,steel);
+  for(let i=0;i<3;i++) m.fill(x-4,y+i*2,z+5,x+4,y+i*2,z+5,rubber);
 }
 
-function well() {
-  const m=new VoxelModel();
-  for (let y=0;y<=12;y++) collar(m,y===0 || y>=10 ? 21:19,y,1,y>=10?0xd2b590:y%4 ? 0x958380:0x5c5255);
-  m.fill(-15,8,-15,15,8,15,(x,_,z)=>Math.abs(x)+Math.abs(z)<24?0x1bbad2:null);
-  for (const x of [-16,16]) {
-    m.fill(x-2,3,-2,x+2,36,2,oak);
-    m.fill(x-3,16,-3,x+3,18,3,brass);
-  }
-  m.fill(-17,33,-2,17,36,2,plank);
-  roof(m,22,-11,11,36,jade);
-  m.fill(-1,29,0,1,33,1,iron).fill(-5,21,-4,5,29,4,brass)
-    .fill(-7,20,-5,7,22,5,0xffdc62).fill(-1,17,0,1,19,2,oak);
-  m.fill(-3,24,5,-2,27,5,0xffef93,lit).fill(8,11,5,8,32,5,trim);
-  m.fill(-8,3,19,8,10,21,rubber);
-  sign(m,'13',0,5,22,cyan);
-  return done(m,54);
+function aerial(m:VoxelModel,x:number,y:number,z:number) {
+  m.fill(x-2,y,z-2,x+2,y+5,z+2,rubber).fill(x,y+6,z,x,y+19,z,steel);
+  for (const h of [9,13]) m.fill(x-3,y+h,z,x+3,y+h,z,iron);
+  m.fill(x-1,y+20,z-1,x+1,y+21,z+1,red,lit);
 }
 
-function mill() {
+function tenement(seed=0) {
   const m=new VoxelModel();
-  for (let y=0;y<67;y++) {
-    const r=28-Math.floor(y/6);
-    collar(m,r,y,1,y<9 || y%14<2 ? oak:lime);
-  }
-  for (let y=0;y<22;y++) collar(m,22-y,66+y,1,y%5?copper:crimson);
-  m.fill(-6,0,24,6,21,28,oak).fill(-4,0,29,4,18,29,plank);
-  m.fill(-4,49,14,4,55,35,oak);
-  const rotor=new VoxelModel();
+  const accent=[pink,hot,amber,cyan][seed%4]!;
+  const blade=['PODS','RENT','BEDS','PODS'][seed%4]!;
+  shell(m,24,18,0,44,seed%2?iron:blue);
+  shell(m,21,16,45,56,plum);
   for(const s of [-1,1]) {
-    rotor.fill(-1,0,34,1,38*s,36,plank).fill(0,-1,34,38*s,1,36,plank);
-    rotor.fill(2*s,9*s,34,9*s,37*s,35,(_,y)=>y%7?trim:oak);
-    rotor.fill(9*s,-2*s,34,37*s,-9*s,35,(x)=>x%7?trim:oak);
+    // Modular sleeping pods, exposed service risers and window visors.
+    for(let floor=0;floor<4;floor++) {
+      const y=13+floor*10;
+      const z=s*(floor===3?17:19);
+      for(let i=-2;i<=2;i++) {
+        const x=i*8, on=(floor*5+i+5+seed)%7;
+        m.fill(x-3,y,z,x+3,y+6,z+s,black);
+        m.fill(x-2,y+1,z+s*2,x+2,y+4,z+s*2,on<2?0x20406a:on===2?hot:on===3?0xf69240:0x36bde4,on<2?undefined:lit);
+        m.fill(x-3,y+5,z+s*2,x+3,y+6,z+s*3,on===3?crimson:steel);
+        if(on%2) m.fill(x,y+1,z+s*3,x,y+4,z+s*3,rubber);
+      }
+      const side=floor===3?22:25;
+      m.fill(side*s,y,-14,side*s,y+5,14,black);
+      for(let i=-12;i<=12;i+=6) m.fill(side*s,y+1,i,side*s,y+3,i+2, i===0?amber:0x4089b9,lit);
+    }
+    m.fill(22*s,0,19,24*s,44,21,black).fill(23*s,2,22,23*s,43,22,cyan,lit);
+    m.fill(25*s,0,-15,26*s,44,-12,steel);
+    m.fill(25*s,0,10,26*s,44,13,crimson);
+    for(let y=4;y<=44;y+=10) m.fill(25*s,y,-16,27*s,y+1,15,rubber);
   }
-  rotor.fill(-4,-4,36,4,4,39,brass);
-  return done(m,94,{model:rotor,animate(part,t) {
-    part.position.y=52*MODEL_VOXEL_SIZE;
-    part.rotation.z=-0.32*t;
+  m.fill(-22,0,19,22,12,20,blue).fill(-8,0,20,8,10,21,black);
+  m.fill(-6,0,22,6,9,22,iron).fill(0,0,22,0,9,22,rubber);
+  m.fill(-18,10,21,18,11,23,black).fill(-15,10,23,15,10,23,cold,lit);
+  for(const y of [2,4,6,8]) m.fill(10,y,21,21,y,21,rubber);
+  // Blade sign spans multiple storeys and projects beyond the sill.
+  m.fill(-22,4,21,-13,42,22,crimson).fill(-21,5,23,-14,41,23,black);
+  for (const [i,c] of [...blade].entries()) sign(m,c,-17,33-i*8,24,accent);
+  m.fill(-22,4,24,-22,42,24,accent,lit);
+  aircon(m,-12,57,-7); aircon(m,1,57,-7);
+  aerial(m,17,57,2);
+  m.fill(-18,57,10,15,58,12,rubber).fill(-16,59,11,12,59,11,accent,lit);
+  return done(m,79);
+}
+
+function uplinkTower() {
+  const m=new VoxelModel();
+  shell(m,16,16,0,64,blue);
+  shell(m,11,11,65,75,steel);
+  for(const s of [-1,1]) {
+    for(let y=6;y<62;y+=6) {
+      m.fill(-15,y,17*s,15,y+3,17*s,black).fill(17*s,y,-16,17*s,y+3,16,black);
+      m.fill(-13,y+1,17*s,13,y+1,17*s,y%12?cyan:0x32669e,lit);
+      m.fill(17*s,y+1,-13,17*s,y+1,13,y%12?0x3683ad:cyan,lit);
+    }
+    for(const z of [-14,14]) {
+      m.fill(14*s,0,z-2,18*s,67,z+2,rubber);
+      m.fill(19*s,7,z,19*s,64,z,acid,lit);
+    }
+    m.fill(-6,0,18*s,6,70,18*s,steel).fill(-5,0,19*s,5,68,19*s,black);
+  }
+  for(const [i,c] of [...'MCORP'].entries()) sign(m,c,0,56-i*12,20,cold,2);
+  aerial(m,0,76,0);
+  return done(m,98);
+}
+
+function shop(clinic:boolean) {
+  const m=new VoxelModel(), paint=clinic?white:0xdc6425, light=clinic?acid:amber;
+  shell(m,21,12,0,21,clinic?blue:iron);
+  for(const s of [-1,1]) {
+    m.fill(s*22,0,-13,s*23,22,13,rubber).fill(s*23,11,-11,s*23,12,11,light,lit);
+    m.fill(13*s,0,13,21*s,17,14,paint).fill(15*s,1,15,20*s,14,15,rubber);
+    m.fill(16*s,10,16,19*s,13,16,light,lit);
+    for(let i=2;i<8;i+=2) m.fill(16*s,i,16,19*s,i,16,steel);
+  }
+  m.fill(-12,0,13,12,15,13,black).fill(-10,0,14,10,10,14,blue);
+  for (let i=0;i<=10;i+=2) m.fill(-10,i,15,10,i,15,iron);
+  m.fill(-22,14,14,22,17,16,black).fill(-20,15,16,20,15,16,light,lit);
+  m.fill(-20,18,11,20,29,15,black).fill(-19,30,13,19,30,15,paint);
+  sign(m,clinic?'MED':'RIG',0,19,16,light,2);
+  if(clinic) {
+    m.fill(-5,29,10,5,41,14,rubber).fill(-1,31,15,1,39,15,acid,lit).fill(-4,34,15,4,36,15,acid,lit);
+  } else {
+    for (const s of [-1,1]) for (let i=0;i<4;i++) m.fill((14+i)*s,20+i,16,(14+i)*s,23+i,16,orange,lit);
+  }
+  aircon(m,-12,22,-4); aircon(m,2,22,-4);
+  for(const x of [13,18]) m.fill(x,22,-10,x+2,33,-7,rubber).fill(x,30,-10,x+2,31,-7,paint);
+  return done(m,clinic?42:34);
+}
+
+function rationScanner() {
+  const m=new VoxelModel();
+  collar(m,22,0,3,rubber);
+  collar(m,21,3,2,red,true);
+  collar(m,20,5,3,steel);
+  m.fill(-17,0,-14,17,9,14,iron).fill(-9,9,-11,9,30,0,black);
+  m.fill(-10,8,8,10,17,15,black).fill(-9,10,16,9,15,17,blue);
+  sign(m,'ID',0,10,18,cold);
+  for(const s of [-1,1]) {
+    m.fill(15*s,8,-9,19*s,37,6,rubber).fill(16*s,12,7,18*s,34,7,crimson);
+    m.fill(17*s,15,8,17*s,32,8,red,lit).fill(14*s,35,-7,20*s,40,5,hazard);
+    m.fill(16*s,41,-5,18*s,42,2,red,lit);
+  }
+  // Circular optical housing and moving retinal aperture.
+  for(let x=-16;x<=16;x++) for(let y=-16;y<=16;y++) {
+    const d=Math.hypot(x,y);
+    if(d>16.5) continue;
+    m.fill(x,34+y,-6,x,34+y,4,d>14?iron:black);
+    if(d>11 && d<13.5) m.fill(x,34+y,5,x,34+y,6,red,lit);
+    if(d<=10) m.set(x,34+y,5,d<9?0x621039:crimson);
+    if(d>14.5 && (Math.abs(x)<2 || Math.abs(y)<2)) m.set(x,34+y,5,cold,lit);
+  }
+  const lens=new VoxelModel();
+  for(let x=-6;x<=6;x++) for(let y=-6;y<=6;y++) {
+    const d=Math.hypot(x,y);
+    if(d<6) lens.fill(x,y+34,6,x,y+34,9,d<3?black:red,d<3?undefined:lit);
+  }
+  lens.fill(-4,36,10,-2,38,10,cold,lit);
+  const beam=new VoxelModel().fill(-11,0,11,11,0,11,hot,lit);
+  return done(m,51,{model:lens,animate(part,t){
+    part.position.x=MODEL_VOXEL_SIZE*3*Math.tanh(Math.sin(t*1.4)*4);
+    part.scale.y=1-0.85*Math.max(0,Math.sin(t*1.8))**64;
+    part.position.y=34*MODEL_VOXEL_SIZE*(1-part.scale.y);
+  }},{model:beam,animate(part,t){
+    part.position.y=MODEL_VOXEL_SIZE*(34+10*Math.cos(t*2.2));
   }});
 }
 
-function stall(ferry:boolean) {
-  const m=new VoxelModel();
-  for(const x of [-19,19]) m.fill(x-1,0,-9,x+1,32,-7,oak);
-  for(let z=-13;z<=13;z++) {
-    const y=33-Math.floor(Math.abs(z)*0.48);
-    m.fill(-23,y,z,23,y+1,z,x=>Math.floor((x+25)/6)%2 ? trim : ferry ? slate : copper);
+function counter(pier:boolean) {
+  const m=new VoxelModel(), glow=pier?cyan:hot, trim=pier?blue:crimson;
+  m.fill(-22,0,-12,21,3,12,black).fill(-21,3,-11,20,11,11,trim);
+  m.fill(-22,11,-13,21,13,13,steel).fill(-20,7,12,19,8,12,glow,lit);
+  m.fill(-20,13,-12,20,30,-9,rubber).fill(-18,17,-8,18,24,-8,iron);
+  for(const s of [-1,1]) {
+    m.fill(19*s,13,6,21*s,29,9,rubber).fill(20*s,15,10,20*s,27,10,glow,lit);
+    for(const y of [17,21,25]) m.fill(s*13,y,-7,s*16,y+1,-6,y===21?amber:acid,lit);
   }
-  m.fill(-22,0,-7,22,10,9,(_,y)=>y%5?plank:oak).fill(-23,11,-8,23,12,10,trim);
-  if(ferry) {
-    m.fill(-14,14,-7,14,23,-5,rubber);
-    sign(m,'FERRY',0,16,-4,amber);
-    m.fill(-20,14,4,-15,21,9,acid,lit);
+  m.fill(-23,28,-15,22,32,14,trim).fill(-22,29,15,21,30,15,glow,lit);
+  for(let i=-22;i<22;i+=6) m.fill(i,33,-14,i+2,33,12,iron);
+  m.fill(-18,31,9,18,44,14,black);
+  sign(m,pier?'BUS':'EEL',0,33,15,pier?cold:amber,2);
+  if(pier) {
+    m.fill(-8,13,3,8,21,9,black).fill(-6,16,10,6,20,10,cyan,lit);
+    aerial(m,-18,34,-8);
   } else {
-    for(const x of [-16,-5,6,17]) {
-      m.fill(x-4,13,-1,x+4,15,8,oak);
-      m.fill(x-3,16,0,x+3,18,7,x<0?0x80bf47:0xe64a3c);
-    }
+    for(const x of [-13,-4,5,14]) m.fill(x-3,14,1,x+3,15,8,black).fill(x-2,16,2,x+2,16,7,x<0?orange:0xc9d761);
+    for(const x of [-15,15]) m.fill(x-2,19,9,x+2,27,13,red,lit).fill(x-2,21,14,x+2,21,14,rubber);
   }
-  return done(m,35);
+  return done(m,pier?56:45);
+}
+
+// Pressurised filters behind W1. The three inward arrows also appear
+// around the drained reservoir below ground.
+function filterTower() {
+  const m=new VoxelModel();
+  collar(m,19,0,6,rubber);
+  collar(m,15,6,43,steel);
+  collar(m,13,48,4,iron);
+  for(let x=-12;x<=12;x++) for(let z=-12;z<=12;z++) {
+    if(Math.abs(x)+Math.abs(z)<=18) m.fill(x,51,z,x,52,z,rubber);
+  }
+  for(const h of [7,14,38,46]) {
+    collar(m,17,h,3,black);
+    collar(m,17,h+1,1,h<10?amber:red,true);
+  }
+  for (const s of [-1,1]) {
+    m.fill(16*s,1,-4,18*s,48,0,crimson).fill(17*s,1,2,19*s,47,4,iron);
+    m.fill(16*s,48,-4,5*s,50,0,crimson).fill(5*s,50,-4,7*s,55,0,crimson);
+    m.fill(10*s,11,11,12*s,45,13,rubber).fill(11*s,19,14,11*s,36,14,amber,lit);
+  }
+  m.fill(-6,17,15,6,37,16,black);
+  for(let x=-8;x<=8;x++) for(let y=-8;y<=8;y++) {
+    const d=Math.hypot(x,y);
+    if (d>8) continue;
+    const phi=Math.atan2(x,y);
+    const a=phi-Math.round(phi*3/(Math.PI*2))*Math.PI*2/3;
+    const v=Math.cos(a)*d;
+    const arrow=v>=2 && v<=5 && (Math.abs(Math.sin(a)*d)<v-1 || Math.abs(a)<0.18);
+    m.fill(x,27+y,16,x,27+y,17,d>6.7||arrow?white:black);
+  }
+  m.fill(-2,53,-2,2,57,2,iron).fill(-1,58,-1,1,59,1,red,lit);
+  return done(m,60);
 }
 
 function works() {
   const m=new VoxelModel();
-  m.fill(-53,0,-35,53,3,35,iron);
-  for (const z of [-31,29]) m.fill(-50,4,z,50,49,z+1,0x96a596);
+  shell(m,25,14,0,24,steel);
+  shell(m,22,11,25,30,iron);
   for(const s of [-1,1]) {
-    m.fill(49*s,4,-31,50*s,49,29,steel);
-    for (const x of [21,43]) {
-      m.fill(x*s,1,28,(x+6)*s,52,34,rubber);
-      m.fill((x+1)*s,9,35,(x+2)*s,44,35,cyan,lit);
-    }
-    for (let y=9;y<44;y+=4) m.fill(28*s,y,31,42*s,y+1,32,iron);
-    for (const z of [-21,6]) m.fill(51*s,0,z,54*s,51,z+6,crimson);
+    const x=20*s;
+    m.fill(x-5,0,14,x+5,31,17,white).fill(x-4,2,18,x+4,25,18,rubber);
+    m.fill(x-1,4,19,x+1,23,19,red,lit);
+    m.fill(x-4,26,18,x+4,29,19,hazard);
+    for(const z of [-11,-3,5]) m.fill(26*s,0,z,27*s,27,z+3,rubber).fill(27*s,8,z,27*s,11,z+3,crimson);
+    m.fill(x-2,31,-6,x+2,36,0,black).fill(x-1,37,-5,x+1,39,-1,red,lit);
   }
-  m.fill(-52,48,-33,52,52,31,rubber).fill(-49,53,-29,49,53,29,steel);
-  for(const x of [-41,-28,-15,14,27,40]) m.fill(x-3,54,-18,x+3,55,16,iron);
-  m.fill(-20,4,30,20,41,32,black).fill(-16,4,33,16,34,34,iron);
-  m.fill(-1,5,35,1,34,35,black).fill(-18,7,35,18,12,35,hazard);
-  m.fill(-23,36,32,23,51,36,rubber);
-  sign(m,'MCORP',0,39,37,cold,2);
-  sign(m,'W1',0,19,36,amber,2);
-  m.fill(-17,34,35,17,35,36,cyan,lit);
-  m.fill(31,52,-17,34,80,-14,steel).fill(30,81,-18,35,85,-13,red,lit);
-  return done(m,86);
+  m.fill(-14,0,15,14,18,15,black).fill(-13,0,16,13,16,16,iron);
+  for(let y=3;y<=16;y+=3) m.fill(-13,y,16,13,y,16,steel);
+  m.fill(0,0,17,0,16,17,rubber).fill(-13,2,17,13,4,17,hazard);
+  m.fill(-15,17,15,15,20,19,black).fill(-12,18,19,12,18,19,red,lit);
+  m.fill(-15,21,14,15,30,18,crimson).fill(-14,22,19,14,29,19,black);
+  sign(m,'MCORP',0,23,20,cold);
+  sign(m,'W1',0,6,18,amber,2);
+  aerial(m,-12,31,-8);
+  aircon(m,12,31,3);
+  for(let x=-7;x<=7;x+=3) m.fill(x,31,-8,x,32,9,steel);
+  return done(m,53);
+}
+
+function bike() {
+  const m=new VoxelModel();
+  for(const x of [-10,10]) {
+    for(let dx=-5;dx<=5;dx++) for(let dy=-5;dy<=5;dy++) {
+      const r=Math.hypot(dx,dy);
+      if(r<5.4) m.fill(x+dx,5+dy,-2,x+dx,5+dy,2,r<2?iron:r<3.5?cyan:black,r>=2&&r<3.5?lit:undefined);
+    }
+  }
+  m.fill(-10,7,-3,10,9,3,iron).fill(-5,3,-3,5,8,3,rubber).fill(-4,4,4,4,5,4,pink,lit);
+  m.fill(-13,10,-3,-4,12,3,crimson).fill(-14,11,-2,-14,12,2,red,lit);
+  m.fill(-6,9,-2,2,10,2,black).fill(1,9,-3,10,12,3,orange).fill(11,10,-2,13,11,2,cold,lit);
+  m.fill(6,13,-2,9,15,2,blue).fill(4,14,-5,5,14,5,steel);
+  return done(m,16);
+}
+
+function lamp() {
+  const m=new VoxelModel().fill(-4,0,-4,4,3,4,iron).fill(-2,4,-2,2,9,2,hazard);
+  m.fill(-1,10,-1,1,35,1,rubber).fill(-2,34,-2,2,38,2,steel);
+  m.fill(-4,37,-3,4,43,3,black).fill(-3,38,-4,3,41,4,cyan,lit);
+  m.fill(-4,40,-4,4,40,4,blue).fill(-5,44,-4,5,44,4,iron);
+  return done(m,45);
+}
+
+function box(phone:boolean) {
+  const m=new VoxelModel().fill(-7,0,-6,7,30,5,phone?iron:plum);
+  m.fill(-6,2,6,6,28,6,rubber).fill(-6,27,7,6,28,7,phone?amber:pink,lit);
+  if(phone) {
+    m.fill(-5,15,7,2,24,7,blue).fill(-4,16,8,1,22,8,acid,lit);
+    m.fill(3,12,7,5,24,7,amber).fill(-4,12,7,1,13,7,steel);
+  } else {
+    for(let y=12;y<=23;y+=5) for(let x=-5;x<=4;x+=3) m.fill(x,y,7,x+1,y+2,7,x>2?cyan:pink,lit);
+    m.fill(-4,4,7,3,7,7,black).fill(-4,8,7,3,8,7,cyan,lit);
+  }
+  return done(m,31);
+}
+
+function drums() {
+  const m=new VoxelModel();
+  collar(m,7,0,17,crimson);
+  for(const y of [0,5,14]) collar(m,7,y,2,rubber);
+  collar(m,7,11,2,amber,true);
+  m.fill(-5,16,-5,5,16,5,steel).fill(1,17,1,3,17,3,black);
+  return done(m,18);
+}
+
+function barrier() {
+  const m=new VoxelModel().fill(-23,0,-5,23,4,5,iron).fill(-23,5,-3,23,12,3,hazard);
+  for(const x of [-20,20]) m.fill(x-2,0,-6,x+2,17,6,rubber).fill(x-1,18,-2,x+1,20,2,red,lit);
+  m.fill(-22,12,-3,22,14,3,rubber).fill(-16,13,-4,16,13,4,red,lit);
+  return done(m,21);
+}
+
+function waypost() {
+  const m=new VoxelModel().fill(-5,0,-4,5,3,4,iron).fill(-2,3,-2,2,37,2,steel);
+  m.fill(-7,12,2,7,34,4,black).fill(-6,13,5,6,14,5,amber,lit);
+  sign(m,'W1',0,25,5,amber);
+  for(let i=0;i<4;i++) m.fill(2-i,20-i,5,2-i,20+i,5,cold,lit);
+  m.fill(-4,20,5,4,20,5,cold,lit);
+  return done(m,38);
 }
 
 function valve() {
@@ -151,17 +301,9 @@ function valve() {
     const r=Math.hypot(x,y);
     if(r<7.8 && (r>5 || Math.abs(x)<1.5 || Math.abs(y)<1.5)) m.fill(x,y+11,1,x,y+11,4,crimson);
   }
-  m.fill(-1,10,5,1,12,6,brass);
+  m.fill(-1,10,5,1,12,6,amber);
   const lamp=new VoxelModel().fill(-4,22,4,4,25,4,acid,lit);
   return done(m,27,{model:lamp,animate(part,_t,_seed,used){part.visible=!!used;}});
-}
-
-function waypost() {
-  const m=new VoxelModel().fill(-1,0,-1,1,27,1,oak);
-  m.fill(-8,17,1,7,22,2,plank).fill(-7,10,1,6,15,2,plank);
-  sign(m,'W1',0,18,3,trim);
-  m.fill(-2,26,-2,2,29,2,amber,lit);
-  return done(m,30);
 }
 
 function hatch() {
@@ -172,7 +314,8 @@ function hatch() {
 }
 
 export const MERIDIAN_BUILDERS = {
-  bellWell:well, meridianHouse:()=>house('home'), meridianInn:()=>house('inn'), meridianForge:()=>house('forge'),
-  meridianMarket:()=>stall(false), meridianMill:mill, meridianPier:()=>stall(true), meridianWorks:works,
-  meridianValve:valve, meridianSign:waypost, meridianHatch:hatch,
+  rationScanner, tenement, uplinkTower, filterTower, rigShop:()=>shop(false), medBay:()=>shop(true),
+  eelBar:()=>counter(false), magBike:bike, signalLamp:lamp, doseVend:()=>box(false),
+  hotline:()=>box(true), effluent:drums, isolationGate:barrier, meridianPier:()=>counter(true),
+  meridianWorks:works, meridianValve:valve, meridianSign:waypost, meridianHatch:hatch,
 };

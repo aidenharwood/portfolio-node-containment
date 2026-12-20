@@ -12,9 +12,9 @@ test('original Span saves stay in the original roster and New Meridian has a sep
   const db = openDatabase(':memory:');
   try {
     const original = buildGameContent('span');
-    assert.equal(original.levels.has('alderwick'), false);
-    assert.equal(GAME_CONTENT.levels.has('alderwick'), true);
-    for (const id of ['site-09','calder','vault-16','ward-07','kiln-42']) assert.ok(!GAME_CONTENT.levels.has(id));
+    assert.equal(original.levels.has('floodline'), false);
+    assert.equal(GAME_CONTENT.levels.has('floodline'), true);
+    for (const id of ['alderwick','site-09','calder','vault-16','ward-07','kiln-42']) assert.ok(!GAME_CONTENT.levels.has(id));
     for (const id of ['scrap-shock-baton','scrap-coil-pistol','scrap-psi-focus','scrap-carapace','scrap-gauntlets']) {
       const spanKit = original.items.get(id)?.equipment;
       const siteKit = GAME_CONTENT.items.get(id)?.equipment;
@@ -36,7 +36,7 @@ test('original Span saves stay in the original roster and New Meridian has a sep
     assert.equal(fresh.delete(accountId, first.id), false);
     fresh.insert(second);
     assert.deepEqual(span.listForAccount(accountId).map(record => record.location.position), [{ x: 336, y: 666 }]);
-    assert.deepEqual(fresh.listForAccount(accountId).map(record => record.location), [{ levelId: 'alderwick', position: { x: 26, y: 44 } }]);
+    assert.deepEqual(fresh.listForAccount(accountId).map(record => record.location), [{ levelId: 'floodline', position: { x: 26, y: 44 } }]);
     assert.equal(span.findEntryByName(draft.name)?.characterId, first.id);
     assert.equal(fresh.findEntryByName(draft.name)?.characterId, second.id);
     const market = new MarketRepository(db, 'breakwater');
@@ -52,9 +52,9 @@ test('original Span saves stay in the original roster and New Meridian has a sep
   }
 });
 
-test('both saved position formats in retired areas resume by the well', () => {
+test('both saved position formats in retired areas resume in Floodline', () => {
   const position = { x: 41, y: 51 };
-  for (const id of ['site-09','ember-shoal','calder','glass-mile','kiln-belt','low-rows','calder-central','ward-07','kiln-42','vault-16']) {
+  for (const id of ['alderwick','site-09','ember-shoal','calder','glass-mile','kiln-belt','low-rows','calder-central','ward-07','kiln-42','vault-16']) {
     for (const saved of [{ districtId:id, position }, { levelId:id, position }]) {
       assert.deepEqual(restoreLocation(saved, GAME_CONTENT), GAME_CONTENT.newCharacter.startingLocation);
     }
@@ -86,6 +86,16 @@ test('a returning operative keeps gear and coast progress, starts W1 once and ca
     const next = returnUnfinishedTrainee(roster.findOwned('old','bell')!, GAME_CONTENT);
     assert.deepEqual(next.quests[id],partway);
     assert.deepEqual(next.location,location);
+
+    // Old surface saves can already have cleared W1 and be on the way back.
+    const originalId = 'the-thirteenth-stroke';
+    const returning = {...partway, questId:originalId, stepId:'return', stepIndex:steps.findIndex(step=>step.id==='return'), objectiveProgress:[0]};
+    roster.save({...saved, location:{levelId:'alderwick',position:{x:29,y:42}},
+      quests:{...saved.quests,[originalId]:returning}});
+    const migrated = roster.findOwned('old','bell')!;
+    assert.deepEqual(migrated.location,GAME_CONTENT.newCharacter.startingLocation);
+    assert.deepEqual(migrated.quests[id],returning);
+    assert.equal(migrated.equipment.primary,'scrap-shock-baton');
   } finally {
     db.close();
   }

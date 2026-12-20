@@ -1,10 +1,10 @@
 # Containment Online
 
-[New Meridian world plan and first playable coast](NEW_MERIDIAN.md)
+[New Meridian world plan and first playable district](NEW_MERIDIAN.md)
 
 A browser-based, point-and-click sci-fi MMO about containment. Each world has its own roster, progress and market.
 
-**[New Meridian](https://containment.aidenharwood.uk/?world=meridian)** starts at the well in Alderwick. Ring the bell to begin *The Thirteenth Stroke*. Work in the village, walk across the river and descend into MCorp’s Stillwater Works. After re-containment, try the inspection line or catch the south ferry to the Outer Reach.
+**[New Meridian](https://containment.aidenharwood.uk/?world=meridian)** opens on the rain-slick streets of Floodline. Scan in at Block 12 to start *Unit Thirteen*. Someone in the water grid has your identity. Gear up at the night market, cross the canal and re-contain the breach inside MCorp’s Stillwater Works. The Night Express and riverbus connect to the Outer Reach.
 
 **[The Span](https://containment.aidenharwood.uk/?world=span)** retains its original opening. An eel boat hauls you out of Bellwater Lock on the south coast of **the Span**. Ring the salvage bell on the jetty to begin *Thirty Bells Below*. The Span is a precursor ring-habitat arc, and its builders, the Quiet, left it full of sealed reliquaries. The world is fully 3D voxels with a freely orbiting camera. You click to walk, hover for bubbles, right-click for every option, and train skills that level from XP. You carry a 28-slot inventory and an eleven-slot loadout.
 
