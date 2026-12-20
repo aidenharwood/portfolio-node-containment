@@ -18,7 +18,7 @@ test('Second Skin can be played from an empty pack to the surface lift and back 
     h.interactWithObject(here.objects.find(obj => obj.objectId === id)!.instanceId);
   };
   const talk = (id: string, option?: string) => {
-    h.talkTo(level.npcs.find(npc => npc.npcId === id)!.instanceId);
+    h.talkTo(content.levels.get(player.levelId)!.npcs.find(npc => npc.npcId === id)!.instanceId);
     finishDialogue(h, text => option !== undefined && text.includes(option));
   };
   const fight = (id: string, interactionIndex = 0) => {
@@ -108,9 +108,11 @@ test('Second Skin can be played from an empty pack to the surface lift and back 
   check('debrief');
   talk('dr-nia');
   assert.equal(quest().status,'completed');
-  assert.equal(player.record.quests['commons-rounds']?.stepId,'mess');
+  assert.equal(player.record.quests['commons-rounds']?.stepId,'central');
   use('s09-lift');
   assert.equal(player.levelId,'calder');
+  talk('calder-rae');
+  assert.equal(player.record.quests['commons-rounds']?.stepId,'mess');
   use('calder-harbour');
   assert.equal(player.levelId,'overworld');
   use('tug-radio');

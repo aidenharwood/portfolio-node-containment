@@ -1,4 +1,4 @@
-import { CALDER_DISTRICTS, CALDER_STOPS, CALDER_LINES, CITY_LEVEL, CITY_BASEMENTS } from './span/calder.ts';
+import { CALDER_STOPS, CALDER_LINES, CITY_LEVEL, CITY_BASEMENTS } from './span/calder.ts';
 import { CALDER_DIALOGUES, CALDER_NPCS, CALDER_OBJECTS, LAST_SERVICE } from './span/calderCases.ts';
 import { FACILITY_CREATURES, FACILITY_DIALOGUES, FACILITY_QUESTS, FACILITY_STAFF } from './span/facility.ts';
 import { SITE_DIALOGUES, secondSkin, siteDialogue } from './span/quests/breakwater.ts';
@@ -47,7 +47,7 @@ import { STORAGE_LOCKER } from './catalog/services.ts';
 import { TRANSIT_ASSEMBLIES, TRANSIT_OBJECTS } from './catalog/transit.ts';
 import { combineDialogues } from './catalog/dialogueKit.ts';
 import { SPAN_CREATURES } from './span/creatures.ts';
-import { SPAN_DISTRICTS } from './span/districts.ts';
+import { CALDER_DISTRICTS, SPAN_DISTRICTS } from './span/districts.ts';
 import { liftsFor, SPAN_LIFTS, SPAN_RELICS } from './span/lifts.ts';
 import { MEGASTRUCTURE_KIT } from './span/megastructures.ts';
 import { SPAN_KIT } from './span/objects.ts';

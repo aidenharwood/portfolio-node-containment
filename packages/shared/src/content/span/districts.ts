@@ -3,7 +3,7 @@ import { buildDistrict } from '../../world/layout.ts';
 import { CITY_KIT } from '../catalog/cityKit.ts';
 import { LANDMARK_KIT } from '../catalog/landmarks.ts';
 import { TRANSIT_KIT } from '../catalog/transit.ts';
-import { BELOW_LAYOUT_IDS, LAYOUT_SOURCES, SQUARE_LAYOUT_IDS } from '../districts/layouts/index.ts';
+import { CALDER_LAYOUT_IDS, BELOW_LAYOUT_IDS, LAYOUT_SOURCES, SQUARE_LAYOUT_IDS } from '../districts/layouts/index.ts';
 import { registerFurnishingKit } from '../furnishingKit.ts';
 import { landFrom, SHIPPED_LANDS } from '../land/index.ts';
 import { MEGASTRUCTURE_KIT } from './megastructures.ts';
@@ -24,6 +24,8 @@ const LAND = landFrom(SHIPPED_LANDS, SPAN_LAND_ID);
 export const SPAN_SQUARES: readonly DistrictDefinition[] = SQUARE_LAYOUT_IDS.map((id) => buildDistrict(LAYOUT_SOURCES[id], LAND));
 
 export const SPAN_BELOW: readonly DistrictDefinition[] = BELOW_LAYOUT_IDS.map((id) => buildDistrict(LAYOUT_SOURCES[id]));
+
+export const CALDER_DISTRICTS: readonly DistrictDefinition[] = CALDER_LAYOUT_IDS.map(id => buildDistrict(LAYOUT_SOURCES[id]));
 
 export const SPAN_DISTRICTS: readonly DistrictDefinition[] = [...SPAN_SQUARES, ...SPAN_BELOW];
 

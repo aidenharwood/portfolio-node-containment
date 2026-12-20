@@ -1,10 +1,13 @@
-import { FacilityRoute } from '../state/facilityRoute.ts';
+import { FacilityRoute, hasStreetPlan } from '../state/facilityRoute.ts';
 import { guidanceGoals, guidanceScene } from '../state/guidanceGoals.ts';
 import { facilityPoints, facilityTile, paintFacilityRoute } from './facilityMap.ts';
 import { MAP_AMBER, MAP_CYAN, MAP_TILES } from './mapPalette.ts';
 import { heightShade, shadeHex } from './heightShade.ts';
 import {
   CLIENT_REALM,
+  CALDER_WARDS,
+  CITY_ID,
+  tramLineBetween,
   innermostArea,
   countItem,
   trackedQuest,
@@ -214,7 +217,7 @@ export class WorldMap {
     const objectives = this.objectiveDistrictIds();
     const boarding = this.boardingStation();
     const transit = this.mode === 'transit';
-    const facility = !transit && shown.id === 'site-09' && this.world.zone?.definition.id === shown.id;
+    const facility = !transit && hasStreetPlan(shown.id) && this.world.zone?.definition.id === shown.id;
     const hint = facility ? (isCompactLayout() ? 'Tap for directions · Pinch to zoom' : 'Click for directions · Scroll to zoom')
       : transit && boarding ? `On the platform at ${boarding.name}` : 'Drag to pan, pinch or scroll to zoom';
 
@@ -229,14 +232,14 @@ export class WorldMap {
         h('button', { className: 'dialogue-close world-map-close', type: 'button', ariaLabel: 'Close map', onclick: () => this.hide() }, '×'),
       ),
       h('div', { className: 'world-map-body' },
-        h('div', { className: shown.id === 'site-09' ? 'world-map-frame facility' : 'world-map-frame' },
+        h('div', { className: hasStreetPlan(shown.id) ? 'world-map-frame facility' : 'world-map-frame' },
           this.canvas,
           h('div', { className: 'world-map-zoom' },
             h('button', { type: 'button', ariaLabel: 'Zoom in', onclick: () => this.zoomBy(ZOOM_STEP) }, '+'),
             h('button', { type: 'button', ariaLabel: 'Zoom out', onclick: () => this.zoomBy(1 / ZOOM_STEP) }, '−'),
             h('button', { type: 'button', ariaLabel: 'Centre on you', title: 'Centre on you', onclick: () => this.recentre() }, '◎'),
           ),
-          this.legend(shown),
+          transit && shown.id === CITY_ID ? null : this.legend(shown),
         ),
         transit ? this.destinationList(boarding) : null,
       ),
@@ -247,11 +250,14 @@ export class WorldMap {
 
   private facilityBar(level: ResolvedLevel): HTMLElement {
     const route = this.facilityRoute.current(this.world.zone, this.world.selfEntity?.to);
+    if (!route && level.id === CITY_ID) return h('div', { className: 'facility-key' },
+      h('span', {}, 'Select a district for its lift'), h('span', {}, '◆ Objective'),
+    );
     if (!route) return h('div', { className: 'facility-key' },
       h('span', {}, 'Safe sector'), h('span', {}, 'Hostile sector'), h('span', {}, '◆ Objective'),
     );
     const area = innermostArea(level.areas, route.at(-1)!);
-    const name = area?.id === 'intake' ? 'Intake' : area?.name ?? 'Site 09';
+    const name = area?.id === 'intake' ? 'Intake' : area?.name ?? level.name;
     return h('div', { className: 'facility-key' },
       h('span', { role: 'status' }, `${name} · ${route.length - 1} ${route.length === 2 ? 'step' : 'steps'}`),
       h('button', { type: 'button', onclick: () => {
@@ -323,7 +329,9 @@ export class WorldMap {
         h('section', { className: 'world-map-line', style: { '--line-color': line.color } },
           h('h4', {}, line.name),
           h('ol', {},
-            ...line.stations.map((stationId) => {
+            ...line.stations.filter(id => boarding?.levelId !== CITY_ID || (id === boarding.id
+              ? line.id === boarding.lineIds[0]
+              : tramLineBetween(network, boarding.id, id)?.id === line.id)).map((stationId) => {
               const station = network.stations.get(stationId);
               if (!station) return null;
               if (!this.knows(stationId)) return h('li', { className: 'world-map-stop unknown' }, 'Undiscovered stop');
@@ -375,7 +383,7 @@ export class WorldMap {
   private fitScale(level: ResolvedLevel): number {
     const width = this.canvas.clientWidth;
     const height = this.canvas.clientHeight;
-    const padding = level.id === 'site-09' ? 14 : MAP_PADDING;
+    const padding = hasStreetPlan(level.id) ? 14 : MAP_PADDING;
     return Math.max(0.5, Math.min((width - padding * 2) / level.scene.width, (height - padding * 2) / level.scene.height));
   }
 
@@ -386,10 +394,10 @@ export class WorldMap {
     const fit = this.fitScale(level);
     const self = this.world.selfEntity;
     const onLevel = self && this.world.zone?.definition.id === level.id;
-    const scale = Math.min(MAX_SCALE, level.id === 'site-09' ? fit : Math.max(fit, READABLE_SCALE));
+    const scale = Math.min(MAX_SCALE, hasStreetPlan(level.id) ? fit : Math.max(fit, READABLE_SCALE));
     const zoomed = scale > fit;
     this.view = {
-      fitFacility: level.id === 'site-09',
+      fitFacility: hasStreetPlan(level.id),
       scale,
       centreX: zoomed && onLevel ? self.to.x + 0.5 : level.scene.width / 2,
       centreY: zoomed && onLevel ? self.to.y + 0.5 : level.scene.height / 2,
@@ -429,7 +437,7 @@ export class WorldMap {
     const tileX = (anchorX - frame.offsetX) / frame.scale;
     const tileY = (anchorY - frame.offsetY) / frame.scale;
     view.scale *= factor;
-    view.fitFacility = level.id === 'site-09' && view.scale <= this.fitScale(level);
+    view.fitFacility = hasStreetPlan(level.id) && view.scale <= this.fitScale(level);
     this.clampView(view, level);
     view.centreX = tileX - (anchorX - this.canvas.clientWidth / 2) / view.scale;
     view.centreY = tileY - (anchorY - this.canvas.clientHeight / 2) / view.scale;
@@ -523,10 +531,10 @@ export class WorldMap {
       const zone = this.world.zone;
       const from = this.world.selfEntity?.to;
       const view = this.currentView();
-      if (zone?.definition.id !== 'site-09' || this.shownLevelId !== zone.definition.id || !view || !from) return;
+      if (!zone || !hasStreetPlan(zone.definition.id) || this.shownLevelId !== zone.definition.id || !view || !from) return;
       const frame = this.frameOf(view);
       // Sector labels sit on the boundary, often over a wall or a coolant channel.
-      const label = this.sectorLabels.find(hit => Math.abs(x - hit.x) <= hit.width / 2 && Math.abs(y - hit.y) <= 8);
+      const label = this.sectorLabels.find(hit => Math.abs(x - hit.x) <= hit.width / 2 && Math.abs(y - hit.y) <= (zone.definition.id === CITY_ID ? 16 : 8));
       this.facilityRoute.pin(zone, from, label?.centre ?? {
         x: Math.floor((x - frame.offsetX) / frame.scale),
         y: Math.floor((y - frame.offsetY) / frame.scale),
@@ -534,8 +542,11 @@ export class WorldMap {
       this.render();
       return;
     }
+    const district = this.shownLevelId === CITY_ID && this.sectorLabels.find(hit =>
+      Math.abs(x-hit.x) <= hit.width/2 && Math.abs(y-hit.y) <= 16);
+    const districtId = district && this.shownLevel()?.layout.districtAt(district.centre);
     const radius = this.lastPointerType === 'mouse' ? MOUSE_HIT_RADIUS : TOUCH_HIT_RADIUS;
-    const hit = this.stationHits
+    const hit = this.stationHits.find(hit => hit.station.districtId === districtId) ?? this.stationHits
       .map((candidate) => ({ candidate, distance: Math.hypot(candidate.x - x, candidate.y - y) }))
       .filter(({ distance }) => distance <= radius)
       .sort((a, b) => a.distance - b.distance)[0]?.candidate;
@@ -571,20 +582,21 @@ export class WorldMap {
     context.clearRect(0, 0, width, height);
 
     const frame = this.frameOf(view);
-    const objectives = level.id === 'site-09' ? new Set<DistrictId>() : this.objectiveDistrictIds();
+    const objectives = hasStreetPlan(level.id) ? new Set<DistrictId>() : this.objectiveDistrictIds();
     this.paintTiles(context, level, objectives, frame);
     this.paintGrid(context, frame);
     this.paintObjectiveOutlines(context, level, objectives, frame);
     const transit = this.mode === 'transit';
     this.paintPointsOfInterest(context, level, frame, transit);
-    if (level.id === 'site-09' && this.world.self) {
+    if (hasStreetPlan(level.id) && this.world.self && !transit) {
       const scene = guidanceScene(this.world, level);
       const { goals } = guidanceGoals(this.questTracking.target, this.world.self.quests, scene);
-      paintFacilityRoute(context, frame, goals, this.facilityRoute.current(this.world.zone, this.world.selfEntity?.to));
+      const local = level.id === this.world.zone?.definition.id;
+      paintFacilityRoute(context, frame, goals, local ? this.facilityRoute.current(this.world.zone, this.world.selfEntity?.to) : null);
     }
     this.paintSettlementLabels(context, level, frame);
     this.stationHits = transit ? this.paintNetwork(context, level, this.boardingStation(), frame) : [];
-    this.paintSelf(context, level, frame);
+    if (!(transit && level.id === CITY_ID)) this.paintSelf(context, level, frame);
   }
 
   private paintTiles(context: CanvasRenderingContext2D, level: ResolvedLevel, objectives: ReadonlySet<DistrictId>, frame: MapFrame): void {
@@ -626,7 +638,7 @@ export class WorldMap {
         if (kind === 'void') continue;
         const district = level.layout.districtAt({ x, y });
         const target = district !== undefined && objectives.has(district);
-        const base = level.id === 'site-09' ? facilityTile(level, { x, y }, kind)
+        const base = hasStreetPlan(level.id) ? facilityTile(level, { x, y }, kind)
           : target && kind !== 'door' && kind !== 'track'
             ? TILE_KINDS[kind].walkable ? '#65482b' : '#9e7b4d'
             : MAP_TILES[kind];
@@ -645,7 +657,7 @@ export class WorldMap {
       }
     }
     context.putImageData(pixels, 0, 0);
-    if (level.id === 'site-09') {
+    if (hasStreetPlan(level.id)) {
       // Draw machinery in plan view so the suggested detours make sense.
       context.fillStyle = 'rgba(4, 11, 30, 0.54)';
       for (const placement of level.objects) {
@@ -670,7 +682,31 @@ export class WorldMap {
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.font = '700 16px "Rajdhani", sans-serif';
-    if (level.id === 'site-09') {
+    if (level.id === CITY_ID) {
+      this.sectorLabels = [];
+      for (const ward of CALDER_WARDS) {
+        const tile = level.layout.toLevelPoint(ward.id, ward.entrance);
+        const at = level.districts.find(d => d.districtId === ward.id)!.rect;
+        const x = frame.offsetX + (at.x + at.width / 2) * frame.scale;
+        const y = frame.offsetY + (at.y + at.height * (ward.y ? 0.33 : 0.67)) * frame.scale;
+        const small = frame.scale < 1.45;
+        const title = ward.name.toUpperCase();
+        const subtitle = 'SITE ' + ward.site;
+        context.font = '700 ' + (small ? 11 : 14) + 'px Rajdhani, sans-serif';
+        const width = context.measureText(title).width + 16;
+        context.fillStyle = 'rgba(5, 9, 23, 0.94)';
+        context.fillRect(x-width/2, y-16, width, 32);
+        context.fillStyle = ward.colour;
+        context.fillRect(x-width/2, y-16, 2, 32);
+        context.fillText(title, x, y-6);
+        context.fillStyle = '#e8f4f8';
+        context.font = '600 11px Rajdhani, sans-serif';
+        context.fillText(subtitle, x, y+7);
+        this.sectorLabels.push({ x, y, width, centre: { x:tile.x+2, y:tile.y+3 } });
+      }
+      return;
+    }
+    if (hasStreetPlan(level.id)) {
       // A single district contains the entire site. Identify actual destinations
       // on the floor plan, leaving enough space to see the icons below them.
       this.sectorLabels = [];
@@ -717,9 +753,10 @@ export class WorldMap {
   }
 
   private paintPointsOfInterest(context: CanvasRenderingContext2D, level: ResolvedLevel, frame: MapFrame, transit: boolean): void {
+    if (transit && level.id === CITY_ID) return;
     const labelled = frame.scale >= ICON_LABEL_SCALE;
     const showResources = frame.scale >= READABLE_SCALE;
-    const overview = !showResources && level.id === 'site-09';
+    const overview = !showResources && hasStreetPlan(level.id);
     const icons: TilePoint[] = [];
     const alpha = transit ? 0.55 : 1;
     const widthLimit = this.canvas.clientWidth + ICON_SIZE;
@@ -729,10 +766,11 @@ export class WorldMap {
     context.textAlign = 'left';
     context.textBaseline = 'middle';
     const points = this.pointsOn(level);
-    const visible = level.id === 'site-09' && this.world.self ? facilityPoints(level, this.world.self.quests, points) : points;
+    const visible = hasStreetPlan(level.id) && this.world.self ? facilityPoints(level, this.world.self.quests, points) : points;
     for (const point of visible) {
       if (transit && point.kind === 'tram') continue;
       if (point.kind === 'gathering' && !showResources) continue;
+      if (overview && level.id === CITY_ID && !['tram','passage','quest'].includes(point.kind)) continue;
       if (overview && (point.kind === 'storage' || point.kind === 'crafting')) continue;
       const x = frame.offsetX + (point.position.x + 0.5) * frame.scale;
       const y = frame.offsetY + (point.position.y + 0.5) * frame.scale;
@@ -780,7 +818,7 @@ export class WorldMap {
         } else {
           const local = here ? station : next;
           const away = here ? next : station;
-          this.paintLevelLink(context, point(local), away, line.color, level);
+          if (level.id !== CITY_ID) this.paintLevelLink(context, point(local), away, line.color, level);
         }
         context.globalAlpha = 1;
       });
@@ -810,6 +848,15 @@ export class WorldMap {
       if (!known) continue;
       context.font = '600 13px "Rajdhani", sans-serif';
       context.textAlign = 'left';
+      if (level.id === CITY_ID) {
+        // Districts already carry names. Don't obscure a small map with duplicates.
+        if (station.id === boarding?.id) {
+          context.fillStyle = '#081321';
+          context.fillRect(x-3,y-3,6,6);
+        }
+        hits.push({ station, x, y });
+        continue;
+      }
       const labelWidth = context.measureText(station.name).width + 10;
       context.fillStyle = 'rgba(3, 8, 11, 0.75)';
       context.fillRect(x + 11, y - 10, labelWidth, 20);
@@ -823,7 +870,8 @@ export class WorldMap {
 
   private paintLevelLink(context: CanvasRenderingContext2D, from: { x: number; y: number }, away: TramStation, color: string, shown: ResolvedLevel): void {
     const awayLevel = GAME_CONTENT.levels.get(away.levelId);
-    const goesDown = (awayLevel?.definition.depth ?? 0) < shown.definition.depth;
+    const depth = awayLevel?.definition.depth ?? 0;
+    const goesDown = depth < shown.definition.depth;
     const dy = goesDown ? 28 : -28;
     context.beginPath();
     context.moveTo(from.x, from.y);
@@ -837,7 +885,7 @@ export class WorldMap {
     context.font = '600 13px "Rajdhani", sans-serif';
     context.textAlign = 'left';
     context.fillStyle = color;
-    context.fillText(`${goesDown ? 'Down' : 'Up'} to ${awayLevel?.name ?? 'elsewhere'}`, from.x + 8, from.y + dy);
+    context.fillText(`${depth === shown.definition.depth ? 'Express' : goesDown ? 'Down' : 'Up'} to ${awayLevel?.name ?? 'elsewhere'}`, from.x + 8, from.y + dy);
     context.textAlign = 'center';
   }
 

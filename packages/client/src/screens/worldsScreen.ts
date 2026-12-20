@@ -19,7 +19,7 @@ export function createWorldsScreen(enter: (realm: Realm) => void, logout: () => 
         h('button', { className: 'button ghost', onclick: logout }, 'Sign out')),
       h('div', { className: 'realm-grid' },
         card('span', 'The Span', 'Original world', 'Return to the original coast with your existing characters and gear.'),
-        card('breakwater', 'Breakwater', 'New map · Prototype', 'Report to Site 09. Your biometric scan matches something inside containment.')),
+        card('breakwater', 'Breakwater', 'Calder City', 'Start at Site 09. Ride the night tram between four districts and investigate the facilities beneath them.')),
       h('p', { className: 'realm-caption' }, 'One login. Each world has its own characters, progress and market.'),
     ));
   return { element, unmount: () => backdrop.dispose() };

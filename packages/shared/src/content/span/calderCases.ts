@@ -81,11 +81,25 @@ const cast: [string,string,string,NpcDefinition['appearance']['uniform'],string,
   ['nell','Nell','Mercy cook','clinic','The free clinic is behind the pink gate. The staff vanished but the cradle downstairs still works. Eat before you go in.','kestrel-mess'],
   ['tor','Tor','Furnace foreman','siteEngineer','Site 42 used to cast tram wheels. Now it stamps tickets. They come out warm, like something’s had them in its mouth.','kestrel-parts'],
 ];
-export const CALDER_NPCS: NpcDefinition[] = cast.map(([key,name,title,uniform,examine,shopId],i)=>({
-  id:'calder-'+key,dialogueId:'calder-'+key,name,title,examine,...(shopId?{shopId}:{}),gear:[],wanderRadius:0,
+const residents: typeof cast = [
+  ['lin','Lin','Signal maintainer','siteEngineer','The pink line runs straight to Low Rows. You can hear it under the canal if you put an ear to the rail.'],
+  ['illo','Illo','Night grocer','siteSupply','Every morning I lay out thirty bowls by the south bridge. Haven’t found a single dirty spoon yet.'],
+  ['kit','Kit','Cycle courier','siteTactical','East over any bridge for Glass Mile. The couriers by the water there? They’ll scan you twice and shoot on the third pass.'],
+  ['rin','Rin','Fare inspector','siteTactical','Keep your badge on you. Central takes you to the harbour. The other platforms just loop back here.'],
+  ['joss','Joss','Groundskeeper','siteEngineer','The gardeners stopped watering that tree when the lower branches started calling us by name.'],
+  ['edy','Edy','Claims officer','siteLead','Somebody bought a whole carriage of life insurance before the last service left Central. All the policies paid out before the first stop.'],
+  ['mei','Mei','Ward porter','clinic','Need a bed? Take the pink lift northwest of here. The cradle works, even if the nurses don’t come round any more.'],
+  ['os','Os','Canal weaver','siteSupply','I cut the filament from these beds at low tide. It keeps growing after you weave it. Good for patches.'],
+  ['bea','Bea','Sluice tender','siteEngineer','Keep south of the spillway. We fished half a drone out this morning. Its camera was still following us.'],
+  ['raj','Raj','Axle fitter','siteEngineer','I know every wheel on the Orbital by ear. Last night a car rolled in making no sound at all.'],
+  ['nellis','Nellis','Salvage buyer','siteSupply','Use a winch for iron, then take it south to Tor’s refinery. Stick to the roads around the slag pits.'],
+  ['beauden','Beauden','Fire watch','siteTactical','There’s no ash on this side of the river after midnight. Look up. It’s all going back into the stacks.'],
+];
+export const CALDER_NPCS: NpcDefinition[] = [...cast,...residents].map(([key,name,title,uniform,examine,shopId],i)=>({
+  id:'calder-'+key,dialogueId:'calder-'+key,name,title,examine,...(shopId?{shopId}:{}),gear:[],wanderRadius:i<cast.length?0:3,
   appearance:{physique:i%2?'male':'female',bodyType:'average',height:1,uniform,augment:'neuralPort',
-    skinTone:['#935d46','#e1a37f','#c28464','#654137','#bc8061'][i]!,hairStyle:i%2?'crop':'undercut',
-    hairColor:['#18e2ef','#302345','#e0eafa','#ff3377','#743a31'][i]!,eyeColor:'#453529',faceMark:'none'},
+    skinTone:['#935d46','#e1a37f','#c28464','#654137','#bc8061'][i%5]!,hairStyle:i%2?'crop':'undercut',
+    hairColor:['#18e2ef','#302345','#e0eafa','#ff3377','#743a31'][i%5]!,eyeColor:'#453529',faceMark:'none'},
 }));
 export const CALDER_DIALOGUES: DialogueDefinition[] = [
   questTalk({npc:'calder-rae',questId:caseId,
@@ -95,6 +109,6 @@ export const CALDER_DIALOGUES: DialogueDefinition[] = [
     report:{stepId:'report',text:'Thirty tickets, thirty beds. They were moving patients off the books. Wait. That signature is mine. That’s how I wrote it when I was six.'},
     done:'The city sealed the car. This morning there was a small handprint on the inside of every window.'}),
   ...CALDER_NPCS.slice(1).map((npc):DialogueDefinition=>({
-    id:npc.id, entries:[{node:'hello'}], nodes:{hello:{speaker:'npc',text:npc.examine,options:[shop(npc.shopId!),bye]}},
+    id:npc.id, entries:[{node:'hello'}], nodes:{hello:{speaker:'npc',text:npc.examine,options:npc.shopId?[shop(npc.shopId),bye]:[bye]}},
   })),
 ];

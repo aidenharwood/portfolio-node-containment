@@ -57,22 +57,26 @@ function talk(id: string, npcId: string, label: string, journal: string, fieldNo
 // Keep the save keys from the first prototype. New arrivals already know the
 // workstations, so investigate the wreck instead of repeating the same recipes.
 function quayVisit(quest: QuestDefinition): QuestDefinition {
-  return { ...quest, steps: quest.steps.map(step => {
-    switch (step.id) {
-      case 'mess': return { ...step,
-        journal: 'Take the west lift to Calder Central. Ride the Harbour Express to Lantern Quay and meet Tavi at the Eel House.',
-        fieldNote: 'Board the tram north of the Site 09 entrance. For the other city facilities, speak to Rae. The harbour lift at the west waterfront also goes to Bellwater Lock.',
-      };
-      case 'rounds': return { ...step,
-        journal: 'Meet Medic Sauer, visit the exchange and board the tram on Lantern Quay.',
-        fieldNote: 'Place orders at the exchange and collect at mailboxes. Visit stations on foot to unlock return trips. Boarding opens the map. You can close it without travelling.',
-        objectives: step.objectives.slice(2),
-      };
-      case 'eel': return talk('eel','cook-tavi','Check the meal chit','Ask Tavi who paid for your meal.',
-        'A diamond marks your current objective. If you lose the route, open Journal and track this quest again.');
-      default: return step;
-    }
-  }) };
+  return { ...quest, stepsAddedBeforeStepIds: 1, steps: [
+    talk('central','calder-rae','Speak to conductor Rae','Take the west lift to Calder Central. Find Rae by the cyan gate.',
+      'The lift is west of Uma in Identity Control. Rae has a case involving three other sites. You can visit them by tram or walk across the canal bridges.'),
+    ...quest.steps.map((step): QuestStepDefinition => {
+      switch (step.id) {
+        case 'mess': return { ...step,
+          journal: 'Ride the Harbour Express from Central to Lantern Quay. Meet Tavi at the Eel House.',
+          fieldNote: 'Board the tram north of the Site 09 entrance. Choose Lantern Quay from the list below the tram map. The lift on Central’s west waterfront also goes to Bellwater Lock.',
+        };
+        case 'rounds': return { ...step,
+          journal: 'Meet Medic Sauer, visit the exchange and board the tram on Lantern Quay.',
+          fieldNote: 'Place orders at the exchange and collect at mailboxes. Visit stations on foot to unlock return trips. Boarding opens the map. You can close it without travelling.',
+          objectives: step.objectives.slice(2),
+        };
+        case 'eel': return talk('eel','cook-tavi','Check the meal chit','Ask Tavi who paid for your meal.',
+          'A diamond marks your current objective. If you lose the route, open Journal and track this quest again.');
+        default: return step;
+      }
+    }),
+  ] };
 }
 
 function inquiry(quest: QuestDefinition): QuestDefinition {

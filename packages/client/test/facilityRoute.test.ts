@@ -57,3 +57,22 @@ test('Mara and Ivo only show new cases once Second Skin is complete, including a
   const log: QuestLog = { [questId]: { questId, status: 'completed', stepIndex: 20, objectiveProgress: [] } };
   assert.deepEqual(offers(log).sort(), ['Inspector Mara', 'Ivo']);
 });
+
+test('city map labels point to all four walkable lift entrances and clear on descent', () => {
+  const city = GAME_CONTENT.levels.get('calder')!;
+  const streets = createObjectWalkabilityGrid(city.layout, city.objects, id => GAME_CONTENT.worldObjects.get(id));
+  const surface = { definition: city, grid: streets };
+  const gates = city.objects.filter(obj => obj.objectId.startsWith('calder-gate-'));
+  assert.equal(gates.length, 4);
+  const route = new FacilityRoute();
+  for (const gate of gates) {
+    const entrance = { x: gate.position.x + 2, y: gate.position.y + 3 };
+    route.pin(surface, city.spawn, entrance);
+    const path = route.current(surface, city.spawn);
+    assert.ok(path, gate.objectId);
+    assert.deepEqual(path.at(-1), entrance);
+    assert.ok(path.every(p => streets.isWalkable(p)));
+    assert.equal(route.current(zone, start), null);
+    assert.equal(route.current(surface, city.spawn), null);
+  }
+});

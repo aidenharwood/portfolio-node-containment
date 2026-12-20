@@ -252,7 +252,10 @@ export class WorldState {
   currentSector() {
     const level = this.zone?.definition;
     const position = this.selfEntity?.to;
-    return level?.id === 'site-09' && position ? innermostArea(level.areas, position) : undefined;
+    if (!position || !level) return undefined;
+    const area = innermostArea(level.areas, position);
+    if (level.id === 'calder' && area?.id !== 'streets') return area;
+    return level.id === 'site-09' ? area : undefined;
   }
 
   currentDistrict(): DistrictDefinition | undefined {

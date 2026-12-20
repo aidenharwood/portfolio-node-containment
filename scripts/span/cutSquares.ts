@@ -1,3 +1,4 @@
+import { CALDER_LAYOUTS } from './calder.ts';
 import { readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import landSource from '../../packages/shared/src/content/land/the-span.json' with { type: 'json' };
@@ -555,7 +556,7 @@ function buildDistrictMap(layout: DistrictLayout): readonly string[] {
 }
 
 for (const file of readdirSync(OUT)) if (file.endsWith('.json')) unlinkSync(join(OUT, file));
-const written: { id: string; kind: 'square' | 'below' }[] = [];
+const written: { id: string; kind: 'square' | 'below' | 'city' }[] = [];
 const lit = all.map((cut) => lightStreets(withQuestPlacements(dressSquare(cut)), land));
 const roads = planRoads(lit, land);
 for (const first of lit) {
@@ -570,9 +571,13 @@ for (const source of BELOW) {
   written.push({ id: layout.id, kind: 'below' });
 }
 
+for (const layout of CALDER_LAYOUTS) {
+  writeFileSync(join(OUT, layout.id + '.json'), printLayout(layout));
+  written.push({ id: layout.id, kind: 'city' });
+}
 const camel = (id: string): string => id.replace(/-([a-z0-9])/g, (_, letter: string) => letter.toUpperCase()).replace(/^([0-9])/, '_$1');
 const imports = written.map((entry) => "import " + camel(entry.id) + " from './" + entry.id + ".json' with { type: 'json' };").join('\n');
-writeFileSync(join(OUT, 'index.ts'), "import type { DistrictId } from '../../../ids.ts';\n" + imports + '\n\nexport const LAYOUT_SOURCES: Readonly<Record<DistrictId, unknown>> = {\n' + written.map((entry) => "  '" + entry.id + "': " + camel(entry.id) + ',').join('\n') + '\n};\n\nexport const SQUARE_LAYOUT_IDS: readonly DistrictId[] = [\n' + written.filter((entry) => entry.kind === 'square').map((entry) => "  '" + entry.id + "',").join('\n') + '\n];\n\nexport const BELOW_LAYOUT_IDS: readonly DistrictId[] = [\n' + written.filter((entry) => entry.kind === 'below').map((entry) => "  '" + entry.id + "',").join('\n') + '\n];\n');
+writeFileSync(join(OUT, 'index.ts'), "import type { DistrictId } from '../../../ids.ts';\n" + imports + '\n\nexport const LAYOUT_SOURCES: Readonly<Record<DistrictId, unknown>> = {\n' + written.map((entry) => "  '" + entry.id + "': " + camel(entry.id) + ',').join('\n') + '\n};\n\nexport const SQUARE_LAYOUT_IDS: readonly DistrictId[] = [\n' + written.filter((entry) => entry.kind === 'square').map((entry) => "  '" + entry.id + "',").join('\n') + '\n];\n\nexport const BELOW_LAYOUT_IDS: readonly DistrictId[] = [\n' + written.filter((entry) => entry.kind === 'below').map((entry) => "  '" + entry.id + "',").join('\n') + '\n];\n\nexport const CALDER_LAYOUT_IDS: readonly DistrictId[] = [\n' + written.filter((entry) => entry.kind === 'city').map((entry) => "  '" + entry.id + "',").join('\n') + '\n];\n');
 console.log(written.length + ' layouts: ' + written.map((entry) => entry.id).join(' '));
 void readFileSync;
 void ({} as TileKindId);

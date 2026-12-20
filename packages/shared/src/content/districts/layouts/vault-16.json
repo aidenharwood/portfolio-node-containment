@@ -1,0 +1,79 @@
+{
+  "id": "vault-16",
+  "name": "Site 16 · Escrow Vault",
+  "subtitle": "Calder Containment Authority",
+  "tier": 5,
+  "region": "kestrel-reach",
+  "ambience": { "darkness": 0.74, "tint": "#50ffd0", "fog": "#100f29", "weather": [], "haze": 0.9 },
+  "size": { "width": 44, "height": 34 },
+  "steps": [
+    { "kind": "room", "id": "threshold", "rect": { "x": 15, "y": 22, "width": 14, "height": 10 }, "floor": "paving", "shape": "rect" },
+    { "kind": "room", "id": "vault", "rect": { "x": 1, "y": 1, "width": 42, "height": 21 }, "floor": "paving", "shape": "rect" },
+    { "kind": "patch", "rect": { "x": 0, "y": 0, "width": 44, "height": 34 }, "tile": "water" },
+    { "kind": "patch", "rect": { "x": 14, "y": 21, "width": 16, "height": 12 }, "tile": "wall" },
+    { "kind": "patch", "rect": { "x": 15, "y": 22, "width": 14, "height": 10 }, "tile": "plating" },
+    { "kind": "patch", "rect": { "x": 1, "y": 1, "width": 42, "height": 21 }, "tile": "wall" },
+    { "kind": "patch", "rect": { "x": 2, "y": 2, "width": 40, "height": 19 }, "tile": "terrazzo" },
+    { "kind": "patch", "rect": { "x": 20, "y": 21, "width": 4, "height": 1 }, "tile": "door" },
+    { "kind": "patch", "rect": { "x": 14, "y": 5, "width": 2, "height": 13 }, "tile": "water" },
+    { "kind": "patch", "rect": { "x": 14, "y": 11, "width": 2, "height": 3 }, "tile": "grate" },
+    { "kind": "patch", "rect": { "x": 28, "y": 5, "width": 2, "height": 13 }, "tile": "water" },
+    { "kind": "patch", "rect": { "x": 28, "y": 11, "width": 2, "height": 3 }, "tile": "grate" }
+  ],
+  "tiles": [],
+  "areas": [
+    { "room": "threshold", "name": "Decontamination", "safe": true },
+    { "room": "vault", "name": "Site 16 · Escrow Vault", "safe": false }
+  ],
+  "anchors": {
+    "arrival": { "x": 21, "y": 26 }
+  },
+  "recovery": { "districtId": "glass-mile", "anchor": "arrival" },
+  "objects": [
+    { "id": "vault-16-calder-up-16-19-28", "object": "calder-up-16", "at": { "x": 19, "y": 28 } },
+    { "id": "vault-16-s09-locker-16-25", "object": "s09-locker", "at": { "x": 16, "y": 25 } },
+    { "id": "vault-16-s09-pylon-26-25", "object": "s09-pylon", "at": { "x": 26, "y": 25 } },
+    { "id": "vault-16-s09-strip-18-23", "object": "s09-strip", "at": { "x": 18, "y": 23 } },
+    { "id": "vault-16-s09-strip-25-23", "object": "s09-strip", "at": { "x": 25, "y": 23 } },
+    { "id": "vault-16-calder-read-16-20-4", "object": "calder-read-16", "at": { "x": 20, "y": 4 } },
+    { "id": "vault-16-s09-strip-14-4", "object": "s09-strip", "at": { "x": 14, "y": 4 } },
+    { "id": "vault-16-s09-strip-14-18", "object": "s09-strip", "at": { "x": 14, "y": 18 } },
+    { "id": "vault-16-s09-strip-28-4", "object": "s09-strip", "at": { "x": 28, "y": 4 } },
+    { "id": "vault-16-s09-strip-28-18", "object": "s09-strip", "at": { "x": 28, "y": 18 } },
+    { "id": "vault-16-s09-rack-5-5", "object": "s09-rack", "at": { "x": 5, "y": 5 } },
+    { "id": "vault-16-s09-rack-5-9", "object": "s09-rack", "at": { "x": 5, "y": 9 } },
+    { "id": "vault-16-s09-rack-5-13", "object": "s09-rack", "at": { "x": 5, "y": 13 } },
+    { "id": "vault-16-s09-rack-5-17", "object": "s09-rack", "at": { "x": 5, "y": 17 } },
+    { "id": "vault-16-s09-rack-11-5", "object": "s09-rack", "at": { "x": 11, "y": 5 } },
+    { "id": "vault-16-s09-rack-11-9", "object": "s09-rack", "at": { "x": 11, "y": 9 } },
+    { "id": "vault-16-s09-rack-11-13", "object": "s09-rack", "at": { "x": 11, "y": 13 } },
+    { "id": "vault-16-s09-rack-11-17", "object": "s09-rack", "at": { "x": 11, "y": 17 } },
+    { "id": "vault-16-s09-rack-31-5", "object": "s09-rack", "at": { "x": 31, "y": 5 } },
+    { "id": "vault-16-s09-rack-31-9", "object": "s09-rack", "at": { "x": 31, "y": 9 } },
+    { "id": "vault-16-s09-rack-31-13", "object": "s09-rack", "at": { "x": 31, "y": 13 } },
+    { "id": "vault-16-s09-rack-31-17", "object": "s09-rack", "at": { "x": 31, "y": 17 } },
+    { "id": "vault-16-s09-rack-38-5", "object": "s09-rack", "at": { "x": 38, "y": 5 } },
+    { "id": "vault-16-s09-rack-38-9", "object": "s09-rack", "at": { "x": 38, "y": 9 } },
+    { "id": "vault-16-s09-rack-38-13", "object": "s09-rack", "at": { "x": 38, "y": 13 } },
+    { "id": "vault-16-s09-rack-38-17", "object": "s09-rack", "at": { "x": 38, "y": 17 } },
+    { "id": "vault-16-s09-clock-19-14", "object": "s09-clock", "at": { "x": 19, "y": 14 } },
+    { "id": "vault-16-s09-film-32-5", "object": "s09-film", "at": { "x": 32, "y": 5 } },
+    { "id": "vault-16-calder-cache-39-19", "object": "calder-cache", "at": { "x": 39, "y": 19 } }
+  ],
+  "assemblies": [],
+  "npcs": [],
+  "creatures": [
+    { "id": "vault-16-s09-monitor-7-11", "creature": "s09-monitor", "at": { "x": 7, "y": 11 } },
+    { "id": "vault-16-s09-monitor-18-11", "creature": "s09-monitor", "at": { "x": 18, "y": 11 } },
+    { "id": "vault-16-s09-monitor-26-11", "creature": "s09-monitor", "at": { "x": 26, "y": 11 } },
+    { "id": "vault-16-s09-monitor-35-11", "creature": "s09-monitor", "at": { "x": 35, "y": 11 } }
+  ],
+  "lights": [],
+  "decals": [],
+  "setPieces": [],
+  "dressing": {
+    "threshold": { "theme": "street", "people": 0 },
+    "vault": { "theme": "street", "people": 0 }
+  },
+  "furnish": {}
+}
