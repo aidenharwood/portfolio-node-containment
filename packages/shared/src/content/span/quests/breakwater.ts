@@ -26,7 +26,7 @@ export const SITE_DIALOGUES: readonly DialogueDefinition[] = [
         { text:'Which side was the camera on?', next:'camera' }, { text:'Where was the recording stored?', next:'surface' },
       ] },
       camera: say('The cameras in Cell 09 were disconnected two years ago. That’s the last image on file.', 'surface'),
-      surface: say('The feed came from Tug 41, our surface relay at Bellwater Lock. Take the west lift. Start with Tavi on Lantern Quay. His receipts are on paper.'),
+      surface: say('The feed came from Tug 41, our surface relay at Bellwater Lock. Take the west lift to reach Tavi on Lantern Quay. Staying on site? Mara by the armoury and Ivo in Cryonics need help.'),
     },
   },
   {
@@ -166,7 +166,7 @@ export function secondSkin(quest: QuestDefinition): QuestDefinition {
       { id:'watch', journal:'Check the contract terminal and storage locker on either side of Uma.',
         fieldNote:'Lockers share stored items. Contracts pay for daily and weekly jobs. Type /help for chat commands. Right-click another player to invite them to a party.',
         objectives:[{ type:'interactWith', objectId:'s09-locker', label:'Open the locker' }, { type:'interactWith', objectId:'s09-orders', label:'Read the contracts' }] },
-      talk('debrief','dr-nia','Return to Dr Nia','Ask Dr Nia to reconstruct the last image from the Redaction.', 'Open Journal to track a quest and change your route. The west lift leads to the surface. Use the uplink on the tug to return.'),
+      talk('debrief','dr-nia','Return to Dr Nia','Ask Dr Nia to reconstruct the last image from the Redaction.', 'Open Journal to track a quest and change your route. For local cases, see Mara by the armoury or Ivo in Cryonics. The west lift leads to the surface.'),
     ],
   };
 }

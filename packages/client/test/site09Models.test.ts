@@ -43,3 +43,14 @@ test('all facility fixtures including animated signs build and animate on both s
     }
   }
 });
+
+test('cutting the feed turns off the broadcast screens and the tracking eyes for that character', () => {
+  const { animated } = SITE_09_BUILDERS.site09Array();
+  const visibility = (used:boolean) => animated.map(({animate}) => {
+    const part = new Group();
+    animate(part,1,0,used);
+    return part.visible;
+  });
+  assert.deepEqual(visibility(false),[true,false,true]);
+  assert.deepEqual(visibility(true),[false,true,false]);
+});

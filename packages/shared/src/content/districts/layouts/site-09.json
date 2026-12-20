@@ -1174,7 +1174,9 @@
     { "id": "s09-strip-334", "object": "s09-strip", "at": { "x": 92, "y": 78 } },
     { "id": "s09-tape-335", "object": "s09-tape", "at": { "x": 102, "y": 80 } },
     { "id": "s09-tape-336", "object": "s09-tape", "at": { "x": 99, "y": 84 } },
-    { "id": "s09-cache-337", "object": "s09-cache", "at": { "x": 103, "y": 83 } }
+    { "id": "s09-cache-337", "object": "s09-cache", "at": { "x": 103, "y": 83 } },
+    { "id": "s09-north-car-338", "object": "s09-north-car", "at": { "x": 77, "y": 22 } },
+    { "id": "s09-south-car-339", "object": "s09-south-car", "at": { "x": 72, "y": 82 } }
   ],
   "assemblies": [],
   "npcs": [

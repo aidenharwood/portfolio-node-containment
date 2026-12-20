@@ -2,10 +2,14 @@ import { beast } from '../catalog/creatureKit.ts';
 import type { DialogueDefinition } from '../../dialogue/dialogue.ts';
 import type { QuestDefinition } from '../../quests/questDefinition.ts';
 import type { NpcDefinition, WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
-import { bye, questTalk, shop } from '../catalog/dialogueKit.ts';
+import { active, bye, questTalk, shop } from '../catalog/dialogueKit.ts';
 import { questPay } from '../catalog/questPay.ts';
-import { paid, scrip } from './quests/questKit.ts';
+import { endOrContain, fateOf, paid, scrip } from './quests/questKit.ts';
 import { TUTORIAL_QUEST_ID } from './quests/intake.ts';
+
+const deadAir = 's09-dead-air';
+const monitor = fateOf('s09:monitor', deadAir, 's09-monitor');
+const servicePass = 's09:rode-freight';
 
 type Fixture = Pick<WorldObjectDefinition, 'interactions' | 'light'>;
 const inspect = (verb:string, text:string): Fixture => ({
@@ -51,7 +55,20 @@ export const FACILITY_OBJECTS: WorldObjectDefinition[] = [
   fixture('core','site09Core','Reactor 03','The site draws its power from the same second over and over.',5,5,
     inspect('Read output','The counter rolls from 03:14:59 to 03:14:00. This minute has powered the site for two years.'),'#ff731c'),
   fixture('array','site09Array','Emergency transmitter','A wall of eyes. All tuned to the same classroom.',7,3,
-    inspect('Monitor','A bell rings. Twelve children turn towards you. A woman asks which one you came to take home.'),'#ff2445'),
+    {interactions:[{
+      verb:'Cut transmission', conditions:[active(deadAir,'cut')], oncePerCharacter:true,
+      failureText:'Twelve children turn to face you. The cutoff needs an override from Ivo in Cryonics.',
+      alreadyUsedText:'Only static. The bell has stopped ringing.',
+      effects:[{type:'notify',text:'The children walk out of the picture. The clock in the empty room turns to 03:15.'}],
+    }]},'#ff2445'),
+  fixture('north-car','site09Southbound','Freight shuttle to Broadcast','A service car tethered to the signal conduit.',4,2,
+    {interactions:[{verb:'Ride to Broadcast',conditions:[{type:'hasFlag',flag:servicePass}],
+      failureText:'Unregistered badge. Ride back from the south end of Broadcast to unlock this line.',
+      effects:[{type:'teleport',districtId:'site-09',position:{x:74,y:84}}]}]},'#9972ff'),
+  fixture('south-car','site09Northbound','Freight shuttle to Concourse','Press your badge against the gate to register it for return trips.',4,2,
+    {interactions:[{verb:'Ride to Concourse',effects:[{type:'setFlag',flag:servicePass},
+      {type:'teleport',districtId:'site-09',position:{x:79,y:24}},
+      {type:'notify',text:'Badge accepted. You can now travel both ways on the freight line.'}]}]},'#9972ff'),
 ];
 
 function staff(key:string,name:string,title:string,uniform:NpcDefinition['appearance']['uniform'],skinTone:string,hairColor:string,
@@ -89,6 +106,27 @@ export const FACILITY_QUESTS: QuestDefinition[] = [{
       objectives:[{ type:'talkTo',npcId:'s09-mara',label:'Report to Mara by the armoury' }] },
   ],
   ...paid([scrip(45),questPay('research',2,2)]),
+},{
+  id:deadAir, name:'Dead Air', category:'side', offeredBy:'s09-ivo', offerRequires:requires, recommendedLevel:6,
+  summary:'A school bell rings in the sealed wards every sixty seconds. Ivo needs the transmitter taken off the air.',
+  steps:[
+    {id:'power', journal:'Break the feedback loop. Clear a Strainer at the Pumps, disperse a Cinder and check Reactor 03.',
+      fieldNote:'Take the east bridge from Cryonics for the Pumps. The Reactor is south of Isolation. Bring food and a coil pistol.',
+      objectives:[
+        {type:'defeat',creatureId:'s09-strainer',count:1,label:'Disable a Strainer'},
+        {type:'defeat',creatureId:'s09-cinder',count:1,label:'Disperse a Cinder'},
+        {type:'interactWith',objectId:'s09-core',label:'Read Reactor 03'},
+      ]},
+    {id:'hall',journal:'Go to Broadcast and silence a Hall Monitor. Capture it at Containment 7, or destroy it.',
+      fieldNote:'The monitors are weak to ranged attacks. If you want a live capture, stop firing when the screen flickers.',
+      ...endOrContain(monitor,'Destroy a Hall Monitor','Contain a Hall Monitor')},
+    {id:'cut',journal:'Cut the feed on the wall of eyes at the north end of Broadcast.',
+      objectives:[{type:'interactWith',objectId:'s09-array',label:'Cut the transmission'}]},
+    {id:'report',journal:'Report to Ivo in southern Cryonics.',
+      fieldNote:'Ride the shuttle at the south end of Broadcast to register your badge for future trips. Then go south from the Concourse.',
+      objectives:[{type:'talkTo',npcId:'s09-ivo',label:'Return to Ivo'}]},
+  ],
+  ...paid([scrip(85),questPay('engineering',6,2)], [{type:'giveItem',itemId:'scrap-pulse-carbine'}], ['Scrap Pulse Carbine']),
 }];
 
 function talk(id:string,text:string,store?:string): DialogueDefinition {
@@ -97,7 +135,7 @@ function talk(id:string,text:string,store?:string): DialogueDefinition {
   }};
 }
 
-export const FACILITY_DIALOGUES = [
+export const FACILITY_DIALOGUES: DialogueDefinition[] = [
   questTalk({ npc:'s09-mara', questId:shift,
     offer:{ requires, text:'Twelve kids walked out of a locked ward at 03:14. The clock says they were you. Check the film in Records, the tree in Botany and Ada in Cryonics. I need three witnesses.', accept:'I’ll find the witnesses.' },
     waiting:'The camera in Records uses film. The tree remembers heartbeats. Ada remembers everything else.',
@@ -109,7 +147,24 @@ export const FACILITY_DIALOGUES = [
   talk('lev','Commissary and dispensary on the west side. Clinic down the south ramp. I used to send a runner until he met himself coming back.'),
   talk('fern','We grew the tree from tissue recovered from a single fingerprint. It remembers everyone who ever used that hand.'),
   talk('ada','I took them out in my coat, one at a time. When I came back each bed was full again. Try the cradle if you’re hurt. It only restores the body.', 'kestrel-clinic'),
-  talk('ivo','Stick to the outer walk if you’re headed for Broadcast. The core reads 03:14 even with the power off.', 'kestrel-parts'),
+  questTalk({
+      npc:'s09-ivo',questId:deadAir, chatOptions:[shop('kestrel-parts')],
+      offer:{requires,text:'Hear that bell? Every time it rings, a patient vanishes. Shut down the feed. I need readings from a Strainer, a Cinder and the core. I’ll patch your badge into the transmitter.',accept:'Give me the override.'},
+      waiting:'The plant is south of Isolation. Try a baton on the Cinders and a focus on the Strainers. You can cut across to Broadcast on either bridge.',
+      done:'The clock moved a minute. It wasn’t much, but it gave them time to get out.',
+      chat:'The core reads 03:14 even with the power off. Finish your training with Dr Nia. I need a second pair of hands.',
+  }),
+  {
+    id:'s09-ivo',
+    entries:[
+      {node:'saved',conditions:[active(deadAir,'report'),{type:'hasFlag',flag:monitor.contained}]},
+      {node:'broken',conditions:[active(deadAir,'report'),{type:'hasFlag',flag:monitor.ended}]},
+    ],
+    nodes:{
+      saved:{speaker:'npc' as const,text:'The Monitor you saved just printed the class register. Your name is at the top. You were their teacher. Take this carbine.',next:null},
+      broken:{speaker:'npc' as const,text:'The last thing to come through was a child asking if school was over. I told him yes. Keep the carbine. We might need it again.',next:null},
+    },
+  },
 ];
 
 export const FACILITY_CREATURES = [
@@ -124,6 +179,6 @@ export const FACILITY_CREATURES = [
   beast({ id:'s09-monitor', name:'Hall Monitor', model:'monitor', designation:'S09-014', level:7, style:'psionic', range:3, guard:'warden',
     examine:'A hovering school television. It reads out the names of absent pupils in your mother’s voice.',
     loot:[{itemId:'trace-dust',count:2,chance:0.8}],
-    containment:{containmentClass:'safe',procedures:'Break the signal with a coil pistol. Keep the screen covered until the voices stop.',
+    containment:{containmentClass:'euclid',procedures:'Break the signal with a coil pistol. Keep the screen covered until the voices stop.',
       loot:[{itemId:'trace-dust',count:2,chance:1},{itemId:'culvert-trace',count:1,chance:0.4}]} }),
 ];

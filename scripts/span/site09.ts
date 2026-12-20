@@ -198,6 +198,10 @@ place('strip',[69,62],[73,62],[96,64],[100,64],[96,72],[100,72],[92,74],[92,78])
 place('tape',[102,80],[99,84]);
 place('cache',[103,83]);
 
+// Append new placements to preserve the per-character cache and panel keys.
+place('north-car',[77,22]);
+place('south-car',[72,82]);
+
 npcs.push(['s09-mara',42,25],['s09-ori',31,7],['s09-lev',71,20],['s09-fern',97,25],['s09-ada',68,46],['s09-ivo',76,53]);
 
 creatures.push(

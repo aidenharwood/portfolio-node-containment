@@ -100,6 +100,8 @@ export type WorldObjectModel =
   | 'site09Fan'
   | 'site09Core'
   | 'site09Array'
+  | 'site09Northbound'
+  | 'site09Southbound'
   | 'site09Spool'
   | 'site09Shaft'
   | 'site09Fibre'

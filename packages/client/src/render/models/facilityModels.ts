@@ -132,24 +132,33 @@ function tree() {
 
 function array() {
   const m=new VoxelModel().fill(-53,0,-16,53,4,16,rubber);
-  const eyes=new VoxelModel();
+  const eyes=new VoxelModel(), screens=new VoxelModel(), covers=new VoxelModel();
   for(let column=-2;column<=2;column++) for(let row=0;row<3;row++){
     const x=column*21,y=15+row*17,z=column*column*2;
     m.fill(x-10,y-8,z-11,x+10,y+8,z+1,iron).fill(x-9,y-7,z+2,x+9,y+7,z+3,black);
-    m.fill(x-8,y-5,z+4,x+8,y+5,z+4,0x471129).set(x+7,y-6,z+4,red,lit);
+    screens.fill(x-8,y-5,z+4,x+8,y+5,z+4,0x471129).set(x+7,y-6,z+4,red,lit);
+    covers.fill(x-8,y-5,z+3,x+8,y+5,z+4,0x132130).set(x+7,y-6,z+4,acid,lit);
     if((column+row)%4===0){
-      for(let j=-4;j<=4;j+=2) m.fill(x-7,y+j,z+5,x+(j+6)%5,y+j,z+5,crimson);
+      for(let j=-4;j<=4;j+=2) screens.fill(x-7,y+j,z+5,x+(j+6)%5,y+j,z+5,crimson);
       continue;
     }
     for(let i=-7;i<=7;i++) {
       const h=Math.floor(4-0.5*Math.abs(i));
-      m.fill(x+i,y-h,z+5,x+i,y+h,z+5,red,lit);
+      screens.fill(x+i,y-h,z+5,x+i,y+h,z+5,red,lit);
     }
     eyes.fill(x-1,y-3,z+6,x+1,y+3,z+6,black).set(x+1,y+2,z+7,cold,lit);
   }
   m.fill(-25,58,-4,25,67,4,black);
-  sign(m,'ON-AIR',0,60,5,red);
-  return done(m,68,{model:eyes,animate(part,t){part.position.x=Math.round(2*Math.sin(t*1.4))/16;}});
+  sign(screens,'ON-AIR',0,60,5,red);
+  sign(covers,'OFFLINE',0,60,5,acid);
+  return done(m,68,
+    {model:screens,animate(part,_t,_seed,used){part.visible=!used;}},
+    {model:covers,animate(part,_t,_seed,used){part.visible=!!used;}},
+    {model:eyes,animate(part,t,_seed,used){
+      part.visible=!used;
+      part.position.x=Math.round(2*Math.sin(t*1.4))/16;
+    }},
+  );
 }
 
 function pod(medical:boolean) {
@@ -259,7 +268,28 @@ function cache() {
   return done(m,12,{model:lamp,animate(part,_t,_seed,used){part.visible=!used;}});
 }
 
+function freight(north:boolean) {
+  const m=new VoxelModel().fill(-31,0,-15,31,3,15,black)
+    .fill(-29,4,-13,29,41,10,iron).fill(-30,40,-14,30,43,12,rubber);
+  m.fill(-28,4,11,28,34,11,steel).fill(-28,14,12,28,19,12,0x552395);
+  m.fill(-14,4,12,14,33,13,black);
+  for(const s of [-1,1]) {
+    m.fill(s*15,4,12,s*17,32,13,violet,lit);
+    m.fill(s*20,20,12,s*26,28,13,black).fill(s*21,21,14,s*25,27,14,0x3c8797);
+    m.fill(s*1,4,14,s*12,31,14,steel).fill(s*1,5,15,s*11,30,15,rubber)
+      .fill(s*3,17,16,s*10,26,16,cyan,lit).fill(s*3,6,16,s*10,10,16,hazard);
+    m.fill(s*22,6,12,s*25,8,13,hot,lit);
+    m.fill(s*18,44,-10,s*26,47,8,steel);
+    for(let z=-9;z<=7;z+=3) m.fill(s*19,48,z,s*25,48,z+1,black);
+  }
+  m.fill(-25,34,11,25,42,14,black);
+  sign(m,north?'CONCOURSE':'BROADCAST',0,36,15,cold);
+  m.fill(-14,2,16,14,3,19,steel);
+  return done(m,49);
+}
+
 export const FACILITY_BUILDERS = {
+  site09Northbound:()=>freight(true), site09Southbound:()=>freight(false),
   site09Clock:clock, site09Film:film, site09Core:core, site09Tree:tree, site09Array:array,
   site09Pod:()=>pod(false), site09Cradle:()=>pod(true), site09Fan:fan, site09Cache:cache,
   site09Desk:()=>terminal('desk'), site09Sign:()=>terminal('sign'),
