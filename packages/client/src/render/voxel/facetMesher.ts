@@ -8,7 +8,6 @@ const DEFAULT_SMOOTHING = 0.3;
 const TONE_SPREAD = 28;
 const buffers = { solid: new GeometryBuffer(), emissive: new GeometryBuffer(), glass: new GeometryBuffer() };
 
-
 interface Samples {
   readonly width: number;
   readonly height: number;
@@ -94,6 +93,15 @@ function toneReader(samples: Samples): (index: number) => readonly [number, numb
   const { width, height, depth, kinds, colors } = samples;
   const cache = new Float32Array(kinds.length * 3);
   const known = new Uint8Array(kinds.length);
+  let lastHex = -1;
+  let lastLinear: readonly [number, number, number] = [0, 0, 0];
+  const linearOf = (hex: number): readonly [number, number, number] => {
+    if (hex !== lastHex) {
+      lastHex = hex;
+      lastLinear = linearColor(hex);
+    }
+    return lastLinear;
+  };
   return (index) => {
     if (!known[index]) {
       known[index] = 1;
@@ -128,7 +136,7 @@ function toneReader(samples: Samples): (index: number) => readonly [number, numb
               const ng = (other >> 8) & 255;
               const nb = other & 255;
               if (Math.abs(nr - red) > TONE_SPREAD || Math.abs(ng - green) > TONE_SPREAD || Math.abs(nb - blue) > TONE_SPREAD) continue;
-              const [lr, lg, lb] = linearColor(other);
+              const [lr, lg, lb] = linearOf(other);
               r += lr;
               g += lg;
               b += lb;
@@ -231,7 +239,7 @@ function surface(samples: Samples, occupied: Uint8Array, options: MeshOptions, f
         if (!occupied[index]) continue;
         const kind = kinds[index] as number;
         const buffer = kind === VOXEL_EMISSIVE ? buffers.emissive : kind === VOXEL_GLASS ? buffers.glass : buffers.solid;
-        const [red, green, blue] = toneOf(index);
+        let tone: readonly [number, number, number] | null = null;
         const at: [number, number, number] = [x, y, z];
         for (const [axis, u, v] of AXES) {
           for (const sign of [1, -1]) {
@@ -271,6 +279,7 @@ function surface(samples: Samples, occupied: Uint8Array, options: MeshOptions, f
               nz = -nz;
             }
             const length = Math.hypot(nx, ny, nz) || 1;
+            tone ??= toneOf(index);
             const base = buffer.vertexCount;
             for (let corner = 0; corner < 4; corner++) {
               const source = flip ? (4 - corner) % 4 : corner;
@@ -278,7 +287,7 @@ function surface(samples: Samples, occupied: Uint8Array, options: MeshOptions, f
               buffer.positions.push3(options.origin[0] + positions[source * 3]! * scale, options.origin[1] + positions[source * 3 + 1]! * scale, options.origin[2] + positions[source * 3 + 2]! * scale);
               buffer.normals.push3(nx / length, ny / length, nz / length);
               const shade = kind === VOXEL_EMISSIVE ? 1 : (vertex[cellAt * 4 + 3] as number);
-              buffer.colors.push3(red * shade, green * shade, blue * shade);
+              buffer.colors.push3(tone[0] * shade, tone[1] * shade, tone[2] * shade);
             }
             buffer.vertexCount += 4;
             const diagonalA = ax * ax + ay * ay + az * az;
@@ -292,26 +301,58 @@ function surface(samples: Samples, occupied: Uint8Array, options: MeshOptions, f
   }
 }
 
-export function meshFacets(source: VoxelSource | VoxelGrid, bounds: VoxelBounds, options: MeshOptions): VoxelMeshes {
-  buffers.solid.reset();
-  buffers.emissive.reset();
-  buffers.glass.reset();
-  const factor = options.facet ?? 1;
-  const smoothing = options.smoothing ?? DEFAULT_SMOOTHING;
+const BLOCK = 16;
+
+function regionsOf(bounds: VoxelBounds, factor: number, cells: ArrayLike<number> | undefined): readonly VoxelBounds[] {
+  if (!cells || factor !== 1) return [bounds];
+  const blocks = new Set<number>();
+  const [minX, minY, minZ] = bounds.min;
+  const across = Math.ceil((bounds.max[0] - minX) / BLOCK);
+  const deep = Math.ceil((bounds.max[2] - minZ) / BLOCK);
+  for (let at = 0; at + 2 < cells.length; at += 3) {
+    const bx = Math.floor(((cells[at] as number) - minX) / BLOCK);
+    const by = Math.floor(((cells[at + 1] as number) - minY) / BLOCK);
+    const bz = Math.floor(((cells[at + 2] as number) - minZ) / BLOCK);
+    blocks.add((by * deep + bz) * across + bx);
+  }
+  const whole = (bounds.max[0] - minX + 2 * PAD) * (bounds.max[1] - minY + 2 * PAD) * (bounds.max[2] - minZ + 2 * PAD);
+  if (blocks.size * (BLOCK + 2 * PAD) ** 3 >= whole) return [bounds];
+  return [...blocks].sort((a, b) => a - b).map((block) => {
+    const bx = block % across;
+    const bz = Math.floor(block / across) % deep;
+    const by = Math.floor(block / (across * deep));
+    const low: [number, number, number] = [minX + bx * BLOCK, minY + by * BLOCK, minZ + bz * BLOCK];
+    return { min: low, max: [Math.min(bounds.max[0], low[0] + BLOCK), Math.min(bounds.max[1], low[1] + BLOCK), Math.min(bounds.max[2], low[2] + BLOCK)] };
+  });
+}
+
+function meshRegion(source: VoxelSource | VoxelGrid, bounds: VoxelBounds, options: MeshOptions, factor: number, smoothing: number): void {
   const samples = sampleVolume(source, bounds, options, factor);
   const opaque = new Uint8Array(samples.kinds.length);
   const glass = new Uint8Array(samples.kinds.length);
   let anyGlass = false;
+  let anyOpaque = false;
   for (let index = 0; index < samples.kinds.length; index++) {
     const kind = samples.kinds[index];
-    if (kind === VOXEL_SOLID || kind === VOXEL_EMISSIVE) opaque[index] = 1;
-    else if (kind === VOXEL_GLASS) {
+    if (kind === VOXEL_SOLID || kind === VOXEL_EMISSIVE) {
+      opaque[index] = 1;
+      anyOpaque = true;
+    } else if (kind === VOXEL_GLASS) {
       glass[index] = 1;
       anyGlass = true;
     }
   }
   const toneOf = toneReader(samples);
-  surface(samples, opaque, options, factor, smoothing, toneOf);
+  if (anyOpaque) surface(samples, opaque, options, factor, smoothing, toneOf);
   if (anyGlass) surface(samples, glass, options, factor, smoothing, toneOf);
+}
+
+export function meshFacets(source: VoxelSource | VoxelGrid, bounds: VoxelBounds, options: MeshOptions, cells?: ArrayLike<number>): VoxelMeshes {
+  buffers.solid.reset();
+  buffers.emissive.reset();
+  buffers.glass.reset();
+  const factor = options.facet ?? 1;
+  const smoothing = options.smoothing ?? DEFAULT_SMOOTHING;
+  for (const region of regionsOf(bounds, factor, cells)) meshRegion(source, region, options, factor, smoothing);
   return { solid: buffers.solid.toGeometry(), emissive: buffers.emissive.toGeometry(), glass: buffers.glass.toGeometry() };
 }

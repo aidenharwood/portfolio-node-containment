@@ -104,6 +104,36 @@ test('pieces meshed separately join into one closed surface', () => {
   assert.equal(openEdges([left, right]), 0);
 });
 
+const triangles = (geometry: BufferGeometry): string[] => {
+  const index = geometry.index!;
+  const color = geometry.getAttribute('color');
+  const found: string[] = [];
+  for (let at = 0; at < index.count; at += 3) {
+    const corners = [0, 1, 2].map((side) => {
+      const vertex = index.getX(at + side);
+      return `${key(geometry, vertex)}:${[color.getX(vertex), color.getY(vertex), color.getZ(vertex)].map((value) => value.toFixed(4)).join(',')}`;
+    });
+    found.push(corners.sort().join('|'));
+  }
+  return found.sort();
+};
+
+test('a sparse model meshed in blocks matches meshing its whole volume', () => {
+  const model = new VoxelModel();
+  for (let tuft = 0; tuft < 40; tuft++) {
+    const x = (tuft * 37) % 300;
+    const z = (tuft * 53) % 280;
+    model.fill(x, 0, z, x + (tuft % 3), 1 + (tuft % 4), z + 1, tuft % 2 === 0 ? 0x5a8a3a : 0x6b9a4a);
+  }
+  model.fill(60, 0, 60, 75, 12, 70, (x, y, z) => ((x + y + z) % 3 === 0 ? 0x808080 : 0x868686)).fill(66, 13, 64, 68, 13, 66, 0xffcc00, VOXEL_EMISSIVE).fill(76, 0, 60, 76, 10, 70, 0x88ccff, VOXEL_GLASS);
+  const cells = model.cells().flatMap(({ x, y, z }) => [x, y, z]);
+  const whole = meshFacets(model, model.bounds!, options);
+  const wholeTriangles = { solid: triangles(whole.solid!), emissive: triangles(whole.emissive!), glass: triangles(whole.glass!) };
+  const tiled = meshFacets(model, model.bounds!, options, cells);
+  assert.deepEqual({ solid: triangles(tiled.solid!), emissive: triangles(tiled.emissive!), glass: triangles(tiled.glass!) }, wholeTriangles);
+  assert.equal(openEdges([tiled.solid!, tiled.emissive!]), 0);
+});
+
 test('faces even out small colour noise but keep a contrasting stripe', () => {
   const model = new VoxelModel().fill(0, 0, 0, 7, 2, 7, (x, _y, z) => ((x + z) % 2 === 0 ? 0x808080 : 0x8a8a8a)).fill(3, 2, 0, 3, 2, 7, 0xff2020);
   const solid = meshFacets(model, model.bounds!, options).solid!;

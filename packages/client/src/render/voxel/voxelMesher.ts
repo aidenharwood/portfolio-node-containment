@@ -92,7 +92,7 @@ const lift = [1, 1, 1, 1];
 const buffers = { solid: new GeometryBuffer(), emissive: new GeometryBuffer(), glass: new GeometryBuffer() };
 
 export function meshVoxels(source: VoxelSource | VoxelGrid, bounds: VoxelBounds, options: MeshOptions, cells?: ArrayLike<number>): VoxelMeshes {
-  if (facetted()) return meshFacets(source, bounds, options);
+  if (facetted()) return meshFacets(source, bounds, options, cells);
   const { kindAt, colorAt } = 'kinds' in source ? gridReaders(source) : { kindAt: (x: number, y: number, z: number) => source.kindAt(x, y, z), colorAt: (x: number, y: number, z: number) => source.colorAt(x, y, z) };
   buffers.solid.reset();
   buffers.emissive.reset();

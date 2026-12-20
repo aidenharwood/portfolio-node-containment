@@ -221,6 +221,10 @@ export class GameRenderer {
     return this.zone?.loading ?? false;
   }
 
+  get drawn(): { readonly triangles: number; readonly calls: number } {
+    return this.look.drawn;
+  }
+
   rebuildZone(): void {
     if (this.zone) {
       this.scene.remove(this.zone.root);

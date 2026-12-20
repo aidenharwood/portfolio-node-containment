@@ -223,7 +223,7 @@ export class SettingsWindow {
         group('Interface',
           row('Scale', 'Size of the panels, text and windows.', uiScale.element, false, this.scaleLimit),
           row('Scanlines', 'CRT-style lines over the whole screen.', scanlines.element),
-          row('Frame counter', 'Shows frames per second in the corner.', fpsCounter.element),
+          row('Frame counter', 'Shows frames per second, the time each frame takes to draw, and how many triangles and draw calls it uses, to compare renderers.', fpsCounter.element),
         ),
       ),
       h('footer', { className: 'settings-footer' },

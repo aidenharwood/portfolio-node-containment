@@ -277,6 +277,7 @@ export class SceneLook {
     scene.background = this.background;
     scene.add(this.hemisphere, this.keyLight, this.keyLight.target, this.sky.mesh);
 
+    this.renderer.info.autoReset = false;
     this.composer = new EffectComposer(this.renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
     this.composer.addPass(new RenderPass(scene, camera));
     this.composer.addPass(this.bloom);
@@ -486,7 +487,12 @@ export class SceneLook {
     if (reassigned) buildFieldLightGrid(this.activeFieldLights, focus);
   }
 
+  get drawn(): { readonly triangles: number; readonly calls: number } {
+    return { triangles: this.renderer.info.render.triangles, calls: this.renderer.info.render.calls };
+  }
+
   render(camera: Camera, delta: number): void {
+    this.renderer.info.reset();
     this.time += delta;
     this.finish.uniforms.time!.value = this.time;
     this.sky.setTime(this.time);
@@ -498,6 +504,7 @@ export class SceneLook {
   }
 
   renderPlain(scene: Scene, camera: Camera): void {
+    this.renderer.info.reset();
     this.renderer.render(scene, camera);
   }
 

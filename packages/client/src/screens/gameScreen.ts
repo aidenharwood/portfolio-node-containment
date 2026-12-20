@@ -34,7 +34,8 @@ import { StorageWindow } from '../hud/storageWindow.ts';
 import { TramRide } from '../hud/tramRide.ts';
 import { WorldMap } from '../hud/worldMap.ts';
 import { SettingsWindow } from '../hud/settingsWindow.ts';
-import { frameIntervalFor, gameSettings } from '../state/gameSettings.ts';
+import { frameIntervalFor, gameSettings, RENDERER_LABELS } from '../state/gameSettings.ts';
+import { renderStyle } from '../render/voxel/meshStyle.ts';
 import { setTooltipEquipment } from '../ui/itemTooltip.ts';
 import { PartyFrame } from '../hud/partyFrame.ts';
 import { SidePanel } from '../hud/sidePanel.ts';
@@ -78,6 +79,9 @@ const PLAYER_HEAD_ROOM_PX = 75;
 const AVATAR_BAND_PX = 200;
 const PLAYER_FEET_ROOM_PX = 125;
 const COMPACT_PORTRAIT_QUERY = '(max-width: 760px) and (min-height: 521px)';
+
+const frameReport = (frames: number, elapsed: number, work: number, drawn: { readonly triangles: number; readonly calls: number }): string =>
+  `${Math.round((frames * 1000) / elapsed)} fps · ${(work / Math.max(1, frames)).toFixed(1)} ms · ${Math.round(drawn.triangles / 1000)}k tris · ${drawn.calls} draws · ${RENDERER_LABELS[renderStyle()]}`;
 
 const isSalvageNode = (id: string): boolean => {
   const definition = GAME_CONTENT.worldObjects.get(id);
@@ -161,6 +165,7 @@ export function createGameScreen(app: AppNavigator): Screen {
   let lastDrawn = -Infinity;
   let fpsFrames = 0;
   let fpsSince = performance.now();
+  let fpsWork = 0;
   const fpsCounter = h('div', { className: 'fps-counter', hidden: true, ariaHidden: 'true' });
   let clickOrigin: { clientX: number; clientY: number } | null = null;
 
@@ -559,18 +564,21 @@ export function createGameScreen(app: AppNavigator): Screen {
     frameHandle = requestAnimationFrame(loop);
     if (frameInterval > 0 && now - lastDrawn < frameInterval - FRAME_CAP_SLACK_MS) return;
     lastDrawn = frameInterval > 0 && now - lastDrawn < frameInterval * 2 ? Math.min(now, lastDrawn + frameInterval) : now;
-    fpsFrames++;
     if (now - fpsSince >= FPS_SAMPLE_MS) {
-      if (!fpsCounter.hidden) fpsCounter.textContent = `${Math.round((fpsFrames * 1000) / (now - fpsSince))} fps`;
+      if (!fpsCounter.hidden) fpsCounter.textContent = frameReport(fpsFrames, now - fpsSince, fpsWork, renderer.drawn);
       fpsFrames = 0;
+      fpsWork = 0;
       fpsSince = now;
     }
+    fpsFrames++;
     const waypoint = worldMap.facilityRoute.current(world.zone, world.selfEntity?.to);
+    const workStart = performance.now();
     renderer.render(now, {
       hover, clickMarker, objectiveObjectIds: objectiveObjects, npcMarkers, objectiveCreatureIds: objectiveCreatures,
       objectiveBeacons, pinned: waypoint !== null,
       guidanceRoute: waypoint ?? guidanceRoute.current(now, guidanceTracking.target),
     });
+    fpsWork += performance.now() - workStart;
     if (renderer.deploying) return;
     if (!deployment.classList.contains('ready')) {
       deployment.classList.add('ready');
