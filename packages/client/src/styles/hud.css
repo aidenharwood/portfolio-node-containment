@@ -2753,6 +2753,23 @@
   gap: 6px;
 }
 
+/* Leave the southeast spur tappable on a short portrait screen. */
+@media (orientation: portrait) {
+  .world-map-frame.facility .world-map-canvas {
+    height: calc(100% - 62px);
+  }
+
+  .world-map-frame.facility .world-map-zoom {
+    flex-direction: row;
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .world-map-frame.facility .map-legend-toggle[open] {
+    bottom: 62px;
+  }
+}
+
 .world-map-zoom button {
   width: 44px;
   height: 44px;

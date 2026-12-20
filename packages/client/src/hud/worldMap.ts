@@ -229,7 +229,7 @@ export class WorldMap {
         h('button', { className: 'dialogue-close world-map-close', type: 'button', ariaLabel: 'Close map', onclick: () => this.hide() }, '×'),
       ),
       h('div', { className: 'world-map-body' },
-        h('div', { className: 'world-map-frame' },
+        h('div', { className: shown.id === 'site-09' ? 'world-map-frame facility' : 'world-map-frame' },
           this.canvas,
           h('div', { className: 'world-map-zoom' },
             h('button', { type: 'button', ariaLabel: 'Zoom in', onclick: () => this.zoomBy(ZOOM_STEP) }, '+'),
