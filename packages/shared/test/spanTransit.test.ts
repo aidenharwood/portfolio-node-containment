@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findTramIssues, GAME_CONTENT, isStationKnown, tramStops, type TilePoint } from '../src/index.ts';
+import { findTramIssues, buildGameContent, GAME_CONTENT, isStationKnown, tramStops, type TilePoint } from '../src/index.ts';
 
-const network = GAME_CONTENT.tram;
+const original = buildGameContent('span');
+const network = original.tram;
 
 test('the Span Transit runs the Ring Line and the Spindle Funicular through six terminals', () => {
   assert.deepEqual([...network.lines.keys()], ['ring-line', 'spindle-funicular']);
   assert.equal(network.stations.size, 6);
+  assert.deepEqual(findTramIssues(original), []);
   assert.deepEqual(findTramIssues(GAME_CONTENT), []);
   for (const station of network.stations.values()) assert.equal(station.levelId, 'overworld', station.id);
 });

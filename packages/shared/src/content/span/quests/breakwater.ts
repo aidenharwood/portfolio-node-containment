@@ -26,7 +26,7 @@ export const SITE_DIALOGUES: readonly DialogueDefinition[] = [
         { text:'Which side was the camera on?', next:'camera' }, { text:'Where was the recording stored?', next:'surface' },
       ] },
       camera: say('The cameras in Cell 09 were disconnected two years ago. That’s the last image on file.', 'surface'),
-      surface: say('The feed came from Tug 41, our surface relay at Bellwater Lock. Take the west lift to reach Tavi on Lantern Quay. Staying on site? Mara by the armoury and Ivo in Cryonics need help.'),
+      surface: say('Take the west lift to Calder Central. Conductor Rae has a job covering three other sites. For the source of that recording, ride the Harbour Express to Tavi on Lantern Quay. Mara and Ivo are staying here.'),
     },
   },
   {
@@ -60,8 +60,8 @@ function quayVisit(quest: QuestDefinition): QuestDefinition {
   return { ...quest, steps: quest.steps.map(step => {
     switch (step.id) {
       case 'mess': return { ...step,
-        journal: 'Take the west lift to Bellwater Lock. Walk south to Tavi at the Eel House on Lantern Quay.',
-        fieldNote: 'Use the lift west of Uma. Follow the route south from the tug to Tavi. The uplink on deck returns you to Site 09.',
+        journal: 'Take the west lift to Calder Central. Ride the Harbour Express to Lantern Quay and meet Tavi at the Eel House.',
+        fieldNote: 'Board the tram north of the Site 09 entrance. For the other city facilities, speak to Rae. The harbour lift at the west waterfront also goes to Bellwater Lock.',
       };
       case 'rounds': return { ...step,
         journal: 'Meet Medic Sauer, visit the exchange and board the tram on Lantern Quay.',
@@ -166,7 +166,7 @@ export function secondSkin(quest: QuestDefinition): QuestDefinition {
       { id:'watch', journal:'Check the contract terminal and storage locker on either side of Uma.',
         fieldNote:'Lockers share stored items. Contracts pay for daily and weekly jobs. Type /help for chat commands. Right-click another player to invite them to a party.',
         objectives:[{ type:'interactWith', objectId:'s09-locker', label:'Open the locker' }, { type:'interactWith', objectId:'s09-orders', label:'Read the contracts' }] },
-      talk('debrief','dr-nia','Return to Dr Nia','Ask Dr Nia to reconstruct the last image from the Redaction.', 'Open Journal to track a quest and change your route. For local cases, see Mara by the armoury or Ivo in Cryonics. The west lift leads to the surface.'),
+      talk('debrief','dr-nia','Return to Dr Nia','Ask Dr Nia to reconstruct the last image from the Redaction.', 'Open Journal to track a quest and change your route. For local cases, see Mara by the armoury or Ivo in Cryonics. Take the west lift to Calder City.'),
     ],
   };
 }

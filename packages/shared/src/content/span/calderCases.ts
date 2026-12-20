@@ -1,0 +1,100 @@
+import type { DialogueDefinition } from '../../dialogue/dialogue.ts';
+import type { QuestDefinition } from '../../quests/questDefinition.ts';
+import type { NpcDefinition, WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
+import { bye, questTalk, shop } from '../catalog/dialogueKit.ts';
+import { questPay } from '../catalog/questPay.ts';
+import { paid, scrip } from './quests/questKit.ts';
+import { TUTORIAL_QUEST_ID } from './quests/intake.ts';
+import { BELOW_START, WARDS, returnPoint } from './calder.ts';
+
+const files: Record<string,[string,string]> = {
+  '07':['Mercy Ward','The admissions printer lists thirty empty beds. Every patient signed out at 03:14. The conductor signed for them all.'],
+  '16':['Escrow Vault','Thirty cash fares in a sealed drawer. Each coin is dated tomorrow. The buyer is the Calder Transit Authority.'],
+  '42':['The Furnace','The furnace is cold. Someone cut thirty brass tickets from the inside of the boiler. The last is still warm.'],
+};
+
+function prop(key:string,name:string,model:WorldObjectModel,width:number,height:number,examine:string,
+  interactions:WorldObjectDefinition['interactions']=[], colour?:string): WorldObjectDefinition {
+  return { id:'calder-'+key,name,model,footprint:{width,height},examine,interactions,blocksMovement:true,
+    furnishing:{mount:'free',homes:['street']},...(colour?{light:{color:colour,radius:5,intensity:1.1}}:{}) };
+}
+const blocks: [string,string,WorldObjectModel,string][] = [
+  ['arcade','Civic arcade','calderArcade','#2dbdff'],['office','Escrow tower','calderOffice','#5bfad6'],
+  ['stack','Canal tenement','calderStack','#ff4699'],['mill','Smelter','calderMill','#ff8b36'],
+];
+
+export const CALDER_OBJECTS: WorldObjectDefinition[] = [
+  ...blocks.map(([key,name,model,colour])=>({
+    ...prop(key,name,model,7,6,'The windows go dark one floor ahead of the passing tram.',[],colour),modelScale:2,
+  })),
+  prop('clock','Civic clock','site09Clock',5,3,'All four faces show the same missing minute.',
+    [{verb:'Check time', effects:[{type:'notify',text:'03:14. A departure chime sounds from under the plaza.'}]}],'#bb6bff'),
+  prop('cache','Lost luggage','site09Cache',1,1,'A brass claim ticket is tied to the handle.',[
+    {verb:'Open',oncePerCharacter:true,alreadyUsedText:'Nothing but a punched ticket.',
+      effects:[{type:'giveItem',itemId:'meridian-scrip',count:30},{type:'notify',text:'Thirty scrip. The luggage tag has your address.'}]},
+  ]),
+  prop('kiosk','Transit directory','site09Sign',1,1,'A street plan under scratched glass.',[
+    {verb:'Read map',effects:[{type:'notify',text:'Central and Glass Mile are north. Low Rows and Kiln Belt are south. Follow the lit poles to a tram. All four platforms accept your badge.'}]},
+  ]),
+  ...WARDS.flatMap(w=>{
+    const model = ('calderGate'+w.site) as WorldObjectModel;
+    const entrance = prop('gate-'+w.site,'Site '+w.site+' · '+(files[w.site]?.[0] ?? 'Identity Control'),model,5,3,
+      'A municipal entrance. The camera above it has a pulse.',[{verb:'Enter Site '+w.site,effects:[
+        {type:'teleport',districtId:w.floor,position:w.site==='09'?{x:10,y:23}:BELOW_START},
+      ]}],w.colour);
+    const sign = prop('stop-'+w.site,w.name+' Station',('calderStop'+w.site) as WorldObjectModel,3,1,
+      'Calder Orbital. The departure board refreshes every minute.',[
+        {verb:'Read timetable',effects:[{type:'notify',text:'Board the car inside the station to choose a stop. The Harbour Express runs from Central to Lantern Quay.'}]},
+      ],w.colour);
+    if (w.site==='09') return [entrance,sign];
+    const [name,report]=files[w.site]!;
+    return [entrance,sign,
+      prop('up-'+w.site,'Street lift · '+w.name,'site09Lift',4,2,'Emergency exit to '+w.name+'.',
+        [{verb:'Return to '+w.name,effects:[{type:'teleport',districtId:w.id,position:returnPoint(w)}]}],w.colour),
+      prop('read-'+w.site,name+' manifest','site09Desk',2,1,'A passenger manifest with no destination.',
+        [{verb:'Copy manifest',effects:[{type:'notify',text:report}]}],w.colour)];
+  }),
+];
+
+const caseId='calder-last-service';
+export const LAST_SERVICE:QuestDefinition = {
+  id:caseId,name:'Last Service',category:'side',recommendedLevel:6,offeredBy:'calder-rae',offerRequires:[TUTORIAL_QUEST_ID],
+  summary:'An empty tram reached Central thirty passengers heavier. Trace its three unscheduled stops.',
+  steps:[
+    {id:'board',journal:'Board the tram inside Central Station, north of Rae. Choose any city stop.',
+      fieldNote:'Select the car to open Transit. The Orbital serves every district. A second line links Central and Low Rows. You can also cross the canal bridges on foot.',
+      objectives:[{type:'interactWith',objectId:'tram-car-door',label:'Board a tram'}]},
+    {id:'manifest',journal:'Copy the three manifests from the consoles at the north end of each vault. Visit in any order.',
+      fieldNote:'Use the numbered street lifts by the stations. Bring food. The strongest guards are under Glass Mile.',
+      objectives:['07','42','16'].map(site=>({type:'interactWith' as const,objectId:'calder-read-'+site,
+        label:'Site '+site+' · '+WARDS.find(w=>w.site===site)!.name}))},
+    {id:'report',journal:'Return to conductor Rae beside the Site 09 lift in Central.',
+      objectives:[{type:'talkTo',npcId:'calder-rae',label:'Tell Rae about the tickets'}]},
+  ],
+  ...paid([scrip(165),questPay('research',6,2)]),
+};
+
+const cast: [string,string,string,NpcDefinition['appearance']['uniform'],string,string?][] = [
+  ['rae','Rae','Night conductor','siteTactical','The last car is still running. I can hear it on the other side of the platform.'],
+  ['min','Min','Arcade quartermaster','siteSupply','The market opens when the company clocks stop. Take the Harbour Express at Central for the exchange on Lantern Quay.','kestrel-stores'],
+  ['jun','Jun','Escrow auditor','siteLead','Site 16 holds the things people sign away without reading the fine print. Go east of the station. Don’t give the teller your name.','kestrel-clinic'],
+  ['nell','Nell','Mercy cook','clinic','The free clinic is behind the pink gate. The staff vanished but the cradle downstairs still works. Eat before you go in.','kestrel-mess'],
+  ['tor','Tor','Furnace foreman','siteEngineer','Site 42 used to cast tram wheels. Now it stamps tickets. They come out warm, like something’s had them in its mouth.','kestrel-parts'],
+];
+export const CALDER_NPCS: NpcDefinition[] = cast.map(([key,name,title,uniform,examine,shopId],i)=>({
+  id:'calder-'+key,dialogueId:'calder-'+key,name,title,examine,...(shopId?{shopId}:{}),gear:[],wanderRadius:0,
+  appearance:{physique:i%2?'male':'female',bodyType:'average',height:1,uniform,augment:'neuralPort',
+    skinTone:['#935d46','#e1a37f','#c28464','#654137','#bc8061'][i]!,hairStyle:i%2?'crop':'undercut',
+    hairColor:['#18e2ef','#302345','#e0eafa','#ff3377','#743a31'][i]!,eyeColor:'#453529',faceMark:'none'},
+}));
+export const CALDER_DIALOGUES: DialogueDefinition[] = [
+  questTalk({npc:'calder-rae',questId:caseId,
+    offer:{requires:[TUTORIAL_QUEST_ID],text:'Empty car. Locked doors. Thirty extra fares on the counter. My badge signed them in while I was here on the platform. Will you check the manifests under the other three stops?',accept:'I’ll take the night line.'},
+    chat:'The Orbital runs to all four districts. Board the car just north of me. If your badge is new, finish Second Skin downstairs first.',
+    waiting:'07 in Low Rows. 42 in Kiln Belt. 16 in Glass Mile. The desks face the lifts at the far end of each vault.',
+    report:{stepId:'report',text:'Thirty tickets, thirty beds. They were moving patients off the books. Wait. That signature is mine. That’s how I wrote it when I was six.'},
+    done:'The city sealed the car. This morning there was a small handprint on the inside of every window.'}),
+  ...CALDER_NPCS.slice(1).map((npc):DialogueDefinition=>({
+    id:npc.id, entries:[{node:'hello'}], nodes:{hello:{speaker:'npc',text:npc.examine,options:[shop(npc.shopId!),bye]}},
+  })),
+];

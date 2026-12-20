@@ -1,3 +1,4 @@
+import { CITY_START } from './calder.ts';
 import { FACILITY_OBJECTS } from './facility.ts';
 import type { ItemDefinition } from '../../gear/items.ts';
 import type { CreatureDefinition } from '../../combat/creatures.ts';
@@ -10,7 +11,7 @@ type Piece = [WorldObjectModel, string, string, string, number?, number?];
 const pieces: Piece[] = [
   ['site09Vault','vault','Containment Cell 09','SUBJECT 09-A. Do not acknowledge gestures from the other side of the glass.',5,4],
   ['site09Reader','reader','Biometric scanner','A fingerprint reader. The glass is warm on the wrong side.'],
-  ['site09Lift','lift','Surface lift','Emergency egress to the Directorate listening post on Tug 41.',4,2],
+  ['site09Lift','lift','Surface lift','Surface access to Calder Central. Trams and harbour connections above.',4,2],
   ['site09Armoury','armoury','Armoury','Smart weapons on magnetic clamps. One clamp is empty.',5,3],
   ['site09Rations','rations','Night shift canteen','The food printer is still taking orders from a shift that ended two years ago.',4,3],
   ['site09Pylon','pylon','Suppression mast','A pressure wave knocks against your teeth every time the red light pulses.'],
@@ -45,6 +46,9 @@ export function site09Kit(kit: readonly WorldObjectDefinition[], port: TilePoint
     if (!definition) throw new Error('Unknown Site 09 workstation ' + source);
     extra.push({ id: 's09-' + key, model, name, examine, blocksMovement: true, interactions: definition.interactions, furnishing: { mount: 'free', homes: ['street'] } });
   }
+  extra.push({id:'calder-harbour', name:'Harbour lift', model:'site09Lift', footprint:{width:4,height:2}, blocksMovement:true,
+    furnishing:{mount:'free',homes:['street']}, examine:'Direct access to the listening post aboard Tug 41.',
+    interactions:[{verb:'Go to Bellwater Lock', effects:[{type:'teleport',districtId:'site-kestrel',position:port}]}]});
   return [...kit, ...extra, ...FACILITY_OBJECTS].map(obj => {
     switch (obj.id) {
       case 's09-reader': return { ...obj, light: { color: '#24ddff', radius: 3, intensity: 0.8 },
@@ -58,7 +62,7 @@ export function site09Kit(kit: readonly WorldObjectDefinition[], port: TilePoint
           effects: [{ type: 'notify', text: 'Maglocks engaged. The thing inside mouths your name. Four movement alerts appear in Isolation.' }] }] };
       case 's09-pylon': return { ...obj, light: { color: '#ff2459', radius: 4, intensity: 0.9, flicker:true } };
       case 's09-strip': return { ...obj, light: { color: '#33eaff', radius: 3, intensity: 0.62 } };
-      case 's09-lift': return { ...obj, interactions: [{ verb: 'Ascend to Bellwater Lock', effects: [{ type: 'teleport', districtId: 'site-kestrel', position: port }] }] };
+      case 's09-lift': return { ...obj, interactions: [{ verb: 'Ascend to Calder Central', effects: [{ type: 'teleport', districtId: 'calder-central', position: CITY_START }] }] };
       case 'tug-radio': return { ...obj, name: 'Site 09 uplink', examine: 'A concealed lift switch disguised as a ship’s radio.',
         interactions: [{ verb: 'Descend to Site 09', effects: [{ type: 'teleport', districtId: 'site-09', position: arrival }] }] };
       default: return obj;

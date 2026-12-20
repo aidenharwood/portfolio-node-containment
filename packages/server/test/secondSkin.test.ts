@@ -110,6 +110,8 @@ test('Second Skin can be played from an empty pack to the surface lift and back 
   assert.equal(quest().status,'completed');
   assert.equal(player.record.quests['commons-rounds']?.stepId,'mess');
   use('s09-lift');
+  assert.equal(player.levelId,'calder');
+  use('calder-harbour');
   assert.equal(player.levelId,'overworld');
   use('tug-radio');
   assert.equal(player.levelId,'site-09');

@@ -473,6 +473,13 @@ export class LevelScene {
     const inside = self ? (roofPlanOf(ownedLayoutOf(this.zone.definition, this.zone.layout)).buildingAt(self)?.id ?? null) : null;
     const feet = { x: focus.x, y: focus.y - ROOF_FEET, z: focus.z };
     for (const view of [...this.readyViews(), ...this.retiring.values()]) {
+      // Street blocks can be several storeys high. Cut only the building
+      // between the camera and the player, keeping the rest of the skyline.
+      if (this.zone.definition.id === 'calder') for (const block of view.objects) {
+        if (block.definition.footprint?.width !== 7) continue;
+        const { x, z } = block.group.position;
+        block.group.visible = !segmentHitsBox(camera, feet, [x - 3.6, block.ground, z - 3.1, x + 3.6, block.ground + block.height, z + 3.1]);
+      }
       for (const wall of view.walls) apply(wall, blocksView(wall.tile, 0));
       for (const fixture of view.fixtures) apply(fixture, blocksView(fixture.tile, 0));
       for (const roof of view.roofs) {

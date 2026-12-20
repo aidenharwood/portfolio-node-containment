@@ -1,3 +1,4 @@
+import { CALDER_BUILDERS } from "./calderModels.ts";
 import { SITE_09_BUILDERS } from './site09Models.ts';
 import type { WorldObjectModel } from '@containment/shared';
 import type { Object3D } from 'three';
@@ -2098,6 +2099,7 @@ const spindleNeedle: Builder = () => {
 
 export const CITY_BUILDERS: Readonly<Record<CityModel, Builder>> = {
   ...SITE_09_BUILDERS,
+  ...CALDER_BUILDERS,
   streetLamp,
   pathLight,
   bollard,

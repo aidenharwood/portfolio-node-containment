@@ -1,3 +1,5 @@
+import { CALDER_DISTRICTS, CALDER_STOPS, CALDER_LINES, CITY_LEVEL, CITY_BASEMENTS } from './span/calder.ts';
+import { CALDER_DIALOGUES, CALDER_NPCS, CALDER_OBJECTS, LAST_SERVICE } from './span/calderCases.ts';
 import { FACILITY_CREATURES, FACILITY_DIALOGUES, FACILITY_QUESTS, FACILITY_STAFF } from './span/facility.ts';
 import { SITE_DIALOGUES, secondSkin, siteDialogue } from './span/quests/breakwater.ts';
 import { drawLand } from '../world/landPlan.ts';
@@ -113,15 +115,15 @@ function originalGeography() {
 
 export function buildGameContent(realm: Realm): GameContent {
   const { districts: DISTRICTS, overworld, lifts, lands } = realm === 'span' ? originalGeography() : {
-    districts: indexById(SPAN_DISTRICTS), overworld: OVERWORLD, lifts: SPAN_LIFTS, lands: SHIPPED_LANDS,
+    districts: indexById([...SPAN_DISTRICTS, ...CALDER_DISTRICTS]), overworld: OVERWORLD, lifts: SPAN_LIFTS, lands: SHIPPED_LANDS,
   };
   const kit = [STORAGE_LOCKER, ...CITY_KIT_OBJECTS, ...LANDMARK_OBJECTS, ...TRANSIT_OBJECTS, ...SPAN_KIT.objects, ...WILD_KIT.objects, ...MEGASTRUCTURE_KIT.objects, ...lifts, ...SPAN_RELICS, ...WARD_SPOTS, ...WARD_STATIONS, ...SPAN_QUEST_OBJECTS];
   const siteEnabled = realm === 'breakwater';
   const spawn = siteEnabled ? 'site-09' : SPAWN_DISTRICT_ID;
   const START = DISTRICTS.get(spawn)!.anchors!.start!;
-  const INSTALLED = buildInstallations(siteEnabled ? site09Kit(kit, DISTRICTS.get(SPAWN_DISTRICT_ID)!.anchors!.start!, START) : kit);
+  const INSTALLED = buildInstallations(siteEnabled ? site09Kit([...kit, ...CALDER_OBJECTS], DISTRICTS.get(SPAWN_DISTRICT_ID)!.anchors!.start!, START) : kit);
   const ASSEMBLY_INDEX: ReadonlyMap<AssemblyId, AssemblyDefinition> = indexById([...ASSEMBLIES, ...TRANSIT_ASSEMBLIES, ...INSTALLED.assemblies]);
-  const LEVEL_INDEX: LevelIndex = buildLevelIndex([overworld, ...BELOW_LEVELS, ...(siteEnabled ? [SITE_09_RECIPE(SHIPPED_CONTEXT)] : [])], DISTRICTS, ASSEMBLY_INDEX);
+  const LEVEL_INDEX: LevelIndex = buildLevelIndex([overworld, ...BELOW_LEVELS, ...(siteEnabled ? [SITE_09_RECIPE, CITY_LEVEL, ...CITY_BASEMENTS].map(recipe => recipe(SHIPPED_CONTEXT)) : [])], DISTRICTS, ASSEMBLY_INDEX);
 
   function placed(districtId: DistrictId, position: TilePoint): WorldLocation {
     const location = locate(LEVEL_INDEX, districtId, position);
@@ -129,8 +131,8 @@ export function buildGameContent(realm: Realm): GameContent {
     return location;
   }
 
-  const quests = realm === 'span' ? SPAN_QUESTS : [...SPAN_QUESTS.map(secondSkin), ...FACILITY_QUESTS];
-  const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : [...SPAN_QUEST_DIALOGUES.map(siteDialogue), ...SITE_DIALOGUES, ...FACILITY_DIALOGUES];
+  const quests = realm === 'span' ? SPAN_QUESTS : [...SPAN_QUESTS.map(secondSkin), ...FACILITY_QUESTS, LAST_SERVICE];
+  const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : [...SPAN_QUEST_DIALOGUES.map(siteDialogue), ...SITE_DIALOGUES, ...FACILITY_DIALOGUES, ...CALDER_DIALOGUES];
   const lines = realm === 'span' ? SPAN_QUESTLINES : SPAN_QUESTLINES.map(line => line.id === 'act-one-intake'
     ? { ...line, summary: 'Site 09 detects two live operatives sharing a single identity.' } : line);
 
@@ -138,21 +140,22 @@ export function buildGameContent(realm: Realm): GameContent {
   return {
     items: indexById([...CURRENCY_ITEMS, ...WARD_MATERIALS, ...WARD_FOOD, ...WARD_KITS, ...(siteEnabled ? WARD_GEAR.map(siteGear) : WARD_GEAR), ...WARD_UNIQUES, ...MASTERY_MANTLES, ...CREATURE_UNIQUES, ...FIELD_GEAR, ...SPAN_QUEST_ITEMS]),
     renamedItems: RENAMED_WARD_ITEMS,
-    npcs: indexById([...SPAN_NPCS, ...WILD_NPCS, ...QUEST_FOLK_NPCS, ...(siteEnabled ? FACILITY_STAFF : [])]),
+    npcs: indexById([...SPAN_NPCS, ...WILD_NPCS, ...QUEST_FOLK_NPCS, ...(siteEnabled ? [...FACILITY_STAFF, ...CALDER_NPCS] : [])]),
     worldObjects: indexById(INSTALLED.objects),
     assemblies: ASSEMBLY_INDEX,
     dialogues: indexById<DialogueDefinition>(combineDialogues([...SPAN_BASE_DIALOGUES, ...WILD_DIALOGUES, ...QUEST_FOLK_DIALOGUES, ...conversations], (questId) => quests.find((quest) => quest.id === questId)?.name ?? questId)),
     quests: indexById<QuestDefinition>(quests),
     questlines: indexById<QuestlineDefinition>(siteEnabled ? [...lines, {
       id:'s09-night-shift', name:'Night Shift', kind:'side', summary:'Find the missing patients on the closed wards of Site 09.',
-      questIds:FACILITY_QUESTS.map(quest => quest.id),
+      questIds:[...FACILITY_QUESTS.map(quest => quest.id), LAST_SERVICE.id],
     }] : lines),
     districts: DISTRICTS,
     levels: LEVEL_INDEX.levels,
     levelOfDistrict: LEVEL_INDEX.levelOfDistrict,
     lands,
     regions: indexById(SPAN_REGIONS),
-    tram: buildTramNetwork(SPAN_TRAM_STATIONS, SPAN_TRAM_LINES, DISTRICTS, LEVEL_INDEX),
+    tram: buildTramNetwork(siteEnabled ? [...SPAN_TRAM_STATIONS, ...CALDER_STOPS] : SPAN_TRAM_STATIONS,
+      siteEnabled ? [...SPAN_TRAM_LINES, ...CALDER_LINES] : SPAN_TRAM_LINES, DISTRICTS, LEVEL_INDEX),
     creatures: indexById<CreatureDefinition>(siteEnabled ? [...SPAN_CREATURES.map(breachLife), ...FACILITY_CREATURES] : SPAN_CREATURES),
     shops: indexById(SPAN_SHOPS),
     recipes: indexById<RecipeDefinition>([...WARD_RECIPES, ...FIELD_GEAR_RECIPES, ...SPAN_QUEST_RECIPES]),

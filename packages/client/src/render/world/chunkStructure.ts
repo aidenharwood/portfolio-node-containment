@@ -139,9 +139,16 @@ const OWNED = new WeakMap<TileLayout, { readonly definition: ResolvedLevel; read
 export function ownedLayoutOf(definition: ResolvedLevel, layout: SceneLayout): OwnedLayout {
   const { land } = definition.definition;
   if (definition.definition.id === 'site-09') return { width: layout.width, height: layout.height, tileAt: p => layout.tileAt(p), heightAt: p => layout.heightAt(p), site09: true };
-  if (!land) return layout;
+  if (!land && definition.id !== 'calder') return layout;
   const known = OWNED.get(layout);
   if (known?.definition === definition) return known.owned;
+  if (!land) {
+    const owned: OwnedLayout = {
+      width:layout.width, height:layout.height, tileAt:p=>layout.tileAt(p), heightAt:p=>layout.heightAt(p), calder:true,
+    };
+    OWNED.set(layout,{definition,owned});
+    return owned;
+  }
   const owners = definition.layout;
   const grounds = new Map([...GAME_CONTENT.regions.values()].flatMap((region) => (region.ground ? [[region.id, region.ground] as const] : [])));
   const owned: OwnedLayout = {
