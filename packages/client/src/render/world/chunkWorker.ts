@@ -5,9 +5,10 @@ import { rasterizeScene, rasterTransfer, runPlan } from '../far/sceneRaster.ts';
 import { decalsForLevel } from './floorDecals.ts';
 import { ownedLayoutOf, packStructure, planChunkStructure } from './chunkStructure.ts';
 import { buildChunkObjects, MeshShelf, packObjects } from './chunkObjects.ts';
-import type { StructureReply, WorkerRequest } from './chunkMesher.ts';
+import type { StructureReply, StyledRequest } from './chunkMesher.ts';
+import { setRenderStyle } from '../voxel/meshStyle.ts';
 
-const scope = self as unknown as { onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null; postMessage(message: StructureReply, transfer: Transferable[]): void };
+const scope = self as unknown as { onmessage: ((event: MessageEvent<StyledRequest>) => void) | null; postMessage(message: StructureReply, transfer: Transferable[]): void };
 
 const SHELVED_MODELS = 160;
 const shelf = new MeshShelf(SHELVED_MODELS);
@@ -15,6 +16,7 @@ const shelf = new MeshShelf(SHELVED_MODELS);
 scope.onmessage = (event) => {
   const request = event.data;
   const { id, levelId } = request;
+  setRenderStyle(request.style);
   try {
     const level = GAME_CONTENT.levels.get(levelId);
     if (!level) throw new Error(`There is no level "${levelId}".`);

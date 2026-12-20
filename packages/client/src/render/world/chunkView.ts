@@ -15,7 +15,7 @@ import {
   type TileRect,
   type WorldObjectDefinition,
 } from '@containment/shared';
-import { Box3, BoxGeometry, Color, DataTexture, Group, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, Quaternion, RGBAFormat, RingGeometry, SRGBColorSpace, UnsignedByteType, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
+import { Box3, BoxGeometry, Color, DataTexture, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, Quaternion, RGBAFormat, RingGeometry, SRGBColorSpace, UnsignedByteType, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
 import type { ActiveZone } from '../../state/worldState.ts';
 import { hex } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE } from '../voxel/voxelKinds.ts';
@@ -33,6 +33,7 @@ import { DecorMerger, OBJECT_FACING_YAW, objectGround, objectModelOrigin, occupi
 import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectAnimation, type ObjectFacts } from './objectMeshes.ts';
 import { freezeMatrices } from './frozenMatrices.ts';
 import { releaseArraysOnUpload } from './releasedArrays.ts';
+import { facetted } from '../voxel/meshStyle.ts';
 import { groundAt } from './ground.ts';
 import { bandsOf, hasStructure, ownedLayoutOf, planChunkStructure, type ChunkStructure, type TopTexels } from './chunkStructure.ts';
 import type { RoofBox } from './roofs.ts';
@@ -360,7 +361,7 @@ export class ChunkView {
   private topTexture(texels: TopTexels): DataTexture {
     const texture = new DataTexture(texels.data, texels.width, texels.height, RGBAFormat, UnsignedByteType);
     texture.colorSpace = SRGBColorSpace;
-    texture.magFilter = NearestFilter;
+    texture.magFilter = facetted() ? LinearFilter : NearestFilter;
     texture.minFilter = LinearMipmapLinearFilter;
     texture.generateMipmaps = true;
     texture.needsUpdate = true;

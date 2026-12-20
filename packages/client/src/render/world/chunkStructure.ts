@@ -1,9 +1,11 @@
-import { GAME_CONTENT, isBuildingWall, TILE_KINDS, TRACK_GAUGE, type DecalCell, type ResolvedLevel, type SceneLayout, type TileLayout, type TilePoint, type TileRect } from '@containment/shared';
+import { GAME_CONTENT, isBuildingWall, TILE_KINDS, TRACK_GAUGE, type DecalCell, type ResolvedLevel, type SceneLayout, type TileKindId, type TileLayout, type TilePoint, type TileRect } from '@containment/shared';
 import { Box3, BufferAttribute, BufferGeometry, Color, Sphere, SRGBColorSpace, Vector3 } from 'three';
 import { VOXEL_EMPTY, VOXEL_SOLID, type VoxelGrid, type VoxelSource } from '../voxel/voxelKinds.ts';
 import type { DenseVolume } from '../voxel/denseVolume.ts';
 import { packGeometry, packMeshes, unpackGeometry, unpackMeshes, type PackedGeometry, type PackedMeshes } from '../voxel/packedMeshes.ts';
 import { meshVoxels, type TopSink, type VoxelMeshes } from '../voxel/voxelMesher.ts';
+import { facetted } from '../voxel/meshStyle.ts';
+import { meshFacetGround, type GroundTexels } from './facetGround.ts';
 import { mergeVoxelGeometries } from '../voxel/mergeVoxelGeometry.ts';
 import { mergeBatch, type BatchLayer, type BatchLayerName, type BatchParts } from './fadeBatch.ts';
 import { createTileVolume, drawnTopAt, groundBottomAt, groundTopAt, landPaletteAt, paintTileRows, regionTop, rockFace, tileBase, type OwnedLayout } from './levelVoxels.ts';
@@ -16,6 +18,9 @@ import { groundRegionsOf } from './groundFrontier.ts';
 import { FLOOR_LAYERS, TILE_RESOLUTION, ZONE_MESH_ORIGIN, ZONE_VOLUME_HEIGHT, ZONE_VOXEL_SIZE } from './worldScale.ts';
 
 export const STRIP_ROWS = 2;
+
+const NO_MESHES: VoxelMeshes = { solid: null, emissive: null, glass: null };
+const SOFT_GROUND: ReadonlySet<TileKindId> = new Set<TileKindId>(['grass', 'dirt', 'gravel', 'soil', 'rust']);
 export const BAND_ROWS = 8;
 
 type DecalMap = ReadonlyMap<string, readonly DecalCell[]>;
@@ -421,6 +426,7 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
   const texelWidth = region.width * R;
   const floorTops = new TopSheet(texelWidth, region.height * R, region.x * R, region.y * R);
   const wallTops = new TopSheet(texelWidth, region.height * R, region.x * R, region.y * R);
+  const groundTexels: GroundTexels | null = facetted() ? { data: new Uint8Array(texelWidth * region.height * R * 4), width: texelWidth, height: region.height * R, originX: region.x * R, originZ: region.y * R } : null;
   const floorClip = {
     min: [region.x * R, 0, region.y * R] as const,
     max: [(region.x + region.width) * R, groundTop, lastRow * R] as const,
@@ -436,6 +442,10 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
     const strip = { x: region.x, y: row, width: region.width, height: Math.min(STRIP_ROWS, lastRow - row) };
     steps.push(() => {
       const bounds = { min: [floorClip.min[0], 0, strip.y * R] as const, max: [floorClip.max[0], groundTop, (strip.y + strip.height) * R] as const };
+      if (groundTexels) {
+        floors.push({ meshes: NO_MESHES, tops: meshFacetGround(ground, strip, groundTexels, (tx, ty) => SOFT_GROUND.has(layout.tileAt({ x: tx, y: ty }))) });
+        return;
+      }
       const meshes = meshVoxels(ground, bounds, { ...meshOptions, clipBounds: floorClip, skipDown: true, topSink: floorTops.sink }, groundCells(strip));
       floors.push({ meshes, tops: floorTops.geometry(0, texelWidth, (strip.y - region.y) * R, (strip.y + strip.height - region.y) * R) });
     });
@@ -511,7 +521,7 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
       if (roofMeshes.length > 0) roofs = { pieces: roofPieces, parts: mergeBatch(roofMeshes, roofTopPieces) };
     });
   }
-  return { steps, result: () => ({ floors, walls, roofs, tops: floorTops.texels(), wallTops: wallTops.texels(), roofTops: roofTops.texels() }) };
+  return { steps, result: () => ({ floors, walls, roofs, tops: groundTexels ? { data: groundTexels.data, width: groundTexels.width, height: groundTexels.height } : floorTops.texels(), wallTops: wallTops.texels(), roofTops: roofTops.texels() }) };
 }
 
 function joinFloors(strips: readonly FloorStrip[]): FloorStrip {

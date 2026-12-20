@@ -7,6 +7,8 @@ import { unpackObjects, type ChunkObjects, type PackedObjects } from './chunkObj
 import { OBJECT_LIBRARY } from './objectMeshes.ts';
 import { unpackStructure, type ChunkStructure, type PackedStructure } from './chunkStructure.ts';
 import { isConstrained, workerCountFor } from '../../state/deviceBudget.ts';
+import type { Renderer } from '../../state/gameSettings.ts';
+import { renderStyle } from '../voxel/meshStyle.ts';
 
 export interface StructureJob {
   readonly structure: ChunkStructure | null;
@@ -54,6 +56,8 @@ export interface LandmarksRequest {
 }
 
 export type WorkerRequest = StructureRequest | ObjectsRequest | RasterRequest | FarRequest | LandmarksRequest;
+
+export type StyledRequest = WorkerRequest & { readonly style: Renderer };
 
 export type WorkerResult =
   | { readonly id: number; readonly structure: PackedStructure }
@@ -104,7 +108,7 @@ class PoolJob implements StructureJob, ObjectsJob {
 export interface MesherWorker {
   onmessage: ((event: MessageEvent<StructureReply>) => void) | null;
   onerror: ((event: ErrorEvent) => void) | null;
-  postMessage(message: WorkerRequest): void;
+  postMessage(message: StyledRequest): void;
   terminate(): void;
 }
 
@@ -273,7 +277,7 @@ export class ChunkMesherPool {
       if (!pending || !worker) return;
       this.busy.set(worker, pending);
       pending.job.started = true;
-      worker.postMessage(pending.make(pending.id));
+      worker.postMessage({ ...pending.make(pending.id), style: renderStyle() });
       if (this.ready.has(worker)) this.watch(worker, pending);
     }
   }

@@ -15,6 +15,8 @@ import {
   presetOf,
   RENDER_SCALE_LABELS,
   RENDER_SCALES,
+  RENDERER_LABELS,
+  RENDERERS,
   SHADOW_LABELS,
   SHADOW_QUALITIES,
   UI_SCALE_MAX,
@@ -28,12 +30,20 @@ import {
   type PresetChoice,
   type SettingsStore,
 } from '../state/gameSettings.ts';
+import { renderStyle } from '../render/voxel/meshStyle.ts';
 import { h } from '../ui/dom.ts';
 import { primaryGesture } from '../ui/viewport.ts';
 
 interface Control<T> {
   readonly element: HTMLElement;
   sync(value: T): void;
+}
+
+function reloadWithStoredRenderer(): void {
+  const url = new URL(location.href);
+  url.searchParams.delete('renderer');
+  if (url.href === location.href) location.reload();
+  else location.replace(url);
 }
 
 function choiceRow<T extends string>(name: string, options: readonly T[], labels: Readonly<Record<T, string>>, pick: (value: T) => void): Control<T> {
@@ -152,6 +162,10 @@ export class SettingsWindow {
     });
     const customButton = preset.element.lastElementChild;
     if (customButton instanceof HTMLButtonElement) customButton.disabled = true;
+    const renderer = choiceRow('Renderer', RENDERERS, RENDERER_LABELS, (value) => {
+      store.update({ renderer: value });
+      if (value !== renderStyle()) reloadWithStoredRenderer();
+    });
     const renderScale = choiceRow('Resolution', RENDER_SCALES, RENDER_SCALE_LABELS, (value) => store.update({ renderScale: value }));
     const viewDistance = choiceRow('View distance', VIEW_DISTANCES, VIEW_DISTANCE_LABELS, (value) => store.update({ viewDistance: value }));
     const antialiasing = choiceRow('Anti-aliasing', ANTIALIASING_MODES, ANTIALIASING_LABELS, (value) => store.update({ antialiasing: value }));
@@ -178,6 +192,9 @@ export class SettingsWindow {
         h('button', { className: 'dialogue-close', type: 'button', ariaLabel: 'Close settings', onclick: () => this.requestClose() }, '×'),
       ),
       h('div', { className: 'settings-body' },
+        group('Style',
+          row('Renderer', 'How the world is drawn: voxel blocks, or low-poly with bevelled models and smooth ground. Switching reloads the game.', renderer.element, true),
+        ),
         group('Quality',
           row('Preset', 'Sets every graphics option below at once. Changing any of them makes it Custom.', preset.element, true),
         ),
@@ -219,6 +236,7 @@ export class SettingsWindow {
     );
 
     this.unsubscribe = store.subscribe((settings: GameSettings) => {
+      renderer.sync(settings.renderer);
       preset.sync(presetOf(settings));
       renderScale.sync(settings.renderScale);
       viewDistance.sync(settings.viewDistance);

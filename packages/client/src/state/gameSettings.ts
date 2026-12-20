@@ -24,6 +24,9 @@ export type ViewDistance = (typeof VIEW_DISTANCES)[number];
 export const FRAME_CAPS = ['uncapped', '60', '30'] as const;
 export type FrameCap = (typeof FRAME_CAPS)[number];
 
+export const RENDERERS = ['voxel', 'lowpoly'] as const;
+export type Renderer = (typeof RENDERERS)[number];
+
 export const GRAPHICS_PRESETS = ['low', 'medium', 'high', 'ultra'] as const;
 export type GraphicsPreset = (typeof GRAPHICS_PRESETS)[number];
 export type PresetChoice = GraphicsPreset | 'custom';
@@ -37,6 +40,7 @@ export const BRIGHTNESS_MAX = 1.3;
 export const BRIGHTNESS_STEP = 0.05;
 
 export interface GameSettings {
+  readonly renderer: Renderer;
   readonly renderScale: RenderScale;
   readonly viewDistance: ViewDistance;
   readonly antialiasing: AntialiasingMode;
@@ -69,6 +73,7 @@ const PRESET_KEYS = Object.keys(PRESET_SETTINGS.high) as readonly (keyof PresetS
 
 export const DEFAULT_SETTINGS: GameSettings = {
   ...PRESET_SETTINGS.high,
+  renderer: 'voxel',
   brightness: 1,
   frameCap: 'uncapped',
   fpsCounter: false,
@@ -79,6 +84,11 @@ export const DEFAULT_SETTINGS: GameSettings = {
 export const CONSTRAINED_DEFAULT_SETTINGS: GameSettings = { ...DEFAULT_SETTINGS, ...PRESET_SETTINGS.medium };
 
 export const defaultSettingsFor = (constrained: boolean): GameSettings => (constrained ? CONSTRAINED_DEFAULT_SETTINGS : DEFAULT_SETTINGS);
+
+export const RENDERER_LABELS: Readonly<Record<Renderer, string>> = {
+  voxel: 'Voxel',
+  lowpoly: 'Low-poly',
+};
 
 export const PRESET_LABELS: Readonly<Record<PresetChoice, string>> = {
   low: 'Low',
@@ -218,6 +228,8 @@ export function clampBrightness(value: number): number {
 const oneOf = <T extends string>(options: readonly T[], value: unknown, fallback: T): T =>
   typeof value === 'string' && (options as readonly string[]).includes(value) ? (value as T) : fallback;
 
+export const rendererFor = (search: string, chosen: Renderer): Renderer => oneOf(RENDERERS, new URLSearchParams(search).get('renderer'), chosen);
+
 const flag = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback);
 
 const legacyLevel = <T extends string>(value: unknown, on: T, off: T): unknown => (value === true ? on : value === false ? off : value);
@@ -227,6 +239,7 @@ export function normalizeSettings(raw: unknown, defaults: GameSettings = DEFAULT
   const leanPost = !('grading' in source) && source.renderScale === 'performance';
   const post = (value: unknown, fallback: boolean): boolean => flag(value, leanPost ? false : fallback);
   return {
+    renderer: oneOf(RENDERERS, source.renderer, defaults.renderer),
     renderScale: oneOf(RENDER_SCALES, source.renderScale, defaults.renderScale),
     viewDistance: oneOf(VIEW_DISTANCES, source.viewDistance, VIEW_DISTANCE_OF_SCALE[oneOf(RENDER_SCALES, source.renderScale, defaults.renderScale)]),
     antialiasing: oneOf(ANTIALIASING_MODES, source.antialiasing, defaults.antialiasing),
