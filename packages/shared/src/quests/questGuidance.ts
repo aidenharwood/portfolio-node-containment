@@ -142,6 +142,7 @@ export function objectIdsForObjective(
   recipes: ReadonlyMap<string, RecipeDefinition>,
 ): Set<WorldObjectId> {
   if (objective.type === 'reach') return new Set(objective.toward?.objects ?? []);
+  if (objective.type === 'signal') return new Set(objective.searchObjects ?? []);
   if (objective.type === 'interactWith') {
     return new Set([objective.objectId, ...[...objects.values()].filter((object) => object.countsAs === objective.objectId).map((object) => object.id)]);
   }

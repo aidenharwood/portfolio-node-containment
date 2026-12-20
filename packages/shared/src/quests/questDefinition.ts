@@ -18,7 +18,7 @@ export type QuestObjective =
   | { readonly type: 'obtainItem'; readonly itemId: ItemId; readonly count: number; readonly label: string; readonly from?: readonly CreatureId[] }
   | { readonly type: 'equipItem'; readonly itemId: ItemId; readonly label: string }
   | { readonly type: 'interactWith'; readonly objectId: WorldObjectId; readonly count?: number; readonly label: string }
-  | { readonly type: 'signal'; readonly signal: string; readonly label: string; readonly npcId?: NpcId }
+  | { readonly type: 'signal'; readonly signal: string; readonly label: string; readonly npcId?: NpcId; readonly searchObjects?: readonly WorldObjectId[] }
   | { readonly type: 'defeat'; readonly creatureId: CreatureId; readonly count: number; readonly label: string; readonly style?: CombatStyle }
   | { readonly type: 'contain'; readonly creatureId: CreatureId; readonly count: number; readonly label: string }
   | { readonly type: 'useItem'; readonly itemId: ItemId; readonly label: string }

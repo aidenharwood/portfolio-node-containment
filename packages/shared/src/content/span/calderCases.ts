@@ -5,6 +5,7 @@ import { active, bye, questTalk, shop } from '../catalog/dialogueKit.ts';
 import { questPay } from '../catalog/questPay.ts';
 import { choiceTalk, handTo, paid, scrip } from './quests/questKit.ts';
 import { TUTORIAL_QUEST_ID } from './quests/intake.ts';
+import { NELL } from './lowRows.ts';
 import { BELOW_START, WARDS, returnPoint } from './calder.ts';
 
 const files: Record<string,[string,string]> = {
@@ -140,7 +141,7 @@ const cast: [string,string,string,NpcDefinition['appearance']['uniform'],string,
   ['rae','Rae','Night conductor','siteTactical','The last car is still running. I can hear it on the other side of the platform.'],
   ['min','Min','Arcade quartermaster','siteSupply','The market opens when the company clocks stop. Take the Harbour Express at Central for the exchange on Lantern Quay.','kestrel-stores'],
   ['jun','Jun','Escrow auditor','siteLead','Site 16 holds the things people sign away without reading the fine print. Go east of the station. Don’t give the teller your name.','kestrel-clinic'],
-  ['nell','Nell','Mercy cook','clinic','The free clinic is behind the pink gate. The staff vanished but the cradle downstairs still works. Eat before you go in.','kestrel-mess'],
+  ['nell','Nell','Mercy cook','clinic','The cook at the Bent Eel. She has a tea towel marked PROPERTY OF SITE 07.','kestrel-mess'],
   ['tor','Tor','Furnace foreman','siteEngineer','Site 42 used to cast tram wheels. Now it stamps tickets. They come out warm, like something’s had them in its mouth.','kestrel-parts'],
   ['lin','Lin','Signal maintainer','siteEngineer','The pink line runs straight to Low Rows. You can hear it under the canal if you put an ear to the rail.'],
 ];
@@ -150,9 +151,9 @@ const residents: typeof cast = [
   ['rin','Rin','Fare inspector','siteTactical','Keep your badge on you. Central takes you to the harbour. The other platforms just loop back here.'],
   ['joss','Joss','Groundskeeper','siteEngineer','The gardeners stopped watering that tree when the lower branches started calling us by name.'],
   ['edy','Edy','Claims officer','siteLead','Somebody bought a whole carriage of life insurance before the last service left Central. All the policies paid out before the first stop.'],
-  ['mei','Mei','Ward porter','clinic','Need a bed? Take the pink lift northwest of here. The cradle works, even if the nurses don’t come round any more.'],
-  ['os','Os','Canal weaver','siteSupply','I cut the filament from these beds at low tide. It keeps growing after you weave it. Good for patches.'],
-  ['bea','Bea','Sluice tender','siteEngineer','Keep south of the spillway. We fished half a drone out this morning. Its camera was still following us.'],
+  ['mei','Mei','Ward porter','clinic','See the giant eel over there? That’s Nell’s place. She feeds the whole ward. I’d go round for tea but she still wants me to admit a chair.'],
+  ['os','Os','Canal weaver','siteSupply','I sell socks by the yard. Cut the filament here and it keeps growing after you weave it. Take the kitchen punt south if Nell’s given you the nod.'],
+  ['bea','Bea','Sluice tender','siteEngineer','Keep south of the spillway. Eel traps are over the little iron bridge, by the Bent Eel. I check them every morning for fingers.'],
   ['raj','Raj','Axle fitter','siteEngineer','I know every wheel on the Orbital by ear. Last night a car rolled in making no sound at all.'],
   ['nellis','Nellis','Salvage buyer','siteSupply','Use a winch for iron, then take it south to Tor’s refinery. Stick to the roads around the slag pits.'],
   ['beauden','Beauden','Fire watch','siteTactical','There’s no ash on this side of the river after midnight. Look up. It’s all going back into the stacks.'],
@@ -170,8 +171,8 @@ export const CALDER_DIALOGUES: DialogueDefinition[] = [
     waiting:'07 in Low Rows. 42 in Kiln Belt. 16 in Glass Mile. The desks face the lifts at the far end of each vault.',
     report:{stepId:'report',text:'Thirty tickets, thirty beds. They were moving patients off the books. Wait. That signature is mine. That’s how I wrote it when I was six.'},
     done:'The city sealed the car. This morning there was a small handprint on the inside of every window.'}),
-  operator,
-  ...CALDER_NPCS.filter(npc => npc.id !== 'calder-lin' && npc.id !== 'calder-rae').map((npc):DialogueDefinition=>({
+  operator, NELL,
+  ...CALDER_NPCS.filter(npc => npc.id !== 'calder-nell' && npc.id !== 'calder-lin' && npc.id !== 'calder-rae').map((npc):DialogueDefinition=>({
     id:npc.id, entries:[{node:'hello'}], nodes:{hello:{speaker:'npc',text:npc.examine,options:npc.shopId?[shop(npc.shopId),bye]:[bye]}},
   })),
 ];

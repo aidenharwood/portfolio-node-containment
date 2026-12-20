@@ -33,7 +33,9 @@ function districtsForObjective(content: GameContent, { objective, done }: Active
     case 'talkTo':
     case 'signal': {
       const npcIds = npcIdsForObjective(objective, content.npcs, content.dialogues, content.shops);
-      return districtsWhere(content, (district) => district.npcs.some((npc) => npcIds.has(npc.npcId)));
+      const search = objective.type === 'signal' ? objective.searchObjects : undefined;
+      return districtsWhere(content, district => district.npcs.some(npc => npcIds.has(npc.npcId)) ||
+        !!search && districtObjects(district, content.assemblies).some(obj => search.includes(obj.objectId)));
     }
     case 'obtainItem':
       return objective.from ? creatureDistricts(content, objective.from) : itemSourceDistricts(content, objective.itemId);

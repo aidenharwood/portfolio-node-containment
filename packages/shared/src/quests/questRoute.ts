@@ -75,7 +75,10 @@ function goalsForObjective(objective: QuestObjective, scene: RouteScene, content
   switch (objective.type) {
     case 'talkTo':
     case 'signal':
-      return [...npcIdsForObjective(objective, content.npcs, content.dialogues, content.shops)].flatMap((npcId) => npcGoals(npcId, scene));
+      return [
+        ...[...npcIdsForObjective(objective, content.npcs, content.dialogues, content.shops)].flatMap((npcId) => npcGoals(npcId, scene)),
+        ...(objective.type === 'signal' && objective.searchObjects ? objectGoals(objective, scene, content) : []),
+      ];
     case 'obtainItem':
       return [
         ...creatureIdsForObjective(objective).flatMap((creatureId) => creatureGoals(creatureId, scene)),

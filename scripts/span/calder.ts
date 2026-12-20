@@ -27,6 +27,7 @@ function blueprint(id:string, width:number, height:number) {
     })),...steps],objects,creatures,npcs,lights:[],tiles:[],decals:[],setPieces:[],furnish:{},
       dressing:Object.fromEntries(Object.keys(rooms).map(key=>[key,
         id==='ward-07' && key==='vault' ? {theme:'ward' as const,also:['street' as const],people:0}
+        : key==='bent-eel' || key==='lantern-steps' ? {theme:'canteen' as const,also:['street' as const],people:0}
         : {theme:'street' as const,people:0}]))};
   }
   return {paint,put,person,enemy,steps,layout};
@@ -44,9 +45,9 @@ function surface(w:Ward): DistrictLayout {
     {id:'streets',name:w.name,rect:rooms.streets!,safe:true},
     {id:'tram-terminal',name:w.name+' Station',rect:rooms['tram-terminal']!,safe:true},
   ];
-  function risk(key:string,name:string,rect:TileRect) {
+  function area(key:string,name:string,rect:TileRect,safe:boolean) {
     rooms[key]=rect;
-    areas.push({id:key,name,rect,safe:false});
+    areas.push({id:key,name,rect,safe});
   }
   // Through boulevards, quieter canal crossings and promenades. The rails
   // close around the outside of the city, leaving pedestrians inside the loop.
@@ -102,7 +103,7 @@ function surface(w:Ward): DistrictLayout {
   for(const x of [17,25,36,44,56,64]) for(const y of [17,36,44,56,64]) {
     if ((y===17 || y===64) && (x===36 || x===44 || x===64)) continue;
     if (site==='42' && (y===64 || (x===25 && y===17))) continue;
-    if (site==='07' && y===64 && x<30) continue;
+    if (site==='07') continue;
     put((x+y)%3===0?'steam-vent':'street-lamp',x,y);
   }
   if(site==='09') {
@@ -152,30 +153,70 @@ function surface(w:Ward): DistrictLayout {
     put('s09-synth',50,26);
     put('calder-kiosk',56,28);
     put('calder-cache',69,61);
-    risk('couriers','Courier quarantine',{x:7,y:45,width:12,height:30});
+    area('couriers','Courier quarantine',{x:7,y:45,width:12,height:30},false);
     for(const y of [49,57,69]) enemy('s09-monitor',12,y);
     for(const y of [45,52,65]) put('s09-rack',9,y);
     put('s09-leak',15,66);
     put('s09-leak',15,70);
   } else if(site==='07') {
-    // Tenement rows around an open drain with narrow plank crossings.
-    for(const [x,y] of [[9,6],[26,7],[47,6],[66,6],[10,26],[26,27],[47,25],[66,29],[10,48],[46,46],[64,49],[11,63],[23,63],[60,63]] as const) block(x,y,'stack');
-    paint(51,8,4,26,'w');
-    for(const y of [14,20,29]) paint(51,y,4,2,'-');
+    area('rag-market','Rag Market',{ x:7,y:12,width:42,height:16 },true);
+    area('lantern-steps','Lantern Steps',{ x:23,y:33,width:19,height:10 },true);
+    area('bent-eel','The Bent Eel',{ x:31,y:43,width:14,height:14 },true);
+    // Three old locks cut through the street grid. Keep all twelve external
+    // bridge approaches in place so the rest of the city is still walkable.
+    paint(6,24,51,24,';');
+    paint(31,46,25,12,';');
+    paint(25,28,22,17,'-');
+    paint(32,47,17,10,'-');
+    paint(6,34,17,5,'w');
+    paint(19,30,8,7,'w');
+    paint(24,26,22,7,'w');
+    paint(42,28,5,21,'w');
+    paint(42,47,10,10,'w');
+    paint(48,53,4,12,'w');
+    paint(12,33,3,7,'-');
+    paint(31,25,3,9,'-');
+    paint(41,40,7,3,'=');
+    paint(47,59,6,2,'-');
+    paint(31,34,3,11,';');
+    paint(19,40,14,3,';');
+    paint(19,42,5,6,';');
+    paint(50,8,5,26,'w');
+    for(const y of [14,20,29]) paint(50,y,5,2,'-');
     put('calder-cache',54,29);
-    for(const x of [12,24,31,47,64]) {
-      put('street-stall',x,16);
-      put('s09-fibre',x+1,13);
+
+    for(const [x,y] of [[9,6],[26,7],[39,5],[66,6],[10,25],[47,23],[66,29],
+      [8,46],[15,50],[54,45],[66,49],[11,63],[23,63],[60,63]] as const) block(x,y,'stack');
+    for (const [x,y] of [[17,17],[37,17],[56,17],[64,17],[56,36],
+      [48,40],[17,57],[44,58],[57,55],[64,44],[53,64]] as const) put('street-lamp',x,y);
+    for (const [x,y] of [[8,32],[25,34],[54,51],[37,11],[68,63]] as const) put('rows-laundry',x,y);
+    for (const [x,y] of [[10,16],[24,16],[31,16],[46,17],[66,16]] as const) {
+      put('street-stall',x,y);
+      put('s09-fibre',x+1,y-3);
     }
-    put('calder-kiosk',33,50);
-    person('calder-nell',34,54);
+    put('calder-kiosk',23,55);
+    person('calder-nell',34,52);
     person('calder-mei',35,60);
     person('calder-os',28,18);
     person('calder-bea',61,43);
-    put('s09-oven',29,47);
     put('parked-bike',31,53);
     put('s09-press',13,55);
-    risk('drain','The spillway',{x:45,y:23,width:26,height:14});
+    put('s09-strip',29,35);
+    put('s09-strip',39,34);
+    put('s09-strip',39,46);
+    put('rows-eel',32,47);
+    put('rows-meter',38,49);
+    put('rows-line',25,37);
+    put('rows-steps',31,37);
+    put('rows-quay',37,37);
+    put('s09-culture',28,44);
+    put('s09-culture',30,44);
+    for (const y of [44,47,50]) put('eel-trap',41,y);
+    paint(35,26,4,2,'-');
+    paint(42,53,4,2,'-');
+    put('rows-punt-north',35,26);
+    put('rows-punt-south',42,53);
+    area('drain','The spillway',{x:45,y:23,width:26,height:14},false);
     for(const x of [48,58,65]) enemy('s09-strainer',x,33);
     for(const x of [56,59,64]) put('s09-drone',x,26);
   } else {
@@ -187,7 +228,7 @@ function surface(w:Ward): DistrictLayout {
       put('s09-fan',x,24);
       put('s09-fan',x,34);
     }
-    risk('slag','Slag pits',{x:43,y:23,width:16,height:15});
+    area('slag','Slag pits',{x:43,y:23,width:16,height:15},false);
     enemy('s09-cinder',46,30);
     enemy('s09-cinder',54,27);
     enemy('s09-cinder',50,35);
@@ -208,7 +249,9 @@ function surface(w:Ward): DistrictLayout {
   return {
     id,name:w.name,subtitle:w.description,tier:site==='09'?1:site==='07'?3:5,region:'kestrel-reach',
     ambience:{ darkness:0.77,tint:w.colour,fog:site==='42'?'#341825':'#161935',sky:'#070d23',weather:site==='42'?['embers','ash']:['rain','mist'],haze:1.1 },
-    ...b.layout(rooms),areas:areas.map(a=>({room:a.id,name:a.name,safe:a.safe})),anchors:{arrival:returnPoint(w),tramPlatform:CALDER_STOPS.find(s=>s.districtId===id)!.platform},
+    ...b.layout(rooms),
+    areas: areas.map(a=>({room:a.id,name:a.name,safe:a.safe})),
+    anchors:{arrival:returnPoint(w),tramPlatform:CALDER_STOPS.find(s=>s.districtId===id)!.platform},
     recovery:{districtId:'calder-central',anchor:'arrival'},
     assemblies:[{id:id+'-car',assembly:'tram-car',at:{x:37,y:trackY}}],
   };

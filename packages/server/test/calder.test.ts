@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  createDefaultDraft, createObjectWalkabilityGrid, findPath, GAME_CONTENT as content,
-  isSafeIn, objectFootprintTiles, tileKey, tramStops, usedObjectsOf, type TilePoint,
+  countItem, createDefaultDraft, createObjectWalkabilityGrid, findPath, GAME_CONTENT as content,
+  isSafeIn, objectIdsForObjective, objectFootprintTiles, tileKey, tramStops, usedObjectsOf, type TilePoint,
 } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { createHarness, finishDialogue } from './support/testHarness.ts';
@@ -53,8 +53,9 @@ function visitor(safeStreets = false) {
       assert.deepEqual(player.position,target);
     }
   }
-  function use(id:string) {
-    const obj=content.levels.get(player.levelId)!.objects.find(p=>p.objectId===id)!;
+  function use(id:string, district?:string) {
+    const level = content.levels.get(player.levelId)!;
+    const obj=level.objects.find(p=>p.objectId===id && (!district || level.layout.districtAt(p.position)===district))!;
     walk(obj.position,true);
     h.interactWithObject(obj.instanceId);
   }
@@ -142,4 +143,55 @@ test('Cross Talk can be walked both ways, with separate phones and endings per c
     assert.equal(player.hasFlag('calder:patched'), broadcast);
     assert.equal(player.hasFlag('calder:isolated'), !broadcast);
   }
+});
+
+test('Table Zero can be solved with local supplies and unlocks the punt and kitchen trade', () => {
+  const { h, player, walk, use, ride } = visitor(true);
+  const quest = () => player.record.quests['low-rows-table-zero'];
+  const count = (item: string) => countItem(player.record.inventory, item);
+  const nell = city.npcs.find(n => n.npcId === 'calder-nell')!;
+  function talk(option: string) {
+    walk(nell.position, true);
+    h.talkTo(nell.instanceId);
+    finishDialogue(h, text => text.includes(option));
+  }
+  use('s09-lift');
+  ride('calder-central', 'low-rows');
+  use('rows-punt-south');
+  assert.ok(player.position.y > 125, 'a visitor cannot use the crew boat');
+  talk('get a signature');
+  assert.equal(quest()?.stepId, 'bill');
+  use('rows-meter');
+  assert.equal(quest()?.stepId, 'supper');
+  const clue = content.quests.get('low-rows-table-zero')!.steps[1]!.objectives[0]!;
+  assert.deepEqual([...objectIdsForObjective(clue,content.worldObjects,content.recipes)].sort(),
+    ['rows-line','rows-quay','rows-steps'], 'directions show all candidates');
+  use('rows-quay');
+  assert.equal(quest()?.stepId, 'supper', 'the table needs an eel');
+  use('eel-trap');
+  h.ticksUntil(() => count('basin-eel') >= 2);
+  use('rows-eel');
+  h.send({type:'crafting.make',recipeId:'cooker:smoked-eel',quantity:2});
+  h.ticksUntil(() => player.activity === null);
+  assert.equal(count('smoked-eel'), 2);
+  use('rows-steps');
+  use('rows-line');
+  assert.equal(quest()?.stepId, 'supper');
+  assert.equal(count('smoked-eel'), 2);
+  use('rows-quay');
+  use('rows-quay');
+  assert.equal(count('smoked-eel'), 1);
+  assert.equal(quest()?.stepId, 'receipt');
+  talk('Goodbye');
+  assert.equal(quest()?.status,'completed');
+  assert.equal(count('bent-eel-hotpot'),1);
+  use('s09-culture','low-rows');
+  h.ticksUntil(() => count('allotment-greens') > 0);
+  talk('Swap a smoked eel');
+  assert.equal(count('smoked-eel'),0);
+  assert.equal(count('bent-eel-hotpot'),2);
+  use('rows-punt-south');
+  assert.deepEqual(player.position, {x:34,y:104});
+  use('rows-punt-north');
+  assert.deepEqual(player.position, {x:40,y:135});
 });

@@ -96,6 +96,9 @@ export function findContentIssues(content: GameContent): string[] {
       for (const objectId of objects) if (!content.worldObjects.has(objectId)) report(where, `unknown object "${objectId}"`);
       for (const creatureId of [...creatures, ...study]) if (!content.creatures.has(creatureId)) report(where, `unknown creature "${creatureId}"`);
     }
+    if (objective.type === 'signal') {
+      for (const id of objective.searchObjects ?? []) if (!content.worldObjects.has(id)) report(where, `unknown search object "${id}"`);
+    }
     if (objective.type === 'signal' && objective.npcId && !content.npcs.has(objective.npcId)) {
       report(where, `unknown npc "${objective.npcId}"`);
     }

@@ -1,3 +1,4 @@
+import { HOTPOT, HOTPOT_RECIPE, ROWS_OBJECTS, TABLE_ZERO } from './span/lowRows.ts';
 import { CALDER_STOPS, CALDER_LINES, CITY_LEVEL, CITY_BASEMENTS } from './span/calder.ts';
 import { CALDER_DIALOGUES, CALDER_NPCS, CALDER_OBJECTS, CROSS_TALK, LAST_SERVICE } from './span/calderCases.ts';
 import { FACILITY_CREATURES, FACILITY_DIALOGUES, FACILITY_QUESTS, FACILITY_STAFF } from './span/facility.ts';
@@ -121,7 +122,7 @@ export function buildGameContent(realm: Realm): GameContent {
   const siteEnabled = realm === 'breakwater';
   const spawn = siteEnabled ? 'site-09' : SPAWN_DISTRICT_ID;
   const START = DISTRICTS.get(spawn)!.anchors!.start!;
-  const INSTALLED = buildInstallations(siteEnabled ? site09Kit([...kit, ...CALDER_OBJECTS], DISTRICTS.get(SPAWN_DISTRICT_ID)!.anchors!.start!, START) : kit);
+  const INSTALLED = buildInstallations(siteEnabled ? site09Kit([...kit, ...CALDER_OBJECTS, ...ROWS_OBJECTS], DISTRICTS.get(SPAWN_DISTRICT_ID)!.anchors!.start!, START) : kit);
   const ASSEMBLY_INDEX: ReadonlyMap<AssemblyId, AssemblyDefinition> = indexById([...ASSEMBLIES, ...TRANSIT_ASSEMBLIES, ...INSTALLED.assemblies]);
   const LEVEL_INDEX: LevelIndex = buildLevelIndex([overworld, ...BELOW_LEVELS, ...(siteEnabled ? [SITE_09_RECIPE, CITY_LEVEL, ...CITY_BASEMENTS].map(recipe => recipe(SHIPPED_CONTEXT)) : [])], DISTRICTS, ASSEMBLY_INDEX);
 
@@ -131,14 +132,14 @@ export function buildGameContent(realm: Realm): GameContent {
     return location;
   }
 
-  const quests = realm === 'span' ? SPAN_QUESTS : [...SPAN_QUESTS.map(secondSkin), ...FACILITY_QUESTS, CROSS_TALK, LAST_SERVICE];
+  const quests = realm === 'span' ? SPAN_QUESTS : [...SPAN_QUESTS.map(secondSkin), ...FACILITY_QUESTS, TABLE_ZERO, CROSS_TALK, LAST_SERVICE];
   const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : [...SPAN_QUEST_DIALOGUES.map(siteDialogue), ...SITE_DIALOGUES, ...FACILITY_DIALOGUES, ...CALDER_DIALOGUES];
   const lines = realm === 'span' ? SPAN_QUESTLINES : SPAN_QUESTLINES.map(line => line.id === 'act-one-intake'
     ? { ...line, summary: 'Site 09 detects two live operatives sharing a single identity.' } : line);
 
 
   return {
-    items: indexById([...CURRENCY_ITEMS, ...WARD_MATERIALS, ...WARD_FOOD, ...WARD_KITS, ...(siteEnabled ? WARD_GEAR.map(siteGear) : WARD_GEAR), ...WARD_UNIQUES, ...MASTERY_MANTLES, ...CREATURE_UNIQUES, ...FIELD_GEAR, ...SPAN_QUEST_ITEMS]),
+    items: indexById([...CURRENCY_ITEMS, ...WARD_MATERIALS, ...WARD_FOOD, ...(siteEnabled ? [HOTPOT] : []), ...WARD_KITS, ...(siteEnabled ? WARD_GEAR.map(siteGear) : WARD_GEAR), ...WARD_UNIQUES, ...MASTERY_MANTLES, ...CREATURE_UNIQUES, ...FIELD_GEAR, ...SPAN_QUEST_ITEMS]),
     renamedItems: RENAMED_WARD_ITEMS,
     npcs: indexById([...SPAN_NPCS, ...WILD_NPCS, ...QUEST_FOLK_NPCS, ...(siteEnabled ? [...FACILITY_STAFF, ...CALDER_NPCS] : [])]),
     worldObjects: indexById(INSTALLED.objects),
@@ -147,7 +148,7 @@ export function buildGameContent(realm: Realm): GameContent {
     quests: indexById<QuestDefinition>(quests),
     questlines: indexById<QuestlineDefinition>(siteEnabled ? [...lines, {
       id:'s09-night-shift', name:'Night Shift', kind:'side', summary:'Trace the missing patients from the wards of Site 09 to the streets of Calder.',
-      questIds:[...FACILITY_QUESTS.map(quest => quest.id), CROSS_TALK.id, LAST_SERVICE.id],
+      questIds:[...FACILITY_QUESTS.map(quest => quest.id), TABLE_ZERO.id, CROSS_TALK.id, LAST_SERVICE.id],
     }] : lines),
     districts: DISTRICTS,
     levels: LEVEL_INDEX.levels,
@@ -158,7 +159,7 @@ export function buildGameContent(realm: Realm): GameContent {
       siteEnabled ? [...SPAN_TRAM_LINES, ...CALDER_LINES] : SPAN_TRAM_LINES, DISTRICTS, LEVEL_INDEX),
     creatures: indexById<CreatureDefinition>(siteEnabled ? [...SPAN_CREATURES.map(breachLife), ...FACILITY_CREATURES] : SPAN_CREATURES),
     shops: indexById(SPAN_SHOPS),
-    recipes: indexById<RecipeDefinition>([...WARD_RECIPES, ...FIELD_GEAR_RECIPES, ...SPAN_QUEST_RECIPES]),
+    recipes: indexById<RecipeDefinition>([...WARD_RECIPES, ...(siteEnabled ? [HOTPOT_RECIPE] : []), ...FIELD_GEAR_RECIPES, ...SPAN_QUEST_RECIPES]),
     contracts: indexById<ContractDefinition>(CONTRACTS),
     newCharacter: {
       startingLocation: placed(spawn, START),

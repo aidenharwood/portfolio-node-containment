@@ -476,9 +476,11 @@ export class LevelScene {
       // Street blocks can be several storeys high. Cut only the building
       // between the camera and the player, keeping the rest of the skyline.
       if (this.zone.definition.id === 'calder') for (const block of view.objects) {
-        if (block.definition.footprint?.width !== 7) continue;
+        const footprint = block.definition.footprint;
+        if (!footprint || footprint.width < 6) continue;
         const { x, z } = block.group.position;
-        block.group.visible = !segmentHitsBox(camera, feet, [x - 3.6, block.ground, z - 3.1, x + 3.6, block.ground + block.height, z + 3.1]);
+        const dx = footprint.width / 2 + 0.1, dz = footprint.height / 2 + 0.1;
+        block.group.visible = !segmentHitsBox(camera, feet, [x - dx, block.ground, z - dz, x + dx, block.ground + block.height, z + dz]);
       }
       for (const wall of view.walls) apply(wall, blocksView(wall.tile, 0));
       for (const fixture of view.fixtures) apply(fixture, blocksView(fixture.tile, 0));

@@ -1,3 +1,4 @@
+import { LOW_ROWS_BUILDERS } from './lowRowsModels.ts';
 import { VOXEL_EMISSIVE as lit } from '../voxel/voxelKinds.ts';
 import { VoxelModel } from '../voxel/voxelModel.ts';
 import { black, rubber, iron, steel, white, crimson, red, hot, cyan, cold, acid, amber, done, sign, hazard } from './siteParts.ts';
@@ -143,6 +144,7 @@ function phone() {
 }
 
 export const CALDER_BUILDERS = {
+  ...LOW_ROWS_BUILDERS,
   calderPhone:phone,
   calderWay09:()=>bridgeSign('CENTRAL','09',cyan),
   calderWay16:()=>bridgeSign('GLASS','16',acid),
