@@ -488,3 +488,28 @@ To add a look:
 - **New gear model:** handle the `visual.model` in `characterModel.ts`. Torso, head and visor models go in the part builders, held items in `addHeldItem`.
 
 The HUD is plain DOM (`ui/dom.ts` → `h()`), with one class or factory per widget in `hud/`. `hud/interactionBubble.ts` is the cursor-following hover bubble: primary action, NPC title, objective tag, and left/right-click hints. `hud/speechLayer.ts` projects overhead chat into screen space.
+
+### Grainholm (experimental point-cloud world)
+
+Grainholm is a second, client-only world in `packages/client/src/grainholm`. It is an island stored as points rather than polygons, in the spirit of the "unlimited detail" engines: for every pixel, the renderer searches a shared tree of points for the one that lands there. The cost follows the screen, not the island. A full-width card on the world picker opens it, and so does `?world=grainholm`. It needs no character, keeps no progress and sends nothing to the server. Nothing in it can change shared state, so server authority is untouched. Any future gameplay there must go through server intents like everywhere else.
+
+| File | Role |
+| ---- | ---- |
+| `voxelDag.ts` | Hash-consed sparse voxel DAG. Each node is one RGBA32UI texel: child mask, flags and material; colour and occlusion; octahedral normal; and the texel of its child block. Identical subtrees are stored once. `union` merges two subtrees (memoised by pair), and `countPoints` counts points at a depth without expanding shared nodes. |
+| `microAssets.ts` | 16³ micro assets (grains, blades, leaves, fibres, facets). Their solid cells are `RELATIVE` portals back to the asset's own root, so the DAG is cyclic and detail recurses without end. Each asset is built at four fill heights, so terrain voxels can be partly full. Grains and facets come in three seeds, which breaks up tiling. |
+| `shapes.ts` | Builds a `Shape` (cover, surface, interior) into the DAG. Full cells become `INTERIOR` portals; these fold together and are left out of the averaged look of their parents. `solidShape` turns a signed distance field into a shape. Its cover test is Lipschitz-bounded, and its samples are memoised on a lattice, so a prop shifted by whole cells reuses its voxels. |
+| `terrainCaps.ts` | A 4 m terrain block as a bilinear patch over four integer corner heights and corner materials. Caps are keyed and shared. A cell counts as interior only when it is buried one voxel deeper than every neighbouring column, so buried soil is never exposed. |
+| `props.ts`, `island.ts` | Props are SDF solids placed on a grid of their own cell size; `buildIsland` throws if a placement is off that grid. `planIsland` picks the summit for the henge and the gentlest southern shore for the arch, and puts the spawn on the beach below it. `buildIsland` carves props, lays caps and packs the texture. It runs in a module worker (`islandWorker.ts`, `islandLoader.ts`). |
+| `searchShader.ts`, `pointRenderer.ts` | A WebGL2 full-screen pass. Each pixel descends the DAG with an ancestor stack and stops when a cell is smaller than its pixel footprint. It then shades the hit with the tint of the last absolute ancestor and casts a coarser shadow search. Water, the seabed beyond the root, sky and haze are analytic. |
+| `octreeTracer.ts` | The same search on the CPU, used by `explorer.ts` for walking, flying, collision and shrinking to 1/32 scale, and by tests. |
+| `frameBudget.ts`, `screen.ts` | The resolution governor keeps frame time near its target. The screen also handles controls and stats. |
+
+To add a prop, write a `PropDefinition` whose `solid` gives a distance, a Lipschitz bound and a paint. Then place it in `placeProps` on a multiple of its `cellSize`. To add a surface kind, add a `MicroShape`, register it in `buildMicroSet` and map a material to it in `MICRO_OF`. `test/grainholmDag.test.ts` and `test/grainholmIsland.test.ts` cover:
+
+- DAG sharing and folding.
+- Cyclic and partly filled micro assets.
+- Prop alignment and the texture budget.
+- Ground and seabed probes.
+- That grass never shows buried soil.
+- The arch doorway.
+- Walking, shrinking and flying.
