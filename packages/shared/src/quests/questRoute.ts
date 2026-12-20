@@ -14,6 +14,8 @@ import { creatureIdsForObjective, npcIdsForObjective, objectIdsForObjective, typ
 export interface RouteGoal {
   readonly point: TilePoint;
   readonly arriveAdjacent: boolean;
+  /** Leave the last few steps of an investigation to the player. */
+  readonly searchRadius?: number;
 }
 
 export interface LiveCreature {
@@ -77,7 +79,8 @@ function goalsForObjective(objective: QuestObjective, scene: RouteScene, content
     case 'signal':
       return [
         ...[...npcIdsForObjective(objective, content.npcs, content.dialogues, content.shops)].flatMap((npcId) => npcGoals(npcId, scene)),
-        ...(objective.type === 'signal' && objective.searchObjects ? objectGoals(objective, scene, content) : []),
+        ...(objective.type === 'signal' && objective.searchObjects
+          ? objectGoals(objective, scene, content).map(goal => ({ ...goal, searchRadius: 5 })) : []),
       ];
     case 'obtainItem':
       return [

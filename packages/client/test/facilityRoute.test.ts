@@ -92,3 +92,26 @@ test('a player can deliberately pin a quarantine and get directions back out', (
     assert.deepEqual(route.current(surface, arrival)!.at(-1), city.spawn);
   }
 });
+
+test('Table Zero guides a visitor into the search area, then lets them inspect the tables', async () => {
+  const { GuidanceRoute } = await import('../src/state/guidanceRoute.ts');
+  const city = GAME_CONTENT.levels.get('calder')!;
+  const streets = createObjectWalkabilityGrid(city.layout, city.objects, id => GAME_CONTENT.worldObjects.get(id));
+  const questId = 'low-rows-table-zero';
+  const quests: QuestLog = { [questId]: { questId, status:'active', stepId:'supper', stepIndex:1, objectiveProgress:[0] } };
+  const selfEntity = { to: city.npcs.find(npc => npc.npcId === 'calder-nell')!.position };
+  const world = {
+    selfEntity, self: { quests, discoveredStations: [], openPassages: [] },
+    zone: { definition:city, grid:streets }, openDoors:new Set(), entities:new Map(),
+    depletedObjects:new Set(), usedObjects:new Set(),
+  } as unknown as import('../src/state/worldState.ts').WorldState;
+  const target = { kind:'quest', questId } as const;
+  const fromNell = new GuidanceRoute(world).current(0, target);
+  assert.ok(fromNell.length > 2);
+  const end = fromNell.at(-1)!;
+  assert.ok(end.y > 119 && end.y < 126, 'approach the dining area from the south');
+  selfEntity.to = { x:35, y:121 };
+  const nearby = new GuidanceRoute(world);
+  assert.deepEqual(nearby.current(0, target), [selfEntity.to]);
+  assert.equal(nearby.unreachable, false);
+});

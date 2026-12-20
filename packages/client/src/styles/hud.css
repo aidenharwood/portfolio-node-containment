@@ -166,6 +166,18 @@
   color: var(--color-text);
 }
 
+.objective-hint summary {
+  color: var(--color-accent, #78daca);
+  font: 700 var(--text-body) / 1.2 var(--font-display);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  padding: 8px 0;
+}
+
+.objective-hint[open] summary {
+  padding-bottom: 0;
+}
+
 .objective-quest ul {
   list-style: none;
   margin: 0;

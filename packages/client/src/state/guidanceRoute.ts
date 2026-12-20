@@ -255,7 +255,11 @@ export class GuidanceRoute {
   private *routeTo(origin: TilePoint, goal: RouteGoal): Planning<TilePoint[] | null> {
     if (sameTile(this.reusable ?? undefined, goal.point)) return [...this.route];
     const path = yield* this.pathTo(origin, goal);
-    return path ? [origin, ...path] : null;
+    if (!path) return null;
+    // The map still marks the whole group. Stop the trail on approach, so
+    // the closest candidate doesn't look like the solution to the puzzle.
+    if (goal.searchRadius) path.length = Math.max(0, path.length - goal.searchRadius);
+    return [origin, ...path];
   }
 
   private *planRoute(origin: TilePoint, target: GuidanceTarget | null): Planning<PlannedRoute> {

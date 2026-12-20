@@ -21,6 +21,7 @@ const placeOf = ({ objectives }: ActiveQuest): string => {
 export class ObjectiveTracker {
   readonly element = h('aside', { className: 'hud-objectives' });
   private collapsed = false;
+  private openHint: string | null = null;
   private self: SelfState | null = null;
   private route: RouteStatus = { via: null, exhausted: false, unreachable: false };
   private readonly tracking: GuidanceTracking;
@@ -66,11 +67,13 @@ export class ObjectiveTracker {
     if (!tracked) return null;
     const { quest, step, objectives } = tracked;
     const lead = quest.category === 'side' ? storyLead(self.quests, GAME_CONTENT.quests, GAME_CONTENT.npcs) : undefined;
+    const hintId = quest.id + '/' + step.id;
+    const optionalHint = quest.category === 'side' && step.fieldNote;
     const yours = combatLevel(self.skills);
     const underLevel = quest.recommendedLevel !== undefined && yours < quest.recommendedLevel;
     return h('div', { className: `objective-quest category-${quest.category}` },
       h('p', { className: 'objective-quest-name' }, quest.name),
-      step?.fieldNote && fieldNote(step.fieldNote),
+      !optionalHint && step.fieldNote && fieldNote(step.fieldNote),
       underLevel && h('p', { className: 'objective-level' }, `Recommended combat level ${quest.recommendedLevel} · yours ${yours}`),
       step.either && h('p', { className: 'objective-either' }, 'Either of these:'),
       h('ul', {},
@@ -84,6 +87,13 @@ export class ObjectiveTracker {
       ),
       !self.quests[quest.id] && placeOf(tracked) && h('p', { className: 'objective-lead' }, `In ${placeOf(tracked)}`),
       this.route.via && h('p', { className: 'objective-via' }, `Next: ${this.route.via}`),
+      optionalHint && h('details', {
+        className: 'objective-hint', open: this.openHint === hintId,
+        ontoggle: event => {
+          const details = event.currentTarget as HTMLDetailsElement;
+          if (details.isConnected) this.openHint = details.open ? hintId : null;
+        },
+      }, h('summary', {}, 'Hint'), fieldNote(optionalHint)),
       lead && lead.quest.id !== quest.id && h('p', { className: 'objective-lead' }, `Story: ${lead.quest.name}. ${lead.step.journal} (${placeOf(lead)})`),
     );
   }
