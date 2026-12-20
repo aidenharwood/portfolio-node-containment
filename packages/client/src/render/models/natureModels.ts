@@ -78,6 +78,7 @@ const OBSIDIAN = { body: 0x1f1c28, sheen: 0x4a4268, edge: 0x2e2a3c };
 const CITY_BAND = 0xe86a1c;
 
 function ellipsoid(model: VoxelModel, cx: number, cy: number, cz: number, rx: number, ry: number, rz: number, tones: Tones, salt: number, bumps = 0.45, floor = -Infinity): void {
+  model.record({ type: 'ellipsoid', centre: [cx, cy, cz], radii: [rx, ry, rz], floor, lumps: { salt, amount: bumps } });
   for (let y = Math.max(floor, Math.floor(cy - ry - 1)); y <= Math.ceil(cy + ry + 1); y++) {
     for (let z = Math.floor(cz - rz - 1); z <= Math.ceil(cz + rz + 1); z++) {
       for (let x = Math.floor(cx - rx - 1); x <= Math.ceil(cx + rx + 1); x++) {
@@ -95,16 +96,21 @@ function ellipsoid(model: VoxelModel, cx: number, cy: number, cz: number, rx: nu
 
 function stem(model: VoxelModel, x: number, z: number, from: number, to: number, width: number, leanX: number, leanZ: number, tones: Tones): { x: number; z: number } {
   let top = { x, z };
-  for (let y = from; y < to; y++) {
-    const ox = x + Math.round(leanX * Math.max(0, y));
-    const oz = z + Math.round(leanZ * Math.max(0, y));
-    model.fill(ox, y, oz, ox + width - 1, y, oz + width - 1, y < 2 ? tones.dark : tones.base);
-    top = { x: ox, z: oz };
-  }
+  model.quietly(() => {
+    for (let y = from; y < to; y++) {
+      const ox = x + Math.round(leanX * Math.max(0, y));
+      const oz = z + Math.round(leanZ * Math.max(0, y));
+      model.fill(ox, y, oz, ox + width - 1, y, oz + width - 1, y < 2 ? tones.dark : tones.base);
+      top = { x: ox, z: oz };
+    }
+  });
+  const base = { x: x + Math.round(leanX * Math.max(0, from)), z: z + Math.round(leanZ * Math.max(0, from)) };
+  model.record({ type: 'capsule', from: [base.x + width / 2, from + width * 0.3, base.z + width / 2], to: [top.x + width / 2, to - width * 0.3, top.z + width / 2], radius: width * 0.56 });
   return top;
 }
 
 function line(model: VoxelModel, from: readonly [number, number, number], to: readonly [number, number, number], color: number): void {
+  model.record({ type: 'capsule', from: [from[0] + 0.5, from[1] + 0.5, from[2] + 0.5], to: [to[0] + 0.5, to[1] + 0.5, to[2] + 0.5], radius: 0.55 });
   const steps = Math.max(Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1]), Math.abs(to[2] - from[2]), 1);
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;

@@ -28,6 +28,7 @@ export function itemPalette(item: ItemDefinition): ItemPalette {
 const grain = (color: number, amount = 0.035) => (x: number, y: number, z: number) => jitter(color, amount, noise3(x, y, z, 13));
 
 function line(model: VoxelModel, from: readonly [number, number, number], to: readonly [number, number, number], color: number, kind?: typeof VOXEL_EMISSIVE): void {
+  model.record({ type: 'capsule', from: [from[0] + 0.5, from[1] + 0.5, from[2] + 0.5], to: [to[0] + 0.5, to[1] + 0.5, to[2] + 0.5], radius: 0.55 });
   const steps = Math.max(Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1]), Math.abs(to[2] - from[2]));
   for (let step = 0; step <= steps; step++) {
     const t = steps === 0 ? 0 : step / steps;

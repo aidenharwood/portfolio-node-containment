@@ -536,6 +536,7 @@ const LOOKS: Readonly<Record<string, CreatureLook>> = {
 
 const TOP_SHEEN = 0.18;
 
+const ORGANIC_ROUNDING = 1;
 const built = new Map<string, VoxelModel>();
 
 export const CREATURE_LOOK_KEYS: readonly string[] = Object.keys(LOOKS);
@@ -544,7 +545,7 @@ export function buildCreatureModel(key: string): VoxelModel {
   let model = built.get(key);
   if (!model) {
     const raw = (LOOKS[key] as CreatureLook).build();
-    model = new VoxelModel();
+    model = new VoxelModel().adoptShapes(raw).soften(ORGANIC_ROUNDING);
     for (const cell of raw.cells()) {
       const top = cell.kind === VOXEL_SOLID && !raw.has(cell.x, cell.y + 1, cell.z);
       model.set(cell.x, cell.y, cell.z, top ? lighten(cell.color, TOP_SHEEN) : cell.color, cell.kind);

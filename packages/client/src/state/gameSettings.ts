@@ -24,7 +24,7 @@ export type ViewDistance = (typeof VIEW_DISTANCES)[number];
 export const FRAME_CAPS = ['uncapped', '60', '30'] as const;
 export type FrameCap = (typeof FRAME_CAPS)[number];
 
-export const RENDERERS = ['voxel', 'lowpoly', 'retro'] as const;
+export const RENDERERS = ['voxel', 'lowpoly', 'retro', 'hd'] as const;
 export type Renderer = (typeof RENDERERS)[number];
 
 export const GRAPHICS_PRESETS = ['low', 'medium', 'high', 'ultra'] as const;
@@ -89,6 +89,7 @@ export const RENDERER_LABELS: Readonly<Record<Renderer, string>> = {
   voxel: 'Voxel',
   lowpoly: 'Low-poly',
   retro: 'Retro',
+  hd: 'HD (prototype)',
 };
 
 export const PRESET_LABELS: Readonly<Record<PresetChoice, string>> = {

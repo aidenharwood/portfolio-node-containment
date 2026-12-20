@@ -193,7 +193,7 @@ export class SettingsWindow {
       ),
       h('div', { className: 'settings-body' },
         group('Style',
-          row('Renderer', 'How the world is drawn: voxel blocks; low-poly with bevelled models and smooth ground; or retro, drawn in big pixels with an old-school palette, flat shading, smoothly rolling ground, closer fog and a closer camera. Switching reloads the game.', renderer.element, true),
+          row('Renderer', 'How the world is drawn: voxel blocks; low-poly with bevelled models and smooth ground; retro, drawn in big pixels with an old-school palette, flat shading, smoothly rolling ground, closer fog and a closer camera; or HD (prototype), which draws models from the round shapes they were built from, at more triangles and a slower first load. Switching reloads the game.', renderer.element, true),
         ),
         group('Quality',
           row('Preset', 'Sets every graphics option below at once. Changing any of them makes it Custom.', preset.element, true),

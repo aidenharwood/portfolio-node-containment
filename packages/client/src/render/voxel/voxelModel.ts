@@ -1,3 +1,6 @@
+import { shaped } from './meshStyle.ts';
+import { HARD_ROUNDING, type ModelShape } from './modelShapes.ts';
+import { meshShapes } from './shapeMesher.ts';
 import { meshVoxels, type VoxelMeshes } from './voxelMesher.ts';
 import { VOXEL_EMPTY, VOXEL_SOLID, type VoxelBounds, type VoxelKind, type VoxelSource } from './voxelKinds.ts';
 
@@ -12,6 +15,42 @@ export class VoxelModel implements VoxelSource {
   private readonly voxels = new Map<number, { color: number; kind: VoxelKind; readonly x: number; readonly y: number; readonly z: number }>();
   private readonly min: [number, number, number] = [Infinity, Infinity, Infinity];
   private readonly max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  private readonly recorded: ModelShape[] = [];
+  private quiet = 0;
+  private softness = HARD_ROUNDING;
+
+  get rounding(): number {
+    return this.softness;
+  }
+
+  soften(rounding: number): this {
+    this.softness = rounding;
+    return this;
+  }
+
+  get shapes(): readonly ModelShape[] {
+    return this.recorded;
+  }
+
+  record(shape: ModelShape): this {
+    if (this.quiet === 0) this.recorded.push(shape);
+    return this;
+  }
+
+  quietly(build: () => void): this {
+    this.quiet++;
+    try {
+      build();
+    } finally {
+      this.quiet--;
+    }
+    return this;
+  }
+
+  adoptShapes(other: VoxelModel): this {
+    for (const shape of other.shapes) this.record(shape);
+    return this;
+  }
 
   set(x: number, y: number, z: number, color: number, kind: VoxelKind = VOXEL_SOLID): this {
     this.voxels.set(pack(x, y, z), { color, kind, x, y, z });
@@ -30,6 +69,7 @@ export class VoxelModel implements VoxelSource {
   }
 
   fill(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, paint: Paint, kind: VoxelKind = VOXEL_SOLID): this {
+    this.record({ type: 'box', min: [Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)], max: [Math.max(x0, x1) + 1, Math.max(y0, y1) + 1, Math.max(z0, z1) + 1] });
     for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) {
       for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) {
         for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) {
@@ -63,7 +103,7 @@ export class VoxelModel implements VoxelSource {
 
   merge(other: VoxelModel): this {
     for (const cell of other.cells()) this.set(cell.x, cell.y, cell.z, cell.color, cell.kind);
-    return this;
+    return this.adoptShapes(other);
   }
 
   occupied(): string[] {
@@ -101,6 +141,7 @@ export class VoxelModel implements VoxelSource {
 
   mesh(voxelSize: number, pivot: readonly [number, number, number] = [0, 0, 0], grounded = false): VoxelMeshes {
     if (this.isEmpty) return { solid: null, emissive: null, glass: null };
+    if (shaped()) return meshShapes(this, voxelSize, pivot, grounded);
     return meshVoxels(
       this,
       { min: [this.min[0], this.min[1], this.min[2]], max: [this.max[0] + 1, this.max[1] + 1, this.max[2] + 1] },
