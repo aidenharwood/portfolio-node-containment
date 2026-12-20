@@ -72,7 +72,23 @@ test('city map labels point to all four walkable lift entrances and clear on des
     assert.ok(path, gate.objectId);
     assert.deepEqual(path.at(-1), entrance);
     assert.ok(path.every(p => streets.isWalkable(p)));
+    assert.ok(path.every(p => innermostArea(city.areas, p)?.safe), gate.objectId);
     assert.equal(route.current(zone, start), null);
     assert.equal(route.current(surface, city.spawn), null);
+  }
+});
+
+test('a player can deliberately pin a quarantine and get directions back out', () => {
+  const city = GAME_CONTENT.levels.get('calder')!;
+  const streets = createObjectWalkabilityGrid(city.layout, city.objects, id => GAME_CONTENT.worldObjects.get(id));
+  const surface = { definition: city, grid: streets };
+  const route = new FacilityRoute();
+  for (const area of city.areas.filter(a => a.safe === false)) {
+    const { x, y, width, height } = area.rect;
+    route.pin(surface, city.spawn, { x: x + Math.floor(width/2), y: y + Math.floor(height/2) });
+    const arrival = route.current(surface, city.spawn)!.at(-1)!;
+    assert.equal(innermostArea(city.areas, arrival), area);
+    route.pin(surface, arrival, city.spawn);
+    assert.deepEqual(route.current(surface, arrival)!.at(-1), city.spawn);
   }
 });

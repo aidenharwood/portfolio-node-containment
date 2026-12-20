@@ -103,3 +103,19 @@ test('nothing that should hang on a wall hangs in the air', () => {
   }
   assert.ok(checked > 0);
 });
+
+test('Calder scenery is grounded and the SOS beacon switches off for the character who answered', async () => {
+  const { CALDER_BUILDERS } = await import('../src/render/models/calderModels.ts');
+  const { Object3D } = await import('three');
+  for (const [name, build] of Object.entries(CALDER_BUILDERS)) {
+    const parts = build(1);
+    assert.equal(parts.base.bounds?.min[1], 0, name);
+    assert.ok(mountOf(name as WorldObjectModel), name);
+  }
+  const lamp = CALDER_BUILDERS.calderPhone().animated[0]!;
+  const part = new Object3D();
+  lamp.animate(part, 0.1, 1, false);
+  assert.ok(part.visible);
+  lamp.animate(part, 0.1, 1, true);
+  assert.ok(!part.visible);
+});

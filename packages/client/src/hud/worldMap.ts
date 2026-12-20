@@ -594,8 +594,9 @@ export class WorldMap {
       const local = level.id === this.world.zone?.definition.id;
       paintFacilityRoute(context, frame, goals, local ? this.facilityRoute.current(this.world.zone, this.world.selfEntity?.to) : null);
     }
-    this.paintSettlementLabels(context, level, frame);
+    if (level.id !== CITY_ID) this.paintSettlementLabels(context, level, frame);
     this.stationHits = transit ? this.paintNetwork(context, level, this.boardingStation(), frame) : [];
+    if (level.id === CITY_ID) this.paintSettlementLabels(context, level, frame);
     if (!(transit && level.id === CITY_ID)) this.paintSelf(context, level, frame);
   }
 
@@ -903,8 +904,11 @@ export class WorldMap {
     context.fill();
     context.shadowBlur = 0;
     context.font = '700 13px "Rajdhani", sans-serif';
+    const labelY = y < 28 ? y + 16 : y - 16;
+    context.fillStyle = '#071022';
+    context.fillRect(x-15, labelY-8, 30, 16);
     context.fillStyle = MAP_CYAN;
-    context.fillText('YOU', x, y - 14);
+    context.fillText('YOU', x, labelY);
   }
 }
 

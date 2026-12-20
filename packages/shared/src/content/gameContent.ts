@@ -1,5 +1,5 @@
 import { CALDER_STOPS, CALDER_LINES, CITY_LEVEL, CITY_BASEMENTS } from './span/calder.ts';
-import { CALDER_DIALOGUES, CALDER_NPCS, CALDER_OBJECTS, LAST_SERVICE } from './span/calderCases.ts';
+import { CALDER_DIALOGUES, CALDER_NPCS, CALDER_OBJECTS, CROSS_TALK, LAST_SERVICE } from './span/calderCases.ts';
 import { FACILITY_CREATURES, FACILITY_DIALOGUES, FACILITY_QUESTS, FACILITY_STAFF } from './span/facility.ts';
 import { SITE_DIALOGUES, secondSkin, siteDialogue } from './span/quests/breakwater.ts';
 import { drawLand } from '../world/landPlan.ts';
@@ -131,7 +131,7 @@ export function buildGameContent(realm: Realm): GameContent {
     return location;
   }
 
-  const quests = realm === 'span' ? SPAN_QUESTS : [...SPAN_QUESTS.map(secondSkin), ...FACILITY_QUESTS, LAST_SERVICE];
+  const quests = realm === 'span' ? SPAN_QUESTS : [...SPAN_QUESTS.map(secondSkin), ...FACILITY_QUESTS, CROSS_TALK, LAST_SERVICE];
   const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : [...SPAN_QUEST_DIALOGUES.map(siteDialogue), ...SITE_DIALOGUES, ...FACILITY_DIALOGUES, ...CALDER_DIALOGUES];
   const lines = realm === 'span' ? SPAN_QUESTLINES : SPAN_QUESTLINES.map(line => line.id === 'act-one-intake'
     ? { ...line, summary: 'Site 09 detects two live operatives sharing a single identity.' } : line);
@@ -146,8 +146,8 @@ export function buildGameContent(realm: Realm): GameContent {
     dialogues: indexById<DialogueDefinition>(combineDialogues([...SPAN_BASE_DIALOGUES, ...WILD_DIALOGUES, ...QUEST_FOLK_DIALOGUES, ...conversations], (questId) => quests.find((quest) => quest.id === questId)?.name ?? questId)),
     quests: indexById<QuestDefinition>(quests),
     questlines: indexById<QuestlineDefinition>(siteEnabled ? [...lines, {
-      id:'s09-night-shift', name:'Night Shift', kind:'side', summary:'Find the missing patients on the closed wards of Site 09.',
-      questIds:[...FACILITY_QUESTS.map(quest => quest.id), LAST_SERVICE.id],
+      id:'s09-night-shift', name:'Night Shift', kind:'side', summary:'Trace the missing patients from the wards of Site 09 to the streets of Calder.',
+      questIds:[...FACILITY_QUESTS.map(quest => quest.id), CROSS_TALK.id, LAST_SERVICE.id],
     }] : lines),
     districts: DISTRICTS,
     levels: LEVEL_INDEX.levels,

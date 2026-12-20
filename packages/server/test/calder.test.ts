@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   createDefaultDraft, createObjectWalkabilityGrid, findPath, GAME_CONTENT as content,
-  objectFootprintTiles, tileKey, tramStops, type TilePoint,
+  isSafeIn, objectFootprintTiles, tileKey, tramStops, usedObjectsOf, type TilePoint,
 } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { createHarness, finishDialogue } from './support/testHarness.ts';
@@ -33,7 +33,7 @@ test('Calder has four connected districts with public platforms reachable on foo
   }
 });
 
-test('Last Service visits the three sites, returns to Central and connects to the old harbour line', () => {
+function visitor(safeStreets = false) {
   const record = createCharacterRecord({...createDefaultDraft(), name:'Sam West'}, {id:'city',accountId:'visitor'},content);
   const questId = content.newCharacter.startingQuestId!;
   const h=createHarness({content,prepare:()=>({
@@ -41,7 +41,10 @@ test('Last Service visits the three sites, returns to Central and connects to th
   })});
   const {player}=h;
   function walk(to:TilePoint, arriveAdjacent=false) {
-    const path=findPath(h.gameplay.world.levelOf(player).grid,{from:player.position,to,arriveAdjacent,maxSearchNodes:30000});
+    const grid = h.gameplay.world.levelOf(player).grid;
+    const path = findPath(safeStreets && player.levelId === city.id
+      ? { isWalkable: p => isSafeIn(city.areas, p) && grid.isWalkable(p) }
+      : grid, {from:player.position,to,arriveAdjacent,maxSearchNodes:30000});
     assert.ok(path,JSON.stringify(to));
     for(let i=0;i<path.length;i+=9) {
       const target:TilePoint=path[Math.min(i+8,path.length-1)]!;
@@ -69,6 +72,11 @@ test('Last Service visits the three sites, returns to Central and connects to th
     assert.equal(player.levelId,dest.levelId);
     assert.deepEqual(player.position,dest.platformPoint);
   }
+  return { h, player, walk, use, ride };
+}
+
+test('Last Service visits the three sites, returns to Central and connects to the old harbour line', () => {
+  const {h, player, walk, use, ride} = visitor();
   const rae=city.npcs.find(n=>n.npcId==='calder-rae')!;
   function talk() {
     walk(rae.position,true);
@@ -101,4 +109,37 @@ test('Last Service visits the three sites, returns to Central and connects to th
   ride('kestrel-commons','calder-central');
   use('calder-gate-09');
   assert.equal(player.levelId,'site-09');
+});
+
+
+test('Cross Talk can be walked both ways, with separate phones and endings per character', () => {
+  for (const broadcast of [true, false]) {
+    const { h, player, walk, use } = visitor(true);
+    use('s09-lift');
+    const operator = city.npcs.find(npc => npc.npcId === 'calder-lin')!;
+    const call = (site: string) => 'calder-sos-' + site;
+    const quest = () => player.record.quests['calder-cross-talk'];
+    const answered = () => city.objects.filter(obj => obj.objectId.startsWith('calder-sos-') &&
+      usedObjectsOf(player.record.flags).includes(obj.instanceId)).length;
+    function talk(option: string) {
+      walk(operator.position, true);
+      h.talkTo(operator.instanceId);
+      finishDialogue(h, text => text.includes(option));
+    }
+    talk('trace the calls');
+    assert.equal(quest()?.stepId, 'calls');
+    assert.equal(answered(), 0);
+    const order = ['09','16','42','07'];
+    if (!broadcast) order.reverse();
+    for (const [index, site] of order.entries()) {
+      use(call(site));
+      use(call(site));
+      assert.equal(answered(), index + 1);
+      assert.equal(quest()?.stepId, index === 3 ? 'switch' : 'calls');
+    }
+    talk(broadcast ? 'Broadcast' : 'private line');
+    assert.equal(quest()?.status, 'completed');
+    assert.equal(player.hasFlag('calder:patched'), broadcast);
+    assert.equal(player.hasFlag('calder:isolated'), !broadcast);
+  }
 });

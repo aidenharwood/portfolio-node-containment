@@ -63,6 +63,16 @@ function surface(w:Ward): DistrictLayout {
       kind:'exit',id:side+a,room:'streets',side,width:9,offset:a-4,gate:false,floor:'grate',
     });
   }
+  // At each crossing the sign takes the colour of the opposite bank.
+  const across = WARDS.find(other => other.y === w.y && other.x !== w.x)!;
+  const along = WARDS.find(other => other.x === w.x && other.y !== w.y)!;
+  for (const a of [21,40,60]) {
+    put('calder-toward-' + across.site, east ? 3 : 75, a - 4);
+    put('calder-toward-' + along.site, a - 4, south ? 3 : 75);
+  }
+  const [phoneX, phoneY] = { '09':[73,54], '16':[24,74], '42':[4,24], '07':[56,6] }[site] as [number, number];
+  paint(phoneX-1, phoneY-1, 4, 4, '.');
+  put('calder-sos-' + site, phoneX, phoneY);
   const trackY=south?71:7;
   paint(east?74:4,south?0:7,2,73,'T');
   paint(east?0:4,trackY,76,2,'T');

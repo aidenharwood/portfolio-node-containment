@@ -1,3 +1,4 @@
+import { walkingGrids } from './cityPaths.ts';
 import { CALDER_WARDS, CITY_ID, findPath, samePoint, walkableTilesNear, type TilePoint } from '@containment/shared';
 import type { ActiveZone } from './worldState.ts';
 
@@ -25,9 +26,16 @@ export class FacilityRoute {
 
   private plan(zone: Floor, from: TilePoint, to: TilePoint): void {
     const { width, height } = zone.definition.scene;
-    const steps = findPath(zone.grid, { from, to, maxSearchNodes: width * height });
-    this.floorId = zone.definition.id;
-    this.path = steps?.length ? [from, ...steps] : null;
+    this.clear();
+    for (const grid of walkingGrids(zone.definition, zone.grid, from, to)) {
+      const steps = findPath(grid, { from, to, maxSearchNodes: width * height });
+      if (steps === null) continue;
+      if (steps.length) {
+        this.floorId = zone.definition.id;
+        this.path = [from, ...steps];
+      }
+      break;
+    }
   }
 
   current(zone: Floor | null, from?: TilePoint): readonly TilePoint[] | null {

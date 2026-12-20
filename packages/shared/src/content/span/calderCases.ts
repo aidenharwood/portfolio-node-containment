@@ -1,9 +1,9 @@
 import type { DialogueDefinition } from '../../dialogue/dialogue.ts';
 import type { QuestDefinition } from '../../quests/questDefinition.ts';
 import type { NpcDefinition, WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
-import { bye, questTalk, shop } from '../catalog/dialogueKit.ts';
+import { active, bye, questTalk, shop } from '../catalog/dialogueKit.ts';
 import { questPay } from '../catalog/questPay.ts';
-import { paid, scrip } from './quests/questKit.ts';
+import { choiceTalk, handTo, paid, scrip } from './quests/questKit.ts';
 import { TUTORIAL_QUEST_ID } from './quests/intake.ts';
 import { BELOW_START, WARDS, returnPoint } from './calder.ts';
 
@@ -23,7 +23,69 @@ const blocks: [string,string,WorldObjectModel,string][] = [
   ['stack','Canal tenement','calderStack','#ff4699'],['mill','Smelter','calderMill','#ff8b36'],
 ];
 
+const crossTalk = 'calder-cross-talk';
+const patched = 'calder:patched';
+const isolated = 'calder:isolated';
+const decision = 'calder:line-routed';
+const calls = [
+  ['09', 'Central · east bank road', 'A child whispers, “Lin, it’s Jo. The driver won’t open the doors.” A train bell rings twice.'],
+  ['16', 'Glass Mile · south embankment', '“They put our voices in the wires. I can see the people in the street through the cameras.”'],
+  ['42', 'Kiln Belt · west canal', '“When the siren goes, cover your ears. It learns how to sound like the last person you spoke to.”'],
+  ['07', 'Low Rows · north quay', '“Tell my sister I still know our knock.” Two quick taps. A pause. Three more.'],
+] as const;
+
+export const CROSS_TALK: QuestDefinition = {
+  id: crossTalk, name: 'Cross Talk', category: 'side', recommendedLevel: 2,
+  offeredBy: 'calder-lin', offerRequires: [TUTORIAL_QUEST_ID],
+  summary: 'Four disconnected phones are ringing at the canal bridges. One caller knows Lin by name.',
+  steps: [
+    {
+      id: 'calls', journal: 'Answer all four red SOS phones at the bridges nearest the centre of the city.',
+      fieldNote: 'Start southeast of Central. Follow the inner bridges around the canal junction in either direction. A phone stops flashing when you answer it.',
+      objectives: calls.map(([site, label]) => ({ type: 'interactWith' as const, objectId: 'calder-sos-' + site, label })),
+    },
+    {
+      id: 'switch', journal: 'Return to Lin outside Central Station. Decide who gets to hear the call.',
+      objectives: [handTo(decision, 'calder-lin', 'Route the call with Lin')],
+    },
+  ],
+  ...paid([scrip(80), questPay('engineering', 2, 2)]),
+};
+
+const operator = choiceTalk({
+  npc: 'calder-lin', questId: crossTalk,
+  offer: {
+    requires: [TUTORIAL_QUEST_ID],
+    text: 'I cut the cables myself. At 03:14 all four bridge phones started ringing. One of them asked for me. Will you pick up the calls? I need to stay at the switch.',
+    accept: 'I’ll trace the calls.',
+  },
+  chat: 'I maintain the old canal lines. Get cleared by Dr Nia downstairs if you want to help.',
+  waiting: 'Look for red SOS lights at the four inner bridges, where the canals meet. Pick up each phone once.',
+  done: 'The line is quiet tonight.',
+}, {
+  stepId: 'switch', signal: decision, items: [],
+  text: 'Two taps, then three. My sister Jo used to knock like that. She’s been missing for nine years. We can put her voice on the city speakers so someone might recognise her. Or we can keep it on my headset, in case it spreads.',
+  choices: [
+    { text: 'Broadcast the call across Calder.', effects: [{ type: 'setFlag', flag: patched }],
+      reply: 'Every speaker in the city just knocked back. Two, then three. Look at the switchboard. Thirty lines are waiting.' },
+    { text: 'Keep Jo on your private line.', effects: [{ type: 'setFlag', flag: isolated }],
+      reply: 'She’s telling me about the room we shared. I can hear myself on the other bed. I’m asking her to turn the light out.' },
+  ],
+}, [
+  [patched, 'People come here every night to knock on the switchboard. Yesterday someone knocked from the inside.'],
+  [isolated, 'Jo calls me at the same time every night. She’s nine years older now. I think she’s catching up.'],
+]);
+
 export const CALDER_OBJECTS: WorldObjectDefinition[] = [
+  ...calls.map(([site, label, text]) => prop('sos-' + site, 'SOS phone · ' + label, 'calderPhone', 2, 2,
+    'The cable has been cut. Something inside the receiver is breathing.', [{
+      verb: 'Answer', oncePerCharacter: true, conditions: [active(crossTalk, 'calls')],
+      failureText: 'Switchboard locked. Talk to Lin outside Central Station.',
+      alreadyUsedText: 'A faint dial tone. The red light is out.',
+      effects: [{ type: 'notify', text }],
+    }])),
+  ...WARDS.map(w => prop('toward-' + w.site, 'Bridge to ' + w.name, ('calderWay' + w.site) as WorldObjectModel, 2, 1,
+    'Cross here for ' + w.name + ' Station and Site ' + w.site + '.', [], w.colour)),
   ...blocks.map(([key,name,model,colour])=>({
     ...prop(key,name,model,7,6,'The windows go dark one floor ahead of the passing tram.',[],colour),modelScale:2,
   })),
@@ -80,9 +142,9 @@ const cast: [string,string,string,NpcDefinition['appearance']['uniform'],string,
   ['jun','Jun','Escrow auditor','siteLead','Site 16 holds the things people sign away without reading the fine print. Go east of the station. Don’t give the teller your name.','kestrel-clinic'],
   ['nell','Nell','Mercy cook','clinic','The free clinic is behind the pink gate. The staff vanished but the cradle downstairs still works. Eat before you go in.','kestrel-mess'],
   ['tor','Tor','Furnace foreman','siteEngineer','Site 42 used to cast tram wheels. Now it stamps tickets. They come out warm, like something’s had them in its mouth.','kestrel-parts'],
+  ['lin','Lin','Signal maintainer','siteEngineer','The pink line runs straight to Low Rows. You can hear it under the canal if you put an ear to the rail.'],
 ];
 const residents: typeof cast = [
-  ['lin','Lin','Signal maintainer','siteEngineer','The pink line runs straight to Low Rows. You can hear it under the canal if you put an ear to the rail.'],
   ['illo','Illo','Night grocer','siteSupply','Every morning I lay out thirty bowls by the south bridge. Haven’t found a single dirty spoon yet.'],
   ['kit','Kit','Cycle courier','siteTactical','East over any bridge for Glass Mile. The couriers by the water there? They’ll scan you twice and shoot on the third pass.'],
   ['rin','Rin','Fare inspector','siteTactical','Keep your badge on you. Central takes you to the harbour. The other platforms just loop back here.'],
@@ -108,7 +170,8 @@ export const CALDER_DIALOGUES: DialogueDefinition[] = [
     waiting:'07 in Low Rows. 42 in Kiln Belt. 16 in Glass Mile. The desks face the lifts at the far end of each vault.',
     report:{stepId:'report',text:'Thirty tickets, thirty beds. They were moving patients off the books. Wait. That signature is mine. That’s how I wrote it when I was six.'},
     done:'The city sealed the car. This morning there was a small handprint on the inside of every window.'}),
-  ...CALDER_NPCS.slice(1).map((npc):DialogueDefinition=>({
+  operator,
+  ...CALDER_NPCS.filter(npc => npc.id !== 'calder-lin' && npc.id !== 'calder-rae').map((npc):DialogueDefinition=>({
     id:npc.id, entries:[{node:'hello'}], nodes:{hello:{speaker:'npc',text:npc.examine,options:npc.shopId?[shop(npc.shopId),bye]:[bye]}},
   })),
 ];

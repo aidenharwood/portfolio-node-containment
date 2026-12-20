@@ -1,3 +1,4 @@
+import { walkingGrids } from './cityPaths.ts';
 import {
   createObjectWalkabilityGrid,
   doorTilesOf,
@@ -210,10 +211,12 @@ export class GuidanceRoute {
 
   private join(origin: TilePoint, route: readonly TilePoint[]): readonly TilePoint[] | null {
     if (route.length === 0 || sameTile(route[0], origin)) return route;
-    const grid = this.world.zone?.grid;
-    if (!grid) return null;
+    const zone = this.world.zone;
+    if (!zone) return null;
     const at = Math.min(JOIN_AHEAD, route.length - 1);
-    const link = findPath(grid, { from: origin, to: route[at] as TilePoint, maxSearchNodes: JOIN_NODES });
+    const to = route[at]!;
+    const grid = walkingGrids(zone.definition, zone.grid, origin, to)[0]!;
+    const link = findPath(grid, { from: origin, to, maxSearchNodes: JOIN_NODES });
     return link ? [origin, ...link, ...route.slice(at + 1)] : null;
   }
 
@@ -330,16 +333,20 @@ export class GuidanceRoute {
   }
 
   private *pathTo(origin: TilePoint, goal: RouteGoal): Planning<TilePoint[] | null> {
-    const grid = this.world.zone?.grid;
-    if (!grid) return null;
-    const to = goal.arriveAdjacent ? goal.point : walkableTilesNear(grid, goal.point, origin)[0];
+    const zone = this.world.zone;
+    if (!zone) return null;
+    const to = goal.arriveAdjacent ? goal.point : walkableTilesNear(zone.grid, goal.point, origin)[0];
     if (!to) return null;
-    const search = new PathSearch(grid, { from: origin, to, arriveAdjacent: goal.arriveAdjacent, maxSearchNodes: MAX_SEARCH_NODES });
-    for (;;) {
-      const before = search.expanded;
-      if (search.advance(Math.max(0, this.budget))) return search.path;
-      this.budget -= search.expanded - before;
-      if (this.budget <= 0) yield;
+    for (const grid of walkingGrids(zone.definition, zone.grid, origin, to)) {
+      const search = new PathSearch(grid, { from: origin, to, arriveAdjacent: goal.arriveAdjacent, maxSearchNodes: MAX_SEARCH_NODES });
+      while (!search.done) {
+        if (this.budget <= 0) yield;
+        const before = search.expanded;
+        search.advance(this.budget);
+        this.budget -= search.expanded - before;
+      }
+      if (search.path) return search.path;
     }
+    return null;
   }
 }

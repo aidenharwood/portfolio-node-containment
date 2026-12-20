@@ -106,7 +106,48 @@ function stop(word:string,colour:number) {
   return done(m,44);
 }
 
+function bridgeSign(word: string, site: string, colour: number) {
+  const m = new VoxelModel();
+  m.fill(-5,0,-5,4,2,4,rubber).fill(-2,3,-2,1,24,1,steel);
+  m.fill(-1,5,2,0,15,2,colour,lit);
+  m.fill(-15,18,-3,14,36,3,iron).fill(-14,19,4,13,35,4,black);
+  m.fill(-15,36,-3,14,36,4,colour,lit);
+  sign(m,word,0,29,5,colour);
+  sign(m,'SITE'+site,0,21,5,cold);
+  return done(m,37);
+}
+
+function phone() {
+  const m = new VoxelModel();
+  m.fill(-14,0,-14,13,2,13,black).fill(-13,3,-13,12,4,12,hazard);
+  // Open-fronted municipal booth with a recessed switchboard.
+  m.fill(-12,5,-12,11,38,-8,crimson).fill(-10,7,-7,9,34,-6,iron);
+  for (const x of [-12, 9]) {
+    m.fill(x,5,-8,x+2,34,10,crimson).fill(x,8,11,x+2,27,11,white);
+    m.fill(x+1,10,12,x+1,25,12,red,lit);
+  }
+  m.fill(-14,32,-14,13,41,13,crimson).fill(-13,33,14,12,40,14,black);
+  sign(m,'SOS',0,35,15,cold);
+  m.fill(-8,14,-5,7,29,-2,steel).fill(-7,15,-1,6,28,0,black);
+  m.fill(-1,24,1,5,26,1,cyan,lit);
+  for (const x of [0,2,4]) for (const y of [17,19,21]) m.set(x,y,1,white);
+  m.fill(-6,18,1,-5,25,3,crimson);
+  for (const y of [16,24]) m.fill(-7,y,2,-4,y+3,4,red);
+  m.fill(-6,10,1,-6,15,1,rubber).fill(-6,10,1,2,10,1,rubber).fill(2,11,1,2,15,1,rubber);
+  m.fill(-5,42,-5,4,43,4,steel).fill(-3,44,-3,2,48,2,crimson);
+  const lamp = new VoxelModel().fill(-4,44,-4,3,48,3,red,lit).fill(-2,49,-2,1,49,1,white,lit);
+  return done(m,50,{ model: lamp, animate(part,t,_seed,used) {
+    const beat = t % 2;
+    part.visible = !used && (beat < 0.22 || (beat > 0.36 && beat < 0.58));
+  }});
+}
+
 export const CALDER_BUILDERS = {
+  calderPhone:phone,
+  calderWay09:()=>bridgeSign('CENTRAL','09',cyan),
+  calderWay16:()=>bridgeSign('GLASS','16',acid),
+  calderWay42:()=>bridgeSign('KILN','42',amber),
+  calderWay07:()=>bridgeSign('ROWS','07',hot),
   calderArcade:(seed:number)=>tower('arcade',seed),
   calderStack:(seed:number)=>tower('stack',seed),
   calderOffice:(seed:number)=>tower('office',seed),
