@@ -38,7 +38,7 @@ export const createAirShape = (): AirShape => ({ density: MOOD_DENSITY, cap: MOO
 
 export const aerialLength = (edge: number, from: number, power: number): number => Math.max(1, edge - from) / Math.log(1 / (1 - HORIZON_SHARE)) ** (1 / power);
 
-export function airShapeFor(ambience: AirAmbience, night: number, reach: number | null, into: AirShape = createAirShape(), clear = 0): AirShape {
+export function airShapeFor(ambience: AirAmbience, night: number, reach: number | null, into: AirShape = createAirShape()): AirShape {
   into.density = MOOD_DENSITY * ambience.haze * (1 - ambience.daylight * (1 - night) * DAY_THINNING);
   into.cap = MOOD_CAP;
   if (reach === null) {
@@ -49,9 +49,9 @@ export function airShapeFor(ambience: AirAmbience, night: number, reach: number 
     into.glowTo = GLOW_UNFADED.to;
     into.glowGain = 1;
   } else {
-    into.from = reach * clear;
+    into.from = 0;
     into.power = AERIAL_POWER;
-    into.length = aerialLength(reach - REACH_MARGIN, into.from, AERIAL_POWER);
+    into.length = aerialLength(reach - REACH_MARGIN, 0, AERIAL_POWER);
     const deep = night ** GLOW_NIGHT_POWER;
     into.glowFrom = MathUtils.lerp(GLOW_DAY.from, GLOW_NIGHT.from, deep);
     into.glowTo = MathUtils.lerp(GLOW_DAY.to, GLOW_NIGHT.to, deep);

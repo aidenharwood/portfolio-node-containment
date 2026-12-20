@@ -58,19 +58,16 @@ export const parts = (base: VoxelModel, heightVoxels: number, animated: Animated
 
 export function cylinder(model: VoxelModel, cx: number, cz: number, radius: number, y0: number, y1: number, paint: Paint, kind?: VoxelKind): VoxelModel {
   const reach = Math.ceil(radius);
-  model.record({ type: 'cylinder', x: cx, z: cz, radius: radius + 0.15, bottom: Math.min(y0, y1), top: Math.max(y0, y1) + 1 });
-  return model.quietly(() => {
-    for (let x = cx - reach; x <= cx + reach; x++) {
-      for (let z = cz - reach; z <= cz + reach; z++) {
-        if (Math.hypot(x - cx + 0.5, z - cz + 0.5) <= radius) model.fill(x, y0, z, x, y1, z, paint, kind);
-      }
+  for (let x = cx - reach; x <= cx + reach; x++) {
+    for (let z = cz - reach; z <= cz + reach; z++) {
+      if (Math.hypot(x - cx + 0.5, z - cz + 0.5) <= radius) model.fill(x, y0, z, x, y1, z, paint, kind);
     }
-  });
+  }
+  return model;
 }
 
 function blob(model: VoxelModel, cx: number, cy: number, cz: number, radius: number, paint: Paint): VoxelModel {
   const reach = Math.ceil(radius);
-  model.record({ type: 'ellipsoid', centre: [cx + 0.5, cy + 0.5, cz + 0.5], radii: [radius, radius / 1.2, radius], floor: -Infinity });
   for (let x = cx - reach; x <= cx + reach; x++) {
     for (let y = cy - reach; y <= cy + reach; y++) {
       for (let z = cz - reach; z <= cz + reach; z++) {

@@ -14,8 +14,7 @@ import { sceneColorOf } from './sky/toneCurve.ts';
 import type { BlendedAmbience } from './world/ambienceBlend.ts';
 import { setBeamWeather } from './world/lightBeams.ts';
 import type { LightSource } from './world/levelScene.ts';
-import { retro } from './voxel/meshStyle.ts';
-import { DEFAULT_SETTINGS, glowStrengthFor, lightLimitFor, pixelRatioFor, retroPixelRatio, samplesFor, shadowMapSizeFor, type GameSettings } from '../state/gameSettings.ts';
+import { DEFAULT_SETTINGS, glowStrengthFor, lightLimitFor, pixelRatioFor, samplesFor, shadowMapSizeFor, type GameSettings } from '../state/gameSettings.ts';
 
 const LIGHT_INTENSITY_SCALE = 14;
 const LIGHT_REACH = 1.4;
@@ -57,11 +56,9 @@ const GRADE_CURVE = 0.22;
 const NIGHT_TOE = 0.025;
 const DAY_VIGNETTE = 0.3;
 const NIGHT_VIGNETTE = 0.18;
-const RETRO_SATURATION = 1.15;
-const RETRO_CLEAR = 0.55;
 const NO_LIGHTS: LightAssignment<LightSource> = { lights: [], edge: Infinity };
 const FINISH_SHADER = {
-  uniforms: { tDiffuse: { value: null }, texel: { value: new Vector2(1, 1) }, sharpen: { value: 0.15 }, grade: { value: 1 }, saturation: { value: 1 + GRADE_SATURATION }, curve: { value: GRADE_CURVE }, toe: { value: 0 }, vignette: { value: DAY_VIGNETTE }, grain: { value: 1 }, palette: { value: 0 }, paletteSaturation: { value: RETRO_SATURATION }, time: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, texel: { value: new Vector2(1, 1) }, sharpen: { value: 0.15 }, grade: { value: 1 }, saturation: { value: 1 + GRADE_SATURATION }, curve: { value: GRADE_CURVE }, toe: { value: 0 }, vignette: { value: DAY_VIGNETTE }, grain: { value: 1 }, time: { value: 0 } },
   vertexShader: `varying vec2 vUv;
 void main() {
   vUv = uv;
@@ -76,32 +73,9 @@ uniform float curve;
 uniform float toe;
 uniform float vignette;
 uniform float grain;
-uniform float palette;
-uniform float paletteSaturation;
 uniform float time;
 varying vec2 vUv;
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
-vec3 toHsl( vec3 c ) {
-  float hi = max( c.r, max( c.g, c.b ) );
-  float lo = min( c.r, min( c.g, c.b ) );
-  float l = ( hi + lo ) * 0.5;
-  float span = hi - lo;
-  if ( span < 1e-5 ) return vec3( 0.0, 0.0, l );
-  float s = span / max( 1.0 - abs( 2.0 * l - 1.0 ), 1e-5 );
-  float h = hi == c.r ? mod( ( c.g - c.b ) / span, 6.0 ) : hi == c.g ? ( c.b - c.r ) / span + 2.0 : ( c.r - c.g ) / span + 4.0;
-  return vec3( h / 6.0, s, l );
-}
-vec3 fromHsl( vec3 hsl ) {
-  vec3 k = clamp( abs( mod( hsl.x * 6.0 + vec3( 0.0, 4.0, 2.0 ), 6.0 ) - 3.0 ) - 1.0, 0.0, 1.0 );
-  return hsl.z + hsl.y * ( k - 0.5 ) * ( 1.0 - abs( 2.0 * hsl.z - 1.0 ) );
-}
-vec3 inPalette( vec3 c ) {
-  vec3 hsl = toHsl( clamp( c, 0.0, 1.0 ) );
-  hsl.x = floor( hsl.x * 64.0 + 0.5 ) / 64.0;
-  hsl.y = floor( min( hsl.y * paletteSaturation, 1.0 ) * 15.0 + 0.5 ) / 15.0;
-  hsl.z = floor( hsl.z * 127.0 + 0.5 ) / 127.0;
-  return fromHsl( hsl );
-}
 void main() {
   vec3 c = texture2D( tDiffuse, vUv ).rgb;
   vec3 n = texture2D( tDiffuse, vUv + vec2( texel.x, 0.0 ) ).rgb + texture2D( tDiffuse, vUv - vec2( texel.x, 0.0 ) ).rgb + texture2D( tDiffuse, vUv + vec2( 0.0, texel.y ) ).rgb + texture2D( tDiffuse, vUv - vec2( 0.0, texel.y ) ).rgb;
@@ -115,10 +89,6 @@ void main() {
   c = mix( c, g, grade );
   vec2 v = vUv - 0.5;
   c *= 1.0 - vignette * smoothstep( 0.35, 0.95, dot( v, v ) * 2.0 );
-  if ( palette > 0.5 ) {
-    gl_FragColor = vec4( inPalette( c ), 1.0 );
-    return;
-  }
   float d = hash( gl_FragCoord.xy + fract( time ) * 61.0 ) + hash( gl_FragCoord.xy * 1.7 + 19.0 + fract( time ) * 37.0 ) - 1.0;
   gl_FragColor = vec4( c + d * mix( 0.5, 1.0, grain ) / 255.0, 1.0 );
 }`,
@@ -288,20 +258,18 @@ export class SceneLook {
   private readonly flashShown = new Color();
   private readonly sky = new SkyDome();
   private readonly skyLook = createSkyLook();
-  private readonly chunky = retro();
   private time = 0;
   flash = 0;
 
   constructor(canvas: HTMLCanvasElement, scene: Scene, camera: Camera) {
     this.renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-    if (this.chunky) canvas.style.imageRendering = 'pixelated';
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = BASE_EXPOSURE;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFSoftShadowMap;
 
-    this.keyLight.castShadow = !this.chunky;
+    this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(2048, 2048);
     this.keyLight.shadow.normalBias = 0.02;
     this.fitShadow(SHADOW_REACH_MIN);
@@ -309,7 +277,6 @@ export class SceneLook {
     scene.background = this.background;
     scene.add(this.hemisphere, this.keyLight, this.keyLight.target, this.sky.mesh);
 
-    this.renderer.info.autoReset = false;
     this.composer = new EffectComposer(this.renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
     this.composer.addPass(new RenderPass(scene, camera));
     this.composer.addPass(this.bloom);
@@ -346,13 +313,13 @@ export class SceneLook {
   }
 
   resize(width: number, height: number): void {
-    const pixelRatio = this.chunky ? retroPixelRatio(height) : pixelRatioFor(this.graphics.renderScale, window.devicePixelRatio);
+    const pixelRatio = pixelRatioFor(this.graphics.renderScale, window.devicePixelRatio);
     this.pixelRatio = pixelRatio;
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(width, height, false);
     this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(width, height);
-    this.applySamples(this.chunky ? 0 : samplesFor(this.graphics.antialiasing, pixelRatio));
+    this.applySamples(samplesFor(this.graphics.antialiasing, pixelRatio));
     this.finish.uniforms.texel!.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
     this.bloom.materialHighPassFilter.uniforms['sourceTexel']!.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
     this.applyFinish();
@@ -360,17 +327,15 @@ export class SceneLook {
 
   private applyFinish(): void {
     const { grading, vignette, grain, sharpen } = this.graphics;
-    const plain = !this.chunky;
     const uniforms = this.finish.uniforms;
-    uniforms.palette!.value = this.chunky ? 1 : 0;
-    uniforms.sharpen!.value = plain && sharpen && this.pixelRatio < SHARPEN_MAX_PIXEL_RATIO ? SHARPEN_AMOUNT : 0;
-    uniforms.grade!.value = plain && grading ? 1 : 0;
+    uniforms.sharpen!.value = sharpen && this.pixelRatio < SHARPEN_MAX_PIXEL_RATIO ? SHARPEN_AMOUNT : 0;
+    uniforms.grade!.value = grading ? 1 : 0;
     uniforms.saturation!.value = this.finishLook.saturation;
     uniforms.curve!.value = this.finishLook.curve;
     uniforms.toe!.value = this.finishLook.toe;
-    uniforms.vignette!.value = plain && vignette ? this.finishLook.vignette : 0;
-    uniforms.grain!.value = plain && grain ? 1 : 0;
-    this.finish.enabled = this.chunky || grading || vignette || grain || uniforms.sharpen!.value > 0;
+    uniforms.vignette!.value = vignette ? this.finishLook.vignette : 0;
+    uniforms.grain!.value = grain ? 1 : 0;
+    this.finish.enabled = grading || vignette || grain || uniforms.sharpen!.value > 0;
   }
 
   private applySamples(samples: number): void {
@@ -385,7 +350,7 @@ export class SceneLook {
     const needsResize = settings.renderScale !== this.graphics.renderScale || settings.antialiasing !== this.graphics.antialiasing;
     this.graphics = settings;
     this.glowStrength = glowStrengthFor(settings.glow);
-    this.bloom.enabled = !this.chunky && this.glowStrength > 0;
+    this.bloom.enabled = this.glowStrength > 0;
     this.renderer.toneMappingExposure = BASE_EXPOSURE * settings.brightness;
     const lightLimit = lightLimitFor(settings.lights);
     if (lightLimit !== this.lightLimit) {
@@ -399,7 +364,7 @@ export class SceneLook {
       this.keyLight.shadow.map?.dispose();
       this.keyLight.shadow.map = null;
     }
-    this.keyLight.castShadow = !this.chunky && settings.shadows !== 'off';
+    this.keyLight.castShadow = settings.shadows !== 'off';
     return needsResize;
   }
 
@@ -422,7 +387,7 @@ export class SceneLook {
     this.hemisphere.intensity = light.fill;
     this.keyLight.color.copy(light.key);
     this.keyLight.intensity = light.sun;
-    airShapeFor(ambience, nightOf(ambience.darkness), this.reach, this.air, this.chunky ? RETRO_CLEAR : 0);
+    airShapeFor(ambience, nightOf(ambience.darkness), this.reach, this.air);
     this.fog.density = this.survey ? 0 : this.air.density * LEGACY_FOG_SHARE;
     const groundFog = this.survey ? 0 : Math.min(GROUND_FOG_LIMIT, Math.max(0, (ambience.haze - 1) * GROUND_FOG_PER_HAZE + ambience.weather.mist * GROUND_FOG_PER_MIST));
     nightLookFor(this.survey ? 0 : ambience.darkness, this.nightLook);
@@ -521,12 +486,7 @@ export class SceneLook {
     if (reassigned) buildFieldLightGrid(this.activeFieldLights, focus);
   }
 
-  get drawn(): { readonly triangles: number; readonly calls: number } {
-    return { triangles: this.renderer.info.render.triangles, calls: this.renderer.info.render.calls };
-  }
-
   render(camera: Camera, delta: number): void {
-    this.renderer.info.reset();
     this.time += delta;
     this.finish.uniforms.time!.value = this.time;
     this.sky.setTime(this.time);
@@ -538,7 +498,6 @@ export class SceneLook {
   }
 
   renderPlain(scene: Scene, camera: Camera): void {
-    this.renderer.info.reset();
     this.renderer.render(scene, camera);
   }
 

@@ -4160,7 +4160,6 @@
 
 .fps-counter {
   position: absolute;
-  white-space: nowrap;
   bottom: 6px;
   left: 50%;
   transform: translateX(-50%);

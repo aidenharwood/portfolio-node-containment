@@ -19,14 +19,6 @@ const KEY_PITCH_SPEED = 1.2;
 
 export const CAMERA_LIMITS = { pitch: PITCH_RANGE, distance: DISTANCE_RANGE, clearance: GROUND_CLEARANCE } as const;
 
-export interface CameraStyle {
-  readonly fov: number;
-  readonly pitch: { readonly minimum: number; readonly maximum: number };
-}
-
-export const VOXEL_CAMERA: CameraStyle = { fov: 40, pitch: PITCH_RANGE };
-export const RETRO_CAMERA: CameraStyle = { fov: 34, pitch: { minimum: MathUtils.degToRad(22.5), maximum: MathUtils.degToRad(67.5) } };
-
 export type GroundProbe = (x: number, z: number) => number;
 
 export const nearPlaneFor = (distance: number): number => MathUtils.clamp(distance * NEAR_PER_DISTANCE, CLIP_PLANES.near, NEAR_LIMIT);
@@ -38,8 +30,7 @@ export function clearedEyeHeight(focus: Vector3, eye: Vector3, ground: GroundPro
 }
 
 export class CameraRig {
-  readonly camera: PerspectiveCamera;
-  private readonly pitchRange: CameraStyle['pitch'];
+  readonly camera = new PerspectiveCamera(40, 1, CLIP_PLANES.near, CLIP_PLANES.far);
   private readonly focus = new Vector3();
   private readonly desiredFocus = new Vector3();
   private yaw: number = DEFAULT_ORBIT.yaw;
@@ -52,16 +43,6 @@ export class CameraRig {
   private initialized = false;
   private sized = false;
   private siteIntake = false;
-
-  constructor(style: CameraStyle = VOXEL_CAMERA) {
-    this.camera = new PerspectiveCamera(style.fov, 1, CLIP_PLANES.near, CLIP_PLANES.far);
-    this.pitchRange = style.pitch;
-    this.pitch = this.desiredPitch = this.clampPitch(DEFAULT_ORBIT.pitch);
-  }
-
-  private clampPitch(pitch: number): number {
-    return MathUtils.clamp(pitch, this.pitchRange.minimum, this.pitchRange.maximum);
-  }
 
   // Only set an opening shot on first login. Walking through a level transition
   // should preserve the player's zoom and angle.
@@ -79,7 +60,7 @@ export class CameraRig {
 
   private frameOpening(): void {
     const orbit = this.openingOrbit;
-    this.pitch = this.desiredPitch = this.clampPitch(orbit.pitch);
+    this.pitch = this.desiredPitch = orbit.pitch;
     this.distance = this.desiredDistance = orbit.distance;
   }
 
@@ -143,7 +124,7 @@ export class CameraRig {
 
   orbit(deltaYaw: number, deltaPitch: number): void {
     this.desiredYaw += deltaYaw;
-    this.desiredPitch = this.clampPitch(this.desiredPitch + deltaPitch);
+    this.desiredPitch = MathUtils.clamp(this.desiredPitch + deltaPitch, PITCH_RANGE.minimum, PITCH_RANGE.maximum);
   }
 
   zoom(factor: number): void {
@@ -153,7 +134,7 @@ export class CameraRig {
   reset(): void {
     this.desiredYaw = DEFAULT_ORBIT.yaw + Math.round((this.desiredYaw - DEFAULT_ORBIT.yaw) / (Math.PI * 2)) * Math.PI * 2;
     const orbit = this.openingOrbit;
-    this.desiredPitch = this.clampPitch(orbit.pitch);
+    this.desiredPitch = orbit.pitch;
     this.desiredDistance = orbit.distance;
   }
 

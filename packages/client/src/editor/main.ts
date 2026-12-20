@@ -1,8 +1,4 @@
-import { setRenderStyle } from '../render/voxel/meshStyle.ts';
-import { rendererFor } from '../state/gameSettings.ts';
-
 async function boot(root: HTMLElement): Promise<void> {
-  setRenderStyle(rendererFor(location.search, 'voxel'));
   try {
     const { startViewer } = await import('./viewer.ts');
     startViewer(root);

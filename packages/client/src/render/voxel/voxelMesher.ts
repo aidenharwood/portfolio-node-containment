@@ -1,8 +1,5 @@
-import type { BufferGeometry } from 'three';
-import { meshFacets } from './facetMesher.ts';
-import { GeometryBuffer, linearColor } from './geometryBuffer.ts';
-import { facetted, retro } from './meshStyle.ts';
-import { gridReaders, occludes, VOXEL_EMISSIVE, VOXEL_EMPTY, VOXEL_GLASS, type VoxelBounds, type VoxelGrid, type VoxelSource } from './voxelKinds.ts';
+import { BufferAttribute, BufferGeometry, Color } from 'three';
+import { occludes, VOXEL_EMISSIVE, VOXEL_EMPTY, VOXEL_GLASS, type VoxelBounds, type VoxelGrid, type VoxelSource } from './voxelKinds.ts';
 
 export interface VoxelMeshes {
   readonly solid: BufferGeometry | null;
@@ -17,8 +14,6 @@ export interface MeshOptions {
   readonly groundY?: number;
   readonly skipDown?: boolean;
   readonly topSink?: TopSink;
-  readonly facet?: number;
-  readonly smoothing?: number;
 }
 
 export type TopSink = (x: number, y: number, z: number, color: number, shade: number) => boolean;
@@ -76,6 +71,95 @@ const FACE_PROBES: readonly FaceProbe[] = FACES.map((face) => {
   };
 });
 
+class FloatList {
+  array: Float32Array;
+  length = 0;
+
+  constructor(capacity: number) {
+    this.array = new Float32Array(capacity);
+  }
+
+  push3(a: number, b: number, c: number): void {
+    if (this.length + 3 > this.array.length) this.grow();
+    const array = this.array;
+    array[this.length] = a;
+    array[this.length + 1] = b;
+    array[this.length + 2] = c;
+    this.length += 3;
+  }
+
+  private grow(): void {
+    const next = new Float32Array(this.array.length * 2);
+    next.set(this.array);
+    this.array = next;
+  }
+}
+
+class IndexList {
+  array: Uint32Array;
+  length = 0;
+
+  constructor(capacity: number) {
+    this.array = new Uint32Array(capacity);
+  }
+
+  push6(a: number, b: number, c: number, d: number, e: number, f: number): void {
+    if (this.length + 6 > this.array.length) {
+      const next = new Uint32Array(this.array.length * 2);
+      next.set(this.array);
+      this.array = next;
+    }
+    const array = this.array;
+    array[this.length] = a;
+    array[this.length + 1] = b;
+    array[this.length + 2] = c;
+    array[this.length + 3] = d;
+    array[this.length + 4] = e;
+    array[this.length + 5] = f;
+    this.length += 6;
+  }
+}
+
+class GeometryBuffer {
+  readonly positions = new FloatList(3 * 4096);
+  readonly normals = new FloatList(3 * 4096);
+  readonly colors = new FloatList(3 * 4096);
+  readonly indices = new IndexList(6 * 1024);
+  vertexCount = 0;
+
+  reset(): void {
+    this.positions.length = 0;
+    this.normals.length = 0;
+    this.colors.length = 0;
+    this.indices.length = 0;
+    this.vertexCount = 0;
+  }
+
+  toGeometry(): BufferGeometry | null {
+    if (this.indices.length === 0) return null;
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(this.positions.array.slice(0, this.positions.length), 3));
+    geometry.setAttribute('normal', new BufferAttribute(this.normals.array.slice(0, this.normals.length), 3));
+    geometry.setAttribute('color', new BufferAttribute(this.colors.array.slice(0, this.colors.length), 3));
+    const indices = this.indices.array.subarray(0, this.indices.length);
+    geometry.setIndex(new BufferAttribute(this.vertexCount > 65535 ? indices.slice() : Uint16Array.from(indices), 1));
+    geometry.computeBoundingSphere();
+    geometry.computeBoundingBox();
+    return geometry;
+  }
+}
+
+const linearColorCache = new Map<number, [number, number, number]>();
+
+function linearColor(hex: number): [number, number, number] {
+  const cached = linearColorCache.get(hex);
+  if (cached) return cached;
+  const color = new Color(hex);
+  const channels: [number, number, number] = [color.r, color.g, color.b];
+  linearColorCache.set(hex, channels);
+  return channels;
+}
+
 function shouldEmitFace(kind: number, neighbor: number): boolean {
   if (neighbor === VOXEL_EMPTY) return true;
   if (kind === VOXEL_GLASS) return false;
@@ -91,8 +175,30 @@ const occlusion = [3, 3, 3, 3];
 const lift = [1, 1, 1, 1];
 const buffers = { solid: new GeometryBuffer(), emissive: new GeometryBuffer(), glass: new GeometryBuffer() };
 
+type KindReader = (x: number, y: number, z: number) => number;
+
+function gridReaders(grid: VoxelGrid): { readonly kindAt: KindReader; readonly colorAt: KindReader } {
+  const { kinds, colors, width, height, depth, originX, originZ, ceiling } = grid;
+  const indexOf = (x: number, y: number, z: number): number => {
+    const lx = x - originX;
+    const lz = z - originZ;
+    if (lx < 0 || y < 0 || lz < 0 || lx >= width || y >= height || lz >= depth) return -1;
+    if (ceiling && y >= (ceiling[lz * width + lx] as number)) return -1;
+    return (y * depth + lz) * width + lx;
+  };
+  return {
+    kindAt: (x, y, z) => {
+      const index = indexOf(x, y, z);
+      return index < 0 ? VOXEL_EMPTY : (kinds[index] as number);
+    },
+    colorAt: (x, y, z) => {
+      const index = indexOf(x, y, z);
+      return index < 0 ? 0 : (colors[index] as number);
+    },
+  };
+}
+
 export function meshVoxels(source: VoxelSource | VoxelGrid, bounds: VoxelBounds, options: MeshOptions, cells?: ArrayLike<number>): VoxelMeshes {
-  if (facetted()) return meshFacets(source, bounds, options, cells);
   const { kindAt, colorAt } = 'kinds' in source ? gridReaders(source) : { kindAt: (x: number, y: number, z: number) => source.kindAt(x, y, z), colorAt: (x: number, y: number, z: number) => source.colorAt(x, y, z) };
   buffers.solid.reset();
   buffers.emissive.reset();
@@ -108,7 +214,6 @@ export function meshVoxels(source: VoxelSource | VoxelGrid, bounds: VoxelBounds,
   const groundY = options.groundY ?? -Infinity;
   const skipFace = options.skipDown ? DOWN_FACE : -1;
   const topSink = options.topSink;
-  const flat = retro();
 
   const occludedAt = (x: number, y: number, z: number, at: number): number => {
     const dy = PROBES[at + 1] as number;
@@ -130,7 +235,7 @@ export function meshVoxels(source: VoxelSource | VoxelGrid, bounds: VoxelBounds,
       const nz = NORMALS[faceIndex * 3 + 2] as number;
       if (!shouldEmitFace(kind, neighborKind(x + nx, y + ny, z + nz))) continue;
       for (let corner = 0; corner < 4; corner++) {
-        if (kind === VOXEL_EMISSIVE || flat) {
+        if (kind === VOXEL_EMISSIVE) {
           occlusion[corner] = 3;
           lift[corner] = 1;
           continue;

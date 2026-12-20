@@ -11,7 +11,6 @@ import {
   pixelRatioFor,
   PRESET_SETTINGS,
   presetOf,
-  rendererFor,
   samplesFor,
   SettingsStore,
   shadowMapSizeFor,
@@ -112,18 +111,4 @@ test('a settings store resets to the defaults it was made with', () => {
   assert.equal(presetOf(store.current), 'ultra');
   store.reset();
   assert.deepEqual(store.current, CONSTRAINED_DEFAULT_SETTINGS);
-});
-
-test('the renderer defaults to voxels, survives presets and can be asked for in the address', () => {
-  assert.equal(DEFAULT_SETTINGS.renderer, 'voxel');
-  assert.equal(CONSTRAINED_DEFAULT_SETTINGS.renderer, 'voxel');
-  assert.equal(normalizeSettings({ renderer: 'lowpoly' }).renderer, 'lowpoly');
-  assert.equal(normalizeSettings({ renderer: 'raytraced' }).renderer, 'voxel');
-  assert.equal(presetOf({ ...DEFAULT_SETTINGS, renderer: 'lowpoly' }), presetOf(DEFAULT_SETTINGS));
-  assert.equal(rendererFor('?world=span&renderer=lowpoly', 'voxel'), 'lowpoly');
-  assert.equal(rendererFor('?renderer=voxel', 'lowpoly'), 'voxel');
-  assert.equal(rendererFor('?renderer=pixels', 'lowpoly'), 'lowpoly');
-  assert.equal(normalizeSettings({ renderer: 'retro' }).renderer, 'retro');
-  assert.equal(rendererFor('?renderer=retro', 'voxel'), 'retro');
-  assert.equal(rendererFor('', 'lowpoly'), 'lowpoly');
 });

@@ -24,9 +24,6 @@ export type ViewDistance = (typeof VIEW_DISTANCES)[number];
 export const FRAME_CAPS = ['uncapped', '60', '30'] as const;
 export type FrameCap = (typeof FRAME_CAPS)[number];
 
-export const RENDERERS = ['voxel', 'lowpoly', 'retro', 'hd'] as const;
-export type Renderer = (typeof RENDERERS)[number];
-
 export const GRAPHICS_PRESETS = ['low', 'medium', 'high', 'ultra'] as const;
 export type GraphicsPreset = (typeof GRAPHICS_PRESETS)[number];
 export type PresetChoice = GraphicsPreset | 'custom';
@@ -40,7 +37,6 @@ export const BRIGHTNESS_MAX = 1.3;
 export const BRIGHTNESS_STEP = 0.05;
 
 export interface GameSettings {
-  readonly renderer: Renderer;
   readonly renderScale: RenderScale;
   readonly viewDistance: ViewDistance;
   readonly antialiasing: AntialiasingMode;
@@ -73,7 +69,6 @@ const PRESET_KEYS = Object.keys(PRESET_SETTINGS.high) as readonly (keyof PresetS
 
 export const DEFAULT_SETTINGS: GameSettings = {
   ...PRESET_SETTINGS.high,
-  renderer: 'voxel',
   brightness: 1,
   frameCap: 'uncapped',
   fpsCounter: false,
@@ -84,13 +79,6 @@ export const DEFAULT_SETTINGS: GameSettings = {
 export const CONSTRAINED_DEFAULT_SETTINGS: GameSettings = { ...DEFAULT_SETTINGS, ...PRESET_SETTINGS.medium };
 
 export const defaultSettingsFor = (constrained: boolean): GameSettings => (constrained ? CONSTRAINED_DEFAULT_SETTINGS : DEFAULT_SETTINGS);
-
-export const RENDERER_LABELS: Readonly<Record<Renderer, string>> = {
-  voxel: 'Voxel',
-  lowpoly: 'Low-poly',
-  retro: 'Retro',
-  hd: 'HD (prototype)',
-};
 
 export const PRESET_LABELS: Readonly<Record<PresetChoice, string>> = {
   low: 'Low',
@@ -118,8 +106,6 @@ const VIEW_REACHES: Readonly<Record<ViewDistance, number>> = { near: 600, far: 9
 const VIEW_DISTANCE_OF_SCALE: Readonly<Record<RenderScale, ViewDistance>> = { performance: 'near', balanced: 'far', sharp: 'vast', native: 'extreme' };
 
 export const viewReachFor = (distance: ViewDistance): number => VIEW_REACHES[distance];
-
-export const RETRO_REACH = 160;
 
 export const ANTIALIASING_LABELS: Readonly<Record<AntialiasingMode, string>> = {
   off: 'Off',
@@ -168,10 +154,6 @@ export function pixelRatioFor(scale: RenderScale, devicePixelRatio: number): num
   if (scale === 'sharp') return Math.min(device, 1.75);
   return device;
 }
-
-export const RETRO_ROWS = 340;
-
-export const retroPixelRatio = (cssHeight: number): number => 1 / Math.max(1, Math.round(cssHeight / RETRO_ROWS));
 
 export function samplesFor(mode: AntialiasingMode, pixelRatio: number): number {
   if (mode === 'off') return 0;
@@ -236,8 +218,6 @@ export function clampBrightness(value: number): number {
 const oneOf = <T extends string>(options: readonly T[], value: unknown, fallback: T): T =>
   typeof value === 'string' && (options as readonly string[]).includes(value) ? (value as T) : fallback;
 
-export const rendererFor = (search: string, chosen: Renderer): Renderer => oneOf(RENDERERS, new URLSearchParams(search).get('renderer'), chosen);
-
 const flag = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback);
 
 const legacyLevel = <T extends string>(value: unknown, on: T, off: T): unknown => (value === true ? on : value === false ? off : value);
@@ -247,7 +227,6 @@ export function normalizeSettings(raw: unknown, defaults: GameSettings = DEFAULT
   const leanPost = !('grading' in source) && source.renderScale === 'performance';
   const post = (value: unknown, fallback: boolean): boolean => flag(value, leanPost ? false : fallback);
   return {
-    renderer: oneOf(RENDERERS, source.renderer, defaults.renderer),
     renderScale: oneOf(RENDER_SCALES, source.renderScale, defaults.renderScale),
     viewDistance: oneOf(VIEW_DISTANCES, source.viewDistance, VIEW_DISTANCE_OF_SCALE[oneOf(RENDER_SCALES, source.renderScale, defaults.renderScale)]),
     antialiasing: oneOf(ANTIALIASING_MODES, source.antialiasing, defaults.antialiasing),
