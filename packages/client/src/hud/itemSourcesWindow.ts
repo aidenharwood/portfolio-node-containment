@@ -150,7 +150,7 @@ export class ItemSourcesWindow {
         return line(`${source.name}${times(source.count)}`, source.giver ? `Offered by ${source.giver}` : false, source.giver ? placeText(source.locations, 'Location unknown') : false);
       case 'contract':
         return line(
-          `${source.contracts} Directorate contract${source.contracts > 1 ? 's' : ''}`,
+          `${source.contracts} contract${source.contracts > 1 ? 's' : ''}`,
           `${source.minCount === source.maxCount ? source.minCount : `${source.minCount}–${source.maxCount}`} each · from the contract board`,
         );
       case 'starter':

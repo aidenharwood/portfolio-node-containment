@@ -26,7 +26,7 @@ import { createVoxelObject, type VoxelLayer, type VoxelObjectOptions } from '../
 import { FadeBatch, type TopMaterials } from './fadeBatch.ts';
 import { createFootprintShadows, type Footprint } from './footprintShadows.ts';
 import { FACING_STEP, type FillLight, type SconceSpot } from './wallLights.ts';
-import { LiquidSurface, SITE_09_WATER, WATER_PALETTE } from './liquidSurface.ts';
+import { LiquidSurface, STILLWATER_WATER, WATER_PALETTE } from './liquidSurface.ts';
 import { decalsForLevel } from './floorDecals.ts';
 import { BEAM_GEOMETRY, createLightBeam } from './lightBeams.ts';
 import { DecorMerger, OBJECT_FACING_YAW, objectGround, objectModelOrigin, occupiedTiles, scatterMeshes, type ChunkObjects, type IndexedPlacement } from './chunkObjects.ts';
@@ -304,7 +304,7 @@ export class ChunkView {
       this.structure = null;
       this.coolant = LiquidSurface.build(layout, 'coolant', region);
       if (this.coolant) this.root.add(this.coolant.mesh);
-      this.water = LiquidSurface.build(layout, 'water', region, layout.site09 ? SITE_09_WATER : WATER_PALETTE);
+      this.water = LiquidSurface.build(layout, 'water', region, layout.stillwater ? STILLWATER_WATER : WATER_PALETTE);
       if (this.water) this.root.add(this.water.mesh);
     });
   }

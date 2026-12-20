@@ -199,14 +199,14 @@ test('trees on the edge of a wood lift their crowns to show their trunks', () =>
   }
 });
 
-test('Site 09 paints its own continuous materials and leaves the coolant channels open', () => {
+test('Stillwater Works paints its own continuous materials and leaves the coolant channels open', () => {
   const kinds = ['wall', 'plating', 'grate', 'concrete', 'hazard', 'water'] as const;
   const base = layoutOf([kinds]);
-  const site09 = { ...base, site09: true };
+  const stillwater = { ...base, stillwater: true };
   for (let x=0; x<kinds.length; x++) {
-    assert.notEqual(tileVoxels(site09, { x, y: 0 }), tileVoxels(base, { x, y: 0 }), kinds[x]);
+    assert.notEqual(tileVoxels(stillwater, { x, y: 0 }), tileVoxels(base, { x, y: 0 }), kinds[x]);
   }
-  const sea = buildTileVolume(site09, { x: 5, y: 0, width: 1, height: 1 });
+  const sea = buildTileVolume(stillwater, { x: 5, y: 0, width: 1, height: 1 });
   assert.equal(sea.kindAt(5*R, 0, 0), VOXEL_SOLID);
   assert.equal(sea.kindAt(5*R, 1, 0), VOXEL_EMPTY);
 });

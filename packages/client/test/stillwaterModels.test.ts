@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Group } from 'three';
-import { SITE_09_BUILDERS } from '../src/render/models/site09Models.ts';
+import { STILLWATER_BUILDERS } from '../src/render/models/stillwaterModels.ts';
 
-test('the scanner displays the two matches only after check-in', () => {
-  const [profiles] = SITE_09_BUILDERS.site09Reader().animated;
-  const display = new Group();
-  profiles!.animate(display, 0, 0, false);
-  assert.equal(display.visible, false);
-  profiles!.animate(display, 1, 0, true);
-  assert.equal(display.visible, true);
+test('the echo is visible inside the vessel only after personal re-containment', () => {
+  const [echo] = STILLWATER_BUILDERS.stillwaterVault().animated;
+  const part = new Group();
+  echo!.animate(part, 0, 0, false);
+  assert.equal(part.visible, false);
+  echo!.animate(part, 1, 0, true);
+  assert.equal(part.visible, true);
 });
 
 test('the two maglocks slide together and are already closed when a recruit returns', () => {
-  const [, left, right] = SITE_09_BUILDERS.site09Vault().animated;
+  const [, left, right] = STILLWATER_BUILDERS.stillwaterVault().animated;
   const a = new Group(), b = new Group();
   const frame = (time: number, used: boolean) => {
     left!.animate(a, time, 0, used);
@@ -32,7 +32,7 @@ test('the two maglocks slide together and are already closed when a recruit retu
 });
 
 test('all facility fixtures including animated signs build and animate on both sides of a lockdown', () => {
-  for (const [name, build] of Object.entries(SITE_09_BUILDERS)) {
+  for (const [name, build] of Object.entries(STILLWATER_BUILDERS)) {
     const model = build(1);
     assert.ok(model.base.bounds, name);
     for (const {animate} of model.animated) {
@@ -42,15 +42,4 @@ test('all facility fixtures including animated signs build and animate on both s
       assert.ok(part.position.toArray().every(Number.isFinite), name);
     }
   }
-});
-
-test('cutting the feed turns off the broadcast screens and the tracking eyes for that character', () => {
-  const { animated } = SITE_09_BUILDERS.site09Array();
-  const visibility = (used:boolean) => animated.map(({animate}) => {
-    const part = new Group();
-    animate(part,1,0,used);
-    return part.visible;
-  });
-  assert.deepEqual(visibility(false),[true,false,true]);
-  assert.deepEqual(visibility(true),[false,true,false]);
 });

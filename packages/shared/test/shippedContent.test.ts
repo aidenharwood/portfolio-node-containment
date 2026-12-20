@@ -41,16 +41,16 @@ test('every Site lift runs from its headhouse down to its facility level and bac
   }
 });
 
-test('the opening quest can be finished on Site 09', () => {
+test('the opening quest can be finished in Alderwick and Stillwater Works', () => {
   const opening = GAME_CONTENT.quests.get(GAME_CONTENT.newCharacter.startingQuestId ?? '');
   assert.ok(opening, 'new characters start on a quest');
-  const home = ['site-09'].map((id) => GAME_CONTENT.districts.get(id));
+  const home = ['alderwick','stillwater'].map((id) => GAME_CONTENT.districts.get(id));
   const placed = new Set(home.flatMap((district) => (district?.creatures ?? []).map((creature) => creature.creatureId)));
   const people = new Set(home.flatMap((district) => (district?.npcs ?? []).map((npc) => npc.npcId)));
   for (const step of opening.steps) {
     for (const objective of step.objectives) {
-      if (objective.type === 'defeat' || objective.type === 'contain') assert.ok(placed.has(objective.creatureId), `${objective.creatureId} lives on the site09`);
-      if (objective.type === 'talkTo') assert.ok(people.has(objective.npcId), `${objective.npcId} stands on the site09`);
+      if (objective.type === 'defeat' || objective.type === 'contain') assert.ok(placed.has(objective.creatureId), `${objective.creatureId} lives in the first region`);
+      if (objective.type === 'talkTo') assert.ok(people.has(objective.npcId), `${objective.npcId} stands in the first region`);
     }
   }
 });

@@ -104,18 +104,18 @@ test('nothing that should hang on a wall hangs in the air', () => {
   assert.ok(checked > 0);
 });
 
-test('Calder scenery is grounded and the SOS beacon switches off for the character who answered', async () => {
-  const { CALDER_BUILDERS } = await import('../src/render/models/calderModels.ts');
+test('Alderwick landmarks are grounded and each closed W1 valve shows a green lamp', async () => {
+  const { MERIDIAN_BUILDERS } = await import('../src/render/models/meridianModels.ts');
   const { Object3D } = await import('three');
-  for (const [name, build] of Object.entries(CALDER_BUILDERS)) {
-    const parts = build(1);
+  for (const [name, build] of Object.entries(MERIDIAN_BUILDERS)) {
+    const parts = build();
     assert.equal(parts.base.bounds?.min[1], 0, name);
     assert.ok(mountOf(name as WorldObjectModel), name);
   }
-  const lamp = CALDER_BUILDERS.calderPhone().animated[0]!;
+  const lamp = MERIDIAN_BUILDERS.meridianValve().animated[0]!;
   const part = new Object3D();
   lamp.animate(part, 0.1, 1, false);
-  assert.ok(part.visible);
-  lamp.animate(part, 0.1, 1, true);
   assert.ok(!part.visible);
+  lamp.animate(part, 0.1, 1, true);
+  assert.ok(part.visible);
 });

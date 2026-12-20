@@ -77,7 +77,7 @@ export function createLoginScreen(connection: GameConnection): Screen {
     h('div', { className: 'login-layout' },
       h('header', { className: 'terminal-brand' },
         h('img', { src: '/favicon.svg', alt: '', width: 40, height: 30 }),
-        'Meridian Directorate',
+        'MCorp',
       ),
       h('section', { className: 'auth-panel' },
         h('h1', { className: 'brand-title' }, 'Containment', h('span', {}, 'Online')),

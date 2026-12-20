@@ -30,11 +30,11 @@ export function storeLocation(location: WorldLocation, content: GameContent): Di
   return content.levels.get(location.levelId)?.layout.toLocalPoint(location.position) ?? location;
 }
 
+const retired = new Set(['ember-shoal','site-09','calder','calder-central','glass-mile','kiln-belt','low-rows','vault-16','kiln-42','ward-07']);
+
 export function restoreLocation(stored: unknown, content: GameContent): WorldLocation {
-  // The retired prototype used a different floor plan. Bring anyone still
-  // there to the clean checkpoint without changing their quest or equipment.
-  if (content.levels.has('site-09') && ((isDistrictLocation(stored) && stored.districtId === 'ember-shoal') ||
-      (isLevelLocation(stored) && stored.levelId === 'ember-shoal'))) return content.newCharacter.startingLocation;
+  const former = isLevelLocation(stored) ? stored.levelId : isDistrictLocation(stored) ? stored.districtId : isLegacyZoneLocation(stored) ? stored.zoneId : undefined;
+  if (content.levels.has('alderwick') && former && retired.has(former)) return content.newCharacter.startingLocation;
   if (isLevelLocation(stored)) {
     return isWalkable(stored, content) ? stored : mainFloorSpawn(content);
   }

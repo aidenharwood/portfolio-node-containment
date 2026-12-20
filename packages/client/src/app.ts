@@ -76,7 +76,7 @@ export class App implements AppNavigator {
   private enterRealm(realm: Realm): void {
     // A full navigation replaces both the socket and all cached terrain workers.
     const url = new URL(location.href);
-    url.searchParams.set('world', realm);
+    url.searchParams.set('world', realm === 'breakwater' ? 'meridian' : realm);
     if (realm !== CLIENT_REALM) {
       location.assign(url);
       return;
@@ -110,14 +110,15 @@ export class App implements AppNavigator {
       const selected = new URL(location.href).searchParams.get('world');
       if (selected === 'kitefall') {
         this.mount('worlds', flightScreen(this.connection, () => this.enterRealm('span'), true));
-      } else if (selected === 'breakwater' || selected === 'span') this.enterRealm(selected);
+      } else if (selected === 'meridian') this.enterRealm('breakwater');
+      else if (selected === 'breakwater' || selected === 'span') this.enterRealm(selected);
       else this.showWorlds();
     });
     this.connection.on('world.entered', () => {
       if (this.screenName !== 'game') this.mount('game', createGameScreen(this));
     });
     this.connection.onStatus((status) => {
-      if (status === 'closed') this.mount('connecting', statusScreen('Connection to the Span lost.', true));
+      if (status === 'closed') this.mount('connecting', statusScreen('Connection to world lost.', true));
     });
   }
 

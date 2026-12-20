@@ -125,4 +125,4 @@ export * from './content/levels/recipes.ts';
 export * from './content/levels/shippedContext.ts';
 export { PREFABS } from './content/prefabs/index.ts';
 export * from './content/furnishingKit.ts';
-export { CITY_ID, WARDS as CALDER_WARDS } from './content/span/calder.ts';
+export { GREENWAY, WORKS } from './content/span/meridian.ts';

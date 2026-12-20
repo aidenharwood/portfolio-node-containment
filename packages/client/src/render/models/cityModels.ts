@@ -1,5 +1,5 @@
-import { CALDER_BUILDERS } from "./calderModels.ts";
-import { SITE_09_BUILDERS } from './site09Models.ts';
+import { MERIDIAN_BUILDERS } from "./meridianModels.ts";
+import { STILLWATER_BUILDERS } from './stillwaterModels.ts';
 import type { WorldObjectModel } from '@containment/shared';
 import type { Object3D } from 'three';
 import { darken, jitter, lighten, noise3 } from '../voxel/palette.ts';
@@ -2098,8 +2098,8 @@ const spindleNeedle: Builder = () => {
 };
 
 export const CITY_BUILDERS: Readonly<Record<CityModel, Builder>> = {
-  ...SITE_09_BUILDERS,
-  ...CALDER_BUILDERS,
+  ...STILLWATER_BUILDERS,
+  ...MERIDIAN_BUILDERS,
   streetLamp,
   pathLight,
   bollard,

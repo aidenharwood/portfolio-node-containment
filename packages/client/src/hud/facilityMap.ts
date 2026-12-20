@@ -1,33 +1,25 @@
-import { CITY_ID, GAME_CONTENT, innermostArea, npcQuestMarker, type PointOfInterest, type QuestLog, type ResolvedLevel, type RouteGoal, type TileKindId, type TilePoint } from '@containment/shared';
+import { GREENWAY, GAME_CONTENT, innermostArea, npcQuestMarker, type PointOfInterest, type QuestLog, type ResolvedLevel, type RouteGoal, type TileKindId, type TilePoint } from '@containment/shared';
 import { MAP_AMBER, MAP_CYAN, MAP_TILES } from './mapPalette.ts';
 
-const FLOORS: Record<string, string> = {
-  records: '#405584', intake: '#224b70', isolation: '#683951',
-  concourse: '#493e79', botany: '#186358', cryo: '#20607b',
-  pumps: '#554264', reactor: '#81452f', signal: '#702c49',
-};
-
-const CITY_STREETS: Record<string, string> = {
-  'calder-central': '#2a517b', 'low-rows': '#6e3057', 'glass-mile': '#1d5b57', 'kiln-belt': '#614043',
+const COUNTRYSIDE: Partial<Record<TileKindId,string>> = {
+  grass:'#486f4a', water:'#23476a', dirt:'#c5a56c', paving:'#98887c', boards:'#c08147', soil:'#754e36',
 };
 
 export function facilityTile(level: ResolvedLevel, point: TilePoint, kind: TileKindId): string {
-  if (kind === 'water') return '#091327';
+  const area = innermostArea(level.areas, point);
+  if (level.id === GREENWAY) {
+    if (kind === 'grass' && area?.id === 'bank') return '#834c3b';
+    return COUNTRYSIDE[kind] ?? MAP_TILES[kind];
+  }
+  if (kind === 'water' || kind === 'coolant') return '#091327';
   if (kind === 'wall') return '#7faaca';
   if (kind === 'grate') return '#426180';
-  const area = innermostArea(level.areas, point);
-  if (level.id === CITY_ID) {
-    if (kind === 'track') return '#67cbef';
-    if (kind === 'cladding') return '#83a6cf';
-    if (area?.safe === false) return '#8c482e';
-    if (kind === 'asphalt') return '#141e36';
-    if (area?.id === 'tram-terminal') return '#5277aa';
-    return CITY_STREETS[area?.districtId ?? ''] ?? MAP_TILES[kind];
-  }
+  if (kind === 'hazard') return '#c17c45';
   if (area?.id === 'threshold') return '#226277';
   if (area?.id === 'vault') return '#783b44';
-  if (kind === 'hazard') return '#c17c45';
-  return FLOORS[area?.id ?? ''] ?? MAP_TILES[kind];
+  if (area?.id === 'west') return '#75482e';
+  if (area?.id === 'east') return '#394e78';
+  return MAP_TILES[kind];
 }
 
 // A vendor can also offer a case. Give new cases the first icon at their

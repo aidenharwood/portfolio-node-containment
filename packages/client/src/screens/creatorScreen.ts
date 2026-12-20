@@ -191,7 +191,7 @@ export function createCreatorScreen(app: AppNavigator, canGoBack: boolean): Scre
     backdrop.element,
     h('div', { className: 'creator-layout' },
       h('header', { className: 'screen-header' },
-        h('div', {}, h('p', { className: 'eyebrow' }, CLIENT_REALM === 'breakwater' ? 'Breakwater · Intake' : 'The Span · Intake'), h('h1', {}, 'New Operative')),
+        h('div', {}, h('p', { className: 'eyebrow' }, CLIENT_REALM === 'breakwater' ? 'New Meridian · Intake' : 'The Span · Intake'), h('h1', {}, 'New Operative')),
         h('button', { className: 'button ghost', onclick: () => canGoBack ? app.showRoster() : app.showWorlds() }, canGoBack ? 'Back to files' : 'Worlds'),
       ),
       h('div', { className: 'creator-columns' },

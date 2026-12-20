@@ -19,7 +19,7 @@ export class GameConnection {
 
   static defaultUrl(): string {
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${protocol}//${location.host}/ws${CLIENT_REALM === 'breakwater' ? '?world=breakwater' : ''}`;
+    return `${protocol}//${location.host}/ws${CLIENT_REALM === 'breakwater' ? '?world=meridian' : ''}`;
   }
 
   connect(): Promise<void> {

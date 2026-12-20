@@ -236,13 +236,26 @@ test('the salvage bell begins the story without displacing recruits already trai
   assert.deepEqual(resumed.objectiveProgress, [1, 0]);
 });
 
-test('a recruit checks in, reports the duplicate to Nia and seals Cell 09', () => {
+test('a recruit rings the Alderwick bell and draws equipment before entering W1', () => {
   const tutorial = quests.get(GAME_CONTENT.newCharacter.startingQuestId!)!;
   const fresh = startQuest(tutorial, probe).progress;
-  const scan = advanceQuest(tutorial, fresh, { type: 'interactedWith', objectId: 's09-reader' }, probe);
-  assert.equal(scan.progress.stepId, 'vale');
-  const director = advanceQuest(tutorial, scan.progress, { type: 'talkedTo', npcId: 'dr-nia' }, probe);
-  assert.equal(director.progress.stepId, 'whistle');
-  const signal = advanceQuest(tutorial, director.progress, { type: 'interactedWith', objectId: 's09-vault' }, probe);
-  assert.equal(signal.progress.stepId, 'kit');
+  const ring = advanceQuest(tutorial, fresh, { type: 'interactedWith', objectId: 'well-bell' }, probe);
+  assert.equal(ring.progress.stepId, 'vale');
+  const director = advanceQuest(tutorial, ring.progress, { type: 'talkedTo', npcId: 'dr-nia' }, probe);
+  assert.equal(director.progress.stepId, 'kit');
+  const kit = advanceQuest(tutorial, director.progress, { type: 'talkedTo', npcId: 'tech-bo' }, probe);
+  assert.equal(kit.progress.stepId, 'equip');
+});
+
+test('two dust and a kill cannot substitute for a live W1 capture', () => {
+  const quest = quests.get('the-thirteenth-stroke')!;
+  const stepIndex = quest.steps.findIndex(step => step.id === 'wisp');
+  const stocked = {...probe, countItem: (id:string) => id === 'trace-dust' ? 2 : 0};
+  const current = {...startQuest(quest,probe).progress, stepId:'wisp', stepIndex, objectiveProgress:[0,0]};
+  const kill = advanceQuest(quest,current,{type:'defeated',creatureId:'well-echo'},stocked);
+  assert.equal(kill.progress.stepId,'wisp');
+  const substitute = advanceQuest(quest,kill.progress,{type:'contained',creatureId:'sim-wisp'},stocked);
+  assert.equal(substitute.progress.stepId,'wisp');
+  const caught = advanceQuest(quest,substitute.progress,{type:'contained',creatureId:'well-echo'},stocked);
+  assert.equal(caught.progress.stepId,'seal');
 });

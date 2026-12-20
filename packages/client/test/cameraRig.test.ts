@@ -78,7 +78,7 @@ test('portrait starts wider, keeps pinch zoom on resize and restores framing on 
   assert.ok(Math.abs(distance() - 22) < 0.01);
 });
 
-test('Site 09 clears the phone HUD on arrival and keeps player framing between levels', () => {
+test('Alderwick clears the phone HUD on arrival and keeps player framing between levels', () => {
   const rig = new CameraRig();
   rig.resize(390, 780);
   rig.frameSiteIntake(true);

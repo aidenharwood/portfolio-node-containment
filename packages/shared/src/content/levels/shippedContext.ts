@@ -1,4 +1,4 @@
-import { SPAN_DISTRICTS, CALDER_DISTRICTS } from '../span/districts.ts';
+import { SPAN_DISTRICTS, MERIDIAN_DISTRICTS } from '../span/districts.ts';
 import { LAYOUT_SOURCES } from '../districts/layouts/index.ts';
 import { landFrom, SHIPPED_LANDS } from '../land/index.ts';
 import type { DistrictId } from '../../ids.ts';
@@ -6,7 +6,7 @@ import type { DistrictDefinition } from '../../world/district.ts';
 import { firstHollowOf } from '../../world/layout.ts';
 import type { LevelContext } from '../../world/level.ts';
 
-const SHIPPED_DISTRICTS: ReadonlyMap<DistrictId, DistrictDefinition> = new Map([...SPAN_DISTRICTS, ...CALDER_DISTRICTS].map((district) => [district.id, district]));
+const SHIPPED_DISTRICTS: ReadonlyMap<DistrictId, DistrictDefinition> = new Map([...SPAN_DISTRICTS, ...MERIDIAN_DISTRICTS].map((district) => [district.id, district]));
 
 export const SHIPPED_CONTEXT: LevelContext = {
   districtOf: (id) => {

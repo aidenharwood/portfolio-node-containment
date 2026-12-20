@@ -6,7 +6,7 @@ const districtAt = (content: GameContent, location: WorldLocation): DistrictId |
 export function returnUnfinishedTrainee(record: CharacterRecord, content: GameContent): CharacterRecord {
   const start = content.newCharacter.trainingLocation;
   const here = districtAt(content, record.location);
-  if (here === districtAt(content, start)) return record;
+  if (here === districtAt(content, start) || here === 'stillwater') return record;
   const stillTraining = Object.values(record.quests).some((progress) => {
     const quest = content.quests.get(progress.questId);
     const step = quest?.steps[progress.stepIndex];

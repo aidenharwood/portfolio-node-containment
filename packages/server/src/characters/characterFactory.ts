@@ -28,7 +28,12 @@ export function withStartingQuest(quests: QuestLog, inventory: InventoryState, e
     isEquipped: (itemId: ItemId) => isEquipped(equipment, itemId),
     levelOf: () => 1,
   };
-  return { ...quests, [startingQuest.id]: startQuest(startingQuest, probe).progress };
+  // Site 09 steps have no targets in New Meridian. Keep all other progress,
+  // including the coast follow-up if a veteran has already taken the ferry.
+  const continuing = content.levels.has('alderwick')
+    ? Object.fromEntries(Object.entries(quests).filter(([id]) => content.quests.has(id)))
+    : quests;
+  return { ...continuing, [startingQuest.id]: startQuest(startingQuest, probe).progress };
 }
 
 export function createCharacterRecord(

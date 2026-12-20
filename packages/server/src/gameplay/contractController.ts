@@ -88,7 +88,7 @@ export class ContractController {
     if (sweptBoard) {
       const bonus = SWEEP_BONUS_COMMENDATIONS[cadence];
       this.effects.apply(player, [{ type: 'giveItem', itemId: COMMENDATION_ITEM_ID, count: bonus }]);
-      this.host.notify(player, 'success', `Every ${CADENCE_LABEL[cadence]} contract cleared. The Directorate adds ${bonus} bonus commendations.`);
+      this.host.notify(player, 'success', `Every ${CADENCE_LABEL[cadence]} contract cleared. You earn ${bonus} bonus commendations.`);
     }
   }
 }

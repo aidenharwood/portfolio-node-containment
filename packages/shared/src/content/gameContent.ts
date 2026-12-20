@@ -1,8 +1,6 @@
-import { HOTPOT, HOTPOT_RECIPE, ROWS_OBJECTS, TABLE_ZERO } from './span/lowRows.ts';
-import { CALDER_STOPS, CALDER_LINES, CITY_LEVEL, CITY_BASEMENTS } from './span/calder.ts';
-import { CALDER_DIALOGUES, CALDER_NPCS, CALDER_OBJECTS, CROSS_TALK, LAST_SERVICE } from './span/calderCases.ts';
-import { FACILITY_CREATURES, FACILITY_DIALOGUES, FACILITY_QUESTS, FACILITY_STAFF } from './span/facility.ts';
-import { SITE_DIALOGUES, secondSkin, siteDialogue } from './span/quests/breakwater.ts';
+import { HOTPOT, HOTPOT_RECIPE } from './span/hotpot.ts';
+import { GREENWAY, MERIDIAN_LEVELS, STROKE } from './span/meridian.ts';
+import { WELL_DIALOGUES, meridianQuest, coastDialogue } from './span/quests/meridian.ts';
 import { drawLand } from '../world/landPlan.ts';
 import { parseLandPlan } from '../world/landSchema.ts';
 import { buildDistrict } from '../world/layout.ts';
@@ -35,8 +33,8 @@ import { buildInstallations } from './installations.ts';
 import { SHIPPED_LANDS } from './land/index.ts';
 import { buildLevelIndex, locate, type LevelIndex } from './levelIndex.ts';
 import { OVERWORLD, OVERWORLD_RECIPE, SPAWN_DISTRICT_ID } from './levels/overworld.ts';
-import { breachLife, site09Kit, siteGear } from './span/site09.ts';
-import { BELOW_LEVELS, SITE_09_RECIPE } from './levels/below.ts';
+import { breachLife, meridianKit, siteGear, wellEcho } from './span/waterworks.ts';
+import { BELOW_LEVELS } from './levels/below.ts';
 import { CURRENCY_ITEMS } from './catalog/currency.ts';
 import { CREATURE_UNIQUES, FIELD_GEAR, FIELD_GEAR_RECIPES } from './catalog/uniques.ts';
 import { MASTERY_MANTLES } from './catalog/mastery.ts';
@@ -48,7 +46,7 @@ import { STORAGE_LOCKER } from './catalog/services.ts';
 import { TRANSIT_ASSEMBLIES, TRANSIT_OBJECTS } from './catalog/transit.ts';
 import { combineDialogues } from './catalog/dialogueKit.ts';
 import { SPAN_CREATURES } from './span/creatures.ts';
-import { CALDER_DISTRICTS, SPAN_DISTRICTS } from './span/districts.ts';
+import { MERIDIAN_DISTRICTS, SPAN_DISTRICTS } from './span/districts.ts';
 import { liftsFor, SPAN_LIFTS, SPAN_RELICS } from './span/lifts.ts';
 import { MEGASTRUCTURE_KIT } from './span/megastructures.ts';
 import { SPAN_KIT } from './span/objects.ts';
@@ -101,12 +99,13 @@ function indexById<T extends { readonly id: string }>(entries: readonly T[]): Re
   return index;
 }
 
+// The existing storage key keeps New Meridian on its own roster and market.
 export type Realm = 'span' | 'breakwater';
 
 function originalGeography() {
   const land = drawLand(parseLandPlan(originalLand));
   const squares = SQUARE_LAYOUT_IDS.map(id => buildDistrict(ORIGINAL_LAYOUTS[id] ?? LAYOUT_SOURCES[id], land));
-  const districts = indexById([...squares, ...SPAN_BELOW.filter(d => d.id !== 'site-09')]);
+  const districts = indexById([...squares, ...SPAN_BELOW]);
   const overworld = OVERWORLD_RECIPE({
     ...SHIPPED_CONTEXT, landOf: () => land, districtOf: id => districts.get(id)!,
   });
@@ -114,17 +113,36 @@ function originalGeography() {
   return { districts, overworld: { ...overworld, name: 'The Span' }, lifts, lands: new Map([[land.plan.id, land]]) };
 }
 
+// These are data-only catalogues shared with the original Span. Rebind
+// references to the new tutorial and localise prose without changing save
+// keys for persistent gear, NPCs, contracts or the original realm.
+function corporateName(text: string): string {
+  return text.replace(/(?:[Tt]he )?(?:Meridian )?Directorate/g, 'MCorp').replace(/DIRECTORATE/g, 'MCORP');
+}
+
+function meridianStory(value: unknown): unknown {
+  if (value === TUTORIAL_QUEST_ID) return STROKE;
+  if (typeof value === 'string') return corporateName(value);
+  if (Array.isArray(value)) return value.map(meridianStory);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key,v]) => [key,meridianStory(v)]));
+  return value;
+}
+
 export function buildGameContent(realm: Realm): GameContent {
   const { districts: DISTRICTS, overworld, lifts, lands } = realm === 'span' ? originalGeography() : {
-    districts: indexById([...SPAN_DISTRICTS, ...CALDER_DISTRICTS]), overworld: OVERWORLD, lifts: SPAN_LIFTS, lands: SHIPPED_LANDS,
+    districts: indexById([
+      ...SPAN_DISTRICTS.map(d => ({ ...d, subtitle: corporateName(d.subtitle) })),
+      ...MERIDIAN_DISTRICTS,
+    ]),
+    overworld: OVERWORLD, lifts: SPAN_LIFTS, lands: SHIPPED_LANDS,
   };
   const kit = [STORAGE_LOCKER, ...CITY_KIT_OBJECTS, ...LANDMARK_OBJECTS, ...TRANSIT_OBJECTS, ...SPAN_KIT.objects, ...WILD_KIT.objects, ...MEGASTRUCTURE_KIT.objects, ...lifts, ...SPAN_RELICS, ...WARD_SPOTS, ...WARD_STATIONS, ...SPAN_QUEST_OBJECTS];
-  const siteEnabled = realm === 'breakwater';
-  const spawn = siteEnabled ? 'site-09' : SPAWN_DISTRICT_ID;
+  const meridian = realm === 'breakwater';
+  const spawn = meridian ? GREENWAY : SPAWN_DISTRICT_ID;
   const START = DISTRICTS.get(spawn)!.anchors!.start!;
-  const INSTALLED = buildInstallations(siteEnabled ? site09Kit([...kit, ...CALDER_OBJECTS, ...ROWS_OBJECTS], DISTRICTS.get(SPAWN_DISTRICT_ID)!.anchors!.start!, START) : kit);
+  const INSTALLED = buildInstallations(meridian ? meridianKit(kit, DISTRICTS.get(SPAWN_DISTRICT_ID)!.anchors!.start!) : kit);
   const ASSEMBLY_INDEX: ReadonlyMap<AssemblyId, AssemblyDefinition> = indexById([...ASSEMBLIES, ...TRANSIT_ASSEMBLIES, ...INSTALLED.assemblies]);
-  const LEVEL_INDEX: LevelIndex = buildLevelIndex([overworld, ...BELOW_LEVELS, ...(siteEnabled ? [SITE_09_RECIPE, CITY_LEVEL, ...CITY_BASEMENTS].map(recipe => recipe(SHIPPED_CONTEXT)) : [])], DISTRICTS, ASSEMBLY_INDEX);
+  const LEVEL_INDEX: LevelIndex = buildLevelIndex([overworld, ...BELOW_LEVELS, ...(meridian ? MERIDIAN_LEVELS.map(recipe => recipe(SHIPPED_CONTEXT)) : [])], DISTRICTS, ASSEMBLY_INDEX);
 
   function placed(districtId: DistrictId, position: TilePoint): WorldLocation {
     const location = locate(LEVEL_INDEX, districtId, position);
@@ -132,39 +150,37 @@ export function buildGameContent(realm: Realm): GameContent {
     return location;
   }
 
-  const quests = realm === 'span' ? SPAN_QUESTS : [...SPAN_QUESTS.map(secondSkin), ...FACILITY_QUESTS, TABLE_ZERO, CROSS_TALK, LAST_SERVICE];
-  const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : [...SPAN_QUEST_DIALOGUES.map(siteDialogue), ...SITE_DIALOGUES, ...FACILITY_DIALOGUES, ...CALDER_DIALOGUES];
+  function catalogue<T extends { readonly id: string }>(entries: readonly T[]) {
+    return indexById<T>(meridian ? meridianStory(entries) as T[] : entries);
+  }
+  const quests = realm === 'span' ? SPAN_QUESTS : SPAN_QUESTS.map(meridianQuest);
+  const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : [...SPAN_QUEST_DIALOGUES.map(coastDialogue), ...WELL_DIALOGUES];
   const lines = realm === 'span' ? SPAN_QUESTLINES : SPAN_QUESTLINES.map(line => line.id === 'act-one-intake'
-    ? { ...line, summary: 'Site 09 detects two live operatives sharing a single identity.' } : line);
-
+    ? { ...line, summary: 'Trace an impossible water bill from Alderwick to a shipwreck in the Outer Reach.' } : line);
 
   return {
-    items: indexById([...CURRENCY_ITEMS, ...WARD_MATERIALS, ...WARD_FOOD, ...(siteEnabled ? [HOTPOT] : []), ...WARD_KITS, ...(siteEnabled ? WARD_GEAR.map(siteGear) : WARD_GEAR), ...WARD_UNIQUES, ...MASTERY_MANTLES, ...CREATURE_UNIQUES, ...FIELD_GEAR, ...SPAN_QUEST_ITEMS]),
+    items: catalogue([...CURRENCY_ITEMS, ...WARD_MATERIALS, ...WARD_FOOD, ...(meridian ? [HOTPOT] : []), ...WARD_KITS, ...(meridian ? WARD_GEAR.map(siteGear) : WARD_GEAR), ...WARD_UNIQUES, ...MASTERY_MANTLES, ...CREATURE_UNIQUES, ...FIELD_GEAR, ...SPAN_QUEST_ITEMS]),
     renamedItems: RENAMED_WARD_ITEMS,
-    npcs: indexById([...SPAN_NPCS, ...WILD_NPCS, ...QUEST_FOLK_NPCS, ...(siteEnabled ? [...FACILITY_STAFF, ...CALDER_NPCS] : [])]),
-    worldObjects: indexById(INSTALLED.objects),
+    npcs: catalogue([...SPAN_NPCS, ...WILD_NPCS, ...QUEST_FOLK_NPCS]),
+    worldObjects: catalogue(INSTALLED.objects),
     assemblies: ASSEMBLY_INDEX,
-    dialogues: indexById<DialogueDefinition>(combineDialogues([...SPAN_BASE_DIALOGUES, ...WILD_DIALOGUES, ...QUEST_FOLK_DIALOGUES, ...conversations], (questId) => quests.find((quest) => quest.id === questId)?.name ?? questId)),
-    quests: indexById<QuestDefinition>(quests),
-    questlines: indexById<QuestlineDefinition>(siteEnabled ? [...lines, {
-      id:'s09-night-shift', name:'Night Shift', kind:'side', summary:'Trace the missing patients from the wards of Site 09 to the streets of Calder.',
-      questIds:[...FACILITY_QUESTS.map(quest => quest.id), TABLE_ZERO.id, CROSS_TALK.id, LAST_SERVICE.id],
-    }] : lines),
+    dialogues: catalogue<DialogueDefinition>(combineDialogues([...SPAN_BASE_DIALOGUES, ...WILD_DIALOGUES, ...QUEST_FOLK_DIALOGUES, ...conversations], (questId) => quests.find((quest) => quest.id === questId)?.name ?? questId)),
+    quests: catalogue<QuestDefinition>(quests),
+    questlines: catalogue<QuestlineDefinition>(lines),
     districts: DISTRICTS,
     levels: LEVEL_INDEX.levels,
     levelOfDistrict: LEVEL_INDEX.levelOfDistrict,
     lands,
-    regions: indexById(SPAN_REGIONS),
-    tram: buildTramNetwork(siteEnabled ? [...SPAN_TRAM_STATIONS, ...CALDER_STOPS] : SPAN_TRAM_STATIONS,
-      siteEnabled ? [...SPAN_TRAM_LINES, ...CALDER_LINES] : SPAN_TRAM_LINES, DISTRICTS, LEVEL_INDEX),
-    creatures: indexById<CreatureDefinition>(siteEnabled ? [...SPAN_CREATURES.map(breachLife), ...FACILITY_CREATURES] : SPAN_CREATURES),
-    shops: indexById(SPAN_SHOPS),
-    recipes: indexById<RecipeDefinition>([...WARD_RECIPES, ...(siteEnabled ? [HOTPOT_RECIPE] : []), ...FIELD_GEAR_RECIPES, ...SPAN_QUEST_RECIPES]),
-    contracts: indexById<ContractDefinition>(CONTRACTS),
+    regions: catalogue(SPAN_REGIONS),
+    tram: buildTramNetwork(SPAN_TRAM_STATIONS, SPAN_TRAM_LINES, DISTRICTS, LEVEL_INDEX),
+    creatures: catalogue<CreatureDefinition>(meridian ? [...SPAN_CREATURES.map(breachLife), wellEcho(SPAN_CREATURES.find(c => c.id === 'sim-wisp')!)] : SPAN_CREATURES),
+    shops: catalogue(SPAN_SHOPS),
+    recipes: catalogue<RecipeDefinition>([...WARD_RECIPES, ...(meridian ? [HOTPOT_RECIPE] : []), ...FIELD_GEAR_RECIPES, ...SPAN_QUEST_RECIPES]),
+    contracts: catalogue<ContractDefinition>(CONTRACTS),
     newCharacter: {
       startingLocation: placed(spawn, START),
       trainingLocation: placed(spawn, START),
-      startingQuestId: TUTORIAL_QUEST_ID,
+      startingQuestId: meridian ? STROKE : TUTORIAL_QUEST_ID,
       kit: STANDARD_ISSUE_KIT,
     },
   };
@@ -174,7 +190,7 @@ export function buildGameContent(realm: Realm): GameContent {
 // own URL, so their creator passes the same realm via WorkerOptions.name.
 const runtime = globalThis as { location?: { search: string }; name?: string; document?: unknown };
 export const CLIENT_REALM: Realm = !runtime.location || (runtime.document
-  ? runtime.location.search.split(/[?&]/).includes('world=breakwater')
+  ? ['meridian','breakwater'].includes(new URLSearchParams(runtime.location.search).get('world') ?? '')
   : runtime.name === 'breakwater') ? 'breakwater' : 'span';
 
 export const GAME_CONTENT = buildGameContent(CLIENT_REALM);

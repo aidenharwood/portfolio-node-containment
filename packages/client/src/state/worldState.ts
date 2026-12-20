@@ -254,8 +254,8 @@ export class WorldState {
     const position = this.selfEntity?.to;
     if (!position || !level) return undefined;
     const area = innermostArea(level.areas, position);
-    if (level.id === 'calder' && area?.id !== 'streets') return area;
-    return level.id === 'site-09' ? area : undefined;
+    if (level.id === 'alderwick' && area?.id !== 'parish') return area;
+    return level.id === 'stillwater' ? area : undefined;
   }
 
   currentDistrict(): DistrictDefinition | undefined {

@@ -12,8 +12,8 @@ export function attachWebSocketGateway(httpServer: Server, original: MessageRout
   server.on('connection', (socket, request) => {
     // The connection owns its realm until disconnect. A character message
     // cannot switch repositories or move a player into the other simulation.
-    const router = breakwater && new URL(request.url ?? '/', 'http://localhost').searchParams.get('world') === 'breakwater'
-      ? breakwater : original;
+    const world = new URL(request.url ?? '/', 'http://localhost').searchParams.get('world');
+    const router = breakwater && (world === 'meridian' || world === 'breakwater') ? breakwater : original;
     const session = new ClientSession(socket, request.socket.remoteAddress ?? 'unknown');
     let queue = Promise.resolve();
 

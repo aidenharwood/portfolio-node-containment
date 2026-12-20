@@ -139,7 +139,7 @@ export function createGameScreen(app: AppNavigator): Screen {
   const destination = h('h2');
   const deployment = h('div', { className: 'deployment', role: 'status' },
     h('img', { src: '/favicon.svg', alt: '', width: 56, height: 42 }),
-    h('p', { className: 'eyebrow' }, 'Meridian Directorate · Deploying'),
+    h('p', { className: 'eyebrow' }, 'MCorp · Deploying'),
     destination,
     h('div', { className: 'deployment-signal' }),
   );

@@ -12,29 +12,43 @@ A footpath through an orchard ends at a municipal pump house. Every apple in the
 
 ## First playable coast
 
+[Play New Meridian](https://containment.aidenharwood.uk/?world=meridian) · [Play the original Span](https://containment.aidenharwood.uk/?world=span)
+
+![The well, market, forge and working mill on Alderwick Green](packages/client/public/meridian.webp)
+
 ```
-                           N
-       Pine wood      ~ river ~    W1 pump house
-           |          ~       ~         |  ↓
-      North ford ===== timber bridge == |  Stillwater Works
-           |          ~       ~         |  intake → cut-offs
-      Alderwick       ~       ~    east bank  → wet well
-      well • forge    ~       ~         |
-      market • inn === low bridge ======+
-           |          ~       ~
-      Ferry pier — Outer Reach
+     Alderwick parish · 96 × 80                  W1 · 52 × 46
+                  north                               north
+                    ↑                                   ↑
+   Pine wood     ~ river ~    Pump house          Pressure vessel
+       |         ~       ~       |                / Wet well  \
+   Bell Orchard == high bridge ==+          West valve   |   East valve
+   and mill      ~       ~       |           Filters     |   Turbines
+       |         ~       ~     East bank          \     |     /
+   Village well === low bridge ==+                  Intake
+   Inn • forge   ~       ~       |                    ↓
+       |         ~       ~    The Scald             Lift up
+   Ferry pier → Outer Reach
 ```
 
 **The Thirteenth Stroke** starts with a well that rings for every household in Alderwick. There are twelve houses. Provision at the village, cross the river, isolate the feeds in W1 and recover the source alive. Seal the wet well and go back to hear who the extra bell was for. The restored inspection line gives a permanent short route between the well and W1. The first run teaches movement, field work, fabrication, food, trading, storage, contracts, combat styles, study, loot and containment. The follow-up at Lantern Quay covers the exchange and trams.
 
-The ferry keeps the existing Outer Reach coast, its economy and longer quest chain accessible while new mainland terrain is built. The original Span remains a separate world. Site 09, Calder and their cases retire. Keep existing accounts, inventories, skills and the internal realm key. Return stranded characters to the well and give returning operatives the new case.
+| The MCorp pump house on the east bank | The wet well directly below W1 |
+| --- | --- |
+| ![W1 entrance](docs/visuals/meridian/pump-house.webp) | ![W1 pressure vessel](docs/visuals/meridian/wet-well.webp) |
+
+The ferry keeps the existing Outer Reach coast, its economy and longer quest chain accessible while new mainland terrain is built. The original Span remains a separate world. Site 09, Calder and their cases are retired. Returning characters keep their account, equipment, supplies, skills and coast progress. The new case opens at the well, including for people who finished the former tutorial. Old Breakwater links still work.
+
+### Building the next stretch
+
+The two layouts come from [the landscape generator](scripts/span/meridian.ts). Run `node scripts/span/writeMeridian.ts` after changing the paths, areas or spawns. The main layout generator includes the same maps. The [level definitions](packages/shared/src/content/span/meridian.ts) own the arrival points. The [waterworks catalogue](packages/shared/src/content/span/waterworks.ts) links entrances, local objects and the creature to the [case](packages/shared/src/content/span/quests/meridian.ts). Run `node --test packages/server/test/meridian.test.ts` to walk the complete trip with server actions.
 
 ## Mainland expansion order
 
 | Stretch | What draws you off the road | MCorp facility and containment rule | Lasting local benefit |
 | --- | --- | --- | --- |
 | 1. Alderwick and the east bank | Village workbenches, orchard paths and an impossible bell | W1 Stillwater Works. Isolate both feeds, capture the echo, seal its tank | Inspection shortcut |
-| 2. Saltmarsh west of the ford | Eel weirs, a flooded chapel and a tide clock you can repair | S2 Weather relay. Triangulate a fogbank that steals place names before entering it | A marked low-tide crossing |
+| 2. Saltmarsh west of the orchard | Eel weirs, a flooded chapel and a tide clock you can repair | S2 Weather relay. Triangulate a fogbank that steals place names before entering it | A marked low-tide crossing |
 | 3. Ironcut beyond the pines | Quarry terraces, a scrap caravan and apprentice smelters | F3 Rolling mill. Redirect heat to separate a living casting from the line | Public furnace and freight stop |
 | 4. The Narrows downstream | A floating market, rooftop gardens and rented augmentations | H4 Clinic. Match patients to their shadows during a blackout | Night ferry and a new medicine |
 | 5. Crown Station and the corporate heights | Tram junction, arbitration hall and a vertical street of tiny shops | A5 Records. Recover the original property deed before the district is erased | Cross-city tram and access to MCorp archives |

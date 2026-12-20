@@ -142,14 +142,8 @@ import gallowglassUndercity from './gallowglass-undercity.json' with { type: 'js
 import nullBelow from './null-below.json' with { type: 'json' };
 import tallowHolding from './tallow-holding.json' with { type: 'json' };
 import vesperDeep from './vesper-deep.json' with { type: 'json' };
-import site09 from './site-09.json' with { type: 'json' };
-import calderCentral from './calder-central.json' with { type: 'json' };
-import glassMile from './glass-mile.json' with { type: 'json' };
-import kilnBelt from './kiln-belt.json' with { type: 'json' };
-import lowRows from './low-rows.json' with { type: 'json' };
-import vault16 from './vault-16.json' with { type: 'json' };
-import kiln42 from './kiln-42.json' with { type: 'json' };
-import ward07 from './ward-07.json' with { type: 'json' };
+import alderwick from './alderwick.json' with { type: 'json' };
+import stillwater from './stillwater.json' with { type: 'json' };
 
 export const LAYOUT_SOURCES: Readonly<Record<DistrictId, unknown>> = {
   'combine-blocks': combineBlocks,
@@ -295,14 +289,8 @@ export const LAYOUT_SOURCES: Readonly<Record<DistrictId, unknown>> = {
   'null-below': nullBelow,
   'tallow-holding': tallowHolding,
   'vesper-deep': vesperDeep,
-  'site-09': site09,
-  'calder-central': calderCentral,
-  'glass-mile': glassMile,
-  'kiln-belt': kilnBelt,
-  'low-rows': lowRows,
-  'vault-16': vault16,
-  'kiln-42': kiln42,
-  'ward-07': ward07,
+  'alderwick': alderwick,
+  'stillwater': stillwater,
 };
 
 export const SQUARE_LAYOUT_IDS: readonly DistrictId[] = [
@@ -452,15 +440,9 @@ export const BELOW_LAYOUT_IDS: readonly DistrictId[] = [
   'null-below',
   'tallow-holding',
   'vesper-deep',
-  'site-09',
 ];
 
-export const CALDER_LAYOUT_IDS: readonly DistrictId[] = [
-  'calder-central',
-  'glass-mile',
-  'kiln-belt',
-  'low-rows',
-  'vault-16',
-  'kiln-42',
-  'ward-07',
+export const MERIDIAN_LAYOUT_IDS: readonly DistrictId[] = [
+  'alderwick',
+  'stillwater',
 ];

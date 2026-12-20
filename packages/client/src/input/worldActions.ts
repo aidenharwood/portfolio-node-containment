@@ -64,7 +64,7 @@ export function actionsForTarget(target: PickTarget | null, context: ActionConte
           { verb: 'Whisper', subject: entity.name, subjectTone: 'player', run: () => context.whisper(entity.name) },
           { verb: 'Invite to party', subject: entity.name, subjectTone: 'player', run: () => context.connection.send({ type: 'party.invite', name: entity.name }) },
           { verb: 'Add contact', subject: entity.name, subjectTone: 'player', run: () => context.connection.send({ type: 'friends.add', name: entity.name }) },
-          { verb: 'Examine', subject: entity.name, subjectTone: 'player', run: () => context.examine(`${entity.name}, a fellow Directorate operative.`) },
+          { verb: 'Examine', subject: entity.name, subjectTone: 'player', run: () => context.examine(`${entity.name}, a fellow operative.`) },
         ];
       }
       const npc = entity.npcId ? GAME_CONTENT.npcs.get(entity.npcId) : undefined;
