@@ -2,6 +2,7 @@ import {
   chunkKeyOf,
   chunkOf,
   facingBetween,
+  samePoint,
   walkableTilesNear,
   type Facing,
   type AreaId,
@@ -123,7 +124,7 @@ export class World {
     player.interestChunk = null;
     level.broadcastNear(player.position, { type: 'world.entityDespawned', entityId: player.entityId });
     for (const npc of level.npcs.values()) {
-      if (npc.engagedWith === player.entityId) npc.engagedWith = null;
+      npc.listeners.delete(player.entityId);
     }
     for (const creature of level.creatures.values()) {
       if (creature.targetId !== player.entityId) continue;
@@ -212,7 +213,9 @@ export class World {
       const watched = level.watchedChunks();
       level.rebuildBodies();
       for (const npc of level.npcs.values()) {
-        if (watched.has(chunkKeyOf(npc.position))) this.advanceNpc(npc, level, moves);
+        // Keep scheduled residents moving through unwatched chunks so they
+        // can return to a player waiting at the other end of the route.
+        if (npc.definition.route?.length || watched.has(chunkKeyOf(npc.position))) this.advanceNpc(npc, level, moves);
       }
       for (const creature of level.creatures.values()) {
         if (watched.has(chunkKeyOf(creature.position))) this.advanceCreature(creature, level, moves);
@@ -241,8 +244,29 @@ export class World {
   }
 
   private advanceNpc(npc: Npc, level: LevelInstance, moves: EntityMove[]): void {
-    if (npc.engagedWith) return;
-    this.advanceWalker(npc, npc.definition.wanderRadius, level, moves);
+    if (npc.listeners.size) return;
+    const route = npc.definition.route;
+    if (!route?.length) {
+      this.advanceWalker(npc, npc.definition.wanderRadius, level, moves);
+      return;
+    }
+    if (npc.pauseTicks > 0) {
+      npc.pauseTicks--;
+      return;
+    }
+    if (!npc.path.length) {
+      // A conversation clears the walking path, but never skips a stop.
+      const stop = route[npc.nextStop]!;
+      const arrived = samePoint(npc.position, stop);
+      const path = arrived ? null : level.pathBetween(npc.position, stop, false, NPC_WANDER_SEARCH_LIMIT);
+      if (!path?.length) {
+        npc.nextStop = (npc.nextStop + 1) % route.length;
+        npc.pauseTicks = stop.waitTicks;
+        return;
+      }
+      npc.path = path;
+    }
+    this.advanceWalker(npc, 0, level, moves);
   }
 
   private advanceCreature(creature: Creature, level: LevelInstance, moves: EntityMove[]): void {

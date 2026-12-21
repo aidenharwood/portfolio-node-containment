@@ -1,5 +1,6 @@
 import { HOTPOT, HOTPOT_RECIPE } from './span/hotpot.ts';
 import { FLOODLINE, MERIDIAN_LEVELS, UNIT_THIRTEEN } from './span/meridian.ts';
+import { WASH_QUEST, WASH_DIALOGUES, NIGHT_PATCH, NIGHT_PATCH_RECIPE } from './span/quests/rinseRow.ts';
 import { FLOODLINE_DIALOGUES, LAST_PASSENGER, meridianQuest, coastDialogue } from './span/quests/meridian.ts';
 import { drawLand } from '../world/landPlan.ts';
 import { parseLandPlan } from '../world/landSchema.ts';
@@ -153,13 +154,13 @@ export function buildGameContent(realm: Realm): GameContent {
   function catalogue<T extends { readonly id: string }>(entries: readonly T[]) {
     return indexById<T>(meridian ? meridianStory(entries) as T[] : entries);
   }
-  const quests = realm === 'span' ? SPAN_QUESTS : [...SPAN_QUESTS.map(meridianQuest), LAST_PASSENGER];
-  const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : [...SPAN_QUEST_DIALOGUES.map(coastDialogue), ...FLOODLINE_DIALOGUES];
+  const quests = realm === 'span' ? SPAN_QUESTS : [...SPAN_QUESTS.map(meridianQuest), LAST_PASSENGER, WASH_QUEST];
+  const conversations = realm === 'span' ? SPAN_QUEST_DIALOGUES : [...SPAN_QUEST_DIALOGUES.map(coastDialogue), ...FLOODLINE_DIALOGUES, ...WASH_DIALOGUES];
   const lines = realm === 'span' ? SPAN_QUESTLINES : SPAN_QUESTLINES.map(line => line.id === 'act-one-intake'
     ? { ...line, summary: 'Trace a stolen identity from Floodline’s water grid to a shipwreck in the Outer Reach.' } : line);
 
   return {
-    items: catalogue([...CURRENCY_ITEMS, ...WARD_MATERIALS, ...WARD_FOOD, ...(meridian ? [HOTPOT] : []), ...WARD_KITS, ...(meridian ? WARD_GEAR.map(siteGear) : WARD_GEAR), ...WARD_UNIQUES, ...MASTERY_MANTLES, ...CREATURE_UNIQUES, ...FIELD_GEAR, ...SPAN_QUEST_ITEMS]),
+    items: catalogue([...CURRENCY_ITEMS, ...WARD_MATERIALS, ...WARD_FOOD, ...(meridian ? [HOTPOT, NIGHT_PATCH] : []), ...WARD_KITS, ...(meridian ? WARD_GEAR.map(siteGear) : WARD_GEAR), ...WARD_UNIQUES, ...MASTERY_MANTLES, ...CREATURE_UNIQUES, ...FIELD_GEAR, ...SPAN_QUEST_ITEMS]),
     renamedItems: RENAMED_WARD_ITEMS,
     npcs: catalogue([...(meridian ? MERIDIAN_NPCS : SPAN_NPCS), ...WILD_NPCS, ...QUEST_FOLK_NPCS]),
     worldObjects: catalogue(INSTALLED.objects),
@@ -168,7 +169,7 @@ export function buildGameContent(realm: Realm): GameContent {
     quests: catalogue<QuestDefinition>(quests),
     questlines: catalogue<QuestlineDefinition>(meridian ? [...lines, {
       id: 'floodline-cases', name: 'Floodline', kind: 'side', summary: 'Investigate reports that MCorp deleted from the public record.',
-      questIds: [LAST_PASSENGER.id],
+      questIds: [LAST_PASSENGER.id, WASH_QUEST.id],
     }] : lines),
     districts: DISTRICTS,
     levels: LEVEL_INDEX.levels,
@@ -183,7 +184,7 @@ export function buildGameContent(realm: Realm): GameContent {
     ),
     creatures: catalogue<CreatureDefinition>(meridian ? [...SPAN_CREATURES.map(breachLife), ...FLOODLINE_CREATURES, wellEcho(SPAN_CREATURES.find(c => c.id === 'sim-wisp')!)] : SPAN_CREATURES),
     shops: catalogue(meridian ? MERIDIAN_SHOPS : SPAN_SHOPS),
-    recipes: catalogue<RecipeDefinition>([...WARD_RECIPES, ...(meridian ? [HOTPOT_RECIPE] : []), ...FIELD_GEAR_RECIPES, ...SPAN_QUEST_RECIPES]),
+    recipes: catalogue<RecipeDefinition>([...WARD_RECIPES, ...(meridian ? [HOTPOT_RECIPE, NIGHT_PATCH_RECIPE] : []), ...FIELD_GEAR_RECIPES, ...SPAN_QUEST_RECIPES]),
     contracts: catalogue<ContractDefinition>(CONTRACTS),
     newCharacter: {
       startingLocation: placed(spawn, START),

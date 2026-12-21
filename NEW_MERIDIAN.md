@@ -27,7 +27,7 @@ The first 96 × 80 district covers two canal banks. Block 12 has pod housing, a 
     Block 12 scanner ── RIG                 │                │
        Eel Express ───── South bridge ──────┤             Intake lift
              │                           Outfall
-         Riverbus ⇄ Bellwater Lock
+Rinse Row ─ Riverbus ⇄ Bellwater Lock
 ```
 
 **Unit Thirteen** begins at the red retinal scanner. Follow Dr Nia’s tip to Bo, salvage hardware, fabricate protection, synthesise medicine and prepare a meal with Uma. Learn storage and contracts before crossing the canal. Inside W1, switch weapons, study the riot frames and report to Sol. Isolate both water feeds, capture a Pipe Mimic alive and seal the pressure vessel. Killing a mimic alone leaves the breach open.
@@ -35,6 +35,10 @@ The first 96 × 80 district covers two canal banks. Block 12 has pod housing, a 
 Return to Block 12 and run the same scan again. The tenant count changes. Nia unlocks a permanent inspection shuttle between the scanner and the airlock. The investigation continues by riverbus to Tug 41 and the exchange and tram lesson at Lantern Quay. The Night Express also runs directly from north Floodline to the quay.
 
 **Street trading** works from the pavement. Tap EEL for raw provisions at Uma’s prices or look for the steaming CUP sign for a hot meal. The BOLT conveyor buys materials and sells parts. Bo and his RIG garage will take equipment too. The MED kiosks undercut the pink dose dispensers. Completing Unit Thirteen adds smoked eel to EEL and grip tincture to the dispensers.
+
+**Rinse Row** lies west of the riverbus. Follow Pip from EEL to the pink WASH sign or take the pier walk past PATCH. Read the tags on the apron rails. The patch machine takes rag bundles for wire and plating. Gus walks between the tram and the clinic, and Inez checks the east bank meters.
+
+**Lost in the Wash** opens after Unit Thirteen. Ask Mina at WASH about her brother’s coat. Listen to the drum and the pier call box in either order, then try the shift call on Dew’s voice lock. Return to Mina to unlock heated Night Patches for two rag bundles each. A level 5 biochemist can also synthesise one from a rag bundle, trace dust and greens. Visit Dew again after the case and try joining in at the call box.
 
 **The Last Passenger** opens after Unit Thirteen. Find Max west of the scanner, answer the disconnected hotline, then check a child’s ticket with Rae at the station and Jin at the W1 perimeter. Decide whether to play the recording in public or seal it. Max remembers your choice. Either ending adds Glowpot to the Night Cup menu.
 
@@ -59,4 +63,4 @@ Open the Spill first. Extend Floodline’s west streets, give pedestrians two ro
 
 Edit [the district generator](scripts/span/meridian.ts) and run `node scripts/span/writeMeridian.ts`. The [levels](packages/shared/src/content/span/meridian.ts) own arrivals. The [object catalogue](packages/shared/src/content/span/waterworks.ts) links the [case](packages/shared/src/content/span/quests/meridian.ts) to the [street models](packages/client/src/render/models/meridianModels.ts) and [surface materials](packages/client/src/render/world/floodlineGround.ts).
 
-Run `node --test packages/server/test/meridian.test.ts` for the empty-pack case and the tram round trip. Check early entry, defeat, reconnects, repeat visits and a second operative’s independent seal. On a phone, check scanner selection, map pins and the W1 entrance at default zoom.
+Run `node --test packages/server/test/{meridian,meridianMarket,rinseRow}.test.ts` for the empty-pack case and the tram round trip. Check early entry, defeat, reconnects, repeat visits and a second operative’s independent seal. On a phone, check scanner selection, map pins and the W1 entrance at default zoom.

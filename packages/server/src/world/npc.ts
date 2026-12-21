@@ -7,7 +7,9 @@ export class Npc {
   position: TilePoint;
   facing: Facing = 'south';
   path: TilePoint[] = [];
-  engagedWith: EntityId | null = null;
+  readonly listeners = new Set<EntityId>();
+  nextStop = 0;
+  pauseTicks = 0;
 
   constructor(placement: NpcPlacement, definition: NpcDefinition) {
     this.entityId = `npc:${placement.instanceId}`;

@@ -6,6 +6,13 @@ import type { Condition } from '../rules/conditions.ts';
 import type { GameEffect } from '../rules/effects.ts';
 import type { DoorDefinition } from './doors.ts';
 
+/** A regular stop on a resident’s circuit in level coordinates. */
+export interface NpcStop {
+  readonly x: number;
+  readonly y: number;
+  readonly waitTicks: number;
+}
+
 export interface NpcDefinition {
   readonly id: NpcId;
   readonly name: string;
@@ -16,6 +23,7 @@ export interface NpcDefinition {
   readonly dialogueId?: DialogueId;
   readonly shopId?: string;
   readonly wanderRadius: number;
+  readonly route?: readonly NpcStop[];
 }
 
 export type WorldObjectModel =
@@ -86,6 +94,7 @@ export type WorldObjectModel =
   | 'shipRadio'
   | 'shipFunnel'
   | 'rationScanner' | 'tenement' | 'filterTower' | 'uplinkTower' | 'rigShop' | 'medBay' | 'eelBar' | 'cupBar' | 'boltBar'
+  | 'coinWash' | 'patchBooth' | 'dryingRack' | 'callBox' | 'lintTrap'
   | 'magBike' | 'signalLamp' | 'doseVend' | 'hotline' | 'effluent' | 'isolationGate'
   | 'meridianSign' | 'meridianPier' | 'meridianWorks' | 'meridianValve' | 'meridianHatch'
   | 'stillwaterVault'

@@ -118,6 +118,7 @@ export class ShopWindow implements InventoryMode {
   }
 
   private renderStock(shop: ShopDefinition, scrip: number, self: SelfState): HTMLElement {
+    const currency = shop.currency && GAME_CONTENT.items.get(shop.currency.itemId);
     return h('ul', { className: 'shop-stock' },
       ...offeredListings(shop, self.quests).map((listing) => {
         const item = GAME_CONTENT.items.get(listing.itemId);
@@ -126,7 +127,8 @@ export class ShopWindow implements InventoryMode {
         const row = h('li', { className: `shop-row rarity-${item.rarity}` },
           h('img', { className: 'shop-icon', src: itemIconUrl(item), alt: '' }),
           h('span', { className: 'shop-name' }, item.name),
-          h('span', { className: `shop-price${scrip < listing.price ? ' unaffordable' : ''}` }, `${listing.price}`),
+          h('span', { className: `shop-price${scrip < listing.price ? ' unaffordable' : ''}` }, `${listing.price}`,
+            currency && h('img', { className:'shop-currency', src:itemIconUrl(currency), alt:currency.name, title:currency.name })),
           h('button', { className: 'button small', type: 'button', disabled: scrip < listing.price, onclick: () => buy(1) }, 'Buy'),
           item.maxStack > 1
             ? h('button', { className: 'button ghost small', type: 'button', disabled: scrip < listing.price * BULK_QUANTITY, onclick: () => buy(BULK_QUANTITY) }, `×${BULK_QUANTITY}`)

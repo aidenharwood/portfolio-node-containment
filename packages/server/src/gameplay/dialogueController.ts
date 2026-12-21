@@ -40,7 +40,7 @@ export class DialogueController {
     }
 
     this.close(player);
-    npc.engagedWith = player.entityId;
+    npc.listeners.add(player.entityId);
     this.world.faceNpc(npc, player.position, this.world.levelOf(player));
     player.dialogue = { dialogueId: dialogue.id, nodeId: entryNode, npcInstanceId: npc.placement.instanceId };
     this.enterNode(player, dialogue, entryNode);
@@ -67,7 +67,7 @@ export class DialogueController {
   close(player: Player): void {
     if (!player.dialogue) return;
     const npc = this.world.findLevelOf(player)?.npcs.get(player.dialogue.npcInstanceId);
-    if (npc?.engagedWith === player.entityId) npc.engagedWith = null;
+    npc?.listeners.delete(player.entityId);
     player.dialogue = null;
     player.send({ type: 'dialogue.closed' });
   }

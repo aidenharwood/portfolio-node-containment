@@ -24,7 +24,7 @@ test('every Floodline counter opens its own shop from a walkable edge', () => {
   const { grid } = h.gameplay.world.levelOf(h.player);
   const counters: Record<string,string> = {
     'fl-eel':'eel-express', 'fl-bolt':'bolt-exchange', 'fl-cup':'night-cup',
-    'fl-vend':'dose-bank', 'fl-clinic':'med-kiosk', 'rig-shop':'rig-lab',
+    'fl-vend':'dose-bank', 'fl-clinic':'med-kiosk', 'rig-shop':'rig-lab', 'fl-patch':'patch-counter',
   };
   for (const [objectId, shopId] of Object.entries(counters)) {
     const placements = district.objects.filter(o => o.objectId === objectId);

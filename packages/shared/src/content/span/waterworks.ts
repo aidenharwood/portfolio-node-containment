@@ -1,4 +1,4 @@
-import { FLOODLINE, WORKS, ARRIVAL, HEADHOUSE, INTAKE, UNIT_THIRTEEN } from './meridian.ts';
+import { FLOODLINE, WORKS, ARRIVAL, HEADHOUSE, INTAKE, LOST_IN_THE_WASH, UNIT_THIRTEEN } from './meridian.ts';
 import type { ItemDefinition } from '../../gear/items.ts';
 import type { CreatureDefinition } from '../../combat/creatures.ts';
 import type { WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
@@ -16,6 +16,11 @@ const pieces: Piece[] = [
   ['eelBar','fl-eel','Eel Express','Uma’s self-service counter. The franchise number doubles as a biohazard permit.',3,2],
   ['cupBar','fl-cup','Night Cup','An automatic noodle bar. The ticket printer keeps feeding a receipt for car zero back into the slot.',3,2],
   ['boltBar','fl-bolt','Bolt Exchange','A magnetic hopper sorts scrap by weight. It has a separate price for anything that moves.',3,2],
+  ['coinWash','fl-wash','Rinse Row laundry','WASH · MCorp industrial delousing. A wet coat hangs in mid-air behind the glass.',5,3],
+  ['patchBooth','fl-patch','Patch Works','An automatic unpicker. The green slot takes rag bundles instead of money.',3,2],
+  ['dryingRack','fl-rack','Apron rail','Each apron has a tag with a name and a decontamination date.',4,1],
+  ['callBox','fl-horn','Riverbus call box','A four-track recording of the last shift before the voice locks went on.'],
+  ['lintTrap','fl-lint','Overflow trap','Every lost pocket on the west bank drains here.'],
   ['magBike','fl-bike','Courier bike','A stripped induction bike. The ignition still wants a thumbprint.',2,1],
   ['signalLamp','fl-guide','Streetlight','The municipal colour code for potable water.'],
   ['doseVend','fl-vend','Dose dispenser','A sealed dose drops into the tray with a small, very human sigh.'],
@@ -81,6 +86,21 @@ export function meridianKit(kit: readonly WorldObjectDefinition[], port: TilePoi
       case 'fl-eel': return {...obj,interactions:[trade('eel-express')],light:{color:'#ff4835',radius:5,intensity:1.15}};
       case 'fl-cup': return {...obj,interactions:[trade('night-cup')],light:{color:'#ff9045',radius:5,intensity:1.1}};
       case 'fl-bolt': return {...obj,interactions:[trade('bolt-exchange')],light:{color:'#26edff',radius:5,intensity:1.1}};
+      case 'fl-wash': return {...obj,light:{color:'#ff438d',radius:6,intensity:1.15},
+        interactions:[{verb:'Listen',effects:[{type:'notify',text:'TAP. TAP. Two sharp knocks against the glass. The coat holds its breath, waiting for an answer from the pier.'}]}]};
+      case 'fl-patch': return {...obj,interactions:[trade('patch-counter')],light:{color:'#55fcb6',radius:4,intensity:1}};
+      case 'fl-rack': return {...obj,interactions:[{verb:'Check tags',effects:[{type:'notify',
+        text:'A note pinned to the last apron reads “Check the overflow trap at the end of the little jetty southwest of WASH. Finders keepers. — Pip”'}]}]};
+      case 'fl-horn': return {...obj,light:{color:'#ffaf2a',radius:3,intensity:1.15},
+        interactions:[
+          {verb:'Replay',effects:[{type:'notify',text:'A deckhand answers the laundry with one long whistle. Then a click. “Voice access revoked by MCorp Water.”'}]},
+          {verb:'Join in',conditions:[completed(LOST_IN_THE_WASH)],failureText:'Dew touches the lock at his throat. His sister works at WASH, west of the pier.',
+            effects:[{type:'notify',text:'“Oh the tide came in and the boss fell out…” The loudspeaker answers in perfect harmony. “And we clocked him off for swimming!”'}]},
+        ]};
+      case 'fl-lint': return {...obj,interactions:[{verb:'Fish out',oncePerCharacter:true,
+        effects:[{type:'giveItem',itemId:'rag-bundle',count:3},
+          {type:'notify',text:'Three bundles of clean cloth and a tiny sock still kicking. You put the sock back. PATCH trades for rag bundles.'}],
+        alreadyUsedText:'A very small foot kicks the underside of the grate.'}]};
       case 'street-stall':
       case 'market-stall': return {...obj,interactions:[trade('street-supplies')]};
       case 'food-stall':

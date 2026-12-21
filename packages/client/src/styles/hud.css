@@ -2187,7 +2187,14 @@
   color: var(--color-gold);
 }
 
-.shop-price::after {
+.shop-currency {
+  width: 1.35em;
+  height: 1.35em;
+  margin-left: 3px;
+  vertical-align: middle;
+}
+
+.shop-price:not(:has(.shop-currency))::after {
   content: ' ◈';
   font-size: var(--text-label);
   opacity: 0.7;

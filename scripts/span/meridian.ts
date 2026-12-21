@@ -1,4 +1,4 @@
-import { FLOODLINE, WORKS, ARRIVAL, HEADHOUSE, INTAKE } from '../../packages/shared/src/content/span/meridian.ts';
+import { FLOODLINE_ROUTES, FLOODLINE, WORKS, ARRIVAL, HEADHOUSE, INTAKE } from '../../packages/shared/src/content/span/meridian.ts';
 import { MAP_LEGEND } from '../../packages/shared/src/world/tiles.ts';
 import type { TileRect } from '../../packages/shared/src/world/geometry.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
@@ -121,6 +121,32 @@ function floodline(): DistrictLayout {
   for(const [x,y] of [[18,40],[4,47],[38,16],[29,59],[54,36],[80,36],[16,24],[13,52],[77,60]] as const) put('fl-vend',x,y);
   put('dead-phone',11,38);
   person('courier-max',13,41);
+  // Rinse Row occupies the old outfall deck west of the riverbus.
+  // A lane between the pods and WASH loops back via the pier walk.
+  paint(2,60,11,12,',');
+  paint(2,72,16,3,'=');
+  paint(3,75,4,2,'=');
+  paint(11,66,10,6,'P');
+  paint(18,68,5,3,'=');
+  paint(4,58,6,5,'.');
+  paint(10,60,3,7,'=');
+  paint(13,66,4,2,'.');
+  put('fl-wash',5,59);
+  put('fl-patch',13,66);
+  put('fl-rack',3,66);
+  put('fl-rack',10,71);
+  put('fl-lint',4,75);
+  put('fl-horn',28,70);
+  put('fl-guide',3,62);
+  put('fl-guide',7,70);
+  put('fl-guide',18,69);
+  put('w1-strip',5,74);
+  person('washer-mina',7,62);
+  person('deckhand-dew',27,71);
+  for (const [id, stops] of Object.entries(FLOODLINE_ROUTES)) {
+    const first = stops[0]!;
+    person(id, first.x, first.y);
+  }
   put('ferry',24,72);
   put('waypost',23,65);
   for(const x of [21,30]) for(const y of [68,72,75]) put('w1-strip',x,y);
@@ -136,7 +162,7 @@ function floodline(): DistrictLayout {
   person('watch-jin',76,21);
   put('waypost',78,48);
   put('scald-sample',83,48);
-  for(const [x,y] of [[82,47],[80,48],[79,49],[86,49],[67,56],[68,56],[74,50],[41,28],[38,33],[43,40],[55,24],[63,11],[81,18],[57,56],[68,61],[14,30],[6,60],[38,61]] as const) put('fl-waste',x,y);
+  for(const [x,y] of [[82,47],[80,48],[79,49],[86,49],[67,56],[68,56],[74,50],[41,28],[38,33],[43,40],[55,24],[63,11],[81,18],[57,56],[68,61],[14,30],[4,58],[38,61]] as const) put('fl-waste',x,y);
   enemy('wire-crawler',39,27);
   enemy('wire-crawler',41,34);
   enemy('patch-jay',41,18);
@@ -147,6 +173,7 @@ function floodline(): DistrictLayout {
   area('stacks','Scrap Row',{x:37,y:16,width:9,height:27},false);
   area('boundary','Stillwater Works',{x:62,y:7,width:19,height:18});
   area('bank','Outfall',{x:64,y:47,width:23,height:14},false);
+  area('rinse-row','Rinse Row',{x:2,y:57,width:19,height:20});
   area('pier','Riverbus',{x:21,y:62,width:10,height:14});
   area('tram-terminal','Floodline Station',{x:16,y:6,width:18,height:9});
   return {...b.bake(),name:'Floodline',subtitle:'New Meridian · Sector 12',tier:1,region:'kestrel-reach',

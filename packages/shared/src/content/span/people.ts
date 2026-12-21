@@ -3,7 +3,8 @@ import type { DialogueDefinition } from '../../dialogue/dialogue.ts';
 import type { ShopDefinition } from '../../economy/shop.ts';
 import type { NpcDefinition } from '../../world/entities.ts';
 import type { RegionDefinition } from '../../world/region.ts';
-import { UNIT_THIRTEEN } from './meridian.ts';
+import { NIGHT_PATCH } from './quests/rinseRow.ts';
+import { FLOODLINE_ROUTES, LOST_IN_THE_WASH, UNIT_THIRTEEN } from './meridian.ts';
 import { HOTPOT } from './hotpot.ts';
 import { CONTRACTS_OFFICE } from '../catalog/services.ts';
 
@@ -31,6 +32,7 @@ interface Resident {
   readonly look: Look;
   readonly says: string;
   readonly shop?: string;
+  readonly route?: NpcDefinition['route'];
   readonly dialogueId?: string;
 }
 
@@ -123,13 +125,27 @@ const npc = (resident: Resident): NpcDefinition => ({
   gear: [],
   dialogueId: resident.dialogueId ?? resident.id,
   ...(resident.shop ? { shopId: resident.shop } : {}),
+  ...(resident.route ? { route: resident.route } : {}),
   wanderRadius: 0,
 });
 
 // Keep the coastal shops intact. A local trader and their counter share
 // one catalogue, including any new stock earned by finishing cases.
 const localShops: Readonly<Partial<Record<string, string>>> = { 'logistics-uma':'eel-express', 'tech-bo':'rig-lab' };
-const cityResidents = RESIDENTS.map(resident => {
+const neighbours: readonly Resident[] = [
+  { id:'washer-mina', name:'Mina', title:'Rinse Row laundry', uniform:'market', look:['female','#8a5537','bun','#ff398d',{augment:'ocularImplant'}],
+    examine:'A wooden peg holds her hair up. Tiny socks are embroidered on her cuffs.', says:'I do loads by the kilo. Memories cost extra.' },
+  { id:'deckhand-dew', name:'Dew', title:'Riverbus deckhand', uniform:'civic', look:['male','#8a5537','buzz','#e8e2d4',{augment:'jawPlate',bodyType:'broad'}],
+    examine:'A little padlock blinks on his throat mic.', says:'Dew writes on his palm. “NO VOICE. ASK MY SISTER MINA.” He points west past the clothes lines.' },
+  { id:'runner-pip', name:'Pip', title:'Apron courier', uniform:'courier', look:['female','#d9a37f','braids','#5fd1b8',{faceMark:'freckles'}], route:FLOODLINE_ROUTES['runner-pip'],
+    examine:'Counts the aprons with her good hand. Counts again with the other one.', says:'Six aprons out of EEL, seven back from WASH. Ask Mina about it. Follow the west road south and look for the spinning drum.' },
+  { id:'porter-gus', name:'Gus', title:'Clinic porter', uniform:'clinic', look:['male','#6b3f28','mohawk','#17d6ed',{bodyType:'broad'}], route:FLOODLINE_ROUTES['porter-gus'],
+    examine:'Carrying his noodles on a sterile instrument tray.', says:'The clinic pays me for a six-minute break. I spend five of them waiting for CUP to finish arguing with my allergy implant.' },
+  { id:'reader-inez', name:'Inez', title:'Meter reader', uniform:'workshop', look:['female','#f6d7c3','undercut','#d8b46a',{augment:'respirator'}], route:FLOODLINE_ROUTES['reader-inez'],
+    examine:'The gauge on her wrist measures water pressure. Today it reads THURSDAY.', says:'See those drums at the outfall? I left a ration in a case up there. If you can get past the sentries, it’s yours.' },
+];
+
+const cityResidents = [...RESIDENTS, ...neighbours].map(resident => {
   const shop = localShops[resident.id];
   return shop ? { ...resident, shop } : resident;
 });
@@ -208,6 +224,9 @@ export const MERIDIAN_SHOPS: readonly ShopDefinition[] = [
   { ...store('bolt-exchange', 'Bolt Exchange', 'Feed scrap into the blue slot. Keep your sleeves clear.', [
     ['scrap-metal',4], ['scrap-plating',10], ['copper-wire',8], ['rag-bundle',4],
   ]), buysCategories:['material'] },
+  { ...store('patch-counter', 'Patch Works', 'Feed in rag bundles. Every second sleeve goes to the clinic.', [
+    ['copper-wire',2], ['scrap-plating',3], [NIGHT_PATCH.id,2,LOST_IN_THE_WASH],
+  ], false), currency:{itemId:'rag-bundle',label:'rag bundles'} },
   store('dose-bank', 'Dose Dispenser', 'Report any second heartbeat to MCorp.', [
     ['greens-poultice',14], ['grip-tincture',34,UNIT_THIRTEEN],
   ], false),
