@@ -34,6 +34,8 @@ The first 96 × 80 district covers two canal banks. Block 12 has pod housing, a 
 
 Return to Block 12 and run the same scan again. The tenant count changes. Nia unlocks a permanent inspection shuttle between the scanner and the airlock. The investigation continues by riverbus to Tug 41 and the exchange and tram lesson at Lantern Quay. The Night Express also runs directly from north Floodline to the quay.
 
+**The Last Passenger** opens after Unit Thirteen. Find Max west of the scanner, answer the disconnected hotline, then check a child’s ticket with Rae at the station and Jin at the W1 perimeter. Decide whether to play the recording in public or seal it. Max remembers your choice.
+
 | W1 quarantine entrance | Containment vessel |
 | --- | --- |
 | ![MCorp airlock](docs/visuals/meridian/airlock.webp) | ![W1 pressure vessel](docs/visuals/meridian/wet-well.webp) |

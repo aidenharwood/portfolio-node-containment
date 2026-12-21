@@ -3,11 +3,59 @@ import type { QuestDefinition, QuestStepDefinition } from '../../../quests/quest
 import { studiedFlag } from '../../../combat/study.ts';
 import { active, say } from '../../catalog/dialogueKit.ts';
 import { TUTORIAL_QUEST_ID, INTAKE_QUESTS, CRAFT_QUEST_ID, COMMONS_QUEST_ID } from './intake.ts';
+import { choiceTalk, handTo, paid, scrip } from './questKit.ts';
+import { questPay } from '../../catalog/questPay.ts';
 import { UNIT_THIRTEEN } from '../meridian.ts';
 
 const watch = (id: string) => [active(UNIT_THIRTEEN, id)];
 const notes = 'w1:armour-notes';
+const passenger = 'the-last-passenger';
+const broadcast = 'last-passenger:broadcast';
+const buried = 'last-passenger:sealed';
+const decision = 'last-passenger:decision';
+
+export const LAST_PASSENGER: QuestDefinition = {
+  id: passenger, name: 'The Last Passenger', category: 'side', recommendedLevel: 2,
+  offeredBy: 'courier-max', offerRequires: [UNIT_THIRTEEN],
+  summary: 'Max has a delivery for a passenger on tomorrow’s Night Express. The order came from a phone with no cable.',
+  steps: [
+    { id: 'call', journal: 'Answer the emergency phone just north of Max on the west side of Block 12.',
+      objectives: [{ type:'interactWith', objectId:'dead-phone', label:'Answer the hotline' }],
+      onComplete: [{ type:'notify', text:'Through a mouthful of water, a child reads out a ticket number. “Car zero. Seat thirteen. Tell Rae I’m still here.”' }] },
+    talk('station','line-rae','Find Rae','Ask Rae about car zero at Floodline Station.',
+      'Follow the main road north. Rae is outside the south doors, just east of the entrance.'),
+    talk('tape','watch-jin','Get the recording','Ask Jin for the platform recording at the W1 checkpoint.',
+      'Cross the north bridge and look for the guard east of the airlock. You can stay outside.'),
+    { id:'verdict', journal:'Return to Max and decide who gets to hear the recording.',
+      objectives:[handTo(decision,'courier-max','Decide what to do with the tape')] },
+  ],
+  ...paid([scrip(30), questPay('research',2,2)]),
+};
+
 export const FLOODLINE_DIALOGUES: readonly DialogueDefinition[] = [
+  choiceTalk({
+    npc:'courier-max', questId:passenger,
+    offer:{ text:'A kid keeps ordering a glass of water for tomorrow’s Night Express. I cut the phone line. Now it rings in my helmet. Will you pick up?', accept:'I’ll take the call.', requires:[UNIT_THIRTEEN] },
+    chat:'Someone keeps ordering a single cup of water from a dead phone. Try picking it up, just up the street.',
+    waiting:'The phone’s north of my bike. If she mentions a ticket, try Rae at the station.',
+    done:'I still carry a spare glass. Just in case.',
+  }, {
+    stepId:'verdict', signal:decision, items:[],
+    text:'That’s her. If we play the tape over the station speakers, her mum might recognise her. What if the whole platform starts hearing her too?',
+    choices:[
+      { text:'Play it. Give her a chance.', effects:[{ type:'setFlag', flag:broadcast }],
+        reply:'Rae’s patched us in. Wait. Half the platform just stood up and called her by the same name.' },
+      { text:'Seal the tape with Jin.', effects:[{ type:'setFlag', flag:buried }],
+        reply:'Jin’s got it in a soundproof box. I’ll leave the water by the tracks.' },
+    ],
+  }, [
+    [broadcast,'We get a queue of parents every night now. Every one of them has the same photograph.'],
+    [buried,'The glass is empty every morning. Nobody’s been on the platform.'],
+  ]),
+  { id:'line-rae', entries:[{ node:'ticket', conditions:[active(passenger,'station')] }],
+    nodes:{ ticket:say('Car zero was a recording booth. Kids used to do the station announcements. MCorp sank it under W1 with a girl still inside. Jin kept the last tape.') } },
+  { id:'watch-jin', entries:[{ node:'evidence', conditions:[active(passenger,'tape')] }],
+    nodes:{ evidence:say('Here. Listen to the end. That little voice says “Mind the gap” three times. On the fourth, the whole train answers. Take it to Max. Keep the volume down.') } },
   {
     id:'dr-nia',
     entries:[{node:'ring',conditions:watch('landing')},{node:'bill',conditions:watch('vale')},{node:'last',conditions:watch('debrief')}],

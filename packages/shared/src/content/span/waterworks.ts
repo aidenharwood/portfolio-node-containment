@@ -74,9 +74,7 @@ export function meridianKit(kit: readonly WorldObjectDefinition[], port: TilePoi
       case 'fl-vend': return {...obj,light:{color:'#ff2caa',radius:4,intensity:1}};
       case 'fl-eel': return {...obj,light:{color:'#ff4835',radius:5,intensity:1.15}};
       case 'dead-phone': return {...obj,light:{color:'#ffc03a',radius:3,intensity:1,flicker:true},
-        interactions:[{verb:'Answer',oncePerCharacter:true,
-          effects:[{type:'giveItem',itemId:'meridian-scrip',count:1},{type:'notify',text:'“Your emergency call was received tomorrow. Please remain submerged.” The phone refunds your scrip.'}],
-          alreadyUsedText:'You can hear your own footsteps on the line.'}]};
+        interactions:[{verb:'Answer',effects:[{type:'notify',text:'“Your emergency call was received tomorrow. Please remain submerged.”'}]}]};
       case 'scald-sample': return {...obj,interactions:[{verb:'Unseal',oncePerCharacter:true,
         effects:[{type:'giveItem',itemId:'smoked-eel'},{type:'notify',text:'A field ration and a transit slip. “Deliver Unit 13 to W1. Do not let it see your face.”'}],
         alreadyUsedText:'The packaging is wet on the inside.'}]};

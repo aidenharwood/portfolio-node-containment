@@ -68,6 +68,9 @@ test('Unit Thirteen runs from an empty pack through W1 and unlocks the inspectio
 
   const used = (id: string) => usedObjectsOf(player.record.flags).includes(level.objects.find(obj => obj.objectId === id)!.instanceId);
   check('landing');
+  talk('courier-max','take the call');
+  assert.ok(!player.record.quests['the-last-passenger']);
+  use('dead-phone');
   use('service-line');
   assert.equal(player.levelId,'floodline');
   assert.ok(player.record.location.position.y > 32,'shortcut is locked');
@@ -147,6 +150,19 @@ test('Unit Thirteen runs from an empty pack through W1 and unlocks the inspectio
   assert.deepEqual(player.record.location.position,{x:71,y:21});
   use('return-line');
   assert.deepEqual(player.record.location.position,{x:26,y:44});
+  talk('courier-max','take the call');
+  const passenger = () => player.record.quests['the-last-passenger'];
+  assert.equal(passenger()?.stepId,'call');
+  use('dead-phone');
+  assert.equal(passenger()?.stepId,'station');
+  talk('line-rae');
+  assert.equal(passenger()?.stepId,'tape');
+  talk('watch-jin');
+  assert.equal(passenger()?.stepId,'verdict');
+  talk('courier-max','Seal the tape');
+  assert.equal(passenger()?.status,'completed');
+  assert.ok(player.record.flags.includes('last-passenger:sealed'));
+  assert.ok(!player.record.flags.includes('last-passenger:broadcast'));
   use('ferry');
   assert.equal(player.record.quests['commons-rounds']?.stepId,'mess');
   assert.equal(player.levelId,'overworld');
