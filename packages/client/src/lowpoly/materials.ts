@@ -1,0 +1,156 @@
+import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, MeshLambertMaterial, RepeatWrapping, RGBAFormat, SRGBColorSpace, UnsignedByteType, Vector2, Vector4, type Material } from 'three';
+import { receiveFieldLights } from '../render/voxel/fieldLights.ts';
+import { ACTOR_FILL, VOXEL_MATERIALS } from '../render/voxel/voxelMaterials.ts';
+import { averageColour, paintSprite, spriteRgba, TEXTURE_SIZE, type TextureDefinition } from './textures.ts';
+
+const RELIEF_DEPTH = 0.025;
+const SPLAT_HEIGHT = 0.6;
+const SPLAT_SOFTNESS = 0.18;
+
+export interface TextureLibrary {
+  readonly texture: DataArrayTexture;
+  readonly layers: number;
+  readonly scroll: readonly Vector2[];
+  readonly repeats: readonly number[];
+  readonly averages: readonly number[];
+}
+
+export function buildTextureLibrary(definitions: readonly TextureDefinition[]): TextureLibrary {
+  const layers = Math.max(1, ...definitions.map((definition) => definition.id + 1));
+  const texels = TEXTURE_SIZE * TEXTURE_SIZE * 4;
+  const data = new Uint8Array(texels * layers).fill(255);
+  const scroll = Array.from({ length: layers }, () => new Vector2());
+  const repeats = new Array<number>(layers).fill(1);
+  const averages = new Array<number>(layers).fill(0xffff);
+  for (const definition of definitions) {
+    const sprite = paintSprite(definition);
+    data.set(spriteRgba(sprite), definition.id * texels);
+    scroll[definition.id]!.set(definition.scroll?.[0] ?? 0, definition.scroll?.[1] ?? 0);
+    repeats[definition.id] = 1 / definition.tilesPerRepeat;
+    averages[definition.id] = averageColour(sprite);
+  }
+  const texture = new DataArrayTexture(data, TEXTURE_SIZE, TEXTURE_SIZE, layers);
+  texture.format = RGBAFormat;
+  texture.type = UnsignedByteType;
+  texture.colorSpace = SRGBColorSpace;
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 8;
+  texture.needsUpdate = true;
+  return { texture, layers, scroll, repeats, averages };
+}
+
+const declarations = (layers: number, splat: boolean): string => `#define LOWPOLY_LAYERS ${layers}
+${splat ? '#define LOWPOLY_SPLAT' : ''}
+uniform highp sampler2DArray lowpolyTextures;
+uniform vec2 lowpolyScroll[ LOWPOLY_LAYERS ];
+uniform float lowpolyRepeats[ LOWPOLY_LAYERS ];
+uniform vec4 lowpolyGround;
+varying vec3 vLowpolyTexel;
+#ifdef LOWPOLY_SPLAT
+varying vec4 vLowpolyWeights;
+#endif
+vec2 lowpolyRise = vec2( 0.0 );
+vec4 lowpolySample( float layer, vec2 uv, vec2 dx, vec2 dy ) {
+	if ( layer < 0.0 ) return vec4( 1.0, 1.0, 1.0, 0.5 );
+	int slot = int( layer );
+	return textureGrad( lowpolyTextures, vec3( uv + lowpolyScroll[ slot ] * fieldTime, layer ), dx, dy );
+}`;
+
+const SAMPLE = `vec2 lowpolyUv = vLowpolyTexel.xy;
+vec2 lowpolyDx = dFdx( lowpolyUv );
+vec2 lowpolyDy = dFdy( lowpolyUv );
+float lowpolyLayer = floor( vLowpolyTexel.z + 0.5 );
+if ( lowpolyLayer >= 0.0 ) {
+	vec4 lowpolyHere = lowpolySample( lowpolyLayer, lowpolyUv, lowpolyDx, lowpolyDy );
+	float lowpolyRight = lowpolySample( lowpolyLayer, lowpolyUv + lowpolyDx, lowpolyDx, lowpolyDy ).a;
+	float lowpolyAbove = lowpolySample( lowpolyLayer, lowpolyUv + lowpolyDy, lowpolyDx, lowpolyDy ).a;
+	diffuseColor.rgb *= lowpolyHere.rgb;
+	lowpolyRise = vec2( lowpolyRight, lowpolyAbove ) - lowpolyHere.a;
+}
+#ifdef LOWPOLY_SPLAT
+else if ( lowpolyLayer < -1.5 ) {
+	vec4 lowpolyWeights = vLowpolyWeights / max( dot( vLowpolyWeights, vec4( 1.0 ) ), 1e-4 );
+	vec3 lowpolyColours[ 4 ];
+	vec3 lowpolyHeights[ 4 ];
+	float lowpolyPeak = -1.0;
+	for ( int slot = 0; slot < 4; slot ++ ) {
+		lowpolyColours[ slot ] = vec3( 0.0 );
+		lowpolyHeights[ slot ] = vec3( 0.0 );
+		if ( lowpolyWeights[ slot ] < 1e-3 ) continue;
+		float layer = lowpolyGround[ slot ];
+		float repeats = layer >= 0.0 ? lowpolyRepeats[ int( layer ) ] : 1.0;
+		vec2 uv = lowpolyUv * repeats;
+		vec2 dx = lowpolyDx * repeats;
+		vec2 dy = lowpolyDy * repeats;
+		vec4 here = lowpolySample( layer, uv, dx, dy );
+		lowpolyColours[ slot ] = here.rgb;
+		lowpolyHeights[ slot ] = vec3( here.a, lowpolySample( layer, uv + dx, dx, dy ).a, lowpolySample( layer, uv + dy, dx, dy ).a );
+		lowpolyPeak = max( lowpolyPeak, lowpolyWeights[ slot ] + here.a * ${SPLAT_HEIGHT.toFixed(3)} );
+	}
+	vec3 lowpolyColour = vec3( 0.0 );
+	vec3 lowpolyHeight = vec3( 0.0 );
+	float lowpolyTotal = 0.0;
+	for ( int slot = 0; slot < 4; slot ++ ) {
+		if ( lowpolyWeights[ slot ] < 1e-3 ) continue;
+		float share = max( lowpolyWeights[ slot ] + lowpolyHeights[ slot ].x * ${SPLAT_HEIGHT.toFixed(3)} - lowpolyPeak + ${SPLAT_SOFTNESS.toFixed(3)}, 0.0 );
+		lowpolyColour += lowpolyColours[ slot ] * share;
+		lowpolyHeight += lowpolyHeights[ slot ] * share;
+		lowpolyTotal += share;
+	}
+	lowpolyColour /= max( lowpolyTotal, 1e-4 );
+	lowpolyHeight /= max( lowpolyTotal, 1e-4 );
+	diffuseColor.rgb *= lowpolyColour;
+	lowpolyRise = lowpolyHeight.yz - lowpolyHeight.x;
+}
+#endif`;
+
+const RELIEF = `vec3 lowpolyAcross = dFdx( - vViewPosition );
+vec3 lowpolyUp = dFdy( - vViewPosition );
+if ( fieldHd > 0.0 && dot( lowpolyRise, lowpolyRise ) > 0.0 ) normal = fieldRelief( lowpolyAcross, lowpolyUp, normal, lowpolyRise * ${RELIEF_DEPTH.toFixed(4)}, faceDirection );`;
+
+function sampleLibrary<T extends MeshLambertMaterial>(material: T, library: TextureLibrary, ground: Vector4 | null): T {
+  const fieldCompile = material.onBeforeCompile;
+  const fieldKey = material.customProgramCacheKey;
+  const uniforms = {
+    lowpolyTextures: { value: library.texture },
+    lowpolyScroll: { value: library.scroll },
+    lowpolyRepeats: { value: library.repeats },
+    lowpolyGround: { value: ground ?? new Vector4(-1, -1, -1, -1) },
+  };
+  const splat = ground !== null;
+  material.onBeforeCompile = (shader, renderer) => {
+    fieldCompile.call(material, shader, renderer);
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\nattribute vec3 lowpolyTexel;\nvarying vec3 vLowpolyTexel;\n${splat ? 'attribute vec4 lowpolyWeights;\nvarying vec4 vLowpolyWeights;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvLowpolyTexel = lowpolyTexel;\n${splat ? 'vLowpolyWeights = lowpolyWeights;' : ''}`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <normal_pars_fragment>', `${declarations(library.layers, splat)}\n#include <normal_pars_fragment>`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${SAMPLE}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${RELIEF}`);
+  };
+  material.customProgramCacheKey = () => `${fieldKey.call(material)}-lowpoly-${library.layers}-${RELIEF_DEPTH}-${splat ? `splat-${SPLAT_HEIGHT}-${SPLAT_SOFTNESS}` : 'plain'}`;
+  return material;
+}
+
+export interface LowpolyMaterials {
+  readonly solid: MeshLambertMaterial;
+  readonly actor: MeshLambertMaterial;
+  readonly glass: MeshLambertMaterial;
+  readonly glow: Material;
+  readonly terrain: (groundLayers: readonly number[]) => MeshLambertMaterial;
+}
+
+export function createLowpolyMaterials(library: TextureLibrary): LowpolyMaterials {
+  return {
+    solid: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true })), library, null),
+    actor: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true }), ACTOR_FILL), library, null),
+    glass: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false })), library, null),
+    glow: VOXEL_MATERIALS.emissive,
+    terrain: (groundLayers) => sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true })), library, new Vector4(groundLayers[0] ?? -1, groundLayers[1] ?? -1, groundLayers[2] ?? -1, groundLayers[3] ?? -1)),
+  };
+}
