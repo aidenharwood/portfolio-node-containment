@@ -1,635 +1,474 @@
-import { turnsToSteps, type Animation, type JointPose, type Keyframe, type Skeleton } from './animation.ts';
-import { frontAngles, ModelBuilder, type LoftPainter, type LoftRing, type LoftShape, type Paint, type Point } from './builder.ts';
+import { ModelBuilder, type Paint, type Point } from './builder.ts';
 import { colourOf } from './colour.ts';
 import type { KitDefinition, KitSlot } from './config.ts';
+import { ARM, armholeSeam, armRow, FRAMES, JOINT, LEG, legRow, limbOf, moved, shoulderRing, thighSeam, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Physique, type Row } from './frame.ts';
 import { UNITS_PER_TILE, type ModelData } from './model.ts';
 
-export type Side = 1 | -1;
-export type Physique = 'male' | 'female';
-
-export const SIDES: readonly Side[] = [1, -1];
-
-export const JOINT = {
-  pelvis: 0,
-  chest: 1,
-  head: 2,
-  upperArmL: 3,
-  forearmL: 4,
-  handL: 5,
-  upperArmR: 6,
-  forearmR: 7,
-  handR: 8,
-  thighL: 9,
-  shinL: 10,
-  footL: 11,
-  thighR: 12,
-  shinR: 13,
-  footR: 14,
+export const SLOT = {
+  skin: colourOf('#c48a62'),
+  skinDeep: colourOf('#a06c4a'),
+  lips: colourOf('#9a5a44'),
+  eye: colourOf('#241a14'),
+  sclera: colourOf('#cfc8bc'),
+  hair: colourOf('#4a3020'),
+  hairLight: colourOf('#64452e'),
+  hairDeep: colourOf('#2e1c12'),
+  top: colourOf('#4a6c7c'),
+  topLight: colourOf('#6a90a2'),
+  topDeep: colourOf('#36525f'),
+  topTrim: colourOf('#28404c'),
+  under: colourOf('#8e8a80'),
+  legs: colourOf('#3c424c'),
+  legsLight: colourOf('#525a68'),
+  legsDeep: colourOf('#2a2e36'),
+  shoes: colourOf('#4c3626'),
+  shoesLight: colourOf('#6e5440'),
+  shoesDeep: colourOf('#36261a'),
+  sole: colourOf('#1a1614'),
+  belt: colourOf('#241a12'),
+  buckle: colourOf('#8c8f94'),
 } as const;
 
-export interface Limb {
-  readonly upperArm: number;
-  readonly forearm: number;
-  readonly hand: number;
-  readonly thigh: number;
-  readonly shin: number;
-  readonly foot: number;
+export type Tone = keyof typeof SLOT;
+
+const tone = (name: Tone): Paint => ({ colour: SLOT[name] });
+
+export function sculpt(build: (b: ModelBuilder) => void): ModelData {
+  const b = new ModelBuilder();
+  b.at({ scale: 1 / UNITS_PER_TILE }, () => build(b));
+  return b.build();
 }
 
-export const limbOf = (side: Side): Limb =>
-  side === 1
-    ? { upperArm: JOINT.upperArmL, forearm: JOINT.forearmL, hand: JOINT.handL, thigh: JOINT.thighL, shin: JOINT.shinL, foot: JOINT.footL }
-    : { upperArm: JOINT.upperArmR, forearm: JOINT.forearmR, hand: JOINT.handR, thigh: JOINT.thighR, shin: JOINT.shinR, foot: JOINT.footR };
-
-export const LEVEL = { ankle: 0.09, knee: 0.5, hip: 0.9, pelvis: 0.95, chest: 1.08, wrist: 0.885, elbow: 1.14, shoulder: 1.41, neck: 1.5 } as const;
-export const ARM_X = 0.216;
-export const HIP_X = 0.095;
-export const KNEE_X = 0.09;
-
-export interface Frame {
-  readonly physique: Physique;
-  readonly arm: number;
-  readonly limb: number;
-  readonly leg: number;
-  readonly head: number;
-  readonly jaw: number;
-  readonly torso: readonly LoftRing[];
-  readonly hips: readonly LoftRing[];
+interface HeadForm {
+  readonly face: readonly Row[];
+  readonly rear: readonly Row[];
+  readonly top: Point;
+  readonly nape: Row;
+  readonly sclera: Row;
+  readonly iris: Row;
+  readonly brow: Row | null;
+  readonly lips: Row;
+  readonly ear: readonly Row[];
 }
 
-export const ring = (at: number, across: number, deep: number, back: number, extra: Omit<LoftRing, 'at' | 'across' | 'deep' | 'back'> = {}): LoftRing => ({ at, across, deep, back, ...extra });
-
-export const FRAMES: Readonly<Record<Physique, Frame>> = {
+const HEADS: Readonly<Record<Physique, HeadForm>> = {
   male: {
-    physique: 'male',
-    arm: 0.218,
-    limb: 1,
-    leg: 0.094,
-    head: 1,
-    jaw: 1,
-    torso: [
-      ring(0.97, 0.152, 0.1, 0.096, { group: JOINT.pelvis }),
-      ring(1.03, 0.148, 0.098, 0.094, { group: JOINT.pelvis }),
-      ring(1.1, 0.146, 0.1, 0.095, { group: JOINT.chest }),
-      ring(1.19, 0.157, 0.108, 0.1, { group: JOINT.chest }),
-      ring(1.28, 0.17, 0.118, 0.104, { group: JOINT.chest }),
-      ring(1.35, 0.186, 0.115, 0.104, { group: JOINT.chest }),
-      ring(1.41, 0.198, 0.1, 0.098, { group: JOINT.chest, off: -0.002 }),
-      ring(1.45, 0.155, 0.08, 0.085, { group: JOINT.chest, off: -0.008 }),
-      ring(1.476, 0.075, 0.056, 0.062, { group: JOINT.chest, off: -0.01 }),
+    face: [
+      [[0, 194, 9], [4, 195, 8], [7, 198, 5], [8, 202, -1]],
+      [[0, 196, 15], [4, 197, 14], [8, 201, 8], [10, 205, 1]],
+      [[0, 201, 16], [4, 201, 14], [9, 205, 10], [11, 208, 2]],
+      [[0, 204, 16], [3, 204, 15], [10, 208, 12], [12, 210, 2]],
+      [[0, 206, 20], [3, 206, 15], [10, 208, 12], [12, 210, 2]],
+      [[0, 210, 17], [3, 210, 14], [10, 211, 11], [12, 212, 2]],
+      [[0, 213, 15], [3, 213, 14], [10, 214, 11], [12, 215, 2]],
+      [[0, 215, 16], [4, 216, 16], [10, 216, 12], [12, 217, 2]],
+      [[0, 222, 15], [5, 222, 14], [9, 222, 10], [11, 222, 1]],
+      [[0, 227, 7], [4, 227, 6], [7, 226, 3], [8, 226, -1]],
     ],
-    hips: [
-      ring(0.8, 0.05, 0.045, 0.045),
-      ring(0.84, 0.164, 0.096, 0.104),
-      ring(0.9, 0.176, 0.102, 0.112),
-      ring(0.97, 0.166, 0.109, 0.109),
-      ring(1.045, 0.158, 0.109, 0.106),
+    rear: [
+      [[8, 203, -7], [0, 204, -9]],
+      [[11, 211, -9], [0, 212, -13]],
+      [[10, 220, -10], [0, 221, -12]],
+      [[7, 226, -7], [0, 227, -7]],
+    ],
+    top: [0, 229, 0],
+    nape: [[0, 197, 7], [4, 198, 6], [4, 198, 6], [7, 201, -2], [7, 205, -7], [7, 205, -7], [0, 205, -9]],
+    sclera: [[4, 211, 14], [8, 211, 12], [9, 213, 12], [5, 213, 14]],
+    iris: [[5, 211, 14], [7, 211, 13], [7, 213, 13], [5, 213, 14]],
+    brow: null,
+    lips: [[0, 200, 16], [4, 201, 15], [0, 202, 17]],
+    ear: [
+      [[12, 208, 1], [14, 209, -2], [11, 209, -4]],
+      [[12, 215, 1], [14, 215, -2], [11, 214, -4]],
     ],
   },
   female: {
-    physique: 'female',
-    arm: 0.204,
-    limb: 0.88,
-    leg: 0.1,
-    head: 0.96,
-    jaw: 0.9,
-    torso: [
-      ring(0.97, 0.16, 0.098, 0.1, { group: JOINT.pelvis }),
-      ring(1.03, 0.142, 0.092, 0.09, { group: JOINT.pelvis }),
-      ring(1.1, 0.128, 0.088, 0.086, { group: JOINT.chest }),
-      ring(1.19, 0.138, 0.1, 0.09, { group: JOINT.chest }),
-      ring(1.27, 0.152, 0.13, 0.094, { group: JOINT.chest }),
-      ring(1.33, 0.164, 0.126, 0.096, { group: JOINT.chest }),
-      ring(1.4, 0.178, 0.098, 0.092, { group: JOINT.chest, off: -0.002 }),
-      ring(1.445, 0.14, 0.076, 0.08, { group: JOINT.chest, off: -0.008 }),
-      ring(1.472, 0.068, 0.052, 0.058, { group: JOINT.chest, off: -0.01 }),
+    face: [
+      [[0, 195, 8], [3, 196, 7], [6, 199, 4], [7, 203, -1]],
+      [[0, 197, 14], [3, 197, 13], [7, 201, 8], [9, 205, 1]],
+      [[0, 201, 14], [4, 201, 13], [8, 205, 10], [10, 208, 1]],
+      [[0, 204, 15], [2, 204, 14], [9, 208, 11], [11, 210, 1]],
+      [[0, 205, 18], [2, 206, 14], [9, 208, 11], [11, 210, 1]],
+      [[0, 209, 15], [3, 209, 13], [10, 210, 10], [11, 212, 1]],
+      [[0, 212, 14], [3, 212, 13], [10, 213, 10], [11, 214, 1]],
+      [[0, 214, 15], [4, 215, 14], [10, 215, 11], [11, 216, 1]],
+      [[0, 221, 14], [5, 221, 13], [9, 221, 9], [10, 221, 0]],
+      [[0, 225, 7], [4, 225, 6], [7, 225, 3], [8, 225, -1]],
     ],
-    hips: [
-      ring(0.8, 0.05, 0.045, 0.045),
-      ring(0.84, 0.176, 0.098, 0.112),
-      ring(0.9, 0.188, 0.104, 0.122),
-      ring(0.97, 0.168, 0.108, 0.11),
-      ring(1.045, 0.148, 0.104, 0.102),
+    rear: [
+      [[7, 203, -7], [0, 203, -9]],
+      [[10, 211, -9], [0, 211, -13]],
+      [[10, 219, -9], [0, 220, -12]],
+      [[7, 225, -7], [0, 226, -7]],
+    ],
+    top: [0, 227, 0],
+    nape: [[0, 198, 6], [3, 199, 5], [3, 199, 5], [6, 202, -2], [6, 204, -7], [6, 204, -7], [0, 204, -9]],
+    sclera: [[4, 210, 13], [8, 210, 11], [9, 212, 11], [5, 212, 13]],
+    iris: [[5, 210, 13], [7, 210, 12], [7, 212, 12], [5, 212, 13]],
+    brow: [[3, 214, 15], [7, 215, 13], [10, 214, 12], [7, 216, 13], [4, 215, 15]],
+    lips: [[0, 200, 15], [3, 201, 14], [2, 202, 14], [0, 202, 15]],
+    ear: [
+      [[11, 207, 0], [12, 208, -2], [10, 208, -4]],
+      [[11, 213, 0], [12, 213, -2], [10, 212, -4]],
     ],
   },
 };
 
-export const SLOT = {
-  skin: colourOf('#c48a62'),
-  lips: colourOf('#9a5a44'),
-  eye: colourOf('#241a14'),
-  hair: colourOf('#4a3020'),
-  hairDeep: colourOf('#2e1c12'),
-  top: colourOf('#4a6c7c'),
-  topTrim: colourOf('#28404c'),
-  legs: colourOf('#3c424c'),
-  legsTrim: colourOf('#2a2e36'),
-  shoes: colourOf('#4c3626'),
-  shoesTrim: colourOf('#8c7a64'),
-  sole: colourOf('#1a1614'),
-  belt: colourOf('#241a12'),
-  buckle: colourOf('#a8b0b8'),
-  sclera: colourOf('#e2dbd0'),
-} as const;
+const REAR_OF = [0, 0, 0, 1, 1, 1, 1, 2, 2, 3] as const;
 
-export const TORSO_ANGLES = frontAngles([-0.95, -0.72, -0.4, -0.07, 0.07, 0.4, 0.72, 0.95], 6);
-export const HEAD_ANGLES = frontAngles([-0.93, -0.62, -0.24, 0, 0.24, 0.62, 0.93], 4);
+const EYE_BAND = 5;
+const BROW_BAND = 6;
+const AHEAD: Point = [0, 0, 1];
 
-const solid = (colour: number, extra: Omit<Paint, 'colour'> = {}): Paint => ({ colour, ...extra });
-
-export function grow(rings: readonly LoftRing[], scale: number, pad: number, extra: Partial<LoftRing> = {}): LoftRing[] {
-  return rings.map((entry) => ({ ...entry, across: entry.across * scale + pad, deep: entry.deep * scale + pad, back: (entry.back ?? entry.deep) * scale + pad, ...extra }));
+function headTone(form: HeadForm, band: number, column: number): Tone {
+  if (band === 0) return 'skinDeep';
+  if (column === 0 && band === 3) return 'skinDeep';
+  if (column === 1 && band === EYE_BAND) return 'skinDeep';
+  if (column === 1 && band === BROW_BAND) return form.brow ? 'skinDeep' : 'hairDeep';
+  return 'skin';
 }
 
-export function ringAt(rings: readonly LoftRing[], y: number): LoftRing {
-  let upper = rings.findIndex((entry) => entry.at >= y);
-  if (upper === -1) upper = rings.length - 1;
-  upper = Math.max(1, upper);
-  const below = rings[upper - 1]!;
-  const above = rings[upper]!;
-  const t = Math.max(0, Math.min(1, (y - below.at) / Math.max(1e-6, above.at - below.at)));
-  const mix = (from: number, to: number) => from + (to - from) * t;
-  return {
-    at: y,
-    across: mix(below.across, above.across),
-    deep: mix(below.deep, above.deep),
-    back: mix(below.back ?? below.deep, above.back ?? above.deep),
-    off: mix(below.off ?? 0, above.off ?? 0),
-    x: mix(below.x ?? 0, above.x ?? 0),
+function head(b: ModelBuilder, body: Frame): void {
+  const form = HEADS[body.physique];
+  const rows = form.face.map((row, index): Row => [...row, ...form.rear[REAR_OF[index]!]!]);
+  const crown = rows.at(-1)!;
+  const decal = (points: Row, name: Tone, priority: number): void => {
+    b.facet(points, AHEAD, { colour: SLOT[name], flat: true, priority });
   };
-}
-
-export function surfaceZ(rings: readonly LoftRing[], y: number, x: number, round = 2, front = true): number {
-  const at = ringAt(rings, y);
-  const u = Math.min(1, Math.abs(x - (at.x ?? 0)) / Math.max(1e-6, at.across));
-  const reach = (1 - u ** round) ** (1 / round);
-  return (at.off ?? 0) + (front ? at.deep : -(at.back ?? at.deep)) * reach;
-}
-
-export function surfaceYaw(rings: readonly LoftRing[], y: number, x: number, round = 2): number {
-  const step = 0.004;
-  return -Math.atan((surfaceZ(rings, y, x + step, round) - surfaceZ(rings, y, x - step, round)) / (step * 2));
-}
-
-export const scaledAbout = (value: number, origin: number, scale: number): number => origin + (value - origin) * scale;
-
-export function headShape(frame: Frame): LoftShape {
-  const scale = frame.head;
-  const jaw = frame.jaw;
-  const rows: readonly (readonly [number, number, number, number, number])[] = [
-    [1.528, 0.036 * jaw, 0.022, 0.02, 0.05],
-    [1.546, 0.064 * jaw, 0.05, 0.05, 0.03],
-    [1.568, 0.078 * jaw, 0.076, 0.07, 0.012],
-    [1.586, 0.082, 0.088, 0.08, 0.006],
-    [1.606, 0.086, 0.094, 0.088, 0.003],
-    [1.632, 0.09, 0.098, 0.096, 0],
-    [1.652, 0.092, 0.1, 0.102, 0],
-    [1.674, 0.093, 0.102, 0.106, 0],
-    [1.69, 0.092, 0.101, 0.108, 0],
-    [1.72, 0.088, 0.094, 0.106, 0],
-    [1.75, 0.075, 0.077, 0.092, 0],
-    [1.775, 0.05, 0.05, 0.064, 0],
-    [1.788, 0.022, 0.02, 0.03, 0],
-  ];
-  return {
-    rings: rows.map(([at, across, deep, back, off]) => ({ at: scaledAbout(at, LEVEL.neck, scale), across: across * scale, deep: deep * scale, back: back * scale, off: off * scale, group: JOINT.head })),
-    angles: HEAD_ANGLES,
-    round: 2.3,
-  };
-}
-
-export const headPoint = (frame: Frame, point: Point): Point => [point[0] * frame.head, scaledAbout(point[1], LEVEL.neck, frame.head), point[2] * frame.head];
-
-type Feature = readonly (readonly [number, number])[];
-
-const FEATURE = {
-  eye: [[3, 212], [4, 213], [6, 213], [7, 212], [6, 211], [4, 211]],
-  iris: [[4, 211], [6, 211], [6, 213], [4, 213]],
-  brow: [[3, 215], [8, 215], [7, 216], [3, 216]],
-  mouth: [[-3, 202], [3, 202], [2, 201], [-2, 201]],
-} as const satisfies Readonly<Record<string, Feature>>;
-
-function faceDecal(b: ModelBuilder, frame: Frame, shape: LoftShape, feature: Feature, side: Side, colour: number, priority: number): void {
-  const points = feature.map(([across, up]): Point => {
-    const [x, y] = headPoint(frame, [(side * across) / UNITS_PER_TILE, up / UNITS_PER_TILE, 0]);
-    const z = surfaceZ(shape.rings, y, x, shape.round ?? 2);
-    return [x, y, Math.ceil(z * UNITS_PER_TILE + 0.25) / UNITS_PER_TILE];
-  });
-  b.facet(points, [0, 0, 1], { colour, flat: true, priority });
-}
-
-function head(b: ModelBuilder, frame: Frame): void {
-  const shape = headShape(frame);
-  const skin = solid(SLOT.skin);
-  b.part(JOINT.head, () => {
-    b.loft({ ...shape, paint: skin, start: skin, end: skin });
-    for (const side of SIDES) {
-      faceDecal(b, frame, shape, FEATURE.eye, side, SLOT.sclera, 1);
-      faceDecal(b, frame, shape, FEATURE.iris, side, SLOT.eye, 2);
-      faceDecal(b, frame, shape, FEATURE.brow, side, SLOT.hairDeep, 1);
-    }
-    faceDecal(b, frame, shape, FEATURE.mouth, 1, SLOT.lips, 1);
-    const at = (point: Point) => headPoint(frame, point);
-    const nose = { flat: true, colour: SLOT.skin };
-    const top = at([0, 1.66, 0.1]);
-    const tip = at([0, 1.61, 0.124]);
-    const left = at([0.018, 1.602, 0.1]);
-    const right = at([-0.018, 1.602, 0.1]);
-    const base = at([0, 1.6, 0.112]);
-    b.facet([top, left, tip], [1, 0.2, 0.7], nose);
-    b.facet([top, tip, right], [-1, 0.2, 0.7], nose);
-    b.facet([left, base, tip], [0.4, -1, 0.5], nose);
-    b.facet([right, tip, base], [-0.4, -1, 0.5], nose);
-    for (const side of SIDES) {
-      const ear = [[-0.012, 1.606], [0.008, 1.612], [0.013, 1.64], [0.008, 1.672], [-0.008, 1.678], [-0.019, 1.656], [-0.018, 1.622]] as const;
-      b.extrude({
-        profile: ear.map(([z, y]) => [z * frame.head, scaledAbout(y, LEVEL.neck, frame.head)] as const),
-        from: side * 0.083 * frame.head,
-        to: side * 0.098 * frame.head,
-        paint: skin,
-        caps: skin,
-      });
-    }
-  });
-  const neck = frame.physique === 'female' ? 0.88 : 1;
-  b.loft({
-    sides: 10,
-    rings: [
-      ring(1.43, 0.062 * neck, 0.054 * neck, 0.054 * neck, { off: -0.006, group: JOINT.chest }),
-      ring(1.5, 0.056 * neck, 0.05 * neck, 0.052 * neck, { off: -0.008, group: JOINT.head }),
-      ring(1.556, 0.052 * neck, 0.047 * neck, 0.048 * neck, { off: -0.012, group: JOINT.head }),
-    ],
-    paint: skin,
-  });
+  b.part(JOINT.head, () =>
+    b.mirror(() => {
+      b.sheet({ rows, paint: (band, column) => tone(headTone(form, band, column)) });
+      for (let column = 0; column + 1 < crown.length; column++) b.triangle(crown[column]!, crown[column + 1]!, form.top, tone('skin'));
+      b.newSurface();
+      decal(form.sclera, 'sclera', 1);
+      decal(form.iris, 'eye', 2);
+      decal(form.lips, 'lips', 1);
+      if (form.brow) decal(form.brow, 'hairDeep', 1);
+      b.newSurface();
+      b.sheet({ rows: form.ear, paint: (_band, column) => tone(column === 0 ? 'skin' : 'skinDeep') });
+      b.facet(form.ear[1]!, [0, 1, 0], tone('skin'));
+    }),
+  );
+  const collar = torsoSeam(body, 'collar', -1).map(([x, y, z]): Point => [x, y - 3, z]);
+  b.mirror(() => b.sheet({ rows: [collar, form.nape], groups: [JOINT.chest, JOINT.head], paint: tone('skinDeep') }));
 }
 
 export type HairStyle = 'crop' | 'buzz' | 'long' | 'bun' | 'ridge';
 
-type Cover = (centre: Point, band: number) => boolean;
-
-function hairShell(b: ModelBuilder, frame: Frame, scale: number, pad: number, cover: Cover, colour: number, from = 3): void {
-  const shape = headShape(frame);
-  const rings = shape.rings.slice(from).map((entry, index, all) => ({
-    ...entry,
-    at: entry.at + (index === all.length - 1 ? pad * 2.2 : index === all.length - 2 ? pad * 1.2 : 0),
-    across: entry.across * scale + pad,
-    deep: entry.deep * scale + pad,
-    back: (entry.back ?? entry.deep) * scale + pad * 1.3,
-  }));
-  b.loft({ ...shape, rings, paint: (band, _side, centre) => (cover(centre, band) ? solid(colour) : null), end: solid(colour) });
+interface HairForm {
+  readonly rows: readonly Row[];
+  readonly top: Point;
 }
 
-function hair(b: ModelBuilder, frame: Frame, style: HairStyle): void {
-  const level = (y: number) => scaledAbout(y, LEVEL.neck, frame.head);
-  const hairline = (front: number): Cover => (c) => c[1] > level(front) || (c[2] < 0.04 * frame.head && c[1] > level(1.672)) || (c[2] < -0.02 && c[1] > level(1.59));
-  const cropped = hairline(1.722);
+const HAIR: Readonly<Record<HairStyle, HairForm>> = {
+  crop: {
+    rows: [
+      [[0, 220, 16], [5, 221, 15], [10, 219, 11], [13, 216, 5], [13, 208, 2], [13, 210, -3], [10, 204, -9], [0, 203, -11]],
+      [[0, 227, 18], [5, 227, 16], [11, 225, 10], [13, 221, 4], [13, 219, 1], [14, 219, -4], [11, 216, -12], [0, 215, -16]],
+      [[0, 232, 9], [4, 231, 8], [8, 229, 5], [10, 227, 1], [10, 227, 0], [10, 227, -5], [7, 225, -11], [0, 226, -13]],
+    ],
+    top: [0, 232, -2],
+  },
+  buzz: {
+    rows: [
+      [[0, 221, 16], [5, 222, 14], [9, 220, 11], [12, 217, 4], [13, 210, 2], [13, 211, -4], [10, 204, -10], [0, 203, -13]],
+      [[0, 227, 12], [5, 226, 12], [10, 225, 8], [13, 221, 2], [13, 219, 0], [13, 219, -5], [11, 219, -12], [0, 218, -15]],
+      [[0, 230, 5], [4, 229, 5], [8, 228, 3], [9, 228, 0], [9, 228, 0], [9, 228, -5], [7, 227, -10], [0, 228, -11]],
+    ],
+    top: [0, 230, -1],
+  },
+  ridge: {
+    rows: [
+      [[0, 222, 15], [5, 222, 14], [9, 221, 11], [12, 217, 3], [13, 211, 2], [13, 211, -4], [10, 204, -10], [0, 203, -13]],
+      [[0, 227, 12], [5, 226, 12], [10, 225, 8], [13, 221, 2], [13, 219, 0], [13, 219, -5], [11, 219, -12], [0, 218, -15]],
+      [[0, 230, 5], [4, 229, 5], [8, 228, 3], [9, 228, 0], [9, 228, 0], [9, 228, -5], [7, 227, -10], [0, 228, -11]],
+    ],
+    top: [0, 230, -1],
+  },
+  bun: {
+    rows: [
+      [[0, 220, 15], [5, 220, 14], [9, 218, 11], [12, 214, 4], [12, 207, 2], [12, 209, -4], [8, 203, -9], [0, 203, -11]],
+      [[0, 226, 12], [5, 226, 12], [10, 224, 8], [13, 219, 3], [13, 218, 0], [13, 218, -5], [11, 218, -12], [0, 218, -15]],
+      [[0, 231, 3], [4, 230, 4], [8, 228, 3], [10, 227, 0], [10, 227, -1], [10, 227, -5], [8, 226, -11], [0, 228, -12]],
+    ],
+    top: [0, 231, -3],
+  },
+  long: {
+    rows: [
+      [[0, 222, 15], [5, 219, 15], [10, 214, 12], [13, 211, 6], [14, 211, 1], [14, 212, -5], [11, 211, -12], [0, 211, -15]],
+      [[0, 227, 14], [6, 227, 14], [11, 222, 10], [13, 219, 4], [14, 219, 0], [14, 219, -5], [11, 219, -12], [0, 219, -16]],
+      [[0, 231, 5], [4, 230, 5], [8, 228, 3], [10, 226, 0], [10, 226, -1], [10, 226, -5], [7, 225, -11], [0, 226, -13]],
+    ],
+    top: [0, 231, -3],
+  },
+};
+
+const KNOT: readonly Row[] = [
+  [[0, 212, -13], [3, 211, -16], [0, 210, -19]],
+  [[0, 217, -13], [7, 216, -19], [0, 214, -25]],
+  [[0, 223, -13], [6, 223, -19], [0, 222, -25]],
+  [[0, 226, -15], [2, 227, -18], [0, 227, -21]],
+];
+
+const FALL: readonly Row[] = [
+  [[9, 184, 11], [13, 180, 9], [16, 184, 0], [13, 178, -9], [6, 175, -14], [0, 178, -16]],
+  [[10, 197, 11], [14, 195, 8], [16, 196, -1], [14, 195, -9], [7, 194, -15], [0, 194, -17]],
+  [[10, 214, 12], [13, 211, 6], [14, 211, 1], [14, 212, -5], [11, 211, -12], [0, 211, -15]],
+];
+
+const CREST: readonly Row[] = [
+  [[3, 220, 15], [4, 226, 9], [4, 228, 1], [4, 225, -10], [3, 210, -14]],
+  [[0, 229, 20], [0, 238, 12], [0, 240, 1], [0, 234, -13], [0, 216, -20]],
+];
+
+function hair(b: ModelBuilder, style: HairStyle): void {
+  const form = HAIR[style];
+  const crown = form.rows.at(-1)!;
+  const shaved = style === 'buzz' || style === 'ridge';
+  const layer = (band: number): Paint => tone(shaved || band === 0 ? 'hairDeep' : band === 1 ? 'hair' : 'hairLight');
   b.part(JOINT.head, () => {
-    if (style === 'crop') hairShell(b, frame, 1.07, 0.008, cropped, SLOT.hair);
-    if (style === 'buzz') hairShell(b, frame, 1.02, 0.003, hairline(1.73), SLOT.hairDeep);
+    b.mirror(() => {
+      b.sheet({ rows: form.rows, paint: (band, column) => (style === 'long' && band === 0 && column < 3 ? tone('hair') : layer(band)) });
+      for (let column = 0; column + 1 < crown.length; column++) b.triangle(crown[column]!, crown[column + 1]!, form.top, layer(2));
+    });
     if (style === 'bun') {
-      hairShell(b, frame, 1.05, 0.006, hairline(1.728), SLOT.hair);
-      b.lathe({ x: 0, z: -0.118 * frame.head, profile: [[0, level(1.67)], [0.03, level(1.68)], [0.042, level(1.705)], [0.036, level(1.735)], [0.018, level(1.75)], [0, level(1.755)]], sides: 8, paint: solid(SLOT.hair) });
-      b.lathe({ x: 0, z: -0.104 * frame.head, profile: [[0.044, level(1.698)], [0.044, level(1.712)]], sides: 8, paint: solid(SLOT.hairDeep, { flat: true }) });
-    }
-    if (style === 'long') {
-      const k = frame.head;
-      const framed: Cover = (c) => hairline(1.725)(c, 0) || (c[2] < 0.03 * k && c[1] > level(1.6));
-      hairShell(b, frame, 1.07, 0.009, framed, SLOT.hair, 2);
-      b.loft({
-        sides: 10,
-        rings: [
-          ring(1.39, 0.098, 0.022, 0.04, { off: -0.088 }),
-          ring(1.45, 0.11, 0.034, 0.058, { off: -0.082 }),
-          ring(1.52, 0.112, 0.05, 0.076, { off: -0.062 }),
-          ring(level(1.6), 0.1 * k, 0.07 * k, 0.1 * k, { off: -0.03 * k }),
-          ring(level(1.66), 0.09 * k, 0.07 * k, 0.1 * k, { off: -0.03 * k }),
-        ],
-        paint: solid(SLOT.hair),
-        start: solid(SLOT.hairDeep),
+      b.mirror(() => {
+        b.sheet({ rows: KNOT, paint: layer });
+        b.facet(KNOT.at(-1)!, [0, 1, 0], layer(2));
       });
-      for (const side of SIDES) {
-        b.loft({
-          sides: 6,
-          round: 2.4,
-          rings: [
-            ring(1.47, 0.012, 0.014, 0.014, { x: side * 0.084 * k, off: 0.0 }),
-            ring(level(1.55), 0.015, 0.02, 0.02, { x: side * 0.091 * k, off: 0.008 * k }),
-            ring(level(1.63), 0.014, 0.024, 0.024, { x: side * 0.097 * k, off: 0.02 * k }),
-            ring(level(1.7), 0.01, 0.022, 0.022, { x: side * 0.096 * k, off: 0.026 * k }),
-          ],
-          paint: solid(SLOT.hair),
-          start: solid(SLOT.hairDeep),
-          end: solid(SLOT.hair),
-        });
-      }
     }
+    if (style === 'long') b.mirror(() => b.sheet({ rows: FALL, paint: (band, column) => tone(column === 0 ? 'hairLight' : band === 0 || column === 2 ? 'hairDeep' : 'hair'), lining: tone('hairDeep') }));
     if (style === 'ridge') {
-      hairShell(b, frame, 1.015, 0.002, hairline(1.73), SLOT.hairDeep);
-      b.loft({
-        axis: 'z',
-        sides: 6,
-        round: 2.4,
-        rings: [
-          ring(-0.13, 0.008, 0.012, 0.03, { off: level(1.63) }),
-          ring(-0.1, 0.016, 0.04, 0.04, { off: level(1.71) }),
-          ring(-0.04, 0.02, 0.055, 0.045, { off: level(1.775) }),
-          ring(0.02, 0.02, 0.055, 0.045, { off: level(1.79) }),
-          ring(0.07, 0.016, 0.04, 0.04, { off: level(1.77) }),
-          ring(0.098, 0.006, 0.014, 0.03, { off: level(1.74) }),
-        ],
-        paint: solid(SLOT.hair),
-        start: solid(SLOT.hair),
-        end: solid(SLOT.hair),
+      b.mirror(() => {
+        b.sheet({ rows: CREST, paint: (_band, column) => tone(column === 1 || column === 2 ? 'hairLight' : 'hair') });
+        b.triangle([0, 219, 15], [3, 220, 15], [0, 229, 20], tone('hairLight'));
+        b.triangle([3, 210, -14], [0, 209, -14], [0, 216, -20], tone('hair'));
       });
     }
   });
 }
 
-function beard(b: ModelBuilder, frame: Frame): void {
-  const shape = headShape(frame);
-  const width = 0.092 * frame.head;
-  const tip = ring(scaledAbout(1.508, LEVEL.neck, frame.head), 0.036, 0.02, 0.02, { off: 0.062 * frame.head, group: JOINT.head });
-  const rings = [tip, ...grow(shape.rings.slice(0, 6), 1.06, 0.007)];
+const BEARD: readonly Row[] = [
+  [[0, 188, 12], [4, 190, 10], [7, 197, 5], [9, 203, 1]],
+  [[0, 190, 17], [4, 192, 15], [9, 200, 9], [10, 206, 2]],
+  [[0, 199, 17], [5, 200, 15], [10, 205, 11], [12, 212, 2]],
+];
+
+function beard(b: ModelBuilder): void {
   b.part(JOINT.head, () =>
-    b.loft({
-      ...shape,
-      rings,
-      paint: (band, _side, c) => {
-        if (c[2] < -0.03) return null;
-        const u = Math.abs(c[0]) / width;
-        if (band <= 2) return solid(SLOT.hair);
-        if (band === 3) return u > 0.36 ? solid(SLOT.hair) : null;
-        if (band === 4) return u < 0.42 || u > 0.72 ? solid(SLOT.hair) : null;
-        if (band === 5) return u > 0.72 ? solid(SLOT.hair) : null;
-        return null;
-      },
-      start: solid(SLOT.hairDeep),
+    b.mirror(() => {
+      b.sheet({ rows: BEARD, paint: (band) => tone(band === 0 ? 'hairDeep' : 'hair') });
+      b.quad([5, 200, 15], [6, 203, 14], [3, 205, 16], [0, 203, 18], tone('hair'));
+      b.triangle([0, 203, 18], [3, 205, 16], [0, 205, 17], tone('hair'));
     }),
   );
 }
 
 export type TopStyle = 'tee' | 'jacket';
 
-export function torsoShape(frame: Frame): LoftShape {
-  return { rings: frame.torso, angles: TORSO_ANGLES, round: 2.6 };
+const SEAM_PAD: Fit = [1, 1, 0, 0, 0, 1, 1];
+const SHIRT_HEM: Fit = [136, 137, 139, 140, 139, 137, 136];
+const JACKET_HEM: Fit = [130, 131, 133, 134, 133, 131, 130];
+const CHEST_BAND = 5;
+
+const raised = (fit: Fit, by: number): Fit => (typeof fit === 'number' ? fit + by : fit.map((level) => level + by));
+const opensForArm = (band: number, column: number): boolean => band === CHEST_BAND && (column === TORSO.flank || column === TORSO.side);
+const underArm = (column: number): boolean => column === TORSO.flank || column === TORSO.side;
+
+function coat(body: Frame, hem: Fit, flare: number): Row[] {
+  return [torsoRow(body, hem, flare - 2.5), torsoRow(body, hem, flare), torsoRow(body, raised(hem, 4), flare - 0.6), torsoRow(body, 148, 1.4), torsoRow(body, 158, 1), torsoSeam(body, 'chest', SEAM_PAD), torsoSeam(body, 'yoke', SEAM_PAD), torsoSeam(body, 'collar')];
 }
 
-export function torsoRing(frame: Frame, y: number, scale: number, pad: number): LoftRing {
-  const at = ringAt(frame.torso, Math.min(y, frame.torso.at(-1)!.at));
-  return { at: y, across: at.across * scale + pad, deep: at.deep * scale + pad, back: (at.back ?? at.deep) * scale + pad, off: at.off ?? 0, group: y < LEVEL.chest ? JOINT.pelvis : JOINT.chest };
-}
+const COAT_GROUPS = [JOINT.pelvis, JOINT.pelvis, JOINT.pelvis, JOINT.chest, JOINT.chest, JOINT.chest, JOINT.chest, JOINT.chest] as const;
 
-function torso(b: ModelBuilder, frame: Frame, style: TopStyle): void {
-  const shape = torsoShape(frame);
-  const last = frame.torso.length - 2;
-  const painter: LoftPainter = (band, _side, c) => {
-    if (band === 0 || band === last) return solid(SLOT.topTrim);
-    if (style === 'jacket' && c[2] > 0.03 && Math.abs(c[0]) < 0.02) return solid(SLOT.topTrim);
-    if (style === 'tee' && band === 4 && c[2] > 0.02) return solid(SLOT.topTrim);
-    return solid(SLOT.top);
-  };
-  b.loft({ ...shape, paint: painter, end: solid(SLOT.topTrim) });
-  if (style !== 'jacket') return;
-  b.part(JOINT.chest, () => {
-    b.loft({
-      sides: 12,
-      rings: [ring(frame.torso.at(-2)!.at, 0.088, 0.07, 0.078, { off: -0.008 }), ring(1.52, 0.074, 0.062, 0.066, { off: -0.012 })],
-      paint: (_band, _side, c) => (c[2] > 0.035 && Math.abs(c[0]) < 0.03 ? null : solid(SLOT.topTrim)),
-    });
-    for (const side of SIDES) {
-      const x = side * 0.088 * (frame.physique === 'female' ? 0.92 : 1);
-      const y = frame.physique === 'female' ? 1.18 : 1.24;
-      const z = surfaceZ(frame.torso, y + 0.04, x, 2.6);
-      b.at({ x, y, z: z - 0.006, yaw: surfaceYaw(frame.torso, y + 0.04, x, 2.6) }, () => {
-        b.box([-0.032, 0, -0.004], [0.032, 0.07, 0.012], { top: solid(SLOT.topTrim), south: solid(SLOT.top), east: solid(SLOT.topTrim), west: solid(SLOT.topTrim), bottom: solid(SLOT.topTrim) });
-        b.box([-0.035, 0.055, -0.004], [0.035, 0.078, 0.016], solid(SLOT.topTrim));
-      });
-    }
+function tee(b: ModelBuilder, body: Frame): void {
+  const rows = coat(body, SHIRT_HEM, 3.5);
+  const rim = rows.at(-1)!;
+  b.mirror(() => {
+    b.sheet({ rows, groups: COAT_GROUPS, paint: (band, column) => (opensForArm(band, column) ? null : tone(band <= 1 || underArm(column) ? 'topDeep' : band === CHEST_BAND ? 'topLight' : 'top')) });
+    b.part(JOINT.chest, () => b.sheet({ rows: [rim, rim.map(([x, y, z]): Point => [x - Math.sign(x), y + 2, z - Math.sign(z)])], paint: tone('topTrim') }));
   });
 }
 
-export interface ArmRing {
-  readonly at: number;
-  readonly radius: number;
-  readonly deep: number;
-  readonly inward?: number;
+function jacket(b: ModelBuilder, body: Frame): void {
+  const rows = coat(body, JACKET_HEM, 5);
+  const opening = [0, 0, 0, 0, 0, 4, 6, 6];
+  const edged = rows.map((row, index): Row => {
+    const [front, ...rest] = row as [Point, ...Point[]];
+    const x = opening[index]!;
+    if (x === 0) return row;
+    const next = rest[0]!;
+    const t = Math.min(1, x / Math.max(1e-6, next[0]));
+    return [[x, front[1] + (next[1] - front[1]) * t, front[2] + (next[2] - front[2]) * t + 0.6], ...rest];
+  });
+  const rim = rows.at(-1)!;
+  const chest = JOINT.chest;
+  b.mirror(() => {
+    b.sheet({ rows: edged, groups: COAT_GROUPS, paint: (band, column) => (opensForArm(band, column) ? null : tone(band === 0 || underArm(column) ? 'topDeep' : band === 1 ? 'topTrim' : band === CHEST_BAND ? 'topLight' : 'top')) });
+    b.newSurface();
+    b.part(chest, () => {
+      const inner = (row: number): Row => [torsoFront(body, 0, rows[row]![0]![1], 0), edged[row]![0]!];
+      b.sheet({ rows: [inner(4), inner(5), inner(6), inner(7)], paint: tone('under') });
+      b.newSurface();
+      const lapel = (row: number, width: number): Row => {
+        const [x, y, z] = edged[row]![0]!;
+        return [[x, y, z + 1.6], torsoFront(body, x + width, y, body.physique === 'female' ? 3.6 : 3)];
+      };
+      const broad = body.physique === 'female' ? 4.2 : 7;
+      b.sheet({ rows: [lapel(4, 0), lapel(5, broad), lapel(6, 6), lapel(7, 1)], paint: tone('topTrim') });
+      b.newSurface();
+      const stand = rim.slice(TORSO.flank);
+      b.sheet({ rows: [stand, stand.map(([x, y, z], index): Point => [x * 1.08, y + (index === 0 ? 3 : 5), z * 1.08])], paint: tone('topTrim'), lining: tone('topDeep') });
+      b.newSurface();
+    });
+    const zip = (level: number, lift: number): Row => [torsoFront(body, 0, level, lift), torsoFront(body, 1.4, level, lift)];
+    b.sheet({ rows: [zip(130, 5.6), zip(134, 5), zip(148, 2), zip(158, 1.6)], groups: [JOINT.pelvis, JOINT.pelvis, chest, chest], paint: tone('topTrim') });
+  });
 }
 
-const ARM_RINGS: readonly ArmRing[] = [
-  { at: 0.885, radius: 0.033, deep: 0.032 },
-  { at: 0.95, radius: 0.039, deep: 0.036 },
-  { at: 1.03, radius: 0.046, deep: 0.042 },
-  { at: 1.1, radius: 0.044, deep: 0.041 },
-  { at: 1.14, radius: 0.042, deep: 0.04 },
-  { at: 1.2, radius: 0.046, deep: 0.044 },
-  { at: 1.29, radius: 0.051, deep: 0.048 },
-  { at: 1.35, radius: 0.056, deep: 0.053 },
-  { at: 1.4, radius: 0.054, deep: 0.054, inward: 0.002 },
-  { at: 1.43, radius: 0.046, deep: 0.05, inward: 0.008 },
-  { at: 1.452, radius: 0.031, deep: 0.04, inward: 0.016 },
-  { at: 1.466, radius: 0.012, deep: 0.022, inward: 0.026 },
-];
-
-export interface ArmCut {
-  readonly at: number;
-  readonly outward: number;
-}
-
-export function armRings(frame: Frame, side: Side, scale = 1, pad = 0, cuts: readonly ArmCut[] = []): LoftRing[] {
-  const limb = limbOf(side);
-  const radiusAt = (y: number) => {
-    const upper = Math.max(1, ARM_RINGS.findIndex((entry) => entry.at >= y));
-    const below = ARM_RINGS[upper - 1]!;
-    const above = ARM_RINGS[upper]!;
-    const t = (y - below.at) / (above.at - below.at);
-    return { radius: below.radius + (above.radius - below.radius) * t, deep: below.deep + (above.deep - below.deep) * t };
-  };
-  const make = (at: number, radius: number, deep: number, extra: number, inward = 0): LoftRing => {
-    return {
-      at,
-      across: radius * frame.limb * scale + pad + extra,
-      deep: deep * frame.limb * scale + pad + extra,
-      back: deep * frame.limb * scale + pad + extra,
-      x: side * (frame.arm - inward),
-      group: at < LEVEL.elbow ? limb.forearm : limb.upperArm,
-    };
-  };
-  const rings: LoftRing[] = [];
-  const thickness = (y: number) => cuts.reduce((sum, cut) => (y > cut.at ? cut.outward : sum), 0);
-  for (const entry of ARM_RINGS) {
-    for (const cut of cuts) {
-      const previous = rings.at(-1);
-      if (previous && previous.at < cut.at && entry.at > cut.at) {
-        const { radius, deep } = radiusAt(cut.at);
-        const lower = cuts.filter((other) => other.at < cut.at).at(-1)?.outward ?? 0;
-        rings.push(make(cut.at, radius, deep, lower), make(cut.at, radius, deep, cut.outward));
-      }
-    }
-    rings.push(make(entry.at, entry.radius, entry.deep, thickness(entry.at), entry.inward));
-  }
-  return rings;
+function torso(b: ModelBuilder, body: Frame, style: TopStyle): void {
+  if (style === 'tee') tee(b, body);
+  else jacket(b, body);
 }
 
 export type SleeveStyle = 'short' | 'long';
 
-function arms(b: ModelBuilder, frame: Frame, style: SleeveStyle): void {
-  for (const side of SIDES) {
+function arms(b: ModelBuilder, body: Frame, style: SleeveStyle): void {
+  b.mirror((side) => {
+    const { upperArm, forearm, hand } = limbOf(side);
     if (style === 'short') {
-      const rings = armRings(frame, side, 1, 0, [{ at: 1.24, outward: 0.007 }]);
-      b.loft({ sides: 8, rings, paint: (_band, _side, c) => solid(c[1] >= 1.239 ? SLOT.top : SLOT.skin), start: solid(SLOT.skin), end: solid(SLOT.top) });
-    } else {
-      const rings = armRings(frame, side, 1, 0.009, [{ at: 0.93, outward: -0.005 }]);
-      b.loft({ sides: 8, rings, paint: (_band, _side, c) => solid(c[1] < 0.932 ? SLOT.topTrim : SLOT.top), start: solid(SLOT.topTrim), end: solid(SLOT.top) });
+      const hem = armRow(body, [165, 164, 162, 161, 162, 164], [3, 3, 2, 2, 2, 3]);
+      const lip = armRow(body, [165, 164, 162, 161, 162, 164], 0);
+      const trim = moved(hem, 0, 3, 0).map(([x, y, z]): Point => [x - 0.4, y, z]);
+      b.sheet({ closed: true, rows: [lip, hem, trim, shoulderRing(body, 1), armholeSeam(body)], groups: [upperArm, upperArm, upperArm, upperArm, JOINT.chest], paint: (band) => tone(band === 0 ? 'topDeep' : band === 1 ? 'topTrim' : 'top') });
+      b.newSurface();
+      b.sheet({ closed: true, rows: [wristSeam(body), armRow(body, 144), armRow(body, 153), armRow(body, [169, 168, 163, 162, 163, 168], -0.5)], groups: [hand, forearm, upperArm, upperArm], paint: tone('skin') });
+      return;
     }
-  }
+    const cuff = armRow(body, 129, 2);
+    b.sheet({
+      closed: true,
+      rows: [wristSeam(body), cuff, armRow(body, 133, 1.6), armRow(body, 144, 1), armRow(body, 153, 1.4), armRow(body, 164, 1), shoulderRing(body, 1), armholeSeam(body)],
+      groups: [hand, forearm, forearm, forearm, upperArm, upperArm, upperArm, JOINT.chest],
+      paint: (band, column) => tone(band === 0 ? 'topDeep' : band === 1 ? 'topTrim' : column >= 2 && column <= 3 ? 'topDeep' : 'top'),
+    });
+  });
 }
 
-export interface HandStyle {
-  readonly scale?: number;
+export interface HandTones {
   readonly palm: Paint;
-  readonly fingers?: Paint;
-  readonly thumb?: Paint;
-  readonly tips?: Paint;
+  readonly back: Paint;
+  readonly fingers: Paint;
 }
 
-export const handScale = (frame: Frame): number => (frame.physique === 'female' ? 0.98 : 1.1);
-
-export function hand(b: ModelBuilder, frame: Frame, side: Side, style: HandStyle): void {
-  const inward = -side;
-  const fingers = style.fingers ?? style.palm;
-  b.part(limbOf(side).hand, () =>
-    b.at({ x: side * frame.arm, y: LEVEL.wrist, scale: (style.scale ?? 1) * handScale(frame) }, () => {
-      b.loft({
-        sides: 6,
-        round: 2.6,
-        rings: [
-          ring(-0.15, 0.011, 0.026, 0.026, { x: inward * 0.012, off: 0.006 }),
-          ring(-0.12, 0.014, 0.032, 0.032, { x: inward * 0.008, off: 0.004 }),
-          ring(-0.085, 0.017, 0.036, 0.036, { x: inward * 0.002, off: 0.002 }),
-          ring(-0.04, 0.02, 0.038, 0.038),
-          ring(0, 0.02, 0.031, 0.031),
-        ],
-        paint: (band) => (band < 2 ? fingers : style.palm),
-        start: style.tips ?? fingers,
-      });
-      b.loft({
-        sides: 5,
-        rings: [
-          ring(-0.1, 0.009, 0.009, 0.009, { x: inward * 0.012, off: 0.036 }),
-          ring(-0.065, 0.011, 0.011, 0.011, { x: inward * 0.009, off: 0.034 }),
-          ring(-0.025, 0.013, 0.012, 0.012, { x: inward * 0.004, off: 0.026 }),
-        ],
-        paint: style.thumb ?? fingers,
-        start: style.thumb ?? fingers,
-      });
-    }),
-  );
+export function fist(b: ModelBuilder, body: Frame, tones: HandTones, pad = 0): void {
+  const wrist = wristSeam(body);
+  const [cx, , cz] = [(wrist[0]![0] + wrist[3]![0]) / 2, 0, wrist[0]![2]] as const;
+  const k = (body.physique === 'female' ? 0.86 : 1) + pad * 0.12;
+  const at = (x: number, y: number, z: number): Point => [cx + x * k, 127 + (y - 127) * (0.94 + pad * 0.03), cz + z * k];
+  const rows: readonly Row[] = [
+    [at(3, 104, 1), at(1, 104, -3), at(-3, 105, -3), at(-4, 106, 1), at(-3, 106, 4), at(1, 104, 5)],
+    [at(6, 110, 1), at(4, 110, -5), at(-3, 110, -5), at(-5, 111, 1), at(-4, 111, 5), at(4, 110, 6)],
+    [at(6, 118, 1), at(4, 118, -5), at(-2, 118, -5), at(-3, 118, 1), at(-4, 114, 9), at(1, 116, 9)],
+    wrist,
+  ];
+  b.sheet({ closed: true, rows, paint: (band, column) => (band === 0 ? tones.fingers : column === ARM.backInner || column === ARM.inner ? tones.palm : tones.back) });
+  b.polygon([...rows[0]!].reverse(), tones.fingers);
 }
 
-const LEG_RINGS: readonly (readonly [number, number, number, number, number])[] = [
-  [0.11, 0.046, 0.048, 0.048, -0.004],
-  [0.2, 0.049, 0.051, 0.056, -0.005],
-  [0.33, 0.057, 0.057, 0.07, -0.006],
-  [0.45, 0.054, 0.056, 0.056, -0.007],
-  [0.51, 0.058, 0.062, 0.056, -0.007],
-  [0.62, 0.068, 0.07, 0.068, -0.004],
-  [0.74, 0.079, 0.082, 0.082, -0.002],
-  [0.86, 0.084, 0.09, 0.092, -0.004],
+function bareHands(b: ModelBuilder, body: Frame): void {
+  b.mirror((side) => {
+    b.part(limbOf(side).hand, () => fist(b, body, { palm: tone('skinDeep'), back: tone('skin'), fingers: tone('skin') }));
+  });
+}
+
+const BELT = { bottom: 130, top: 138 } as const;
+
+export interface LegTones {
+  readonly main: Paint;
+  readonly deep: Paint;
+  readonly knee: Paint;
+}
+
+export type Hem = 'loose' | { readonly tucked: number } | { readonly cut: number };
+
+function hemRows(body: Frame, hem: Hem): readonly Row[] {
+  if (hem === 'loose') return [legRow(body, 22, -1), legRow(body, 31, 0.6), legRow(body, 58, 0.5)];
+  if ('cut' in hem) return [legRow(body, hem.cut)];
+  return [legRow(body, hem.tucked - 6, -3), legRow(body, hem.tucked + 5, 0.2), legRow(body, 58, 0.5)];
+}
+
+export function trouserLegs(b: ModelBuilder, body: Frame, tones: LegTones, hem: Hem = 'loose'): void {
+  const { pelvis } = JOINT;
+  const drop = (row: Row): Row => row.filter((_, column) => column !== TORSO.side);
+  b.mirror((side) => {
+    const { thigh, shin } = limbOf(side);
+    b.part(pelvis, () => b.sheet({ rows: [drop(torsoSeam(body, 'crotch')), drop(torsoSeam(body, 'hip', 0.5)), drop(torsoRow(body, BELT.bottom, 1))], paint: (_band, column) => (column === TORSO.flank ? tones.deep : tones.main) }));
+    const shins = hemRows(body, hem);
+    const kneeBand = shins.length;
+    b.sheet({
+      closed: true,
+      rows: [...shins, legRow(body, 76, 0.5), legRow(body, 96), thighSeam(body)],
+      groups: [...shins.map(() => shin), shin, thigh, pelvis],
+      paint: (band, column) => {
+        if (band === kneeBand && (column === LEG.front || column === LEG.frontInner)) return tones.knee;
+        return (band === 0 && hem === 'loose') || column === LEG.back || column === LEG.backInner ? tones.deep : tones.main;
+      },
+    });
+  });
+}
+
+function trousers(b: ModelBuilder, body: Frame, cargo: boolean): void {
+  const { pelvis } = JOINT;
+  trouserLegs(b, body, { main: tone('legs'), deep: tone('legsDeep'), knee: tone(cargo ? 'legsLight' : 'legs') });
+  b.part(pelvis, () => {
+    b.mirror(() => b.sheet({ rows: [torsoRow(body, BELT.bottom, 0), torsoRow(body, BELT.bottom, 1.8), torsoRow(body, BELT.top, 2.6), torsoRow(body, BELT.top + 3, 0)], paint: tone('belt') }));
+    const at = (x: number, y: number): Point => torsoFront(body, x, y, 2.6);
+    b.mirror(() => b.facet([at(0, 131), at(3, 131), at(3, 137), at(0, 137)], AHEAD, tone('buckle')));
+  });
+  if (!cargo) return;
+  b.mirror((side) => {
+    const patch = (level: number, pad: number): Row => {
+      const flush = legRow(body, level, 0);
+      const proud = legRow(body, level, pad);
+      return [flush[LEG.frontOuter]!, proud[LEG.frontOuter]!, proud[LEG.backOuter]!, flush[LEG.backOuter]!];
+    };
+    b.part(limbOf(side).thigh, () => {
+      b.sheet({ rows: [patch(86, 0), patch(86, 2), patch(97, 2.4)], paint: tone('legsDeep') });
+      b.newSurface();
+      b.sheet({ rows: [patch(95, 1.4), patch(95, 3), patch(101, 2.6), patch(103, 0)], paint: tone('legsLight') });
+    });
+  });
+}
+
+const FOOT: readonly Row[] = [
+  [[7, 0, 19], [15, 0, 18], [19, 0, 8], [16, 0, -10], [7, 0, -10], [3, 0, 8]],
+  [[7, 5, 20], [15, 5, 19], [19, 5, 8], [17, 5, -10], [6, 5, -10], [3, 5, 8]],
+  [[8, 11, 12], [14, 11, 11], [18, 13, 3], [16, 15, -9], [7, 15, -9], [5, 13, 3]],
+  [[8, 21, 4], [14, 21, 4], [18, 21, -2], [15, 22, -9], [8, 22, -9], [5, 21, -2]],
 ];
 
-export function legRings(frame: Frame, side: Side, scale = 1, pad = 0, from = 0): LoftRing[] {
-  const limb = limbOf(side);
-  return LEG_RINGS.filter(([at]) => at >= from).map(([at, across, deep, back, shift]) => ({
-    at,
-    across: across * scale * (frame.physique === 'female' ? 0.96 : 1) + pad,
-    deep: deep * scale + pad,
-    back: back * scale + pad,
-    x: side * (frame.leg + shift),
-    group: at <= LEVEL.knee ? limb.shin : limb.thigh,
-  }));
-}
+export const footRow = (body: Frame, row: number, pad = 0, lift = 0): Row => {
+  const k = body.physique === 'female' ? 0.92 : 1;
+  return FOOT[row]!.map(([x, y, z]): Point => [11 + (x - 11) * (k + pad / 8), y + lift, (z + 1) * (k + pad / 18) - 1]);
+};
 
-export const legShape = (frame: Frame, side: Side, scale = 1, pad = 0): LoftShape => ({ sides: 8, rings: legRings(frame, side, scale, pad) });
+export const shaftRow = (body: Frame, level: Fit, pad: Fit): Row => {
+  const [front, frontOuter, backOuter, back, backInner, frontInner] = legRow(body, level, pad) as [Point, Point, Point, Point, Point, Point];
+  const between = (left: Point, right: Point): Point => [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2, (left[2] + right[2]) / 2];
+  return [between(front, frontInner), between(front, frontOuter), between(frontOuter, backOuter), between(backOuter, back), between(back, backInner), between(backInner, frontInner)];
+};
 
-export function hipsShape(frame: Frame, scale = 1, pad = 0): LoftShape {
-  return { rings: grow(frame.hips, scale, pad, { group: JOINT.pelvis }), angles: TORSO_ANGLES, round: 2.4 };
-}
-
-function trousers(b: ModelBuilder, frame: Frame, cargo: boolean): void {
-  const hips = hipsShape(frame);
-  const belt = hips.rings.length - 2;
-  b.loft({ ...hips, paint: (band) => solid(band === belt ? SLOT.belt : SLOT.legs), start: solid(SLOT.legs), end: solid(SLOT.belt) });
-  b.part(JOINT.pelvis, () => {
-    const z = surfaceZ(hips.rings, 1.018, 0, 2.4);
-    b.box([-0.022, 1.0, z - 0.004], [0.022, 1.036, z + 0.006], { top: solid(SLOT.buckle), south: solid(SLOT.buckle), east: solid(SLOT.buckle), west: solid(SLOT.buckle), bottom: solid(SLOT.buckle) });
-  });
-  for (const side of SIDES) {
-    const shape = legShape(frame, side);
-    b.loft({
-      ...shape,
-      paint: (band, _side, c) => (cargo && band === 5 && (c[0] - side * frame.leg) * side > 0.035 ? solid(SLOT.legsTrim) : band === 0 ? solid(SLOT.legsTrim) : solid(SLOT.legs)),
-      start: solid(SLOT.legsTrim),
-    });
-  }
-}
-
-export interface FootStyle {
-  readonly scale?: number;
-  readonly shaft?: number;
-  readonly upper: Paint;
-  readonly sole: Paint;
-  readonly trim?: Paint;
-  readonly welt?: Paint;
-}
-
-export function shoeRings(frame: Frame, side: Side): LoftRing[] {
-  const x = side * (frame.leg - 0.004);
-  const rows: readonly (readonly [number, number, number, number])[] = [
-    [-0.065, 0.03, 0.026, 0.036],
-    [-0.048, 0.042, 0.044, 0.046],
-    [0, 0.046, 0.058, 0.052],
-    [0.06, 0.048, 0.034, 0.042],
-    [0.12, 0.048, 0.024, 0.032],
-    [0.165, 0.04, 0.02, 0.026],
-    [0.182, 0.026, 0.012, 0.02],
-  ];
-  return rows.map(([at, across, deep, off]) => ({ at, across, deep, back: off, off, x, group: limbOf(side).foot }));
-}
-
-export function foot(b: ModelBuilder, frame: Frame, side: Side, style: FootStyle): void {
-  const rings = shoeRings(frame, side);
-  const scale = (style.scale ?? 1) * (frame.physique === 'female' ? 1 : 1.08);
-  const x = side * (frame.leg - 0.004);
-  const trim = style.trim ?? style.upper;
-  b.at({ x, scale }, () =>
-    b.at({ x: -x }, () => {
-      b.loft({
-        axis: 'z',
-        sides: 8,
-        round: 2.6,
-        rings,
-        paint: (band, _side, c) => (c[1] < 0.014 ? style.sole : style.welt && c[1] < 0.03 ? style.welt : band >= 2 && band <= 3 && c[1] > 0.06 && Math.abs(c[0] - x) < 0.022 ? trim : style.upper),
-        start: style.upper,
-        end: style.upper,
-      });
-      if (style.shaft) {
-        b.loft({
-          sides: 8,
-          rings: [ring(0.07, 0.046, 0.05, 0.05, { x, off: -0.004, group: limbOf(side).foot }), ring(style.shaft - 0.04, 0.046, 0.048, 0.05, { x, off: -0.004, group: limbOf(side).shin }), ring(style.shaft, 0.05, 0.052, 0.054, { x, off: -0.004, group: limbOf(side).shin })],
-          paint: (band) => (band === 1 ? trim : style.upper),
-          end: trim,
-        });
-      }
+function shoes(b: ModelBuilder, body: Frame): void {
+  b.mirror((side) =>
+    b.part(limbOf(side).foot, () => {
+      const cuff = moved(footRow(body, 3, 0.8), 0, 4, 0);
+      const rows = [footRow(body, 0), footRow(body, 1), footRow(body, 2), footRow(body, 3), cuff, moved(footRow(body, 3, -0.6), 0, 4, 0)];
+      b.sheet({ closed: true, rows, paint: (band, column) => tone(band === 0 ? 'sole' : band === 1 ? (column === 0 || column === 5 ? 'shoesLight' : 'shoes') : band === 4 ? 'shoesDeep' : band === 3 ? 'shoesLight' : 'shoes') });
+      b.newSurface();
+      b.polygon([...footRow(body, 0)].reverse(), tone('sole'));
     }),
   );
-}
-
-function shoes(b: ModelBuilder, frame: Frame): void {
-  for (const side of SIDES) foot(b, frame, side, { upper: solid(SLOT.shoes), sole: solid(SLOT.sole), trim: solid(SLOT.shoesTrim) });
-}
-
-function bareHands(b: ModelBuilder, frame: Frame): void {
-  for (const side of SIDES) hand(b, frame, side, { palm: solid(SLOT.skin) });
 }
 
 export interface KitSample {
@@ -638,12 +477,6 @@ export interface KitSample {
   readonly slot: KitSlot;
   readonly build: () => ModelData;
 }
-
-const kit = (build: (b: ModelBuilder) => void) => () => {
-  const b = new ModelBuilder();
-  build(b);
-  return b.build();
-};
 
 export const KIT_MODEL_BASE = 100;
 
@@ -674,16 +507,17 @@ export const KIT = {
 } as const;
 
 const { male, female } = FRAMES;
+const kit = (build: (b: ModelBuilder) => void) => () => sculpt(build);
 
 export const KIT_SAMPLES: readonly KitSample[] = [
   { id: KIT.headMale, name: 'head (male)', slot: 'head', build: kit((b) => head(b, male)) },
   { id: KIT.headFemale, name: 'head (female)', slot: 'head', build: kit((b) => head(b, female)) },
-  { id: KIT.hairCrop, name: 'hair: cropped', slot: 'hair', build: kit((b) => hair(b, male, 'crop')) },
-  { id: KIT.hairBuzz, name: 'hair: buzz cut', slot: 'hair', build: kit((b) => hair(b, male, 'buzz')) },
-  { id: KIT.hairRidge, name: 'hair: ridge', slot: 'hair', build: kit((b) => hair(b, male, 'ridge')) },
-  { id: KIT.hairLong, name: 'hair: long', slot: 'hair', build: kit((b) => hair(b, female, 'long')) },
-  { id: KIT.hairBun, name: 'hair: regulation bun', slot: 'hair', build: kit((b) => hair(b, female, 'bun')) },
-  { id: KIT.beard, name: 'beard', slot: 'jaw', build: kit((b) => beard(b, male)) },
+  { id: KIT.hairCrop, name: 'hair: cropped', slot: 'hair', build: kit((b) => hair(b, 'crop')) },
+  { id: KIT.hairBuzz, name: 'hair: buzz cut', slot: 'hair', build: kit((b) => hair(b, 'buzz')) },
+  { id: KIT.hairRidge, name: 'hair: ridge', slot: 'hair', build: kit((b) => hair(b, 'ridge')) },
+  { id: KIT.hairLong, name: 'hair: long', slot: 'hair', build: kit((b) => hair(b, 'long')) },
+  { id: KIT.hairBun, name: 'hair: regulation bun', slot: 'hair', build: kit((b) => hair(b, 'bun')) },
+  { id: KIT.beard, name: 'beard', slot: 'jaw', build: kit((b) => beard(b)) },
   { id: KIT.teeMale, name: 'work shirt (male)', slot: 'torso', build: kit((b) => torso(b, male, 'tee')) },
   { id: KIT.teeFemale, name: 'work shirt (female)', slot: 'torso', build: kit((b) => torso(b, female, 'tee')) },
   { id: KIT.jacketMale, name: 'zip jacket (male)', slot: 'torso', build: kit((b) => torso(b, male, 'jacket')) },
@@ -702,125 +536,3 @@ export const KIT_SAMPLES: readonly KitSample[] = [
 ];
 
 export const KIT_DEFINITIONS: readonly KitDefinition[] = KIT_SAMPLES.map((sample) => ({ id: sample.id, name: sample.name, slot: sample.slot, model: KIT_MODEL_BASE + sample.id }));
-
-const units = (point: Point): [number, number, number] => [Math.round(point[0] * UNITS_PER_TILE), Math.round(point[1] * UNITS_PER_TILE), Math.round(point[2] * UNITS_PER_TILE)];
-
-export const SKELETON_HUMANOID = 0;
-
-export const HUMANOID: Skeleton = {
-  joints: [
-    { parent: -1, pivot: units([0, LEVEL.pelvis, 0]), groups: [JOINT.pelvis] },
-    { parent: JOINT.pelvis, pivot: units([0, LEVEL.chest, 0]), groups: [JOINT.chest] },
-    { parent: JOINT.chest, pivot: units([0, LEVEL.neck, 0]), groups: [JOINT.head] },
-    ...SIDES.flatMap((side) => {
-      const limb = limbOf(side);
-      return [
-        { parent: JOINT.chest, pivot: units([side * ARM_X, LEVEL.shoulder, 0]), groups: [limb.upperArm] },
-        { parent: limb.upperArm, pivot: units([side * ARM_X, LEVEL.elbow, 0]), groups: [limb.forearm] },
-        { parent: limb.forearm, pivot: units([side * ARM_X, LEVEL.wrist, 0]), groups: [limb.hand] },
-      ];
-    }),
-    ...SIDES.flatMap((side) => {
-      const limb = limbOf(side);
-      return [
-        { parent: JOINT.pelvis, pivot: units([side * HIP_X, LEVEL.hip, 0]), groups: [limb.thigh] },
-        { parent: limb.thigh, pivot: units([side * KNEE_X, LEVEL.knee, 0]), groups: [limb.shin] },
-        { parent: limb.shin, pivot: units([side * KNEE_X, LEVEL.ankle, 0]), groups: [limb.foot] },
-      ];
-    }),
-  ],
-};
-
-export type Grip = 'none' | 'heavy' | 'staff' | 'rifle';
-
-export const ANIMATION = { walk: 0, idle: 1, walkHeavy: 2, idleHeavy: 3, walkRifle: 4, idleRifle: 5, walkStaff: 6, idleStaff: 7 } as const;
-
-const steps = (radians: number): number => turnsToSteps(radians / (Math.PI * 2));
-const pose = (rx: number, ry = 0, rz = 0, ty = 0): JointPose => [steps(rx), steps(ry), steps(rz), 0, Math.round(ty * UNITS_PER_TILE), 0];
-
-type Poses = Map<number, JointPose>;
-
-function hold(poses: Poses, grip: Grip, sway: number): void {
-  if (grip === 'heavy') {
-    poses.set(JOINT.upperArmR, pose(-0.25 + sway * 0.03, 0, -0.1));
-    poses.set(JOINT.forearmR, pose(-2.0, 0, 0));
-    poses.set(JOINT.handR, pose(-0.4, 0, 0));
-  }
-  if (grip === 'staff') {
-    poses.set(JOINT.upperArmR, pose(-0.1 + sway * 0.03, 0, -0.12));
-    poses.set(JOINT.forearmR, pose(-1.2, 0, 0));
-    poses.set(JOINT.handR, pose(-0.27, 0, 0));
-  }
-  if (grip === 'rifle') {
-    poses.set(JOINT.upperArmR, pose(-0.28 + sway * 0.03, 0.15, 0.1));
-    poses.set(JOINT.forearmR, pose(-1.4, 0.15, 0));
-    poses.set(JOINT.handR, pose(-0.1, 0, 0));
-    poses.set(JOINT.upperArmL, pose(-0.75 + sway * 0.03, -0.25, -0.38));
-    poses.set(JOINT.forearmL, pose(-1.15, -0.7, 0));
-    poses.set(JOINT.handL, pose(0, 0, 0.3));
-  }
-}
-
-function walkCycle(grip: Grip): Animation {
-  const count = 8;
-  const frames: Keyframe[] = Array.from({ length: count }, (_, frame) => {
-    const phase = (frame / count) * Math.PI * 2;
-    const poses: Poses = new Map();
-    poses.set(JOINT.pelvis, pose(0, -0.07 * Math.sin(phase), 0, 0.014 * Math.cos(phase * 2)));
-    poses.set(JOINT.chest, pose(0.05, 0.1 * Math.sin(phase), 0));
-    poses.set(JOINT.head, pose(-0.05, -0.03 * Math.sin(phase), 0));
-    for (const side of SIDES) {
-      const limb = limbOf(side);
-      const legPhase = side === 1 ? phase : phase + Math.PI;
-      const thigh = -0.44 * Math.sin(legPhase);
-      const knee = 0.1 + 0.62 * Math.max(0, Math.cos(legPhase + 0.35));
-      poses.set(limb.thigh, pose(thigh));
-      poses.set(limb.shin, pose(knee));
-      poses.set(limb.foot, pose(-(thigh + knee) * 0.85 + 0.12 * Math.max(0, -Math.sin(legPhase + 0.6))));
-      const swing = 0.38 * Math.sin(legPhase);
-      poses.set(limb.upperArm, pose(swing, 0, side * 0.05));
-      poses.set(limb.forearm, pose(-0.2 - 0.3 * Math.max(0, -Math.sin(legPhase))));
-    }
-    hold(poses, grip, Math.sin(phase * 2));
-    return { duration: 140, joints: poses };
-  });
-  return { skeleton: SKELETON_HUMANOID, loop: true, frames };
-}
-
-function idleCycle(grip: Grip): Animation {
-  const looks = [0, 0.22, 0.22, 0.05, -0.2, -0.2];
-  const frames: Keyframe[] = looks.map((look, frame) => {
-    const breath = frame % 2 === 0 ? 0 : 1;
-    const poses: Poses = new Map();
-    poses.set(JOINT.pelvis, pose(0, 0, 0, -0.004 * breath));
-    poses.set(JOINT.chest, pose(-0.015 * breath, 0, 0));
-    poses.set(JOINT.head, pose(frame === 3 ? 0.06 : 0.02, look, 0));
-    for (const side of SIDES) {
-      const limb = limbOf(side);
-      poses.set(limb.upperArm, pose(0.02 * breath, 0, side * (0.07 + 0.015 * breath)));
-      poses.set(limb.forearm, pose(-0.14 - 0.03 * breath));
-      poses.set(limb.thigh, pose(0, 0, side * 0.02));
-      poses.set(limb.foot, pose(0, 0, -side * 0.02));
-    }
-    hold(poses, grip, breath);
-    return { duration: 650, joints: poses };
-  });
-  return { skeleton: SKELETON_HUMANOID, loop: true, frames };
-}
-
-export interface AnimationSample {
-  readonly id: number;
-  readonly name: string;
-  readonly build: () => Animation;
-}
-
-export const ANIMATION_SAMPLES: readonly AnimationSample[] = [
-  { id: ANIMATION.walk, name: 'walk', build: () => walkCycle('none') },
-  { id: ANIMATION.idle, name: 'idle', build: () => idleCycle('none') },
-  { id: ANIMATION.walkHeavy, name: 'walk (heavy weapon)', build: () => walkCycle('heavy') },
-  { id: ANIMATION.idleHeavy, name: 'idle (heavy weapon)', build: () => idleCycle('heavy') },
-  { id: ANIMATION.walkRifle, name: 'walk (rifle)', build: () => walkCycle('rifle') },
-  { id: ANIMATION.idleRifle, name: 'idle (rifle)', build: () => idleCycle('rifle') },
-  { id: ANIMATION.walkStaff, name: 'walk (staff)', build: () => walkCycle('staff') },
-  { id: ANIMATION.idleStaff, name: 'idle (staff)', build: () => idleCycle('staff') },
-];

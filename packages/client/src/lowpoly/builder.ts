@@ -46,54 +46,14 @@ export interface LatheOptions {
   readonly seed?: number;
 }
 
-export interface LoftRing {
-  readonly at: number;
-  readonly across: number;
-  readonly deep: number;
-  readonly back?: number;
-  readonly x?: number;
-  readonly off?: number;
-  readonly round?: number;
-  readonly group?: number;
-}
+export type SheetPainter = (band: number, column: number) => Paint | null;
 
-export type LoftPainter = (band: number, side: number, centre: Point) => Paint | null;
-export type LoftPaint = Paint | readonly Paint[] | LoftPainter;
-
-export interface LoftShape {
-  readonly axis?: 'y' | 'z';
-  readonly rings: readonly LoftRing[];
-  readonly sides?: number;
-  readonly angles?: readonly number[];
-  readonly turn?: number;
-  readonly round?: number;
-}
-
-export interface LoftOptions extends LoftShape {
-  readonly paint: LoftPaint;
-  readonly start?: Paint | null;
-  readonly end?: Paint | null;
-  readonly creases?: readonly number[];
-}
-
-export const loftAngles = (shape: LoftShape): readonly number[] => shape.angles ?? Array.from({ length: shape.sides ?? 8 }, (_, side) => side / (shape.sides ?? 8));
-
-export function ringVertex(shape: LoftShape, ring: LoftRing, fraction: number): Point {
-  const angle = (shape.turn ?? 0) - fraction * Math.PI * 2;
-  const exponent = 2 / (ring.round ?? shape.round ?? 2);
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  const u = Math.sign(cos) * Math.abs(cos) ** exponent;
-  const v = Math.sign(sin) * Math.abs(sin) ** exponent;
-  const x = (ring.x ?? 0) + ring.across * u;
-  if ((shape.axis ?? 'y') === 'y') return [x, ring.at, (ring.off ?? 0) + (v >= 0 ? ring.deep : (ring.back ?? ring.deep)) * v];
-  return [x, (ring.off ?? 0) - (v >= 0 ? (ring.back ?? ring.deep) : ring.deep) * v, ring.at];
-}
-
-export function frontAngles(across: readonly number[], backSegments: number): number[] {
-  const back = Array.from({ length: backSegments + 1 }, (_, segment) => segment / (backSegments * 2));
-  const front = across.filter((u) => u > -1 && u < 1).map((u) => 1 - Math.acos(u) / (Math.PI * 2));
-  return [...back, ...front].sort((left, right) => left - right);
+export interface SheetOptions {
+  readonly rows: readonly (readonly Point[])[];
+  readonly paint: Paint | SheetPainter;
+  readonly groups?: readonly (number | readonly number[])[];
+  readonly closed?: boolean;
+  readonly lining?: Paint;
 }
 
 export interface ExtrudeOptions {
@@ -132,11 +92,22 @@ const hash = (a: number, b: number, seed: number): number => {
 const sub = (left: Point, right: Point): Point => [left[0] - right[0], left[1] - right[1], left[2] - right[2]];
 const add = (left: Point, right: Point): Point => [left[0] + right[0], left[1] + right[1], left[2] + right[2]];
 const scaled = (point: Point, factor: number): Point => [point[0] * factor, point[1] * factor, point[2] * factor];
+const dot = (left: Point, right: Point): number => left[0] * right[0] + left[1] * right[1] + left[2] * right[2];
 const cross = (left: Point, right: Point): Point => [left[1] * right[2] - left[2] * right[1], left[2] * right[0] - left[0] * right[2], left[0] * right[1] - left[1] * right[0]];
 const normalised = (point: Point): Point => {
   const length = Math.hypot(point[0], point[1], point[2]);
   return length > 1e-9 ? scaled(point, 1 / length) : [0, 0, 0];
 };
+
+type Corners = readonly [Point, Point, Point, Point];
+
+function foldsAcross([a, b, c, d]: Corners): boolean {
+  const rise = dot(cross(sub(b, a), sub(c, a)), sub(d, a));
+  if (Math.abs(rise) > 1e-9) return rise < 0;
+  const first = sub(c, a);
+  const second = sub(d, b);
+  return dot(first, first) <= dot(second, second);
+}
 
 export class ModelBuilder {
   private readonly xs: number[] = [];
@@ -149,8 +120,10 @@ export class ModelBuilder {
   private readonly mappingLookup = new Map<string, number>();
   private readonly stack: Matrix4[] = [];
   private matrix = new Matrix4();
+  private mirrored = false;
   private group = 0;
   private surface = 0;
+  private surfaces = 0;
   private readonly scratch = new Vector3();
 
   part(group: number, build: () => void): this {
@@ -170,9 +143,24 @@ export class ModelBuilder {
     );
     this.stack.push(this.matrix);
     this.matrix = this.matrix.clone().multiply(local);
+    this.mirrored = this.matrix.determinant() < 0;
     build();
     this.matrix = this.stack.pop()!;
+    this.mirrored = this.matrix.determinant() < 0;
     return this;
+  }
+
+  mirror(build: (side: 1 | -1) => void): this {
+    const { surface, surfaces } = this;
+    let furthest = surfaces;
+    for (const side of [1, -1] as const) {
+      this.surface = surface;
+      this.surfaces = surfaces;
+      this.at({ scale: [side, 1, 1] }, () => build(side));
+      furthest = Math.max(furthest, this.surfaces);
+    }
+    this.surfaces = furthest;
+    return this.newSurface();
   }
 
   vertex(point: Point, group = this.group): number {
@@ -194,7 +182,7 @@ export class ModelBuilder {
   }
 
   newSurface(): this {
-    this.surface++;
+    this.surface = ++this.surfaces;
     return this;
   }
 
@@ -223,6 +211,36 @@ export class ModelBuilder {
     const mapping = paint.texture === undefined ? OWN_MAPPING : this.mappingOf(first, sub(points[1]!, first), cross(cross(sub(points[1]!, first), sub(points[2]!, first)), sub(points[1]!, first)), paint.repeat ?? 1);
     const pivot = this.vertex(first);
     for (let index = 1; index + 1 < points.length; index++) this.face(pivot, this.vertex(points[index]!), this.vertex(points[index + 1]!), paint, mapping);
+    return this;
+  }
+
+  sheet(options: SheetOptions): this {
+    const { rows, paint, lining } = options;
+    const groupOf = (row: number, column: number): number => {
+      const entry = options.groups?.[row] ?? this.group;
+      return typeof entry === 'number' ? entry : (entry[column] ?? this.group);
+    };
+    const outer = this.surface;
+    const inner = lining ? ++this.surfaces : outer;
+    for (let band = 0; band + 1 < rows.length; band++) {
+      const below = rows[band]!;
+      const above = rows[band + 1]!;
+      const count = below.length;
+      if (above.length !== count) throw new Error('every row of a sheet needs the same number of points');
+      for (let column = 0; column < (options.closed ? count : count - 1); column++) {
+        const next = (column + 1) % count;
+        const look = typeof paint === 'function' ? paint(band, column) : paint;
+        if (!look) continue;
+        const corners: Corners = [below[column]!, below[next]!, above[next]!, above[column]!];
+        const groups = [groupOf(band, column), groupOf(band, next), groupOf(band + 1, next), groupOf(band + 1, column)] as const;
+        const across = foldsAcross(corners);
+        this.quadOf(corners, [this.vertex(corners[0], groups[0]), this.vertex(corners[1], groups[1]), this.vertex(corners[2], groups[2]), this.vertex(corners[3], groups[3])], look, across);
+        if (!lining) continue;
+        this.surface = inner;
+        this.quadOf([corners[1], corners[0], corners[3], corners[2]], [this.vertex(corners[1], groups[1]), this.vertex(corners[0], groups[0]), this.vertex(corners[3], groups[3]), this.vertex(corners[2], groups[2])], lining, !across);
+        this.surface = outer;
+      }
+    }
     return this;
   }
 
@@ -281,45 +299,6 @@ export class ModelBuilder {
     if (options.bottom && profile[0]![0] > 0) {
       this.newSurface();
       this.polygon(ring(0).reverse(), { flat: true, ...options.bottom });
-    }
-    return this.newSurface();
-  }
-
-  loft(options: LoftOptions): this {
-    const { rings } = options;
-    const angles = loftAngles(options);
-    const sides = angles.length;
-    const creases = new Set(options.creases ?? []);
-    for (let index = 1; index < rings.length; index++) if (rings[index]!.at < rings[index - 1]!.at) throw new Error('loft rings must run along the axis');
-    const paintOf = (band: number, side: number, centre: Point): Paint | null => {
-      const paint = options.paint;
-      if (typeof paint === 'function') return (paint as LoftPainter)(band, side, centre);
-      if (Array.isArray(paint)) return (paint as readonly Paint[])[band] ?? (paint as readonly Paint[]).at(-1)!;
-      return paint as Paint;
-    };
-    const points = rings.map((ring) => angles.map((fraction) => ringVertex(options, ring, fraction)));
-    const groupOf = (ring: number) => rings[ring]!.group ?? this.group;
-    this.newSurface();
-    for (let band = 0; band + 1 < rings.length; band++) {
-      if (band > 0 && creases.has(band)) this.newSurface();
-      const below = points[band]!;
-      const above = points[band + 1]!;
-      for (let side = 0; side < sides; side++) {
-        const next = (side + 1) % sides;
-        const corners = [below[side]!, below[next]!, above[next]!, above[side]!] as const;
-        const centre = scaled(corners.reduce((sum, corner) => add(sum, corner), [0, 0, 0] as Point), 0.25);
-        const paint = paintOf(band, side, centre);
-        if (!paint) continue;
-        this.quadOf(corners, [this.vertex(corners[0], groupOf(band)), this.vertex(corners[1], groupOf(band)), this.vertex(corners[2], groupOf(band + 1)), this.vertex(corners[3], groupOf(band + 1))], paint);
-      }
-    }
-    if (options.start) {
-      this.newSurface();
-      this.polygonIn([...points[0]!].reverse(), { flat: true, ...options.start }, groupOf(0));
-    }
-    if (options.end) {
-      this.newSurface();
-      this.polygonIn(points.at(-1)!, { flat: true, ...options.end }, groupOf(rings.length - 1));
     }
     return this.newSurface();
   }
@@ -399,24 +378,22 @@ export class ModelBuilder {
     };
   }
 
-  private quadOf(points: readonly [Point, Point, Point, Point], indices: readonly [number, number, number, number], paint: Paint): void {
+  private quadOf(points: Corners, indices: readonly [number, number, number, number], paint: Paint, across = false): void {
     const [p0, p1, , p3] = points;
     const mapping = paint.texture === undefined ? OWN_MAPPING : this.mappingOf(p0, sub(p1, p0), sub(p3, p0), paint.repeat ?? 1);
     const [a, b, c, d] = indices;
+    if (across) {
+      this.face(a, b, c, paint, mapping);
+      this.face(a, c, d, paint, mapping);
+      return;
+    }
     this.face(d, a, b, paint, mapping);
     this.face(d, b, c, paint, mapping);
   }
 
-  private polygonIn(points: readonly Point[], paint: Paint, group: number): void {
-    const previous = this.group;
-    this.group = group;
-    this.polygon(points, paint);
-    this.group = previous;
-  }
-
   private face(a: number, b: number, c: number, paint: Paint, mapping: number): void {
     if (a === b || b === c || a === c) return;
-    this.faces.push({ a, b, c, paint, mapping });
+    this.faces.push(this.mirrored ? { a, b: c, c: b, paint, mapping } : { a, b, c, paint, mapping });
   }
 
   private mappingOf(origin: Point, across: Point, up: Point, repeat: number): number {

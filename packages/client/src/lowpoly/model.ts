@@ -37,7 +37,3 @@ export function retexture(model: ModelData, swaps: ReadonlyMap<number, number>):
   if (swaps.size === 0) return model;
   return { ...model, texture: model.texture.map((value) => swaps.get(value) ?? value) };
 }
-
-export function coloursOf(model: ModelData): readonly number[] {
-  return [...new Set(model.colour)].sort((left, right) => left - right);
-}

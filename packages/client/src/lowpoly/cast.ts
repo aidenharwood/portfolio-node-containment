@@ -1,36 +1,46 @@
 import { EYE_COLORS, HAIR_COLORS, SKIN_TONES } from '@containment/shared';
 import { gearSet } from './armour.ts';
-import { ANIMATION, KIT, SLOT } from './body.ts';
-import { colourOf, shade } from './colour.ts';
+import { KIT, SLOT } from './body.ts';
+import { colourOf, hueOf, lightnessOf, packColour, saturationOf, shade } from './colour.ts';
 import type { AppearanceDefinition, ColourSwaps } from './config.ts';
+import { ANIMATION } from './stance.ts';
 
 interface Palette {
   readonly skin: string;
   readonly hair: string;
   readonly eye: string;
   readonly top?: string;
+  readonly under?: string;
   readonly legs?: string;
   readonly shoes?: string;
 }
 
 function swapsFor(palette: Palette): ColourSwaps {
-  const skin = colourOf(palette.skin);
+  const tone = colourOf(palette.skin);
+  const skin = packColour(hueOf(tone), saturationOf(tone) * 0.82, lightnessOf(tone) * 0.92);
   const hair = colourOf(palette.hair);
-  const top = colourOf(palette.top ?? '#4a6c7c');
-  const legs = colourOf(palette.legs ?? '#3c424c');
-  const shoes = colourOf(palette.shoes ?? '#4c3626');
+  const top = colourOf(palette.top ?? '#40586a');
+  const legs = colourOf(palette.legs ?? '#343a46');
+  const shoes = colourOf(palette.shoes ?? '#3c2c20');
   return [
     [SLOT.skin, skin],
-    [SLOT.lips, shade(skin, -0.12)],
+    [SLOT.skinDeep, shade(skin, -0.07)],
+    [SLOT.lips, shade(skin, -0.13)],
     [SLOT.eye, shade(colourOf(palette.eye), -0.12)],
     [SLOT.hair, hair],
-    [SLOT.hairDeep, shade(hair, -0.07)],
+    [SLOT.hairLight, shade(hair, 0.07)],
+    [SLOT.hairDeep, shade(hair, -0.06)],
     [SLOT.top, top],
+    [SLOT.topLight, shade(top, 0.07)],
+    [SLOT.topDeep, shade(top, -0.07)],
     [SLOT.topTrim, shade(top, -0.13)],
+    [SLOT.under, colourOf(palette.under ?? '#8a8478')],
     [SLOT.legs, legs],
-    [SLOT.legsTrim, shade(legs, -0.08)],
+    [SLOT.legsLight, shade(legs, 0.07)],
+    [SLOT.legsDeep, shade(legs, -0.06)],
     [SLOT.shoes, shoes],
-    [SLOT.shoesTrim, shade(shoes, 0.25)],
+    [SLOT.shoesLight, shade(shoes, 0.09)],
+    [SLOT.shoesDeep, shade(shoes, -0.06)],
   ];
 }
 
@@ -66,7 +76,7 @@ export const APPEARANCES: readonly AppearanceDefinition[] = [
     name: 'Courier',
     female: false,
     kits: [KIT.headMale, KIT.hairCrop, KIT.beard, KIT.teeMale, KIT.shortSleevesMale, KIT.handsMale, KIT.cargoMale, KIT.shoesMale],
-    colours: swapsFor({ skin: skin(2), hair: hair(1), eye: eye(1), top: '#d8902a', legs: '#3a4250', shoes: '#2a2422' }),
+    colours: swapsFor({ skin: skin(2), hair: hair(1), eye: eye(1), top: '#7c5220', legs: '#2e3643', shoes: '#3c2a1e' }),
     gear: [],
     idle: ANIMATION.idle,
     walk: ANIMATION.walk,
@@ -76,7 +86,7 @@ export const APPEARANCES: readonly AppearanceDefinition[] = [
     name: 'Medic',
     female: true,
     kits: [KIT.headFemale, KIT.hairLong, KIT.jacketFemale, KIT.longSleevesFemale, KIT.handsFemale, KIT.trousersFemale, KIT.shoesFemale],
-    colours: swapsFor({ skin: skin(5), hair: hair(0), eye: eye(0), top: '#e8e4dc', legs: '#2c5a6a', shoes: '#e8e8e8' }),
+    colours: swapsFor({ skin: skin(5), hair: hair(0), eye: eye(0), top: '#86837b', under: '#285661', legs: '#23434c', shoes: '#565658' }),
     gear: [],
     idle: ANIMATION.idle,
     walk: ANIMATION.walk,
@@ -86,7 +96,7 @@ export const APPEARANCES: readonly AppearanceDefinition[] = [
     name: 'Fixer',
     female: false,
     kits: [KIT.headMale, KIT.hairRidge, KIT.jacketMale, KIT.longSleevesMale, KIT.handsMale, KIT.trousersMale, KIT.shoesMale],
-    colours: swapsFor({ skin: skin(0), hair: hair(10), eye: eye(7), top: '#2a2a32', legs: '#4a3a5a', shoes: '#1c1c20' }),
+    colours: swapsFor({ skin: skin(0), hair: hair(10), eye: eye(7), top: '#2f2f38', under: '#7c7568', legs: '#3c3148', shoes: '#2a2a30' }),
     gear: [],
     idle: ANIMATION.idle,
     walk: ANIMATION.walk,
@@ -96,7 +106,7 @@ export const APPEARANCES: readonly AppearanceDefinition[] = [
     name: 'Clerk',
     female: true,
     kits: [KIT.headFemale, KIT.hairBun, KIT.teeFemale, KIT.shortSleevesFemale, KIT.handsFemale, KIT.trousersFemale, KIT.shoesFemale],
-    colours: swapsFor({ skin: skin(3), hair: hair(6), eye: eye(2), top: '#6a8a5a', legs: '#2a2c30', shoes: '#5a3a22' }),
+    colours: swapsFor({ skin: skin(3), hair: hair(6), eye: eye(2), top: '#506542', legs: '#2f3237', shoes: '#483222' }),
     gear: [],
     idle: ANIMATION.idle,
     walk: ANIMATION.walk,
@@ -105,6 +115,6 @@ export const APPEARANCES: readonly AppearanceDefinition[] = [
   armed(APPEARANCE.bulwarkSinter, true, 'bulwark', 'sinter', { skin: skin(1), hair: hair(5), eye: eye(3) }, [KIT.hairBun, ...FEMALE]),
   armed(APPEARANCE.skirmisherFerro, false, 'skirmisher', 'ferro', { skin: skin(6), hair: hair(0), eye: eye(0) }, [KIT.hairBuzz, KIT.beard, ...MALE]),
   armed(APPEARANCE.skirmisherVault, true, 'skirmisher', 'vaultGlass', { skin: skin(2), hair: hair(11), eye: eye(7) }, [KIT.hairLong, ...FEMALE]),
-  armed(APPEARANCE.adeptDuralloy, true, 'warden', 'duralloy', { skin: skin(8), hair: hair(9), eye: eye(7) }, [KIT.hairBun, ...FEMALE]),
+  armed(APPEARANCE.adeptDuralloy, true, 'warden', 'duralloy', { skin: skin(3), hair: hair(9), eye: eye(4) }, [KIT.hairBun, ...FEMALE]),
   armed(APPEARANCE.adeptScrap, false, 'warden', 'scrap', { skin: skin(7), hair: hair(0), eye: eye(5) }, [KIT.hairCrop, KIT.beard, ...MALE]),
 ];

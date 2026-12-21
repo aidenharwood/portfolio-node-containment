@@ -1,6 +1,6 @@
 import { decodeAnimation, decodeSkeleton, encodeAnimation, encodeSkeleton, type Animation, type Skeleton } from './animation.ts';
 import { GEAR_DEFINITIONS, GEAR_MODELS } from './armour.ts';
-import { ANIMATION_SAMPLES, HUMANOID, KIT_DEFINITIONS, KIT_MODEL_BASE, KIT_SAMPLES, SKELETON_HUMANOID } from './body.ts';
+import { KIT_DEFINITIONS, KIT_MODEL_BASE, KIT_SAMPLES } from './body.ts';
 import { APPEARANCES } from './cast.ts';
 import { composeAppearance } from './compose.ts';
 import {
@@ -30,6 +30,7 @@ import { decodeModel, encodeModel } from './codec.ts';
 import { recolour, retexture, type ModelData } from './model.ts';
 import { INDEX_ANIMATIONS, INDEX_CONFIG, INDEX_MODELS, INDEX_SKELETONS, INDEX_TERRAIN, INDEX_TEXTURES, Pack, PackWriter } from './pack.ts';
 import { characterTerrain, lineupTerrain, SAMPLE_GROUNDS, SAMPLE_MODELS, SAMPLE_OBJECTS, SAMPLE_OVERLAYS, SAMPLE_TEXTURES, sampleTerrain } from './samples.ts';
+import { ANIMATION_SAMPLES, HUMANOID, SKELETON_HUMANOID } from './stance.ts';
 import { decodeTerrain, encodeTerrain, type TerrainSquare } from './terrain.ts';
 import { decodeTexture, encodeTexture, type TextureDefinition } from './textures.ts';
 

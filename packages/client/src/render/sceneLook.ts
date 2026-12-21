@@ -377,6 +377,10 @@ export class SceneLook {
     return this.hd.enabled;
   }
 
+  setBevel(on: boolean): void {
+    this.hd.setBevel(on);
+  }
+
   setHd(on: boolean): void {
     if (on === this.hd.enabled) return;
     this.hd.enabled = on;

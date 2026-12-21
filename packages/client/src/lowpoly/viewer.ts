@@ -1,4 +1,4 @@
-import { Color, Group, LineBasicMaterial, LineSegments, MathUtils, Mesh, PerspectiveCamera, Scene, Vector3, WireframeGeometry, type BufferGeometry, type Matrix4 } from 'three';
+import { Color, Group, MathUtils, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Vector3, type BufferGeometry, type Matrix4 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SceneLook } from '../render/sceneLook.ts';
 import { createBlendedAmbience, type BlendedAmbience } from '../render/world/ambienceBlend.ts';
@@ -10,7 +10,7 @@ import { outfitOf } from './compose.ts';
 import { loadPack, objectModel, packSamples, TERRAIN_CHARACTERS, TERRAIN_LINEUP, TERRAIN_PLAZA, type LoadedContent } from './content.ts';
 import type { ObjectDefinition } from './config.ts';
 import { buildTextureLibrary, createLowpolyMaterials, type LowpolyMaterials, type TextureLibrary } from './materials.ts';
-import { meshModel, poseMesh, type ModelMesh } from './meshing.ts';
+import { bakeFormShade, meshModel, poseMesh, type ModelMesh } from './meshing.ts';
 import { faceCountOf, type ModelData } from './model.ts';
 import { INDEX_ANIMATIONS, INDEX_CONFIG, INDEX_MODELS, INDEX_SKELETONS, INDEX_TERRAIN, INDEX_TEXTURES } from './pack.ts';
 import { CHARACTER_ROW, characterObject, WALKER } from './samples.ts';
@@ -88,7 +88,7 @@ function meshesOf(mesh: ModelMesh, materials: LowpolyMaterials, actor: boolean):
     solid.receiveShadow = true;
     meshes.push(solid);
   }
-  if (mesh.glow) meshes.push(new Mesh(mesh.glow.geometry, materials.glow));
+  if (mesh.glow) meshes.push(new Mesh(mesh.glow.geometry, actor ? materials.actorGlow : materials.glow));
   if (mesh.glass) {
     const glass = new Mesh(mesh.glass.geometry, materials.glass);
     glass.renderOrder = 1;
@@ -97,11 +97,8 @@ function meshesOf(mesh: ModelMesh, materials: LowpolyMaterials, actor: boolean):
   return meshes;
 }
 
-const wireMaterial = new LineBasicMaterial({ color: new Color(0.35, 0.9, 1), transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false });
-
-function withWire(geometry: BufferGeometry): LineSegments {
-  return new LineSegments(new WireframeGeometry(geometry), wireMaterial);
-}
+const wireMaterial = new MeshBasicMaterial({ color: new Color(0.35, 0.9, 1), wireframe: true, transparent: true, opacity: 0.25, depthWrite: false, toneMapped: false });
+const withWire = (geometry: BufferGeometry): Mesh => new Mesh(geometry, wireMaterial);
 
 function build(content: LoadedContent, library: TextureLibrary, materials: LowpolyMaterials, square: TerrainSquare, labelled: boolean): Built {
   const root = new Group();
@@ -133,7 +130,7 @@ function build(content: LoadedContent, library: TextureLibrary, materials: Lowpo
     if (!made) return;
     const holder = new Group();
     for (const mesh of meshesOf(made.mesh, materials, appearance !== undefined)) holder.add(mesh);
-    if (wire && !appearance) for (const part of [made.mesh.solid, made.mesh.glass]) if (part) holder.add(withWire(part.geometry));
+    if (wire) for (const part of [made.mesh.solid, made.mesh.glass]) if (part) holder.add(withWire(part.geometry));
     const x = placement.x / 128;
     const z = placement.z / 128;
     holder.position.set(x, heightAt(square, x, z), z);
@@ -151,15 +148,22 @@ function build(content: LoadedContent, library: TextureLibrary, materials: Lowpo
       const walker = view === 'scene' && placement.id === characterObject(APPEARANCE.courier);
       const animation = content.animations.get(walker || walking ? appearance.walk : appearance.idle);
       const skeleton = animation ? content.skeletons.get(animation.skeleton) : undefined;
+      const stance = content.animations.get(appearance.idle);
+      if (stance && skeleton) {
+        const joints: Matrix4[] = [];
+        sampleAnimation(stance, skeleton, 0, joints);
+        bakeFormShade(made.mesh, made.model, posesByGroup(skeleton, joints));
+      }
       if (animation && skeleton) actors.push({ root: holder, mesh: made.mesh, model: made.model, skeleton, animation, joints: [], phase: index * 1700, walker });
       const outfit = outfitOf(content, appearance);
-      detail = `${made.mesh.triangles.toLocaleString()} tris\n${outfit.kits.length} kits${outfit.gear.length ? ` + ${outfit.gear.length} gear` : ''}`;
+      const worn = [outfit.kits.length > 0 ? `${outfit.kits.length} ${outfit.kits.length === 1 ? 'kit' : 'kits'}` : '', outfit.gear.length > 0 ? `${outfit.gear.length} gear` : ''].filter(Boolean).join(' + ');
+      detail = `${made.mesh.triangles.toLocaleString()} tris\n${worn}`;
     } else {
       const loaded = object.model !== undefined ? content.models.get(object.model) : undefined;
       detail = object.recolour?.length ? 'recolour, +0 B' : loaded ? `${faceCountOf(loaded.model)} faces · ${kilobytes(loaded.bytes)}` : '';
     }
     if (labelled) {
-      const element = h('span', { className: 'label' }, h('strong', {}, object.name), ...detail.split('\n').map((line) => h('em', {}, line)));
+      const element = h('span', { className: 'label' }, ...object.name.split(' · ').map((line) => h('strong', {}, line)), ...detail.split('\n').map((line) => h('em', {}, line)));
       const lift = view === 'characters' ? new Vector3(0, 0, 0.7) : new Vector3(0, 0, placement.z < 12 * 128 ? 0.95 : 0.7);
       labels.push({ element, at: holder.position.clone().add(lift) });
     }
@@ -297,6 +301,7 @@ async function main(): Promise<void> {
   const extras: HTMLElement[] = [h('p', { className: 'muted' }, `packed, loaded and decoded in ${loadedIn.toFixed(0)} ms`)];
   app.append(controlsBar(sceneLook));
   if (params.get('panel') !== '0') app.append(statsPanel(content, bytes, built, extras));
+  sceneLook.setBevel(false);
   sceneLook.applyAmbience(ambienceFor(mood));
   sceneLook.setHd(hdOn);
   const preset = CAMERAS[view];

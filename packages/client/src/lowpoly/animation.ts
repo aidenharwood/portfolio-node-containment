@@ -3,7 +3,6 @@ import { ByteReader, ByteWriter } from './bytes.ts';
 import { UNITS_PER_TILE } from './model.ts';
 
 export const ANGLE_STEPS = 4096;
-export const CHANNELS = 6;
 
 export interface Joint {
   readonly parent: number;

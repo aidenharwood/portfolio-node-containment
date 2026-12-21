@@ -465,10 +465,10 @@ export function characterTerrain(): TerrainSquare {
   const size = 40;
   const span = size + 1;
   const heights = new Int16Array(span * span).fill(8);
-  const ground = new Uint8Array(size * size);
+  const ground = new Uint8Array(size * size).fill(2);
   const overlay = new Uint8Array(size * size);
   const shape = new Uint8Array(size * size);
-  autotile({ size, overlay, shape }, (x, z) => roundedBox(x, z, CHARACTER_ROW.centre, CHARACTER_ROW.z, 6.2, 1.8, 0.8), OVERLAY.paving, 'chamfer');
+  autotile({ size, overlay, shape }, (x, z) => roundedBox(x, z, CHARACTER_ROW.centre, CHARACTER_ROW.z, 9, 5, 1), OVERLAY.paving, 'chamfer');
   const objects = APPEARANCES.map((appearance, index) => at(CHARACTER_ROW.start + index * CHARACTER_ROW.spacing, CHARACTER_ROW.z, characterObject(appearance.id)));
   return { size, heights, ground, overlay, shape, objects };
 }

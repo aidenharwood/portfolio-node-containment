@@ -3,15 +3,17 @@ import { test } from 'node:test';
 import { Matrix4, Vector3 } from 'three';
 import { decodeAnimation, decodeSkeleton, encodeAnimation, encodeSkeleton, posesByGroup, sampleAnimation, turnsToSteps, type Animation, type Skeleton } from '../src/lowpoly/animation.ts';
 import { GEAR_DEFINITIONS } from '../src/lowpoly/armour.ts';
-import { ANIMATION_SAMPLES, HUMANOID, KIT_DEFINITIONS } from '../src/lowpoly/body.ts';
+import { KIT_DEFINITIONS } from '../src/lowpoly/body.ts';
 import { ModelBuilder, type Point } from '../src/lowpoly/builder.ts';
 import { APPEARANCES } from '../src/lowpoly/cast.ts';
 import { decodeModel, encodeModel } from '../src/lowpoly/codec.ts';
 import { colourOf, hueOf, lightnessOf, packColour, saturationOf, shade } from '../src/lowpoly/colour.ts';
 import { decodeAppearances, decodeGear, decodeKits, decodeObjects, decodeSurfaces, encodeAppearances, encodeGear, encodeKits, encodeObjects, encodeSurfaces } from '../src/lowpoly/config.ts';
-import { faceCountOf, FACE_FLAT, FACE_GLOW, type ModelData } from '../src/lowpoly/model.ts';
+import { meshModel, PRIORITY_LIFT } from '../src/lowpoly/meshing.ts';
+import { faceCountOf, FACE_FLAT, FACE_GLOW, UNITS_PER_TILE, vertexCountOf, type ModelData } from '../src/lowpoly/model.ts';
 import { changedGroups, Pack, PackWriter } from '../src/lowpoly/pack.ts';
 import { SAMPLE_GROUNDS, SAMPLE_OBJECTS, SAMPLE_TEXTURES, sampleTerrain } from '../src/lowpoly/samples.ts';
+import { ANIMATION_SAMPLES, HUMANOID } from '../src/lowpoly/stance.ts';
 import { decodeTerrain, encodeTerrain, shapeForCorners } from '../src/lowpoly/terrain.ts';
 import { decodeTexture, encodeTexture } from '../src/lowpoly/textures.ts';
 
@@ -59,17 +61,67 @@ test('a facet faces the way it is told', () => {
   }
 });
 
-test('lofts and extrusions face outward whichever way their profile winds', () => {
-  const loft = new ModelBuilder().loft({ sides: 8, rings: [{ at: 0, across: 0.2, deep: 0.3 }, { at: 0.5, across: 0.25, deep: 0.2 }, { at: 1, across: 0.1, deep: 0.1 }], paint: { colour: 1 }, start: { colour: 1 }, end: { colour: 1 } }).build();
-  const square: readonly (readonly [number, number])[] = [[-0.2, -0.2], [0.2, -0.2], [0.2, 0.2], [-0.2, 0.2]];
-  const forward = new ModelBuilder().extrude({ profile: square, from: -0.3, to: 0.3, paint: { colour: 1 }, caps: { colour: 1 } }).build();
-  const backward = new ModelBuilder().extrude({ profile: [...square].reverse(), from: 0.3, to: -0.3, paint: { colour: 1 }, caps: { colour: 1 } }).build();
-  for (const [model, middle] of [[loft, new Vector3(0, 64, 0)], [forward, new Vector3()], [backward, new Vector3()]] as const) {
-    for (let face = 0; face < faceCountOf(model); face++) {
-      const { normal, centre } = normalOf(model, face);
-      assert.ok(normal.dot(centre.sub(middle)) > 0, `face ${face} faces inward`);
-    }
+function facesOutward(model: ModelData, middle: Vector3): void {
+  for (let face = 0; face < faceCountOf(model); face++) {
+    const { normal, centre } = normalOf(model, face);
+    assert.ok(normal.dot(centre.sub(middle)) > 0, `face ${face} faces inward`);
   }
+}
+
+test('extrusions face outward whichever way their profile winds', () => {
+  const square: readonly (readonly [number, number])[] = [[-0.2, -0.2], [0.2, -0.2], [0.2, 0.2], [-0.2, 0.2]];
+  facesOutward(new ModelBuilder().extrude({ profile: square, from: -0.3, to: 0.3, paint: { colour: 1 }, caps: { colour: 1 } }).build(), new Vector3());
+  facesOutward(new ModelBuilder().extrude({ profile: [...square].reverse(), from: 0.3, to: -0.3, paint: { colour: 1 }, caps: { colour: 1 } }).build(), new Vector3());
+});
+
+const RING: readonly (readonly [number, number])[] = [[0, 0.3], [0.3, 0], [0, -0.3], [-0.3, 0]];
+const ring = (height: number, scale = 1): Point[] => RING.map(([x, z]): Point => [x * scale, height, z * scale]);
+
+test('a closed sheet faces outward, takes its paint and joint per row, and can leave a gap', () => {
+  const model = new ModelBuilder()
+    .sheet({ rows: [ring(0), ring(0.5, 1.2), ring(1)], closed: true, groups: [2, 3, [4, 4, 5, 5]], paint: (band, column) => (band === 1 && column === 0 ? null : { colour: 10 + band }) })
+    .build();
+  assert.equal(faceCountOf(model), 14);
+  facesOutward(model, new Vector3(0, 64, 0));
+  assert.deepEqual([...new Set(model.colour)].sort(), [10, 11]);
+  assert.deepEqual([...model.group].sort(), [2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5]);
+  assert.throws(() => new ModelBuilder().sheet({ rows: [ring(0), ring(1).slice(1)], paint: { colour: 1 } }), /same number of points/);
+});
+
+test('a lined sheet carries its own reversed inside', () => {
+  const rows: Point[][] = [[[-0.3, 0, 0.2], [0, 0, 0.3], [0.3, 0, 0.2]], [[-0.3, 1, 0.2], [0, 1, 0.3], [0.3, 1, 0.2]]];
+  const model = new ModelBuilder().sheet({ rows, paint: { colour: 1 }, lining: { colour: 2 } }).build();
+  const facing = (colour: number) => [...model.colour].flatMap((entry, face) => (entry === colour ? [Math.sign(normalOf(model, face).normal.z)] : []));
+  assert.deepEqual(facing(1), [1, 1, 1, 1]);
+  assert.deepEqual(facing(2), [-1, -1, -1, -1]);
+});
+
+test('mirrored halves share their middle seam and both face outward', () => {
+  const half: Point[][] = [0, 1].map((y) => [[0, y, 0.3], [0.3, y, 0], [0, y, -0.3]]);
+  const builder = new ModelBuilder();
+  builder.mirror(() => builder.sheet({ rows: half, paint: { colour: 1 } }));
+  const model = builder.build();
+  assert.equal(vertexCountOf(model), 8);
+  facesOutward(model, new Vector3(0, 64, 0));
+});
+
+test('raised faces that meet at an angle rise together, each by its full step', () => {
+  const builder = new ModelBuilder();
+  builder.mirror(() => builder.facet([[0, 0, 4], [8, 0, 0], [8, 8, 0], [0, 8, 4]], [0, 0, 1], { colour: 1, priority: 2 }));
+  const model = builder.build();
+  const { solid } = meshModel(model);
+  assert.ok(solid);
+  const places = new Map<string, Set<string>>();
+  solid.source.forEach((vertex, corner) => {
+    const rest = new Vector3(model.x[vertex], model.y[vertex], model.z[vertex]).divideScalar(UNITS_PER_TILE);
+    const placed = new Vector3().fromArray(solid.restPosition, corner * 3);
+    const outward = normalOf(model, Math.floor(corner / 3)).normal.normalize();
+    assert.ok(Math.abs(placed.clone().sub(rest).dot(outward) - 2 * PRIORITY_LIFT) < 1e-6, `corner ${corner} stands off its own plane`);
+    const key = rest.toArray().join();
+    places.set(key, (places.get(key) ?? new Set()).add(placed.toArray().join()));
+  });
+  assert.equal(places.size, 6);
+  assert.ok([...places.values()].every((found) => found.size === 1), 'a shared corner is lifted to one place');
 });
 
 test('a pack serves each group, refuses a corrupted one and names what changed', async () => {

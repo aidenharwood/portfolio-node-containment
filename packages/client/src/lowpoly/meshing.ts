@@ -5,6 +5,8 @@ import { FACE_FLAT, FACE_GLOW, NO_TEXTURE, OPAQUE, UNITS_PER_TILE, faceCountOf, 
 export const NO_LAYER = -1;
 export const SPLAT_LAYER = -2;
 export const PRIORITY_LIFT = 1 / 256;
+const MITRE_LIMIT = 2;
+const SAME_PLANE = 0.999;
 
 export type MeshLayer = 'solid' | 'glow' | 'glass';
 
@@ -26,6 +28,14 @@ export interface MeshOptions {
   readonly textured?: boolean;
   readonly textureColour?: (texture: number) => number | undefined;
 }
+
+const FORM_LIGHT = new Vector3(-0.3, 0.72, 0.62).normalize();
+const FORM_AMBIENT = 0.72;
+const FORM_CONTRAST = 0.29;
+const FORM_FLOOR = 0.45;
+const DISPLAY_GAMMA = 2.2;
+
+export const formShadeOf = (x: number, y: number, z: number): number => Math.max(FORM_FLOOR, FORM_AMBIENT + FORM_CONTRAST * (x * FORM_LIGHT.x + y * FORM_LIGHT.y + z * FORM_LIGHT.z)) ** DISPLAY_GAMMA;
 
 const layerOf = (model: ModelData, face: number): MeshLayer => ((model.flags[face]! & FACE_GLOW) !== 0 ? 'glow' : model.opacity[face]! < OPAQUE ? 'glass' : 'solid');
 
@@ -53,10 +63,9 @@ export function smoothNormals(model: ModelData, faceNormal: Float32Array): Float
   const normals = new Float32Array(vertexCountOf(model) * 3);
   for (let face = 0; face < faceCountOf(model); face++) {
     if ((model.flags[face]! & FACE_FLAT) !== 0) continue;
+    const length = Math.hypot(faceNormal[face * 3]!, faceNormal[face * 3 + 1]!, faceNormal[face * 3 + 2]!) || 1;
     for (const vertex of [model.a[face]!, model.b[face]!, model.c[face]!]) {
-      normals[vertex * 3]! += faceNormal[face * 3]!;
-      normals[vertex * 3 + 1]! += faceNormal[face * 3 + 1]!;
-      normals[vertex * 3 + 2]! += faceNormal[face * 3 + 2]!;
+      for (let axis = 0; axis < 3; axis++) normals[vertex * 3 + axis]! += faceNormal[face * 3 + axis]! / length;
     }
   }
   for (let vertex = 0; vertex < normals.length; vertex += 3) {
@@ -64,6 +73,31 @@ export function smoothNormals(model: ModelData, faceNormal: Float32Array): Float
     if (length > 0) for (let axis = 0; axis < 3; axis++) normals[vertex + axis]! /= length;
   }
   return normals;
+}
+
+export function liftDirections(model: ModelData, faceNormal: Float32Array): Float32Array {
+  const directions = new Float32Array(faceCountOf(model) * 9);
+  const meetings = new Map<string, Vector3[]>();
+  const corners: { readonly at: number; readonly key: string; readonly normal: Vector3 }[] = [];
+  for (let face = 0; face < faceCountOf(model); face++) {
+    if (model.priority[face] === 0) continue;
+    const normal = new Vector3().fromArray(faceNormal, face * 3).normalize();
+    [model.a[face]!, model.b[face]!, model.c[face]!].forEach((vertex, corner) => {
+      const key = [model.priority[face], model.group[vertex], model.x[vertex], model.y[vertex], model.z[vertex]].join();
+      const planes = meetings.get(key) ?? [];
+      if (!planes.some((plane) => plane.dot(normal) > SAME_PLANE)) planes.push(normal);
+      meetings.set(key, planes);
+      corners.push({ at: face * 9 + corner * 3, key, normal });
+    });
+  }
+  for (const { at, key, normal } of corners) {
+    const planes = meetings.get(key)!;
+    const sum = planes.reduce((total, plane) => total.add(plane), new Vector3());
+    const length = sum.length();
+    const direction = length < 1e-3 ? normal : sum.multiplyScalar(Math.min(planes.length / length, MITRE_LIMIT) / length);
+    direction.toArray(directions, at);
+  }
+  return directions;
 }
 
 export function textureCoordinates(model: ModelData, face: number): Float32Array {
@@ -95,6 +129,7 @@ export function meshModel(model: ModelData, options: MeshOptions = {}): ModelMes
   const faces = faceCountOf(model);
   const faceNormal = faceNormals(model);
   const vertexNormal = smoothNormals(model, faceNormal);
+  const direction = liftDirections(model, faceNormal);
   const buckets: Record<MeshLayer, number[]> = { solid: [], glow: [], glass: [] };
   for (let face = 0; face < faces; face++) buckets[layerOf(model, face)].push(face);
   const colour = new Color();
@@ -115,7 +150,7 @@ export function meshModel(model: ModelData, options: MeshOptions = {}): ModelMes
       const ny = faceNormal[face * 3 + 1]!;
       const nz = faceNormal[face * 3 + 2]!;
       const length = Math.hypot(nx, ny, nz) || 1;
-      const lift = (model.priority[face]! * PRIORITY_LIFT) / length;
+      const lift = model.priority[face]! * PRIORITY_LIFT;
       const texture = model.texture[face]!;
       const average = texture !== NO_TEXTURE ? options.textureColour?.(texture) : undefined;
       const sampled = textured && texture !== NO_TEXTURE && layer !== 'glow';
@@ -125,9 +160,10 @@ export function meshModel(model: ModelData, options: MeshOptions = {}): ModelMes
       [model.a[face]!, model.b[face]!, model.c[face]!].forEach((vertex, corner) => {
         const at = slot * 3 + corner;
         source[at] = vertex;
-        position[at * 3] = model.x[vertex]! / UNITS_PER_TILE + nx * lift;
-        position[at * 3 + 1] = model.y[vertex]! / UNITS_PER_TILE + ny * lift;
-        position[at * 3 + 2] = model.z[vertex]! / UNITS_PER_TILE + nz * lift;
+        const along = face * 9 + corner * 3;
+        position[at * 3] = model.x[vertex]! / UNITS_PER_TILE + direction[along]! * lift;
+        position[at * 3 + 1] = model.y[vertex]! / UNITS_PER_TILE + direction[along + 1]! * lift;
+        position[at * 3 + 2] = model.z[vertex]! / UNITS_PER_TILE + direction[along + 2]! * lift;
         const smooth = !flat && (vertexNormal[vertex * 3] !== 0 || vertexNormal[vertex * 3 + 1] !== 0 || vertexNormal[vertex * 3 + 2] !== 0);
         normal[at * 3] = smooth ? vertexNormal[vertex * 3]! : nx / length;
         normal[at * 3 + 1] = smooth ? vertexNormal[vertex * 3 + 1]! : ny / length;
@@ -188,8 +224,18 @@ export function poseMesh(mesh: ModelMesh, model: ModelData, poses: readonly (Mat
   }
 }
 
-export function disposeMesh(mesh: ModelMesh): void {
-  mesh.solid?.geometry.dispose();
-  mesh.glow?.geometry.dispose();
-  mesh.glass?.geometry.dispose();
+export function bakeFormShade(mesh: ModelMesh, model: ModelData, poses: readonly (Matrix4 | null | undefined)[] = []): void {
+  const turns = poses.map((pose) => (pose ? new Matrix3().getNormalMatrix(pose) : null));
+  for (const part of [mesh.solid, mesh.glass]) {
+    if (!part) continue;
+    const colour = part.geometry.getAttribute('color') as BufferAttribute;
+    part.source.forEach((vertex, index) => {
+      point.fromArray(part.restNormal, index * 3);
+      const turn = turns[model.group[vertex]!];
+      if (turn) point.applyMatrix3(turn).normalize();
+      const shade = formShadeOf(point.x, point.y, point.z);
+      colour.setXYZ(index, colour.getX(index) * shade, colour.getY(index) * shade, colour.getZ(index) * shade);
+    });
+    colour.needsUpdate = true;
+  }
 }

@@ -117,6 +117,7 @@ const COMPOSITE_SHADER = {
     projection: { value: new Matrix4() },
     texel: { value: new Vector2(1, 1) },
     pixelsPerUnit: { value: 1 },
+    bevelled: { value: 1 },
   },
   vertexShader: OCCLUSION_SHADER.vertexShader,
   fragmentShader: `${VIEW_RECONSTRUCTION}
@@ -124,6 +125,7 @@ uniform sampler2D tDiffuse;
 uniform sampler2D tOcclusion;
 uniform mat4 projection;
 uniform float pixelsPerUnit;
+uniform float bevelled;
 varying vec2 vUv;
 bool onScreen( vec2 uv ) {
 	return all( greaterThanEqual( uv, vec2( 0.0 ) ) ) && all( lessThanEqual( uv, vec2( 1.0 ) ) );
@@ -218,8 +220,8 @@ void main() {
 		curvature += lift * ( 1.0 - smoothstep( ${RIDGE_SILHOUETTE.from.toFixed(2)}, ${RIDGE_SILHOUETTE.to.toFixed(2)}, abs( lift ) ) );
 	}
 	float crisp = smoothstep( ${RIDGE_VOXEL_PIXELS.from.toFixed(2)}, ${RIDGE_VOXEL_PIXELS.to.toFixed(2)}, voxelPixels );
-	float ridge = clamp( - curvature * 0.5, 0.0, 1.0 ) * crisp;
-	float valley = clamp( curvature * 0.5, 0.0, 1.0 ) * crisp;
+	float ridge = clamp( - curvature * 0.5, 0.0, 1.0 ) * crisp * bevelled;
+	float valley = clamp( curvature * 0.5, 0.0, 1.0 ) * crisp * bevelled;
 	float peak = max( max( color.r, color.g ), color.b );
 	float lit = 1.0 - smoothstep( ${GLOW_FROM.toFixed(2)}, ${GLOW_TO.toFixed(2)}, peak );
 	float shade = occlusion * ( 1.0 + ${RIDGE_GAIN.toFixed(3)} * ridge ) * ( 1.0 - ${VALLEY_GAIN.toFixed(3)} * valley );
@@ -257,6 +259,10 @@ export class HdPass extends Pass {
 
   watch(camera: Camera): void {
     this.camera = camera;
+  }
+
+  setBevel(on: boolean): void {
+    this.composite.uniforms.bevelled!.value = on ? 1 : 0;
   }
 
   override setSize(width: number, height: number): void {
