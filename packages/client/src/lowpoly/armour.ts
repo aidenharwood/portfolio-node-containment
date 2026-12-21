@@ -195,7 +195,7 @@ function bulwarkGauntlets(b: ModelBuilder, frame: Frame): void {
   const scale = handScale(frame);
   for (const side of SIDES) {
     const limb = limbOf(side);
-    hand(b, frame, side, { scale: 1.32, palm: primary, fingers: primaryDeep, thumb: primaryDeep });
+    hand(b, frame, side, { scale: 1.2, palm: primary, fingers: primaryDeep, thumb: primaryDeep });
     b.part(limb.hand, () => {
       b.loft({
         sides: 8,
@@ -411,7 +411,7 @@ function skirmisherFatigues(b: ModelBuilder, frame: Frame): void {
     );
     b.part(limb.shin, () => {
       const knee = surfaceZ(rings, 0.49, side * (frame.leg - 0.007), 2);
-      b.at({ x: side * (frame.leg - 0.007), y: 0.49, z: knee - 0.01, pitch: Math.PI / 2 }, () => b.lathe({ profile: [[0.047, 0], [0.045, 0.012], [0.03, 0.022], [0, 0.026]], sides: 8, paint: secondaryDeep }));
+      b.at({ x: side * (frame.leg - 0.007), y: 0.49, z: knee - 0.01, pitch: Math.PI / 2 }, () => b.lathe({ profile: [[0.04, 0], [0.038, 0.01], [0.026, 0.018], [0, 0.021]], sides: 8, paint: primaryDeep }));
     });
   }
 }

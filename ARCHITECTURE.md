@@ -521,3 +521,30 @@ To add a prop, write a `PropDefinition` whose `solid` gives a distance, a Lipsch
 - That grass never shows buried soil.
 - The arch doorway.
 - Walking, shrinking and flying.
+
+### Low-poly content pack (experimental)
+
+`packages/client/src/lowpoly` is a client-only prototype of a different renderer: flat-shaded low-poly models, painted textures and blended tile terrain, all stored in one binary content pack. It follows the way classic MMO caches organise content (indices of numbered groups, each with a CRC and a version) but the format and every model are our own. It still has no asset files: `packSamples` builds every model, texture recipe, terrain square, config record, skeleton and animation from code, packs them, and the viewer decodes everything back out of those bytes. Open `/lowpoly.html` while `npm run dev` runs. It has four views (`?view=` empty for the scene, `lineup`, `characters` or `textures`) and three moods (`?mood=` empty for night, `dusk` or `day`). The HD, textured and wireframe toggles are in the top bar. For still captures, `still=1` freezes time at `t` seconds, `anim=walk` makes every character walk in place, `focus=x,y,z`, `yaw`, `pitch` and `distance` place the camera, and `panel=0` hides the stats.
+
+| File | Role |
+| ---- | ---- |
+| `bytes.ts`, `pack.ts` | Byte writer and reader (varints, zigzag, nibble and crumb packing, runs), CRC-32 and name hashes. A pack holds indices: models 0, textures 1, terrain 2, config 3, skeletons 4 and animations 5. Each index lists its group ids, name hashes, CRCs, versions, compression and sizes, and the group bodies follow. A body is deflated when that makes it smaller. `Pack.read` checks the CRC before inflating, and `changedGroups` compares two index tables, which is how a client would fetch only what changed. |
+| `model.ts`, `codec.ts`, `colour.ts` | A model is a struct of arrays. Vertices are integers at 128 units per tile, each with a vertex group: the joint that moves it. Each triangle has a 16-bit HSL colour (6 hue, 4 saturation and 6 lightness bits), flags (flat, glow), a render priority, an opacity and an optional texture with its own mapping. The codec delta-codes vertices and stores only the channels a model uses. `recolour` swaps colours without copying geometry. |
+| `builder.ts` | `ModelBuilder` turns shapes into faces, all wound outward: boxes, lathes, lofts, extrusions and facets. A loft runs superellipse rings along y or z, gives each ring its own joint, and can take a painter that paints or skips each face. |
+| `textures.ts`, `materials.ts`, `meshing.ts` | A texture is a recipe (pattern, colour ramp, seed). It is painted on load into a colour sprite and a height sprite; the height drives HD relief and splat blending. `meshModel` builds the buffers and lifts each face along its normal by its priority, so a decal sits in front of the surface it is drawn on. `poseMesh` skins on the CPU. |
+| `terrain.ts` | A terrain square stores predicted, delta-coded corner heights, a ground id and an overlay id per tile, and a tile shape. The shapes are full, half, diagonal, corner, chamfer, quarter and ell, each with a rotation, so roads and paving edge cleanly. Ground colours blend across corners. Objects are placed by id. |
+| `config.ts` | Config records: grounds, overlays, objects (model or appearance, recolour, light), body kits, gear and appearances. |
+| `animation.ts` | A skeleton is a list of joints, each with a parent, a pivot and the vertex groups it moves. An animation is a list of keyframes; each keyframe gives every joint a YXZ rotation in 1/4096 turns and an offset. `sampleAnimation` interpolates the keyframes and chains each joint after its parent. |
+| `body.ts`, `armour.ts`, `cast.ts`, `compose.ts` | Characters, which work like player kits and worn items. The body kits are built per physique: a head with eyes, brows and mouth, five hair styles, a beard, shirts and jackets, short or long sleeves, hands, trousers and shoes. The gear pieces cover three lines (Bulwark, Skirmisher and Adept), and each names the kit slots it hides. A gear piece is built once; its names and colours come from the item catalogue, so every material tier is a recolour of the same model. An appearance lists its kits, colour swaps, gear, and idle and walk animations. `composeAppearance` merges the kits no gear hides, adds each gear model with its own recolour, and then applies the appearance swaps. |
+| `samples.ts`, `content.ts`, `viewer.ts` | The sample content, the pack build and load, and the viewer page. |
+
+To add a body kit, write its builder in `body.ts`, then give it a `KIT` id and a kit slot. To add gear, add a `GearPiece` to `armour.ts` with its motif, its slot and the kit slots it hides. Its name and form colours then come from the matching catalogue item. Build in the placeholder colours (`SLOT` for kits, `GEAR_COLOUR` for gear), which must stay distinct. Coordinates snap to 1/128 of a tile (7.8 mm), so faces are drawn as small decals sized in whole units and lifted by priority. A shirt hem and a waistband one unit apart can still land on the same step, so keep layered parts at least one unit apart. `test/lowpolyFormat.test.ts` and `test/lowpolyCharacters.test.ts` cover:
+
+- Colour packing.
+- Models, terrain, config, textures, skeletons and animations surviving their codecs.
+- Outward winding.
+- Pack CRC checks and changed groups.
+- Tile shapes from corners.
+- Gear hiding kits, recolouring and merging.
+- The 4,000-triangle character budget.
+- Gear names from the catalogue.

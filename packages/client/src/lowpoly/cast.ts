@@ -56,17 +56,8 @@ const eye = (index: number): string => EYE_COLORS[index] ?? EYE_COLORS[0];
 
 function armed(id: number, female: boolean, motif: Parameters<typeof gearSet>[0], form: Parameters<typeof gearSet>[1], palette: Palette, kits: readonly number[]): AppearanceDefinition {
   const set = gearSet(motif, form);
-  const rifle = motif === 'skirmisher';
-  return {
-    id,
-    name: set.name,
-    female,
-    kits,
-    colours: swapsFor(palette),
-    gear: set.gear,
-    idle: rifle ? ANIMATION.idleRifle : ANIMATION.idleHeavy,
-    walk: rifle ? ANIMATION.walkRifle : ANIMATION.walkHeavy,
-  };
+  const grip = motif === 'skirmisher' ? { idle: ANIMATION.idleRifle, walk: ANIMATION.walkRifle } : motif === 'warden' ? { idle: ANIMATION.idleStaff, walk: ANIMATION.walkStaff } : { idle: ANIMATION.idleHeavy, walk: ANIMATION.walkHeavy };
+  return { id, name: set.name, female, kits, colours: swapsFor(palette), gear: set.gear, ...grip };
 }
 
 export const APPEARANCES: readonly AppearanceDefinition[] = [
@@ -74,7 +65,7 @@ export const APPEARANCES: readonly AppearanceDefinition[] = [
     id: APPEARANCE.courier,
     name: 'Courier',
     female: false,
-    kits: [KIT.headMale, KIT.hairCrop, KIT.teeMale, KIT.shortSleevesMale, KIT.handsMale, KIT.cargoMale, KIT.shoesMale],
+    kits: [KIT.headMale, KIT.hairCrop, KIT.beard, KIT.teeMale, KIT.shortSleevesMale, KIT.handsMale, KIT.cargoMale, KIT.shoesMale],
     colours: swapsFor({ skin: skin(2), hair: hair(1), eye: eye(1), top: '#d8902a', legs: '#3a4250', shoes: '#2a2422' }),
     gear: [],
     idle: ANIMATION.idle,
@@ -94,7 +85,7 @@ export const APPEARANCES: readonly AppearanceDefinition[] = [
     id: APPEARANCE.fixer,
     name: 'Fixer',
     female: false,
-    kits: [KIT.headMale, KIT.hairRidge, KIT.beard, KIT.jacketMale, KIT.longSleevesMale, KIT.handsMale, KIT.trousersMale, KIT.shoesMale],
+    kits: [KIT.headMale, KIT.hairRidge, KIT.jacketMale, KIT.longSleevesMale, KIT.handsMale, KIT.trousersMale, KIT.shoesMale],
     colours: swapsFor({ skin: skin(0), hair: hair(10), eye: eye(7), top: '#2a2a32', legs: '#4a3a5a', shoes: '#1c1c20' }),
     gear: [],
     idle: ANIMATION.idle,

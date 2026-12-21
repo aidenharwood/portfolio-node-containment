@@ -459,16 +459,16 @@ export function lineupTerrain(): TerrainSquare {
   return { size, heights, ground, overlay, shape, objects };
 }
 
-export const CHARACTER_ROW = { z: 12, spacing: 1.05, start: 2.0 } as const;
+export const CHARACTER_ROW = { z: 24, spacing: 1.05, start: 15.275, centre: 20 } as const;
 
 export function characterTerrain(): TerrainSquare {
-  const size = 14;
+  const size = 40;
   const span = size + 1;
   const heights = new Int16Array(span * span).fill(8);
   const ground = new Uint8Array(size * size);
   const overlay = new Uint8Array(size * size);
   const shape = new Uint8Array(size * size);
-  autotile({ size, overlay, shape }, (x, z) => roundedBox(x, z, 6.7, 12, 6.2, 1.8, 0.8), OVERLAY.paving, 'chamfer');
+  autotile({ size, overlay, shape }, (x, z) => roundedBox(x, z, CHARACTER_ROW.centre, CHARACTER_ROW.z, 6.2, 1.8, 0.8), OVERLAY.paving, 'chamfer');
   const objects = APPEARANCES.map((appearance, index) => at(CHARACTER_ROW.start + index * CHARACTER_ROW.spacing, CHARACTER_ROW.z, characterObject(appearance.id)));
   return { size, heights, ground, overlay, shape, objects };
 }

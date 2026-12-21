@@ -13,7 +13,7 @@ import { buildTextureLibrary, createLowpolyMaterials, type LowpolyMaterials, typ
 import { meshModel, poseMesh, type ModelMesh } from './meshing.ts';
 import { faceCountOf, type ModelData } from './model.ts';
 import { INDEX_ANIMATIONS, INDEX_CONFIG, INDEX_MODELS, INDEX_SKELETONS, INDEX_TERRAIN, INDEX_TEXTURES } from './pack.ts';
-import { characterObject, WALKER } from './samples.ts';
+import { CHARACTER_ROW, characterObject, WALKER } from './samples.ts';
 import { heightAt, meshTerrain, type TerrainObject, type TerrainSquare } from './terrain.ts';
 import { encodeTexture, paintSprite, spriteRgba, TEXTURE_SIZE } from './textures.ts';
 
@@ -39,7 +39,7 @@ const MOODS: Readonly<Record<Mood, { darkness: number; tint: string; fog: string
 const CAMERAS: Readonly<Record<Exclude<View, 'textures'>, { focus: readonly [number, number, number]; yaw: number; pitch: number; distance: number }>> = {
   scene: { focus: [14.5, 0.4, 13.5], yaw: 38, pitch: 34, distance: 19 },
   lineup: { focus: [7.6, 1.0, 11.2], yaw: 0, pitch: 22, distance: 12.2 },
-  characters: { focus: [6.73, 0.95, 12], yaw: 0, pitch: 8, distance: 10.4 },
+  characters: { focus: [CHARACTER_ROW.centre, 0.95, CHARACTER_ROW.z], yaw: 0, pitch: 8, distance: 10.4 },
 };
 
 const TERRAINS: Readonly<Record<Exclude<View, 'textures'>, number>> = { scene: TERRAIN_PLAZA, lineup: TERRAIN_LINEUP, characters: TERRAIN_CHARACTERS };
@@ -153,13 +153,13 @@ function build(content: LoadedContent, library: TextureLibrary, materials: Lowpo
       const skeleton = animation ? content.skeletons.get(animation.skeleton) : undefined;
       if (animation && skeleton) actors.push({ root: holder, mesh: made.mesh, model: made.model, skeleton, animation, joints: [], phase: index * 1700, walker });
       const outfit = outfitOf(content, appearance);
-      detail = `${made.mesh.triangles.toLocaleString()} tris · ${outfit.kits.length} kits${outfit.gear.length ? ` + ${outfit.gear.length} gear` : ''}`;
+      detail = `${made.mesh.triangles.toLocaleString()} tris\n${outfit.kits.length} kits${outfit.gear.length ? ` + ${outfit.gear.length} gear` : ''}`;
     } else {
       const loaded = object.model !== undefined ? content.models.get(object.model) : undefined;
       detail = object.recolour?.length ? 'recolour, +0 B' : loaded ? `${faceCountOf(loaded.model)} faces · ${kilobytes(loaded.bytes)}` : '';
     }
     if (labelled) {
-      const element = h('span', { className: 'label' }, h('strong', {}, object.name), h('em', {}, detail));
+      const element = h('span', { className: 'label' }, h('strong', {}, object.name), ...detail.split('\n').map((line) => h('em', {}, line)));
       const lift = view === 'characters' ? new Vector3(0, 0, 0.7) : new Vector3(0, 0, placement.z < 12 * 128 ? 0.95 : 0.7);
       labels.push({ element, at: holder.position.clone().add(lift) });
     }
@@ -186,15 +186,17 @@ function statsPanel(content: LoadedContent, bytes: Uint8Array, scene: Built | nu
     const stored = index.groups.reduce((sum, group) => sum + group.length, 0);
     return h('tr', {}, h('td', {}, INDEX_NAMES[index.kind] ?? `index ${index.kind}`), h('td', {}, String(index.groups.length)), h('td', {}, kilobytes(raw)), h('td', {}, kilobytes(stored)));
   });
-  return h(
-    'section',
-    { className: `stats${flow ? ' flow' : ''}${view === 'lineup' || view === 'characters' ? ' docked' : ''}` },
-    h('h1', {}, 'Low-poly content pack'),
+  const body = [
     h('p', { className: 'muted' }, `${kilobytes(bytes.length)} on the wire · every model, texture, terrain square and config record below is decoded from it`),
     h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'index'), h('th', {}, 'groups'), h('th', {}, 'raw'), h('th', {}, 'stored'))), h('tbody', {}, ...rows)),
     scene ? h('p', {}, `${scene.triangles.toLocaleString()} triangles · ${scene.lights.length} lights · ${content.objects.size} object definitions`) : null,
     ...extra,
-  );
+  ];
+  if (view === 'lineup' || view === 'characters') {
+    const summary = `Low-poly content pack · ${kilobytes(bytes.length)}${scene ? ` · ${scene.triangles.toLocaleString()} triangles` : ''}`;
+    return h('details', { className: 'stats compact' }, h('summary', {}, summary), ...body);
+  }
+  return h('section', { className: `stats${flow ? ' flow' : ''}` }, h('h1', {}, 'Low-poly content pack'), ...body);
 }
 
 function controlsBar(sceneLook: SceneLook | null): HTMLElement {
@@ -293,7 +295,8 @@ async function main(): Promise<void> {
   scene.add(built.root);
   for (const label of built.labels) labelLayer.append(label.element);
   const extras: HTMLElement[] = [h('p', { className: 'muted' }, `packed, loaded and decoded in ${loadedIn.toFixed(0)} ms`)];
-  app.append(controlsBar(sceneLook), statsPanel(content, bytes, built, extras));
+  app.append(controlsBar(sceneLook));
+  if (params.get('panel') !== '0') app.append(statsPanel(content, bytes, built, extras));
   sceneLook.applyAmbience(ambienceFor(mood));
   sceneLook.setHd(hdOn);
   const preset = CAMERAS[view];
