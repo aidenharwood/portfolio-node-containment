@@ -176,7 +176,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.contracts.refresh(player, true);
     this.social.arrive(player);
     this.flush(player);
-    const realm = this.content.levels.has('alderwick') ? 'New Meridian' : 'the Span';
+    const realm = this.content.levels.has('floodline') ? 'New Meridian' : 'the Span';
     player.send({ type: 'chat.message', channel: 'system', text: `Welcome to ${realm}, ${player.record.name}.` });
     return player;
   }

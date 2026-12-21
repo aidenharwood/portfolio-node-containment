@@ -4,7 +4,7 @@ import { findPath, samePoint, walkableTilesNear, type TilePoint, countItem, crea
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { createHarness, finishDialogue } from './support/testHarness.ts';
 
-test('The Thirteenth Stroke runs from an empty pack through W1 and unlocks the inspection line', () => {
+test('Unit Thirteen runs from an empty pack through W1 and unlocks the inspection line', () => {
   const h = createHarness({
     content,
     prepare: () => createCharacterRecord({ ...createDefaultDraft(), name: 'Dawn Watch' }, { id: 'watch', accountId: 'keeper' }, content),
@@ -68,10 +68,13 @@ test('The Thirteenth Stroke runs from an empty pack through W1 and unlocks the i
 
   const used = (id: string) => usedObjectsOf(player.record.flags).includes(level.objects.find(obj => obj.objectId === id)!.instanceId);
   check('landing');
-  use('well-line');
-  assert.equal(player.levelId,'alderwick');
+  talk('courier-max','take the call');
+  assert.ok(!player.record.quests['the-last-passenger']);
+  use('dead-phone');
+  use('service-line');
+  assert.equal(player.levelId,'floodline');
   assert.ok(player.record.location.position.y > 32,'shortcut is locked');
-  use('well-bell');
+  use('ration-terminal');
   check('vale');
   talk('dr-nia');
   check('kit');
@@ -100,14 +103,14 @@ test('The Thirteenth Stroke runs from an empty pack through W1 and unlocks the i
   use('w1-locker');
   use('w1-orders');
   check('descend');
-  use('pump-house');
+  use('w1-airlock');
   assert.equal(player.levelId,'stillwater',sink.last('notice')?.text);
   use('w1-seal');
   use('w1-west');
   assert.ok(!used('w1-seal') && !used('w1-west'), 'early attempts do not consume one-time actions');
   use('w1-exit');
-  assert.equal(player.levelId,'alderwick');
-  use('pump-house');
+  assert.equal(player.levelId,'floodline');
+  use('w1-airlock');
   check('drone');
   fight('training-drone');
   check('brandt');
@@ -138,18 +141,50 @@ test('The Thirteenth Stroke runs from an empty pack through W1 and unlocks the i
   assert.ok(used('w1-seal'));
   check('return');
   use('w1-exit');
-  use('well-bell');
+  use('ration-terminal');
   check('debrief');
   talk('dr-nia');
   assert.equal(quest().status,'completed');
   assert.equal(player.record.quests['commons-rounds']?.stepId,'central');
-  use('well-line');
+  use('service-line');
   assert.deepEqual(player.record.location.position,{x:71,y:21});
   use('return-line');
   assert.deepEqual(player.record.location.position,{x:26,y:44});
+  talk('courier-max','take the call');
+  const passenger = () => player.record.quests['the-last-passenger'];
+  assert.equal(passenger()?.stepId,'call');
+  use('dead-phone');
+  assert.equal(passenger()?.stepId,'station');
+  talk('line-rae');
+  assert.equal(passenger()?.stepId,'tape');
+  talk('watch-jin');
+  assert.equal(passenger()?.stepId,'verdict');
+  talk('courier-max','Seal the tape');
+  assert.equal(passenger()?.status,'completed');
+  assert.ok(player.record.flags.includes('last-passenger:sealed'));
+  assert.ok(!player.record.flags.includes('last-passenger:broadcast'));
   use('ferry');
   assert.equal(player.record.quests['commons-rounds']?.stepId,'mess');
   assert.equal(player.levelId,'overworld');
   use('tug-radio');
-  assert.equal(player.levelId,'alderwick');
+  assert.equal(player.levelId,'floodline');
+});
+
+test('the Night Express takes a new recruit to Lantern Quay and back across levels', () => {
+  const home=content.tram.stations.get('floodline-station')!;
+  const quay=content.tram.stations.get('kestrel-commons-station')!;
+  const h=createHarness({content,prepare:()=>({
+    ...createCharacterRecord({...createDefaultDraft(),name:'Night Shift'},{id:'ride',accountId:'rider'},content),
+    location:{levelId:home.levelId,position:home.platformPoint},
+  })});
+  const car=content.levels.get(home.levelId)!.objects.find(o=>o.instanceId.includes('floodline-car/2,0'))!;
+  h.interactWithObject(car.instanceId);
+  assert.equal(h.sink.last('tram.mapOpened')?.stationId,home.id);
+  for(const stop of [quay,home]) {
+    h.send({type:'tram.board',destinationStationId:stop.id});
+    assert.equal(h.player.activity?.kind,'tram');
+    h.ticksUntil(()=>h.sink.last('tram.arrived')?.stationId===stop.id,40);
+    assert.equal(h.player.levelId,stop.levelId);
+    assert.deepEqual(h.player.position,stop.platformPoint);
+  }
 });

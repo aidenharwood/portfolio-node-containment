@@ -4,7 +4,6 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { assignLights, type LightAssignment } from './lightAssignment.ts';
 import { buildFieldLightGrid, clearFieldLights, FIELD_LIGHT_LIMIT, fieldLightFade, KEY_LIGHT_OFFSET, setFieldAtmosphere, setFieldLights, setFieldTime, type FieldLight } from './voxel/fieldLights.ts';
 import { lighten } from './voxel/palette.ts';
@@ -255,7 +254,6 @@ export class SceneLook {
   private readonly mistColor = new Color();
   private readonly snappedFocus = new Vector3();
   private readonly finish = new ShaderPass(FINISH_SHADER);
-  private readonly smoothing = new ShaderPass(FXAAShader);
   private readonly flashColor = new Color(FLASH_SKY);
   private readonly flashShown = new Color();
   private readonly sky = new SkyDome();
@@ -287,7 +285,6 @@ export class SceneLook {
       .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\nuniform float hotCore;')
       .replace('gl_FragColor = texture2D( tDiffuse, vUv );', `gl_FragColor = texture2D( tDiffuse, vUv );\nfloat hotPeak = max( max( gl_FragColor.r, gl_FragColor.g ), gl_FragColor.b );\ngl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( hotPeak ), smoothstep( ${HOT_FROM.toFixed(2)}, ${HOT_TO.toFixed(2)}, hotPeak ) * hotCore );`);
     this.composer.addPass(this.output);
-    this.composer.addPass(this.smoothing);
     this.composer.addPass(this.finish);
     const highPass = this.bloom.materialHighPassFilter;
     highPass.uniforms['smoothWidth']!.value = BLOOM_KNEE;
@@ -324,7 +321,6 @@ export class SceneLook {
     this.composer.setSize(width, height);
     this.applySamples(samplesFor(this.graphics.antialiasing, pixelRatio));
     this.finish.uniforms.texel!.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
-    this.smoothing.uniforms.resolution!.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
     this.bloom.materialHighPassFilter.uniforms['sourceTexel']!.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
     this.applyFinish();
   }
@@ -355,7 +351,6 @@ export class SceneLook {
     this.graphics = settings;
     this.glowStrength = glowStrengthFor(settings.glow);
     this.bloom.enabled = this.glowStrength > 0;
-    this.smoothing.enabled = settings.renderer === 'points' && settings.antialiasing !== 'off';
     this.renderer.toneMappingExposure = BASE_EXPOSURE * settings.brightness;
     const lightLimit = lightLimitFor(settings.lights);
     if (lightLimit !== this.lightLimit) {

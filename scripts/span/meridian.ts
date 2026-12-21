@@ -1,4 +1,4 @@
-import { GREENWAY, WORKS, WELL, HEADHOUSE, INTAKE } from '../../packages/shared/src/content/span/meridian.ts';
+import { FLOODLINE, WORKS, ARRIVAL, HEADHOUSE, INTAKE } from '../../packages/shared/src/content/span/meridian.ts';
 import { MAP_LEGEND } from '../../packages/shared/src/world/tiles.ts';
 import type { TileRect } from '../../packages/shared/src/world/geometry.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
@@ -35,130 +35,122 @@ function blueprint(id: string, width: number, height: number) {
       }
     }
     return {id, size:{width,height},steps,objects,creatures,npcs,areas,lights:[],tiles:[],decals:[],setPieces:[],furnish:{},
-      dressing:Object.fromEntries(areas.map(a=>[a.room, a.room==='pier' ? {theme:'canteen' as const,also:['street' as const],people:0} : {theme:'street' as const,people:0}])),
-      recovery:{districtId:GREENWAY,anchor:'start'},assemblies:[]};
+      dressing:Object.fromEntries(areas.map(a=>[a.room, {theme:'street' as const,people:0}])),
+      recovery:{districtId:FLOODLINE,anchor:'start'},assemblies:[]};
   }
   return {objects,paint,ground,put,person,enemy,area,bake};
 }
 
-function alderwick(): DistrictLayout {
-  const b = blueprint(GREENWAY,96,80);
+function floodline(): DistrictLayout {
+  const b = blueprint(FLOODLINE,96,80);
   const {paint,put,person,enemy,area} = b;
-  const grass = '"', dirt = '`';
-  // Meandering estuary, narrowing into two crossings. The green lane
-  // runs all the way round the river so the player can always take a detour.
-  for (let y=3; y<=73; y++) {
-    const bank = Math.round(48+3*Math.sin(y/5)+1.5*Math.cos(y/3));
-    const head = Math.round(Math.max(0,13-y)**1.4 + Math.max(0,y-63)**1.5);
-    const left = 4+head+Math.round(2*Math.sin(y/4));
-    const right = 91-head-Math.round(2*Math.cos(y/6));
-    const gap = 5+Math.max(0,y-55);
-    paint(left,y,bank-left,1,grass);
-    if (right>bank+gap) paint(bank+gap,y,right-bank-gap,1,grass);
+  // Two reclaimed blocks. Leave the canal open behind the bridges so
+  // both crossings are legible on foot and on the transit map.
+  paint(3,9,43,57,'P');
+  paint(9,66,29,5,',');
+  paint(21,64,10,12,'=');
+  paint(54,6,39,55,',');
+  paint(58,61,29,7,'=');
+  paint(5,21,40,3,'^');
+  paint(23,16,5,49,'^');
+  paint(9,21,4,39,'^');
+  paint(10,56,35,4,'^');
+  paint(4,43,41,3,'^');
+  paint(37,21,7,23,'%');
+  paint(54,20,37,4,'^');
+  paint(58,22,4,39,'^');
+  paint(69,22,5,24,'^');
+  paint(54,43,37,4,'^');
+  paint(85,23,4,22,'^');
+  paint(65,48,21,12,'%');
+  for (const y of [20,43]) {
+    paint(43,y,14,4,'=');
+    for(const x of [44,49,55]) for(const row of [y,y+3]) put('fl-guide',x,row);
+    for(const x of [42,57]) put('waypost',x,y+3);
   }
-  paint(50,51,1,1,'w');
-  function path(...points:[number,number][]) {
-    for (let i=1; i<points.length; i++) {
-      const [a,b] = points[i-1]!, [c,d] = points[i]!;
-      const n = Math.max(Math.abs(a-c),Math.abs(b-d));
-      for(let j=0;j<=n;j++) paint(Math.round(a+(c-a)*j/n)-1,Math.round(b+(d-b)*j/n)-1,3,3,dirt);
-    }
-  }
-  path([25,68],[24,58],[26,49],[26,39],[22,29],[24,20],[36,20],[45,21]);
-  path([10,43],[19,43],[26,44],[34,47],[43,47],[58,47],[69,43],[76,35],[71,26],[71,21],[58,21]);
-  path([25,54],[14,56],[12,49],[11,43],[12,34],[23,29]);
-  path([35,47],[38,39],[34,34],[25,35]);
-  path([69,43],[75,51],[80,54],[76,61],[64,57],[61,48]);
-  for (const [x,y,w] of [[44,20,15],[44,46,11]] as const) paint(x,y,w,3,'-');
-  paint(19,38,15,10,'P');
-  paint(22,64,7,12,'-');
-  paint(65,13,13,9,'=');
-  paint(68,18,7,2,'!');
-  // A roofed well at the junction. Workshop to the east, shop to the west.
-  put('well-bell',25,39);
+  // North terminus. The rails face the open water, behind the turnstiles.
+  paint(3,7,43,2,'T');
+  paint(15,5,20,11,'C');
+  paint(16,6,18,9,'.');
+  paint(16,6,18,1,'C');
+  paint(15,7,20,2,'T');
+  paint(24,15,3,1,'D');
+  for(const x of [15,34]) paint(x,11,1,2,'D');
+  put('w1-strip',18,13);
+  put('fl-guide',29,13);
+  put('waypost',23,16);
+  person('line-rae',28,16);
+  // Apartments and corporate spires flank the public concourse.
+  for(const [x,y] of [[5,10],[36,10],[5,25],[15,25],[21,31],[4,49],[14,60],[31,60],
+    [55,7],[84,8],[75,26],[63,32],[81,35],[55,48]] as const) put('fl-stack',x,y);
+  for(const [x,y] of [[4,33],[14,33],[30,24],[39,47],[14,49],[55,30],[78,7],[77,62]] as const) put('fl-spire',x,y);
+  put('fl-clinic',16,16);
+  put('fl-clinic',62,25);
+  put('fl-clinic',37,52);
+  // Block 12. Give the eye its own warning apron and a clear approach.
+  paint(21,37,9,6,'.');
+  paint(24,41,5,1,'!');
+  paint(31,34,6,6,'=');
+  put('ration-terminal',25,39);
+  put('service-line',28,40);
   person('dr-nia',23,42);
-  put('croft',16,35);
-  put('inn',11,43);
-  put('awning',17,45);
+  put('rig-shop',31,34);
+  person('tech-bo',31,41);
+  for(const [i,key] of ['furnace','press','synth'].entries()) put('w1-'+key,31+i*2,39);
+  put('waypost',28,45);
+  put('fl-gate',32,49);
+  put('fl-vend',35,49);
+  for(const x of [28,31,34]) {
+    paint(x,30,2,3,'.');
+    put('w1-culture',x,30);
+    put('w1-culture',x,32);
+  }
+  for(const [x,y] of [[39,35],[42,32],[40,31],[76,54],[81,57]] as const) put('w1-drone',x,y);
+  for(const [x,y] of [[39,40],[41,42],[38,28],[61,29],[67,51]] as const) put('w1-residue',x,y);
+  for(const [x,y] of [[38,36],[41,33],[42,30],[42,37],[40,43],[37,38],[67,55],[79,52],[71,57]] as const) put('scrap-mound',x,y);
+  // Eel stalls, curbside parking and public uplinks.
+  for (const [x,y] of [[17,45],[5,40],[13,19],[37,17],[75,39],[64,61]] as const) put('fl-eel',x,y);
   person('logistics-uma',19,48);
   put('w1-oven',16,48);
   put('w1-locker',21,46);
   put('w1-orders',23,46);
-  put('forge',31,35);
-  put('w1-furnace',31,39);
-  put('w1-press',33,39);
-  put('w1-synth',35,39);
-  person('tech-bo',31,41);
-  put('waypost',28,45);
-  put('well-line',28,40);
+  for(const [x,y] of [[15,42],[29,46],[31,51],[34,51],[20,39],[32,19],[7,56],[64,22],[80,42],[32,56],[56,59],[6,20]] as const) put('fl-bike',x,y);
+  for(const [x,y] of [[14,39],[21,41],[30,37],[37,41],[21,48],[29,50],[15,55],[23,62],[30,60],[8,45],[5,17],[19,31],[22,19],[37,24],[45,28],[45,37],[55,27],[55,40],[63,40],[75,38],[83,21],[90,31],[89,48],[85,58],[63,55],[62,65],[75,52]] as const) put('fl-guide',x,y);
+  for(const [x,y] of [[18,40],[4,47],[38,16],[29,59],[54,36],[80,36],[16,24],[13,52],[77,60]] as const) put('fl-vend',x,y);
+  put('dead-phone',11,38);
+  person('courier-max',13,41);
   put('ferry',24,72);
-  put('waypost',23,63);
-  put('croft',28,55);
-  // Twelve metered properties, including the inn, mill and forge.
-  put('croft',31,61);
-  put('croft',7,54);
-  put('croft',14,11);
-  put('croft',29,12);
-  put('croft',36,15);
-  path([13,15],[22,15],[24,20]);
-  path([24,16],[31,16],[33,19]);
-  path([24,59],[29,60],[29,64]);
-  path([10,58],[14,56]);
-  // Stone dykes flank the smithy, with a gap where the crops come in.
-  for(const x of [27,28,29,33,34,35,36]) put('field-wall',x,33);
-  for(const y of [30,31,32,33,34,35]) put('hedgerow',14,y);
-  for(const x of [13,14,15,16,17,18]) put('hedgerow',x,52);
-  for(const x of [32,33,34,35]) put('field-wall',x,58);
-  for(const [x,y] of [[24,21],[26,26],[19,30],[27,37],[11,39],[38,44],[35,52],[37,54],[31,52],[29,51],[19,50],[22,52],[15,46],[10,37],[18,39],[15,55],[9,42],[44,42]] as const) put('wildflowers',x,y);
-  for(const [x,y] of [[12,29],[17,29],[21,28],[37,30],[7,37],[40,58],[37,61],[20,63],[35,55],[43,49],[42,55],[15,33],[30,19],[35,20]] as const) put('alder',x,y);
-  put('croft',15,58);
-  put('croft',8,31);
-  put('mill',31,22);
-  put('waypost',39,22);
-  put('waypost',57,45);
-  put('pump-house',68,14);
+  put('waypost',23,65);
+  for(const x of [21,30]) for(const y of [68,72,75]) put('w1-strip',x,y);
+  // Corporate side. A narrow vehicle checkpoint and twin isolation towers.
+  paint(63,9,17,11,'.');
+  paint(67,18,9,2,'!');
+  paint(69,20,5,2,'=');
+  put('w1-airlock',68,14);
   put('return-line',66,20);
-  for (const x of [64,78]) for (const y of [13,20]) put('w1-pylon',x,y);
-  for (const [x,y] of [[39,35],[42,32],[40,31],[76,54],[81,57]] as const) put('w1-drone',x,y);
-  for (const [x,y] of [[39,40],[41,42],[38,28],[61,29],[67,51]] as const) put('w1-residue',x,y);
-  for(const x of [28,31,34]) {
-    paint(x,28,2,4,':');
-    for (const y of [28,31]) put('w1-culture',x,y);
-  }
-  put('waypost',78,52);
+  for(const x of [64,78]) for(const y of [13,20]) put('w1-pylon',x,y);
+  for(const x of [63,66,74,77]) put('fl-gate',x,19);
+  for(const x of [65,73]) put('fl-filter',x,8);
+  person('watch-jin',76,21);
+  put('waypost',78,48);
   put('scald-sample',83,48);
-  for(const [x,y] of [[82,47],[80,44],[79,45],[86,49],[67,55],[68,56],[74,50]] as const) put('glass-crystals',x,y);
-  for(const [x,y] of [[38,36],[41,33],[42,30],[42,37],[40,43],[37,38]] as const) put('scrap-mound',x,y);
-  for (const x of [11,15,19]) for (const y of [17,21,25]) put('salt-apple',x,y);
-  for (const x of [10,13,16,19]) put('hedgerow',x,27);
-  for (const x of [30,34,38]) put('field-wall',x,51);
-  for (const x of [28,37]) put('hay-bale',x,24);
-  for (const [x,y] of [[15,41],[20,51],[32,49],[35,43],[29,36],[21,33],[22,54],[40,45],[59,19],[70,30],[32,60],[14,51]] as const) put('alder',x,y);
-  for (const [x,y] of [[24,40],[29,43],[22,39],[32,45],[17,50],[21,49],[28,53],[33,50],[30,42],[36,37],[18,42],[22,37],[16,40],[13,39]] as const) put('wildflowers',x,y);
-  // Seeded copses, open clearings and a dead bank downstream of the pumps.
-  for (let y=5;y<70;y+=3) for (let x=6;x<90;x+=3) {
-    const hash = (x*139+y*73+x*y*17)%101;
-    const a=x+hash%2, c=y+(hash>>2)%2;
-    if(b.ground[c]![a]!==grass || hash<17) continue;
-    if(a<45 && c>14 && c<64 || a>60 && c<24 || a>58 && c>42 && c<61) continue;
-    if(b.objects.some(o=>o.object==='croft' ? a>=o.at.x-1 && a<=o.at.x+5 && c>=o.at.y-1 && c<=o.at.y+4
-      : Math.abs(o.at.x-a)<3 && Math.abs(o.at.y-c)<3)) continue;
-    put(hash<25?'wildflowers':hash<34?'boulder':hash<42?'bush':c<17?'fir':a>60?'dead-tree':'alder',a,c);
-  }
-  enemy('lawn-rat',13,19);
-  enemy('lawn-rat',17,23);
-  enemy('courtyard-gull',41,18);
-  enemy('seam-boar',72,52);
-  enemy('seam-boar',79,49);
-  area('parish','Alderwick Parish',{x:0,y:0,width:96,height:80});
-  area('green','Alderwick Green',{x:7,y:33,width:30,height:24});
-  area('orchard','Bell Orchard',{x:8,y:14,width:35,height:19},false);
-  area('boundary','Stillwater Headworks',{x:61,y:9,width:20,height:17});
-  area('bank','The Scald',{x:63,y:47,width:23,height:14},false);
-  area('pier','Ferry Pier',{x:21,y:62,width:9,height:14});
-  return {...b.bake(),name:'Alderwick',subtitle:'New Meridian',tier:1,region:'kestrel-reach',
-    anchors:{start:WELL,arrival:HEADHOUSE},
-    ambience:{darkness:0.12,tint:'#ffe6bd',fog:'#aacfd0',sky:'#95cfe3',weather:[],haze:0.42}};
+  for(const [x,y] of [[82,47],[80,48],[79,49],[86,49],[67,56],[68,56],[74,50],[41,28],[38,33],[43,40],[55,24],[63,11],[81,18],[57,56],[68,61],[14,30],[6,60],[38,61]] as const) put('fl-waste',x,y);
+  enemy('wire-crawler',39,27);
+  enemy('wire-crawler',41,34);
+  enemy('patch-jay',41,18);
+  enemy('drill-sentry',72,52);
+  enemy('drill-sentry',79,51);
+  area('district','Floodline',{x:0,y:0,width:96,height:80});
+  area('plaza','Block 12',{x:8,y:33,width:29,height:22});
+  area('stacks','Scrap Row',{x:37,y:16,width:9,height:27},false);
+  area('boundary','Stillwater Works',{x:62,y:7,width:19,height:18});
+  area('bank','Outfall',{x:64,y:47,width:23,height:14},false);
+  area('pier','Riverbus',{x:21,y:62,width:10,height:14});
+  area('tram-terminal','Floodline Station',{x:16,y:6,width:18,height:9});
+  return {...b.bake(),name:'Floodline',subtitle:'New Meridian · Sector 12',tier:1,region:'kestrel-reach',
+    assemblies:[{id:'floodline-car',assembly:'tram-car',at:{x:22,y:7}}],
+    anchors:{start:ARRIVAL,arrival:HEADHOUSE,tramPlatform:{x:25,y:10}},
+    ambience:{darkness:0.72,tint:'#80b4ef',fog:'#201838',sky:'#091126',weather:['rain','mist'],haze:0.98}};
 }
 
 function works(): DistrictLayout {
@@ -218,4 +210,4 @@ function works(): DistrictLayout {
     anchors:{arrival:INTAKE},ambience:{darkness:0.76,tint:'#5194c2',fog:'#101633',weather:[],haze:0.85}};
 }
 
-export const MERIDIAN_LAYOUTS = [alderwick(),works()];
+export const MERIDIAN_LAYOUTS = [floodline(),works()];

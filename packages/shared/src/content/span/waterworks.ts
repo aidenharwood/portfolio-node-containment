@@ -1,31 +1,36 @@
-import { GREENWAY, WORKS, WELL, HEADHOUSE, INTAKE, STROKE } from './meridian.ts';
+import { FLOODLINE, WORKS, ARRIVAL, HEADHOUSE, INTAKE, UNIT_THIRTEEN } from './meridian.ts';
 import type { ItemDefinition } from '../../gear/items.ts';
 import type { CreatureDefinition } from '../../combat/creatures.ts';
 import type { WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
+import { beast } from '../catalog/creatureKit.ts';
 import { active, completed } from '../catalog/dialogueKit.ts';
 import type { TilePoint } from '../../world/geometry.ts';
 
 type Piece = [WorldObjectModel, string, string, string, number?, number?];
 const pieces: Piece[] = [
-  ['bellWell','well-bell','Alderwick well','A brass bell on the village water meter. Twelve names scratched into the rim. A fresh space for one more.',3,3],
-  ['meridianHouse','croft','Orchard cottage','A paper eviction notice. The apple tree has signed for it.',5,4],
-  ['meridianInn','inn','The Tin Trout','A free house. MCorp charges rent on the sign.',5,4],
-  ['meridianForge','forge','Bo’s workshop','The chimney smokes in a different colour for each metal.',5,4],
-  ['meridianMarket','awning','Uma’s kitchen','No credit. No substitutions. No questions about the eels.',3,2],
-  ['meridianMill','mill','The barley mill','The village sells its electricity to MCorp and buys it back at twice the price.',5,5],
-  ['meridianSign','waypost','Parish waypost','The arrow to the ferry has been replaced with a wooden spoon.'],
-  ['meridianPier','ferry','Ferry to Bellwater Lock','A signal lamp for the Outer Reach ferry. Use the radio on Tug 41 for the return journey.',3,2],
-  ['meridianWorks','pump-house','W1 · Stillwater Works','MCorp municipal pumping station. The foundations hum like a struck glass.',7,5],
+  ['rationScanner','ration-terminal','Block 12 · Ration scanner','MCorp Water. Look directly into the lens. The camera follows you even with the power cut.',3,3],
+  ['tenement','fl-stack','Modular housing','Twelve sleep pods share a single shower. A thirteenth drain has appeared in the lift.',7,6],
+  ['uplinkTower','fl-spire','MCorp relay','Public warning system. Alert history for the past six hours has been redacted.',5,5],
+  ['medBay','fl-clinic','Trauma kiosk','MCorp will replace your organs on credit. The small print includes a repossession clause.',6,4],
+  ['rigShop','rig-shop','Bo’s Rig Lab','An independent garage licensed for military prosthetics. Someone has painted over the MCorp logo.',6,4],
+  ['eelBar','fl-eel','Eel Express','Cultured protein. Street prices. The franchise number is a biohazard permit.',3,2],
+  ['magBike','fl-bike','Courier bike','A stripped induction bike. The ignition still wants a thumbprint.',2,1],
+  ['signalLamp','fl-guide','Streetlight','The municipal colour code for potable water.'],
+  ['doseVend','fl-vend','Dose dispenser','Anti-radiation chews and single-use lungs. Sold out.'],
+  ['hotline','dead-phone','Disconnected hotline','Someone is breathing on the other end of a severed cable.'],
+  ['effluent','fl-waste','Biohazard drums','MCorp Water. Keep at least five metres away from drinking water.'],
+  ['isolationGate','fl-gate','Quarantine barrier','Two red bars mean a breach is in progress.',3,1],
+  ['meridianSign','waypost','Transit directory','The airlock is blinking red.'],
+  ['meridianPier','ferry','Riverbus to Bellwater Lock','Outer Reach service. Use the radio on Tug 41 for the return journey.',3,2],
+  ['filterTower','fl-filter','Membrane filter','There is a wet handprint on the inside of the service window. The window is solid steel.',5,5],
+  ['meridianWorks','w1-airlock','W1 · Stillwater Works','MCorp Water. An armed lift descends into a containment site the city map omits.',7,5],
   ['stillwaterVault','w1-seal','W1 pressure vessel','An empty glass tank. Every sound in the room arrives here a second early.',5,4],
-  ['meridianValve','w1-west','West valve','Stamped with the crest of Alderwick. The wheel is slick with brine.'],
-  ['meridianValve','w1-east','East valve','The wheel is stamped PROPERTY OF MCORP. Underneath, the crest of Alderwick.'],
-  ['stillwaterLift','w1-exit','Surface lift','Emergency return to the headworks.',4,2],
-  ['stillwaterPylon','w1-pylon','Pressure gauge','The needle twitches in time with the village bell.'],
-  ['stillwaterRack','w1-rack','Meter bank','Twelve occupied houses and thirteen bills.'],
-  ['broadleafTree','alder','River alder','There is a little brass meter halfway up the trunk. Even the trees pay for water here.'],
-  ['windbentPine','fir','Salt pine','A line of salt on the bark. The sea must have been much higher once.'],
-  ['orchardTree','salt-apple','Salt apple tree','Bright red fruit with a hint of the sea. Something rattles inside one of them.'],
-  ['stillwaterCase','scald-sample','Abandoned sample case','MCorp Water. For disposal downstream of the parish boundary.'],
+  ['meridianValve','w1-west','West valve','Biometric lock disabled. The wheel is slick with brine.'],
+  ['meridianValve','w1-east','East valve','The wheel is stamped PROPERTY OF MCORP. Fingerprints in the metal.'],
+  ['stillwaterLift','w1-exit','Surface lift','Emergency return to the W1 airlock.',4,2],
+  ['stillwaterPylon','w1-pylon','Pressure gauge','The needle twitches in time with your pulse.'],
+  ['stillwaterRack','w1-rack','Meter bank','Twelve occupied units and thirteen active leases.'],
+  ['stillwaterCase','scald-sample','Abandoned sample case','MCorp Water. For disposal downstream of Block 12.'],
   ['stillwaterCase','w1-case','Water sample','The label says tap water. There is a tiny tide going in and out.'],
   ['stillwaterStrip','w1-strip','Path light','A strip of light on the lip of the reservoir.'],
 ];
@@ -51,44 +56,61 @@ export function meridianKit(kit: readonly WorldObjectDefinition[], port: TilePoi
     if (!definition) throw new Error('Unknown workstation ' + source);
     extra.push({id:'w1-'+key, model, name, examine, blocksMovement:true, interactions:definition.interactions, furnishing:{mount:'free',homes:['street']}});
   }
-  for (const [id, destination, position] of [['well-line','W1',HEADHOUSE],['return-line','Alderwick',WELL]] as const) {
+  for (const [id, destination, position] of [['service-line','W1',HEADHOUSE],['return-line','Floodline',ARRIVAL]] as const) {
     extra.push({id,name:'Inspection line to '+destination, model:'meridianHatch',blocksMovement:true,
       furnishing:{mount:'free',homes:['street']}, examine:'A little pipe car for a single meter reader. The seat is still warm.',
-      interactions:[{verb:'Ride to '+destination,conditions:[completed(STROKE)],failureText:'Locked until the village water supply has been cleared by Dr Nia.',
-        effects:[{type:'teleport',districtId:GREENWAY,position}]}]});
+      interactions:[{verb:'Ride to '+destination,conditions:[completed(UNIT_THIRTEEN)],failureText:'Locked until the Block 12 water supply has been cleared by Dr Nia.',
+        effects:[{type:'teleport',districtId:FLOODLINE,position}]}]});
   }
   return [...kit,...extra].map((obj): WorldObjectDefinition => {
     switch(obj.id) {
-      case 'alder': case 'fir': return {...obj,modelScale:3};
-      case 'salt-apple': return {...obj,modelScale:2.6,interactions:[{verb:'Shake',oncePerCharacter:true,
-        effects:[{type:'giveItem',itemId:'meridian-scrip',count:1},{type:'notify',text:'A coin drops out of the apple. The old saying turns out to be wrong.'}],
-        alreadyUsedText:'The remaining apples sound full of water.'}]};
+      case 'fl-stack': case 'fl-spire': case 'rig-shop': case 'fl-clinic': {
+        const color = obj.id === 'fl-stack' ? '#ff318a' : obj.id === 'rig-shop' ? '#ff7526' : '#18faff';
+        return {...obj,modelScale:2,light:{color,radius:7,intensity:1.2},
+          interactions:[{verb:'Read display',effects:[{type:'notify',text:obj.examine}]}]};
+      }
+      case 'fl-filter': return {...obj,modelScale:2,interactions:[{verb:'Check pressure',effects:[{type:'notify',text:'The gauge reads zero. Something knocks on the inside.'}]}]};
+      case 'fl-guide': return {...obj,light:{color:'#24eaff',radius:4,intensity:0.85}};
+      case 'fl-vend': return {...obj,light:{color:'#ff2caa',radius:4,intensity:1}};
+      case 'fl-eel': return {...obj,light:{color:'#ff4835',radius:5,intensity:1.15}};
+      case 'dead-phone': return {...obj,light:{color:'#ffc03a',radius:3,intensity:1,flicker:true},
+        interactions:[{verb:'Answer',effects:[{type:'notify',text:'“Your emergency call was received tomorrow. Please remain submerged.”'}]}]};
       case 'scald-sample': return {...obj,interactions:[{verb:'Unseal',oncePerCharacter:true,
-        effects:[{type:'giveItem',itemId:'smoked-eel'},{type:'notify',text:'A field lunch and a drowned invoice. “One residence, beneath the village. Occupant to be confirmed.”'}],
-        alreadyUsedText:'Nothing left but a few damp crumbs.'}]};
-      case 'well-bell': return {...obj,interactions:[{verb:'Ring',effects:[{type:'notify',text:'Twelve clear notes ring out across the green.'}]}]};
-      case 'waypost': return {...obj,interactions:[{verb:'Read',effects:[{type:'notify',text:'Alderwick on the west bank. W1 on the northeast ridge. Ferry south of the well.'}]}]};
-      case 'pump-house': return {...obj,light:{color:'#36ebef',radius:5,intensity:1},
+        effects:[{type:'giveItem',itemId:'smoked-eel'},{type:'notify',text:'A field ration and a transit slip. “Deliver Unit 13 to W1. Do not let it see your face.”'}],
+        alreadyUsedText:'The packaging is wet on the inside.'}]};
+      case 'ration-terminal': return {...obj,light:{color:'#ff1949',radius:5,intensity:1.35,flicker:true},
+        interactions:[{verb:'Scan ID',effects:[{type:'notify',text:'MCORP WATER  //  BLOCK 12  //  Retinal scan accepted.'}]}]};
+      case 'waypost': return {...obj,interactions:[{verb:'Read',effects:[{type:'notify',text:'West bank · Block 12, tram north, riverbus south. East bank · W1 airlock north, toxic outfall south.'}]}]};
+      case 'w1-airlock': return {...obj,modelScale:2,light:{color:'#ff2848',radius:8,intensity:1.4},
         interactions:[{verb:'Descend into W1',effects:[{type:'teleport',districtId:WORKS,position:INTAKE}]}]};
       case 'w1-west':
-      case 'w1-east': return {...obj,interactions:[{verb:'Isolate',oncePerCharacter:true,conditions:[active(STROKE,'isolate')],
+      case 'w1-east': return {...obj,interactions:[{verb:'Isolate',oncePerCharacter:true,conditions:[active(UNIT_THIRTEEN,'isolate')],
         failureText:'First report to Sol in the intake and clear the two galleries.',
         alreadyUsedText:'The wheel is locked shut.',effects:[{type:'notify',text:obj.id==='w1-west'?'West feed shut. A voice asks you to leave the tap on.':'East feed shut. There is a knocking inside the pipe.'}]}]};
       case 'w1-seal': return {...obj,light:{color:'#ff174b',radius:6,intensity:1.5},
-        interactions:[{verb:'Re-contain',oncePerCharacter:true,conditions:[active(STROKE,'seal')],
-          failureText:'Isolate both feeds and recover a live Bell Echo before sealing W1.',
+        interactions:[{verb:'Re-contain',oncePerCharacter:true,conditions:[active(UNIT_THIRTEEN,'seal')],
+          failureText:'Isolate both feeds and recover a live Pipe Mimic before sealing W1.',
           alreadyUsedText:'W1 contained. A very small tide rolls up the inside of the glass.',
-          effects:[{type:'notify',text:'W1 CONTAINED. The thirteenth meter stops. A brass nameplate falls out of the slot. It bears your name.'}]}]};
+          effects:[{type:'notify',text:'W1 CONTAINED. Lease 13 suspended. A tenant ID slides out of the console. It has your face.'}]}]};
       case 'w1-pylon': return {...obj,light:{color:'#ff2459',radius:4,intensity:0.9,flicker:true}};
       case 'w1-strip': return {...obj,light:{color:'#33eaff',radius:3,intensity:0.62}};
-      case 'w1-exit': return {...obj,interactions:[{verb:'Ascend to Alderwick',effects:[{type:'teleport',districtId:GREENWAY,position:HEADHOUSE}]}]};
-      case 'ferry': return {...obj,interactions:[{verb:'Sail to Bellwater Lock',effects:[{type:'teleport',districtId:'site-kestrel',position:port}]}]};
-      case 'tug-radio': return {...obj,name:'Alderwick ferry radio',examine:'Call the ferryman on channel thirteen.',
-        interactions:[{verb:'Sail to Alderwick',effects:[{type:'teleport',districtId:GREENWAY,position:{x:25,y:69}}]}]};
+      case 'w1-exit': return {...obj,interactions:[{verb:'Ascend to Floodline',effects:[{type:'teleport',districtId:FLOODLINE,position:HEADHOUSE}]}]};
+      case 'ferry': return {...obj,interactions:[{verb:'Ride to Bellwater Lock',effects:[{type:'teleport',districtId:'site-kestrel',position:port}]}]};
+      case 'tug-radio': return {...obj,name:'Floodline ferry radio',examine:'Call the riverbus on channel thirteen.',
+        interactions:[{verb:'Ride to Floodline',effects:[{type:'teleport',districtId:FLOODLINE,position:{x:25,y:69}}]}]};
       default:return obj;
     }
   });
 }
+
+export const FLOODLINE_CREATURES = [
+  beast({ id:'wire-crawler', name:'Wire Crawler', model:'scrapCrawler', level:2, wander:2,
+    examine:'An autonomous recycler with a taste for live cables. The tracking label is under its tongue.',
+    loot:[{itemId:'scrap-metal',count:1,chance:0.5},{itemId:'copper-wire',count:1,chance:0.2}] }),
+  beast({ id:'patch-jay', name:'Patch Jay', model:'scrapMagpie', level:1, wander:2,
+    examine:'A surveillance bird stitched together from courier drones. It recites addresses in its sleep.',
+    loot:[{itemId:'rag-bundle',count:1,chance:0.35},{itemId:'scrap-metal',count:1,chance:0.25}] }),
+];
 
 // Stable creature IDs retain study records, drops and combat tuning.
 export function breachLife(c: CreatureDefinition): CreatureDefinition {
@@ -101,7 +123,7 @@ export function breachLife(c: CreatureDefinition): CreatureDefinition {
 }
 
 export function wellEcho(wisp: CreatureDefinition): CreatureDefinition {
-  return { ...wisp, id:'well-echo', model:'redaction', name:'Bell Echo', designation:'W1-013',
+  return { ...wisp, id:'well-echo', model:'redaction', name:'Pipe Mimic', designation:'W1-013',
     examine:'An eye at the centre of a standing wave. Your reflection blinks when it does.',
     containment: { ...wisp.containment!, procedures:'Isolate both feeds. Weaken the echo, catch it alive and seal its resonance in the wet well.' } };
 }

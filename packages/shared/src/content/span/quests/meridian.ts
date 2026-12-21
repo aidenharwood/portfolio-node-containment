@@ -3,31 +3,79 @@ import type { QuestDefinition, QuestStepDefinition } from '../../../quests/quest
 import { studiedFlag } from '../../../combat/study.ts';
 import { active, say } from '../../catalog/dialogueKit.ts';
 import { TUTORIAL_QUEST_ID, INTAKE_QUESTS, CRAFT_QUEST_ID, COMMONS_QUEST_ID } from './intake.ts';
-import { STROKE } from '../meridian.ts';
+import { choiceTalk, handTo, paid, scrip } from './questKit.ts';
+import { questPay } from '../../catalog/questPay.ts';
+import { UNIT_THIRTEEN } from '../meridian.ts';
 
-const watch = (id: string) => [active(STROKE, id)];
+const watch = (id: string) => [active(UNIT_THIRTEEN, id)];
 const notes = 'w1:armour-notes';
-export const WELL_DIALOGUES: readonly DialogueDefinition[] = [
+const passenger = 'the-last-passenger';
+const broadcast = 'last-passenger:broadcast';
+const buried = 'last-passenger:sealed';
+const decision = 'last-passenger:decision';
+
+export const LAST_PASSENGER: QuestDefinition = {
+  id: passenger, name: 'The Last Passenger', category: 'side', recommendedLevel: 2,
+  offeredBy: 'courier-max', offerRequires: [UNIT_THIRTEEN],
+  summary: 'Max has a delivery for a passenger on tomorrow’s Night Express. The order came from a phone with no cable.',
+  steps: [
+    { id: 'call', journal: 'Answer the emergency phone just north of Max on the west side of Block 12.',
+      objectives: [{ type:'interactWith', objectId:'dead-phone', label:'Answer the hotline' }],
+      onComplete: [{ type:'notify', text:'Through a mouthful of water, a child reads out a ticket number. “Car zero. Seat thirteen. Tell Rae I’m still here.”' }] },
+    talk('station','line-rae','Find Rae','Ask Rae about car zero at Floodline Station.',
+      'Follow the main road north. Rae is outside the south doors, just east of the entrance.'),
+    talk('tape','watch-jin','Get the recording','Ask Jin for the platform recording at the W1 checkpoint.',
+      'Cross the north bridge and look for the guard east of the airlock. You can stay outside.'),
+    { id:'verdict', journal:'Return to Max and decide who gets to hear the recording.',
+      objectives:[handTo(decision,'courier-max','Decide what to do with the tape')] },
+  ],
+  ...paid([scrip(30), questPay('research',2,2)]),
+};
+
+export const FLOODLINE_DIALOGUES: readonly DialogueDefinition[] = [
+  choiceTalk({
+    npc:'courier-max', questId:passenger,
+    offer:{ text:'A kid keeps ordering a glass of water for tomorrow’s Night Express. I cut the phone line. Now it rings in my helmet. Will you pick up?', accept:'I’ll take the call.', requires:[UNIT_THIRTEEN] },
+    chat:'Someone keeps ordering a single cup of water from a dead phone. Try picking it up, just up the street.',
+    waiting:'The phone’s north of my bike. If she mentions a ticket, try Rae at the station.',
+    done:'I still carry a spare glass. Just in case.',
+  }, {
+    stepId:'verdict', signal:decision, items:[],
+    text:'That’s her. If we play the tape over the station speakers, her mum might recognise her. What if the whole platform starts hearing her too?',
+    choices:[
+      { text:'Play it. Give her a chance.', effects:[{ type:'setFlag', flag:broadcast }],
+        reply:'Rae’s patched us in. Wait. Half the platform just stood up and called her by the same name.' },
+      { text:'Seal the tape with Jin.', effects:[{ type:'setFlag', flag:buried }],
+        reply:'Jin’s got it in a soundproof box. I’ll leave the water by the tracks.' },
+    ],
+  }, [
+    [broadcast,'We get a queue of parents every night now. Every one of them has the same photograph.'],
+    [buried,'The glass is empty every morning. Nobody’s been on the platform.'],
+  ]),
+  { id:'line-rae', entries:[{ node:'ticket', conditions:[active(passenger,'station')] }],
+    nodes:{ ticket:say('Car zero was a recording booth. Kids used to do the station announcements. MCorp sank it under W1 with a girl still inside. Jin kept the last tape.') } },
+  { id:'watch-jin', entries:[{ node:'evidence', conditions:[active(passenger,'tape')] }],
+    nodes:{ evidence:say('Here. Listen to the end. That little voice says “Mind the gap” three times. On the fourth, the whole train answers. Take it to Max. Keep the volume down.') } },
   {
     id:'dr-nia',
     entries:[{node:'ring',conditions:watch('landing')},{node:'bill',conditions:watch('vale')},{node:'last',conditions:watch('debrief')}],
     nodes:{
-      ring:say('Give the well bell a tug. Count the replies.'),
-      bill:say('One ring for each house on the water main. Twelve houses. Go on, tell me how many you heard.', 'count'),
-      count:{speaker:'npc',text:'MCorp bills us for thirteen.',options:[
-        {text:'Who pays for the last one?',next:'payer'}, {text:'Could we disconnect it?',next:'plan'},
+      ring:say('Scan in at the red eye. If it asks for your flat number, step away.'),
+      bill:say('Thirteen? They welded the lift shut above twelve. Somebody’s still drawing water up there.', 'count'),
+      count:{speaker:'npc',text:'We drained the pipe yesterday. It asked us to put the water back. In your voice.',options:[
+        {text:'Who else heard it?',next:'payer'}, {text:'How do we stop it?',next:'plan'},
       ]},
-      payer:say('I do. I missed a payment once. For three days every tap in the village cried like a baby.','plan'),
-      plan:say('Bo has kit for you by the forge. Make gloves, pack lunch and take the east bridge to W1. Bring the thing in alive. Here’s my last thirty scrip.'),
-      last:say('Your name? On the thirteenth meter? That’s awkward. I just had you disconnected.', 'chit'),
-      chit:say('The meter was fitted the night Tug 41 sank. Try Tavi at Lantern Quay. He still serves breakfast to the crew.', 'key'),
-      key:say('I’ve unlocked the inspection line beside the well. It runs straight to the pump house. For the coast, take the ferry south of here.'),
+      payer:say('Six people. MCorp sent five memory wipes. I told them I’d take mine after lunch.','plan'),
+      plan:say('It lives in the grid under W1. I need a live sample before MCorp purges the block. Draw kit from Bo at RIG, make gloves and pack a meal. Thirty scrip should cover it.'),
+      last:say('That’s your retina on the ID. Look at the issue date. You signed this lease a year before you woke up.', 'chit'),
+      chit:say('That was the night Tug 41 sank. Try Tavi at Lantern Quay. He still serves breakfast to the crew.', 'key'),
+      key:say('I’ve unlocked the inspection line beside the scanner. It runs straight to W1. For the coast, take the riverbus south of here.'),
     },
   },
   {
     id:'tech-bo',entries:[{node:'loan',conditions:watch('kit')}],
     nodes:{loan:say('The baton’s a loan. The pistol’s a loan. If that little glass thing starts talking to you, it’s yours.','gear'),
-      gear:say('Wear the plates and hold the baton. You’ll need gloves for the valves. My press takes one plate. Try the wrecks past the forge.')},
+      gear:say('Wear the plates and hold the baton. You’ll need gloves for the valves. My press takes one plate. Try the wrecks in Scrap Row.')},
   },
   {
     id:'agent-sol',
@@ -38,7 +86,7 @@ export const WELL_DIALOGUES: readonly DialogueDefinition[] = [
         { text:'Here are my notes.', conditions:[{ type:'hasFlag', flag:studiedFlag('plated-drone') }], effects:[{ type:'emitSignal', signal:notes }], next:'read' },
         { text:'I need another look.', next:null },
       ] },
-      read:say('Neural tissue. A focus can hit that through the plating. Then isolate the two feeds. I need the echo alive.'),
+      read:say('Neural tissue. A focus can hit that through the plating. Then isolate the two feeds. I need the mimic alive.'),
       catch:say('The eye opens when the shell weakens. Stop firing and contain it. Collect the trace dust before you leave.'),
     },
   },
@@ -48,12 +96,12 @@ function talk(id: string, npcId: string, label: string, journal: string, fieldNo
   return { id, journal, fieldNote, objectives: [{ type: 'talkTo', npcId, label }] };
 }
 
-// The ferry replaces the old transfer. Retain the step key for saved journeys.
+// Retain the transfer step key for saved journeys.
 function quayVisit(quest: QuestDefinition): QuestDefinition {
   return { ...quest, stepsAddedBeforeStepIds: 1, steps: [
-    {id:'central', journal:'Take the ferry south of Alderwick to Bellwater Lock.',
+    {id:'central', journal:'Take the riverbus from south Floodline to Bellwater Lock.',
       fieldNote:'Use the radio aboard Tug 41 for a return trip. The market is south of the lock.',
-      objectives:[{type:'interactWith',objectId:'ferry',label:'Sail to Bellwater Lock'}]},
+      objectives:[{type:'interactWith',objectId:'ferry',label:'Ride to Bellwater Lock'}]},
     ...quest.steps.map((step): QuestStepDefinition => {
       switch (step.id) {
         case 'mess': return { ...step,
@@ -77,14 +125,14 @@ function inquiry(quest: QuestDefinition): QuestDefinition {
   return { ...quest, name: 'Incident 41',
     summary: 'A meal paid for two winters ago. A crew still signalling from the seabed. Find out who walked off Tug 41.',
     steps: [
-      talk('oduya','technician-oduya','Visit Oduya','Ask Oduya in the Net Loft about the date on the meal chit.', 'Talk to the technician. Her tools work just like the ones in Alderwick.'),
+      talk('oduya','technician-oduya','Visit Oduya','Ask Oduya in the Net Loft about the date on the meal chit.', 'Talk to the technician. Her tools work just like the ones in Floodline.'),
       { id: 'gather', journal: 'Sample a faint trace on the shore of Kestrel Lake, east of the lock.',
         fieldNote: 'Take a fresh sample. The lake is east of the tug. Right-click an item and choose Sources for other locations.',
         objectives: [{ type: 'gather', itemId: 'trace-dust', count: 1, label: 'Sample a faint trace' }] },
       talk('refine','armourer-kade','Show Kade the sample','Take the sample to Armourer Kade at the Salvage Works.', 'Kade can replace basic kit. Keep spare tools in a locker so you can reach them at other outposts.'),
       talk('fabricate','range-master-brandt','Ask Brandt about the wreck','Find Range Master Brandt at the Dry Dock.', 'Walk south of the tug. The Dry Dock is a place to practise with each weapon style.'),
       { id: 'synthesise', journal: 'Sound one long blast on a red funnel aboard Tug 41.',
-        fieldNote: 'Select either of the red funnels. The uplink beside them leads back to Alderwick.',
+        fieldNote: 'Select either of the red funnels. The uplink beside them leads back to Floodline.',
         objectives: [{ type: 'interactWith', objectId: 'ship-funnel', label: 'Sound the tug whistle' }] },
       talk('cook','sergeant-vale','Confront Vale','Ask Vale in the Pilot House why he left thirty people in the water.', 'Click the pilot to approach. Your next stop is the Tide Archive.'),
     ],
@@ -130,22 +178,22 @@ export function meridianQuest(quest: QuestDefinition): QuestDefinition {
       objectives: step.objectives.map(o => o.type === 'defeat' || o.type === 'contain' ? { ...o, label: labels[id] ?? o.label } : o) };
   };
   return {
-    ...quest, id:STROKE, name:'The Thirteenth Stroke', stepsAddedBeforeStepIds:0,
-    summary:'Alderwick has twelve houses. The village well rings for thirteen. Track the extra water bill to MCorp’s Stillwater Works.',
+    ...quest, id:UNIT_THIRTEEN, name:'Unit Thirteen', stepsAddedBeforeStepIds:0,
+    summary:'An extra tenant in Block 12 is using your identity. Follow the water main to MCorp’s underground containment site.',
     rewardSummary:[...quest.rewardSummary, 'W1 inspection line'],
     steps:[
-      { id:'landing', journal:'Ring the brass bell on the well in Alderwick Green.',
-        fieldNote:'Click to walk. Drag to turn. Right-click for options.',
-        objectives:[{type:'interactWith', objectId:'well-bell', label:'Ring the well bell'}],
-        onComplete:[{type:'notify',text:'A thirteenth stroke, very faint, comes from under your feet.'}] },
-      {...talk('vale','dr-nia','Tell Dr Nia','Tell Dr Nia about the thirteenth stroke.', 'She stands just west of the well. Open Map beside the minimap to see the village.'),onComplete:lesson('vale').onComplete},
-      {...talk('kit','tech-bo','Draw kit from Bo','Meet Bo at the forge east of the well.', 'Follow the route. Keep four pack slots free. Bo buys scrap and sells replacements.'),onComplete:lesson('kit').onComplete},
+      { id:'landing', journal:'Scan your ID at the red eye in Block 12.',
+        fieldNote:'Click the red eye to walk over and scan. Drag to turn. Right-click for options.',
+        objectives:[{type:'interactWith', objectId:'ration-terminal', label:'Scan your ID'}],
+        onComplete:[{type:'notify',text:'12 UNITS  //  13 TENANTS. Welcome home, Unit 13. You hear your own voice answer from a storm drain.'}] },
+      {...talk('vale','dr-nia','Tell Dr Nia','Tell Dr Nia about Unit 13.', 'She stands just west of the scanner. Open Map beside the minimap to plan a route.'),onComplete:lesson('vale').onComplete},
+      {...talk('kit','tech-bo','Draw kit from Bo','Meet Bo at the RIG sign east of the scanner.', 'Follow the route. Keep four pack slots free. Bo buys scrap and sells replacements.'),onComplete:lesson('kit').onComplete},
       lesson('equip'),
-      lesson('gather','Work a wreck and a trace east of Bo. Pick greens in the plots north of the forge.', 'Gather twice for metal and greens. Salvage, Research and Biochemistry improve as you work. Depleted resources refill.'),
+      lesson('gather','Work a wreck and a trace east of Bo. Pick greens from the hydroponic trays north of RIG.', 'Gather twice for metal and greens. Salvage, Research and Biochemistry improve as you work. Depleted resources refill.'),
       lesson('refine','Refine two scrap metal into a plate at the refinery beside Bo.', 'Choose scrap plating. Stay until the bar fills. Check an item’s Sources to find materials.'),
       lesson('fabricate','Make scrap gauntlets at Bo’s fabricator. Put them on.', 'Assemble one pair of scrap gauntlets. Equip them from Inventory. Engineering unlocks stronger gear.'),
       lesson('synthesise','Mix a greens poultice at the synthesiser.', 'Combine two greens and one trace dust. Keep the poultice for a quick heal during combat.'),
-      { id:'provisions', journal:'Find the market stall southwest of the well. Buy a raw basin eel from Uma.',
+      { id:'provisions', journal:'Find Eel Express southwest of the scanner. Buy a raw basin eel from Uma.',
         fieldNote:'Talk to Uma and open the shop. Buy one basin eel with scrip. Sell spare scrap to Bo if you need funds.',
         objectives:[{ type:'talkTo', npcId:'logistics-uma', label:'Speak to Uma' }, { type:'obtainItem', itemId:'basin-eel', count:1, label:'Buy a basin eel' }] },
       lesson('cook','Prepare a field ration at the cooker next to Uma.', 'Choose smoked eel at the cooker. Uma sells another raw eel if you need one.'),
@@ -154,10 +202,10 @@ export function meridianQuest(quest: QuestDefinition): QuestDefinition {
       { id:'watch', journal:'Check the contract terminal and storage locker east of Uma.',
         fieldNote:'Lockers share stored items. Contracts pay for daily and weekly jobs. Type /help for chat commands. Right-click another player to invite them to a party.',
         objectives:[{ type:'interactWith', objectId:'w1-locker', label:'Open the locker' }, { type:'interactWith', objectId:'w1-orders', label:'Read the contracts' }] },
-      {id:'descend',journal:'Cross the river and follow the east bank north to the MCorp pump house. Descend into W1.',
-        fieldNote:'Both bridges lead to the headworks. The lift in the intake always takes you back outside.',
-        objectives:[{type:'interactWith',objectId:'pump-house',label:'Descend into Stillwater Works'}]},
-      lesson('drone','Take the west walkway. Disable a needle turret with the baton.', 'Click to attack. Melee beats ranged. Walk away to stop. You recover by the village well if you fall.'),
+      {id:'descend',journal:'Cross the canal. Follow the east bank north to the MCorp airlock and descend into W1.',
+        fieldNote:'Both bridges lead to W1. The lift in the intake always takes you back outside.',
+        objectives:[{type:'interactWith',objectId:'w1-airlock',label:'Descend into Stillwater Works'}]},
+      lesson('drone','Take the west walkway. Disable a needle turret with the baton.', 'Click to attack. Melee beats ranged. Walk away to stop. You recover at Block 12 if you fall.'),
       talk('brandt','agent-sol','Report to Agent Sol','Report to Sol beside the intake lift.', 'Fights train your weapon skill and Fortitude. Open Skills and select a skill to see its unlocks.'),
       lesson('pistol','Wield the coil pistol and shoot a static veil in the east gallery.','Ranged beats psionics. Keep the target in sight.'),
       {id:'study',journal:'Study a riot frame on the north walkway. Bring your notes to Sol.',
@@ -167,18 +215,18 @@ export function meridianQuest(quest: QuestDefinition): QuestDefinition {
       {id:'isolate',journal:'Shut the valves in the west and east galleries in either order.',
         fieldNote:'Look for the red handwheels. The centre walkway goes straight to the wet well.',
         objectives:[{type:'interactWith',objectId:'w1-west',label:'Isolate the west feed'},{type:'interactWith',objectId:'w1-east',label:'Isolate the east feed'}]},
-      {...lesson('wisp'),journal:'Contain a living Bell Echo in the north wet well. Pick up two trace dust.',
-        fieldNote:'Weaken the eye, then choose Contain before it dies. Take the dust it leaves. If it dies, wait for another echo.',
-        objectives:[{type:'contain',creatureId:'well-echo',count:1,label:'Contain a Bell Echo'},
-          {type:'obtainItem',itemId:'trace-dust',count:2,from:['well-echo'],label:'Collect trace dust from the echo'}]},
-      {id:'seal',journal:'Re-contain W1 at the red vessel behind the echoes.',
-        fieldNote:'Each operative must seal the vessel themselves. Other players can still catch an echo.',
+      {...lesson('wisp'),journal:'Contain a living Pipe Mimic in the north wet well. Pick up two trace dust.',
+        fieldNote:'Weaken the eye, then choose Contain before it dies. Take the dust it leaves. If it dies, wait for another mimic.',
+        objectives:[{type:'contain',creatureId:'well-echo',count:1,label:'Contain a Pipe Mimic'},
+          {type:'obtainItem',itemId:'trace-dust',count:2,from:['well-echo'],label:'Collect trace dust from the mimic'}]},
+      {id:'seal',journal:'Re-contain W1 at the red vessel behind the mimics.',
+        fieldNote:'Each operative must seal the vessel themselves. Other players can still catch a mimic.',
         objectives:[{type:'interactWith',objectId:'w1-seal',label:'Seal the pressure vessel'}]},
-      {id:'return',journal:'Ride the south lift up and ring the bell at the village well again.',
-        fieldNote:'The intake lift is south across the central walkway. Cross either bridge back to Alderwick.',
-        objectives:[{type:'interactWith',objectId:'well-bell',label:'Check the well bell'}],
-        onComplete:[{type:'notify',text:'Twelve strokes. You hold your breath. For the first time in years, all you hear is the wind in the mill.'}]},
-      talk('debrief','dr-nia','Show Nia the nameplate','Show Dr Nia the brass nameplate you found in W1.', 'Open Journal to switch tracked quests. Nia can unlock the inspection line between the well and W1.'),
+      {id:'return',journal:'Ride the south lift up and scan in at Block 12 again.',
+        fieldNote:'The intake lift is south across the central walkway. Cross either bridge back to Floodline.',
+        objectives:[{type:'interactWith',objectId:'ration-terminal',label:'Rescan your ID'}],
+        onComplete:[{type:'notify',text:'12 UNITS  //  12 TENANTS. The drain is silent. Your reflection in the screen mouths “thank you”.'}]},
+      talk('debrief','dr-nia','Show Nia the ID','Show Dr Nia the tenant ID you found in W1.', 'Open Journal to switch tracked quests. Nia can unlock the inspection line between Block 12 and W1.'),
     ],
   };
 }

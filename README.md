@@ -1,10 +1,10 @@
 # Containment Online
 
-[New Meridian world plan and first playable coast](NEW_MERIDIAN.md)
+[New Meridian world plan and first playable district](NEW_MERIDIAN.md)
 
 A browser-based, point-and-click sci-fi MMO about containment. Each world has its own roster, progress and market.
 
-**[New Meridian](https://containment.aidenharwood.uk/?world=meridian)** starts at the well in Alderwick. Ring the bell to begin *The Thirteenth Stroke*. Work in the village, walk across the river and descend into MCorp’s Stillwater Works. After re-containment, try the inspection line or catch the south ferry to the Outer Reach.
+**[New Meridian](https://containment.aidenharwood.uk/?world=meridian)** opens on the rain-slick streets of Floodline. Scan in at Block 12 to start *Unit Thirteen*. Someone in the water grid has your identity. Gear up at the night market, cross the canal and re-contain the breach inside MCorp’s Stillwater Works. The Night Express and riverbus connect to the Outer Reach.
 
 **[The Span](https://containment.aidenharwood.uk/?world=span)** retains its original opening. An eel boat hauls you out of Bellwater Lock on the south coast of **the Span**. Ring the salvage bell on the jetty to begin *Thirty Bells Below*. The Span is a precursor ring-habitat arc, and its builders, the Quiet, left it full of sealed reliquaries. The world is fully 3D voxels with a freely orbiting camera. You click to walk, hover for bubbles, right-click for every option, and train skills that level from XP. You carry a 28-slot inventory and an eleven-slot loadout.
 
@@ -60,7 +60,6 @@ Environment variables for the server: `GAME_SERVER_PORT` (default 7420), `DATABA
   - *Overrun*: retake Site Tallow, find your own name on its casualty board, and face the Cohort.
   - *Lost*: Site Vesper went quiet. Break the hymn and defeat the Precentor.
   - *Inverted*: at Site Null the cells are on the outside. Face the Warden of Null, then choose to re-seal it or sign out of the Roster.
-- **Point renderer (experimental):** set Renderer to Points in the graphics settings to draw the same voxel worlds without meshes. A per-pixel search of a sparse voxel octree finds each voxel on the GPU, lit and faded exactly like the meshes.
 - **Guidance:** one tracked quest draws a walking route, objective markers and a transit plan through the trams and lifts. The world map is fully charted.
 
 ## Repository layout

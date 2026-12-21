@@ -60,13 +60,7 @@ interface LiveLayer {
   readonly ranges: readonly (IndexRange | null)[];
 }
 
-export interface Fadeable {
-  setFaded(index: number, faded: boolean): void;
-  setHidden(index: number, hidden: boolean): void;
-  flush(): void;
-}
-
-export class FadeBatch implements Fadeable {
+export class FadeBatch {
   readonly root = new Group();
   private readonly parts: BatchParts;
   private readonly options: VoxelObjectOptions;

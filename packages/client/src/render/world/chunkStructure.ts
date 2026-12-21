@@ -1,6 +1,6 @@
 import { GAME_CONTENT, isBuildingWall, TILE_KINDS, TRACK_GAUGE, type DecalCell, type ResolvedLevel, type SceneLayout, type TileLayout, type TilePoint, type TileRect } from '@containment/shared';
 import { Box3, BufferAttribute, BufferGeometry, Color, Sphere, SRGBColorSpace, Vector3 } from 'three';
-import { VOXEL_EMPTY, VOXEL_SOLID, type VoxelBounds, type VoxelGrid, type VoxelSource } from '../voxel/voxelKinds.ts';
+import { VOXEL_EMPTY, VOXEL_SOLID, type VoxelGrid, type VoxelSource } from '../voxel/voxelKinds.ts';
 import type { DenseVolume } from '../voxel/denseVolume.ts';
 import { packGeometry, packMeshes, unpackGeometry, unpackMeshes, type PackedGeometry, type PackedMeshes } from '../voxel/packedMeshes.ts';
 import { meshVoxels, type TopSink, type VoxelMeshes } from '../voxel/voxelMesher.ts';
@@ -18,7 +18,7 @@ import { FLOOR_LAYERS, TILE_RESOLUTION, ZONE_MESH_ORIGIN, ZONE_VOLUME_HEIGHT, ZO
 export const STRIP_ROWS = 2;
 export const BAND_ROWS = 8;
 
-export type DecalMap = ReadonlyMap<string, readonly DecalCell[]>;
+type DecalMap = ReadonlyMap<string, readonly DecalCell[]>;
 
 export interface FloorStrip {
   readonly meshes: VoxelMeshes;
@@ -139,6 +139,7 @@ const OWNED = new WeakMap<TileLayout, { readonly definition: ResolvedLevel; read
 export function ownedLayoutOf(definition: ResolvedLevel, layout: SceneLayout): OwnedLayout {
   const { land } = definition.definition;
   if (definition.definition.id === 'stillwater') return { width: layout.width, height: layout.height, tileAt: p => layout.tileAt(p), heightAt: p => layout.heightAt(p), stillwater: true };
+  if (definition.definition.id === 'floodline') return { width: layout.width, height: layout.height, tileAt: p => layout.tileAt(p), heightAt: p => layout.heightAt(p), floodline: true };
   if (!land) return layout;
   const known = OWNED.get(layout);
   if (known?.definition === definition) return known.owned;
@@ -302,7 +303,7 @@ function topGeometry(levels: Int16Array, width: number, fromColumn: number, toCo
   return geometry;
 }
 
-export interface RockColumns {
+interface RockColumns {
   readonly source: VoxelSource;
   shell(tx: number, ty: number, base: number, groundBottom: (tx: number, ty: number) => number): number[];
 }
@@ -375,20 +376,9 @@ function rockColumnsOf(volume: DenseVolume, layout: OwnedLayout, peaks: PeakFiel
   };
 }
 
-export interface ChunkCanvas {
-  readonly volume: DenseVolume;
-  readonly ground: VoxelGrid;
-  readonly groundTop: number;
-  readonly floorClip: VoxelBounds;
-  readonly paint: readonly (() => void)[];
-  groundCells(strip: TileRect): number[];
-  groundBottom(tx: number, ty: number): number;
-  rocks(): RockColumns;
-  wallBounds(tx: number, ty: number): VoxelBounds;
-}
-
-export function chunkCanvas(layout: OwnedLayout, decals: DecalMap, region: TileRect): ChunkCanvas {
+export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region: TileRect): StructurePlan {
   const volume = createTileVolume(region, layout);
+  const meshOptions = { voxelSize: ZONE_VOXEL_SIZE, origin: ZONE_MESH_ORIGIN };
   const R = TILE_RESOLUTION;
   const lastRow = region.y + region.height;
   const groundTop = regionTop(layout, region) + FLOOR_LAYERS;
@@ -406,68 +396,41 @@ export function chunkCanvas(layout: OwnedLayout, decals: DecalMap, region: TileR
     for (let lx = 0; lx < volume.width; lx++) ceiling[lz * volume.width + lx] = tops[Math.floor(lz / R) * span + Math.floor(lx / R)] ?? FLOOR_LAYERS;
   }
   const ground: VoxelGrid = { kinds: volume.kinds, colors: volume.colors, width: volume.width, height: volume.height, depth: volume.depth, originX: volume.originX, originZ: volume.originZ, ceiling };
-  const paint: (() => void)[] = [];
-  for (let row = region.y - 1; row <= lastRow; row += STRIP_ROWS) {
-    paint.push(() => {
-      paintTileRows(volume, layout, region, row, row + STRIP_ROWS, decals);
-    });
-  }
-  let rocks: RockColumns | null = null;
-  return {
-    volume,
-    ground,
-    groundTop,
-    floorClip: {
-      min: [region.x * R, 0, region.y * R],
-      max: [(region.x + region.width) * R, groundTop, lastRow * R],
-    },
-    paint,
-    groundCells: (strip) => {
-      const cells: number[] = [];
-      for (let ty = strip.y; ty < strip.y + strip.height; ty++) {
-        for (let tx = strip.x; tx < strip.x + strip.width; tx++) {
-          const at = (ty - region.y + 1) * span + tx - region.x + 1;
-          const bottom = bottoms[at] as number;
-          const top = tops[at] as number;
-          for (let vz = ty * R; vz < (ty + 1) * R; vz++) {
-            for (let vx = tx * R; vx < (tx + 1) * R; vx++) {
-              for (let vy = bottom; vy < top; vy++) if (volume.kindAt(vx, vy, vz) !== VOXEL_EMPTY) cells.push(vx, vy, vz);
-            }
+  const groundCells = (strip: TileRect): number[] => {
+    const cells: number[] = [];
+    for (let ty = strip.y; ty < strip.y + strip.height; ty++) {
+      for (let tx = strip.x; tx < strip.x + strip.width; tx++) {
+        const at = (ty - region.y + 1) * span + tx - region.x + 1;
+        const bottom = bottoms[at] as number;
+        const top = tops[at] as number;
+        for (let vz = ty * R; vz < (ty + 1) * R; vz++) {
+          for (let vx = tx * R; vx < (tx + 1) * R; vx++) {
+            for (let vy = bottom; vy < top; vy++) if (volume.kindAt(vx, vy, vz) !== VOXEL_EMPTY) cells.push(vx, vy, vz);
           }
         }
       }
-      return cells;
-    },
-    groundBottom: (tx, ty) => bottoms[(ty - region.y + 1) * span + tx - region.x + 1] ?? 0,
-    rocks: () => (rocks ??= rockColumnsOf(volume, layout, layout.regionAt ? peakFieldOf(layout) : null)),
-    wallBounds: (tx, ty) => ({
-      min: [tx * R, tileBase(layout, tx, ty) + FLOOR_LAYERS, ty * R],
-      max: [(tx + 1) * R, drawnTopAt(layout, tx, ty) + ZONE_VOLUME_HEIGHT, (ty + 1) * R],
-    }),
+    }
+    return cells;
   };
-}
-
-export const isWallTile = (layout: OwnedLayout, tx: number, ty: number): boolean => {
-  const kind = layout.tileAt({ x: tx, y: ty });
-  return TILE_KINDS[kind].structure === 'wall' || kind === 'door';
-};
-
-export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region: TileRect): StructurePlan {
-  const canvas = chunkCanvas(layout, decals, region);
-  const { volume, ground, groundTop, floorClip } = canvas;
-  const meshOptions = { voxelSize: ZONE_VOXEL_SIZE, origin: ZONE_MESH_ORIGIN };
-  const R = TILE_RESOLUTION;
-  const lastRow = region.y + region.height;
   const texelWidth = region.width * R;
   const floorTops = new TopSheet(texelWidth, region.height * R, region.x * R, region.y * R);
   const wallTops = new TopSheet(texelWidth, region.height * R, region.x * R, region.y * R);
-  const steps: (() => void)[] = [...canvas.paint];
+  const floorClip = {
+    min: [region.x * R, 0, region.y * R] as const,
+    max: [(region.x + region.width) * R, groundTop, lastRow * R] as const,
+  };
+  const steps: (() => void)[] = [];
   const floors: FloorStrip[] = [];
+  for (let row = region.y - 1; row <= lastRow; row += STRIP_ROWS) {
+    steps.push(() => {
+      paintTileRows(volume, layout, region, row, row + STRIP_ROWS, decals);
+    });
+  }
   for (let row = region.y; row < lastRow; row += STRIP_ROWS) {
     const strip = { x: region.x, y: row, width: region.width, height: Math.min(STRIP_ROWS, lastRow - row) };
     steps.push(() => {
       const bounds = { min: [floorClip.min[0], 0, strip.y * R] as const, max: [floorClip.max[0], groundTop, (strip.y + strip.height) * R] as const };
-      const meshes = meshVoxels(ground, bounds, { ...meshOptions, clipBounds: floorClip, skipDown: true, topSink: floorTops.sink }, canvas.groundCells(strip));
+      const meshes = meshVoxels(ground, bounds, { ...meshOptions, clipBounds: floorClip, skipDown: true, topSink: floorTops.sink }, groundCells(strip));
       floors.push({ meshes, tops: floorTops.geometry(0, texelWidth, (strip.y - region.y) * R, (strip.y + strip.height - region.y) * R) });
     });
   }
@@ -475,16 +438,23 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
     floors.splice(0, floors.length, joinFloors(floors));
   });
   const collected = bandsOf(region).map(() => ({ tiles: [] as TilePoint[], pieces: [] as VoxelMeshes[], tops: [] as (BufferGeometry | null)[] }));
+  let rocks: RockColumns | null = null;
+  const groundBottom = (tx: number, ty: number): number => bottoms[(ty - region.y + 1) * span + tx - region.x + 1] ?? 0;
   const walls: WallBand[] = [];
   const firstBand = Math.floor(region.y / BAND_ROWS);
   for (let ty = region.y; ty < lastRow; ty++) {
     const band = collected[Math.floor(ty / BAND_ROWS) - firstBand] as (typeof collected)[number];
     steps.push(() => {
       for (let tx = region.x; tx < region.x + region.width; tx++) {
-        if (!isWallTile(layout, tx, ty)) continue;
-        const bounds = canvas.wallBounds(tx, ty);
-        const rock = layout.tileAt({ x: tx, y: ty }) === 'rock' ? canvas.rocks() : null;
-        const painted = rock ? meshVoxels(rock.source, bounds, { ...meshOptions, topSink: wallTops.sink }, rock.shell(tx, ty, tileBase(layout, tx, ty), canvas.groundBottom)) : meshVoxels(volume, bounds, { ...meshOptions, topSink: wallTops.sink });
+        const kind = layout.tileAt({ x: tx, y: ty });
+        if (TILE_KINDS[kind].structure !== 'wall' && kind !== 'door') continue;
+        const base = tileBase(layout, tx, ty);
+        const bounds = {
+          min: [tx * R, base + FLOOR_LAYERS, ty * R] as const,
+          max: [(tx + 1) * R, drawnTopAt(layout, tx, ty) + ZONE_VOLUME_HEIGHT, (ty + 1) * R] as const,
+        };
+        const rock = kind === 'rock' ? (rocks ??= rockColumnsOf(volume, layout, layout.regionAt ? peakFieldOf(layout) : null)) : null;
+        const painted = rock ? meshVoxels(rock.source, bounds, { ...meshOptions, topSink: wallTops.sink }, rock.shell(tx, ty, base, groundBottom)) : meshVoxels(volume, bounds, { ...meshOptions, topSink: wallTops.sink });
         const shell = rock ? null : towerShellAt(layout, tx, ty);
         const meshes = shell ? joinMeshes(painted, shell) : painted;
         const column = (tx - region.x) * R;
@@ -552,7 +522,7 @@ function joinFloors(strips: readonly FloorStrip[]): FloorStrip {
   };
 }
 
-export function boxOf(geometries: readonly (BufferGeometry | null)[]): RoofBox | null {
+function boxOf(geometries: readonly (BufferGeometry | null)[]): RoofBox | null {
   const box = new Box3();
   for (const geometry of geometries) {
     if (!geometry) continue;
@@ -569,7 +539,7 @@ export interface PackedBatch {
 
 const BATCH_LAYERS: readonly BatchLayerName[] = ['solid', 'emissive', 'glass', 'tops'];
 
-export function packBatch(parts: BatchParts, transfer: Set<ArrayBuffer>): PackedBatch {
+function packBatch(parts: BatchParts, transfer: Set<ArrayBuffer>): PackedBatch {
   const layers = Object.fromEntries(BATCH_LAYERS.map((name) => {
     const layer = parts.layers[name];
     const geometry = layer ? packGeometry(layer.geometry, transfer) : null;
@@ -578,7 +548,7 @@ export function packBatch(parts: BatchParts, transfer: Set<ArrayBuffer>): Packed
   return { count: parts.count, layers };
 }
 
-export function unpackBatch(packed: PackedBatch): BatchParts {
+function unpackBatch(packed: PackedBatch): BatchParts {
   const layers = Object.fromEntries(BATCH_LAYERS.map((name) => {
     const layer = packed.layers[name];
     const geometry = layer ? unpackGeometry(layer.geometry) : null;

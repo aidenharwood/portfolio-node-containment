@@ -30,9 +30,8 @@ import { WeatherLayer } from './world/weatherLayer.ts';
 import { SkyMask } from './world/skyMask.ts';
 import { buildEnclosingRock, cutRockAlong, isEnclosedLevel, type EnclosingRock } from './world/enclosingRock.ts';
 import { setFieldSkyMask } from './voxel/fieldLights.ts';
-import { objectModelOrigin } from './world/chunkView.ts';
+import { objectModelOrigin, type ObjectView } from './world/chunkView.ts';
 import { groundAt, rayGround } from './world/ground.ts';
-import { setPointSpread } from './points/pointMaterials.ts';
 
 export interface RenderOverlay {
   readonly hover: PickTarget | null;
@@ -147,7 +146,6 @@ export class GameRenderer {
   private rock: EnclosingRock | null = null;
   private arrival = Infinity;
   private farReach = farReachFor(DEFAULT_SETTINGS);
-  private points = DEFAULT_SETTINGS.renderer === 'points';
   private readonly weather: WeatherLayer;
   private readonly skyMask = new SkyMask();
   private weatherDensity = 1;
@@ -199,10 +197,6 @@ export class GameRenderer {
     this.far?.setReach(this.farReach);
     this.look.reachTo(this.far ? this.farReach : null);
     if (this.look.applyGraphics(settings)) this.resize();
-    const points = settings.renderer === 'points';
-    if (points === this.points) return;
-    this.points = points;
-    if (this.zone) this.rebuildZone();
   }
 
   private followAmbience(focus: Vector3, delta: number, snap: boolean): void {
@@ -241,7 +235,7 @@ export class GameRenderer {
     this.entities.clear();
     const active = this.world.zone;
     if (!active) return;
-    this.zone = new LevelScene(active, { points: this.points });
+    this.zone = new LevelScene(active);
     this.scene.add(this.zone.root);
     if (active.definition.definition.land) {
       this.far = new FarView(active.definition, active.layout, this.farReach, (root) => this.look.prepare(root, this.scene, this.cameraRig.camera));
@@ -255,7 +249,7 @@ export class GameRenderer {
     this.look.resetLights();
 
     const start = this.world.selfEntity?.to ?? active.definition.spawn;
-    this.cameraRig.frameSiteIntake(active.definition.definition.id === 'alderwick');
+    this.cameraRig.frameSiteIntake(active.definition.definition.id === 'floodline');
     this.cameraRig.follow(new Vector3(start.x, 0.8 + this.groundOf(start.x, start.y), start.y));
     this.cameraRig.snapToFocus();
     this.zone.stream(start);
@@ -332,7 +326,6 @@ export class GameRenderer {
     this.route.update(overlay.guidanceRoute, time, this.groundOfTile, overlay.pinned);
     this.encounters.update(this.world.telegraphs.values(), this.world.hazards.values(), now, this.groundOfTile);
 
-    if (this.points) setPointSpread(this.cameraRig.camera.fov, this.look.renderer.domElement.height);
     this.look.render(this.cameraRig.camera, delta);
   }
 
@@ -346,9 +339,12 @@ export class GameRenderer {
     this.raycaster.setFromCamera(pointer, this.cameraRig.camera);
 
     const selfId = this.world.selfEntityId;
+    // Three's raycaster also intersects hidden groups. Use the same visible
+    // set for mesh hits, touch tolerance and tile-based context menus.
+    const objects = [...this.zone.objects.values()].filter(view => view.group.visible && view.definition.interactions.length > 0);
     const candidates: Object3D[] = [
       ...[...this.entities.entries()].filter(([id]) => id !== selfId).map(([, view]) => view.rig.root),
-      ...[...this.zone.objects.values()].filter((view) => view.definition.interactions.length > 0).map((view) => view.group),
+      ...objects.map((view) => view.group),
       ...this.groundItems.pickables(),
     ];
     const groundPoint = this.groundHit();
@@ -364,7 +360,7 @@ export class GameRenderer {
       if (target) add(target);
     }
     if (targets.length === 0) {
-      const near = this.nearestOnScreen(canvasX, canvasY);
+      const near = this.nearestOnScreen(canvasX, canvasY, objects);
       if (near) add(near);
     }
     if (!groundPoint) return targets;
@@ -373,16 +369,15 @@ export class GameRenderer {
     for (const item of this.world.groundItems.values()) {
       if (item.position.x === tile.x && item.position.y === tile.y) add({ kind: 'groundItem', item });
     }
-    for (const view of this.zone.objects.values()) {
-      if (view.definition.interactions.length > 0 && objectCoversTile(view.placement, view.definition, tile)) add({ kind: 'object', instanceId: view.instanceId, placement: view.placement, definition: view.definition });
+    for (const view of objects) {
+      if (objectCoversTile(view.placement, view.definition, tile)) add({ kind: 'object', instanceId: view.instanceId, placement: view.placement, definition: view.definition });
     }
     const walkTarget = this.world.walkTargetFor(tile);
     if (walkTarget) add({ kind: 'tile', tile: walkTarget });
     return targets;
   }
 
-  private nearestOnScreen(canvasX: number, canvasY: number): PickTarget | null {
-    if (!this.zone) return null;
+  private nearestOnScreen(canvasX: number, canvasY: number, objects: readonly ObjectView[]): PickTarget | null {
     const now = performance.now();
     let best: PickTarget | null = null;
     let bestDistance = PICK_SLOP_PIXELS;
@@ -401,8 +396,7 @@ export class GameRenderer {
       const position = this.world.bodyPosition(entity, now);
       consider({ kind: 'entity', entity }, new Vector3(position.x, view.ground, position.y), view.rig.height * view.scale);
     }
-    for (const view of this.zone.objects.values()) {
-      if (view.definition.interactions.length === 0) continue;
+    for (const view of objects) {
       const origin = view.group.getWorldPosition(new Vector3());
       consider({ kind: 'object', instanceId: view.instanceId, placement: view.placement, definition: view.definition }, origin.setY(view.ground), Math.max(0.5, view.height));
     }
