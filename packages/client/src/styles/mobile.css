@@ -1075,6 +1075,29 @@ body {
     display: none;
   }
 
+  /* The integrity bar moves with the bag and chat. Keep the stock list
+     scrollable above it, with room for a row even during a long toast. */
+  .shop-window {
+    max-height: min(
+      calc(100% - 24px - var(--side-panel-height, 50px) - var(--safe-top) - var(--safe-bottom)),
+      max(var(--shop-min-height, 190px), calc(var(--hud-chat-top, 100dvh) / var(--ui-scale, 1) - var(--safe-top) - 2 * var(--hud-inset)))
+    );
+  }
+
+  .shop-window .shop-header {
+    margin-bottom: 8px;
+  }
+
+  .shop-window .shop-footer {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+
+  /* The open bag already shows the selling instructions. */
+  .game-screen:has(.hud-side:not(.collapsed) .tab-inventory.trading:not([hidden])) .shop-window .eyebrow {
+    display: none;
+  }
+
   .shop-window .shop-row {
     gap: 5px;
     grid-template-columns: 36px minmax(0, 1fr) auto 50px 44px;
@@ -1091,6 +1114,10 @@ body {
 }
 
 @media (max-width: 760px) and (min-height: 521px) and (max-height: 659px) {
+  .shop-window {
+    --shop-min-height: 160px;
+  }
+
   .shop-window .shop-greeting {
     display: none;
   }
