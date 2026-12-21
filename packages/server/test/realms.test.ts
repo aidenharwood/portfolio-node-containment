@@ -36,7 +36,7 @@ test('original Span saves stay in the original roster and New Meridian has a sep
     assert.equal(fresh.delete(accountId, first.id), false);
     fresh.insert(second);
     assert.deepEqual(span.listForAccount(accountId).map(record => record.location.position), [{ x: 336, y: 666 }]);
-    assert.deepEqual(fresh.listForAccount(accountId).map(record => record.location), [{ levelId: 'floodline', position: { x: 26, y: 44 } }]);
+    assert.deepEqual(fresh.listForAccount(accountId).map(record => record.location), [GAME_CONTENT.newCharacter.startingLocation]);
     assert.equal(span.findEntryByName(draft.name)?.characterId, first.id);
     assert.equal(fresh.findEntryByName(draft.name)?.characterId, second.id);
     const market = new MarketRepository(db, 'breakwater');

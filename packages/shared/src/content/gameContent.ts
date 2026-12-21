@@ -1,5 +1,6 @@
 import { HOTPOT, HOTPOT_RECIPE } from './span/hotpot.ts';
-import { FLOODLINE, MERIDIAN_LEVELS, UNIT_THIRTEEN } from './span/meridian.ts';
+import { PIN, LOOP, IMPLANT_RECIPES } from './span/spill.ts';
+import { FLOODLINE, SPILL, MERIDIAN_LEVELS, UNIT_THIRTEEN } from './span/meridian.ts';
 import { WASH_QUEST, WASH_DIALOGUES, NIGHT_PATCH, NIGHT_PATCH_RECIPE } from './span/quests/rinseRow.ts';
 import { FLOODLINE_DIALOGUES, LAST_PASSENGER, meridianQuest, coastDialogue } from './span/quests/meridian.ts';
 import { drawLand } from '../world/landPlan.ts';
@@ -160,7 +161,7 @@ export function buildGameContent(realm: Realm): GameContent {
     ? { ...line, summary: 'Trace a stolen identity from Floodline’s water grid to a shipwreck in the Outer Reach.' } : line);
 
   return {
-    items: catalogue([...CURRENCY_ITEMS, ...WARD_MATERIALS, ...WARD_FOOD, ...(meridian ? [HOTPOT, NIGHT_PATCH] : []), ...WARD_KITS, ...(meridian ? WARD_GEAR.map(siteGear) : WARD_GEAR), ...WARD_UNIQUES, ...MASTERY_MANTLES, ...CREATURE_UNIQUES, ...FIELD_GEAR, ...SPAN_QUEST_ITEMS]),
+    items: catalogue([...CURRENCY_ITEMS, ...WARD_MATERIALS, ...WARD_FOOD, ...(meridian ? [HOTPOT, NIGHT_PATCH, PIN, LOOP] : []), ...WARD_KITS, ...(meridian ? WARD_GEAR.map(siteGear) : WARD_GEAR), ...WARD_UNIQUES, ...MASTERY_MANTLES, ...CREATURE_UNIQUES, ...FIELD_GEAR, ...SPAN_QUEST_ITEMS]),
     renamedItems: RENAMED_WARD_ITEMS,
     npcs: catalogue([...(meridian ? MERIDIAN_NPCS : SPAN_NPCS), ...WILD_NPCS, ...QUEST_FOLK_NPCS]),
     worldObjects: catalogue(INSTALLED.objects),
@@ -177,14 +178,15 @@ export function buildGameContent(realm: Realm): GameContent {
     lands,
     regions: catalogue(SPAN_REGIONS),
     tram: buildTramNetwork(
-      meridian ? [...SPAN_TRAM_STATIONS, { id:'floodline-station', name:'Floodline', districtId:FLOODLINE, areaId:'tram-terminal',
+      meridian ? [...SPAN_TRAM_STATIONS, { id:'spill-station', name:'The Spill', districtId:SPILL, areaId:'tram-terminal',
+        platform:DISTRICTS.get(SPILL)!.anchors!.tramPlatform! }, { id:'floodline-station', name:'Floodline', districtId:FLOODLINE, areaId:'tram-terminal',
         platform:DISTRICTS.get(FLOODLINE)!.anchors!.tramPlatform!, alwaysKnown:true }] : SPAN_TRAM_STATIONS,
-      meridian ? [...SPAN_TRAM_LINES, { id:'night-express', name:'Night Express', color:'#ff438e', stations:['floodline-station','kestrel-commons-station'] }] : SPAN_TRAM_LINES,
+      meridian ? [...SPAN_TRAM_LINES, { id:'night-express', name:'Night Express', color:'#ff438e', stations:['spill-station','floodline-station','kestrel-commons-station'] }] : SPAN_TRAM_LINES,
       DISTRICTS, LEVEL_INDEX,
     ),
     creatures: catalogue<CreatureDefinition>(meridian ? [...SPAN_CREATURES.map(breachLife), ...FLOODLINE_CREATURES, wellEcho(SPAN_CREATURES.find(c => c.id === 'sim-wisp')!)] : SPAN_CREATURES),
     shops: catalogue(meridian ? MERIDIAN_SHOPS : SPAN_SHOPS),
-    recipes: catalogue<RecipeDefinition>([...WARD_RECIPES, ...(meridian ? [HOTPOT_RECIPE, NIGHT_PATCH_RECIPE] : []), ...FIELD_GEAR_RECIPES, ...SPAN_QUEST_RECIPES]),
+    recipes: catalogue<RecipeDefinition>([...WARD_RECIPES, ...(meridian ? [HOTPOT_RECIPE, NIGHT_PATCH_RECIPE, ...IMPLANT_RECIPES] : []), ...FIELD_GEAR_RECIPES, ...SPAN_QUEST_RECIPES]),
     contracts: catalogue<ContractDefinition>(CONTRACTS),
     newCharacter: {
       startingLocation: placed(spawn, START),

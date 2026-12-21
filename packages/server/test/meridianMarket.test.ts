@@ -45,7 +45,7 @@ test('every Floodline counter opens its own shop from a walkable edge', () => {
 });
 
 test('EEL sells raw fish, rejects inappropriate stock and closes when the buyer walks', () => {
-  const h = shopper({x:18,y:48});
+  const h = shopper(district.layout.toLevelPoint('floodline',{x:18,y:48}));
   const count = (id:ItemId) => countItem(h.player.record.inventory,id);
   h.interactWithObject(stall('fl-eel').instanceId);
   h.send({type:'shop.buy',itemId:'smoked-eel',quantity:1});
@@ -63,20 +63,20 @@ test('EEL sells raw fish, rejects inappropriate stock and closes when the buyer 
 });
 
 test('BOLT pays for materials, rejects distant transactions and cannot sell across stalls', () => {
-  const h = shopper({x:6,y:42});
+  const h = shopper(district.layout.toLevelPoint('floodline',{x:6,y:42}));
   h.interactWithObject(stall('fl-bolt').instanceId);
   h.send({type:'shop.sell',slotIndex:1,quantity:2});
   assert.equal(countItem(h.player.record.inventory,wallet),122);
   assert.equal(countItem(h.player.record.inventory,'scrap-metal'),1);
   // Simulate displacement without the normal walk/teleport close event.
-  h.player.relocate({levelId:district.id,position:{x:38,y:19}});
+  h.player.relocate({levelId:district.id,position:district.layout.toLevelPoint('floodline',{x:38,y:19})});
   h.send({type:'shop.buy',itemId:'copper-wire',quantity:1});
   assert.equal(h.player.shopSession,null);
   assert.equal(countItem(h.player.record.inventory,wallet),122);
 });
 
 test('the far end of a six-tile storefront still accepts payment', () => {
-  const h = shopper({x:36,y:38});
+  const h = shopper(district.layout.toLevelPoint('floodline',{x:36,y:38}));
   h.interactWithObject(stall('rig-shop').instanceId);
   h.send({type:'shop.buy',itemId:'scrap-shock-baton',quantity:1});
   assert.equal(countItem(h.player.record.inventory,'scrap-shock-baton'),1);

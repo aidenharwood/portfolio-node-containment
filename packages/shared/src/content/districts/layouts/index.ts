@@ -142,6 +142,7 @@ import gallowglassUndercity from './gallowglass-undercity.json' with { type: 'js
 import nullBelow from './null-below.json' with { type: 'json' };
 import tallowHolding from './tallow-holding.json' with { type: 'json' };
 import vesperDeep from './vesper-deep.json' with { type: 'json' };
+import spill from './the-spill.json' with { type: 'json' };
 import floodline from './floodline.json' with { type: 'json' };
 import stillwater from './stillwater.json' with { type: 'json' };
 
@@ -289,6 +290,7 @@ export const LAYOUT_SOURCES: Readonly<Record<DistrictId, unknown>> = {
   'null-below': nullBelow,
   'tallow-holding': tallowHolding,
   'vesper-deep': vesperDeep,
+  'the-spill': spill,
   'floodline': floodline,
   'stillwater': stillwater,
 };
@@ -443,6 +445,7 @@ export const BELOW_LAYOUT_IDS: readonly DistrictId[] = [
 ];
 
 export const MERIDIAN_LAYOUT_IDS: readonly DistrictId[] = [
+  'the-spill',
   'floodline',
   'stillwater',
 ];

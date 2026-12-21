@@ -50,6 +50,24 @@ Four cargo launches circle Floodline between the channel markers. The far bank a
 
 The Outer Reach is the pre-existing coast, accessible during city construction. The original Span keeps its own roster and market. Retired surface locations resume at Block 12. Existing waterworks quest steps, personal seals, equipment, skills and coast progress carry over. Former Breakwater links still open New Meridian.
 
+## Playable now · The Spill
+
+Walk west from Floodline. The north footbridge leads to the watching eye above C4 Sleep Clinic. The south bridge leads to the Cut. The Night Express stops behind Pillow Court once you have found the station on foot.
+
+```text
+        The Spill Station  ⇄  Floodline Station  ⇄  Lantern Quay
+                 │
+Pillow Court ────┼── C4 Sleep Clinic ──── North bridge
+    │            │        │
+Shared kitchens ─┴──── The Cut ────────── South bridge
+                          │
+                     Monitor Dump
+```
+
+**Pillow Court** rents bunks by the shift. Read the rent clocks, visit Auntie Viv behind the kitchens and find out how Kez makes a living with a bag of peas. Scrapped monitors and live traces collect on the dangerous south deck.
+
+**The Cut** sells implants without serial numbers. Visit Ro at PIN for a Steady Pin (+2 accuracy) or Jax at LOOP for a Quiet Loop (+2 cognitive ward). Trade with either the dealer or the booth. Each costs 32 scrip. At Engineering 4, use the fabricator opposite the stalls to make either implant from scrap plating, two copper wire and trace dust.
+
 ## Planned districts
 
 | District | Walk there for | Facility and containment rule | Lasting reward |
@@ -59,10 +77,10 @@ The Outer Reach is the pre-existing coast, accessible during city construction. 
 | Meridian Central | Market exchange, courier routes and a tram interchange | T0 Platform Zero. Identify the extra train from its impossible timetable and seal it empty | Cross-city transfer and lost freight |
 | Crown Heights | Corporate arcologies, biometric gates and the MCorp registry | A5 Records. Reconcile two versions of a resident before the older one is deleted | Registry access and the source of Unit 13’s lease |
 
-Open the Spill first. Extend Floodline’s west streets, give pedestrians two routes and let them see the clinic across the viaduct. Test the walk both ways before adding a station.
+Next, open C4 beneath the clinic. Then extend the east bank beyond the outfall to Furnace Mile.
 
 ## Building and checking the district
 
 Edit [the district generator](scripts/span/meridian.ts) and run `node scripts/span/writeMeridian.ts`. The [levels](packages/shared/src/content/span/meridian.ts) own arrivals. The [object catalogue](packages/shared/src/content/span/waterworks.ts) links the [case](packages/shared/src/content/span/quests/meridian.ts) to the [street models](packages/client/src/render/models/meridianModels.ts) and [surface materials](packages/client/src/render/world/floodlineGround.ts).
 
-Run `node --test packages/server/test/{meridian,meridianMarket,rinseRow}.test.ts` for the empty-pack case and the tram round trip. Check early entry, defeat, reconnects, repeat visits and a second operative’s independent seal. On a phone, check scanner selection, map pins and the W1 entrance at default zoom.
+Run `node --test packages/server/test/{meridian,meridianMarket,rinseRow,spill}.test.ts` for the empty-pack case and the tram round trip. Check early entry, defeat, reconnects, repeat visits and a second operative’s independent seal. On a phone, check scanner selection, map pins and the W1 entrance at default zoom.

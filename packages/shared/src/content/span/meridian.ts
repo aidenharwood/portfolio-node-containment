@@ -2,6 +2,9 @@ import type { NpcStop } from '../../world/entities.ts';
 import type { LevelRecipe } from '../../world/level.ts';
 
 export const FLOODLINE = 'floodline';
+export const SPILL = 'the-spill';
+export const SPILL_WIDTH = 64;
+export const CLINIC_DOOR = { x: 47, y: 20 };
 export const WORKS = 'stillwater';
 export const ARRIVAL = { x: 26, y: 44 };
 export const HEADHOUSE = { x: 71, y: 21 };
@@ -32,6 +35,13 @@ function floor(id: string, name: string, depth: number, position: typeof ARRIVAL
 }
 
 export const MERIDIAN_LEVELS = [
-  floor(FLOODLINE, 'New Meridian · Floodline', 0, ARRIVAL),
+  (): ReturnType<LevelRecipe> => ({
+    id: FLOODLINE, name: 'New Meridian', kind: 'floor', depth: 0, capacity: 240,
+    spawn: { districtId: FLOODLINE, position: ARRIVAL },
+    districts: [
+      { districtId: FLOODLINE, origin: { x: SPILL_WIDTH, y: 0 } },
+      { districtId: SPILL, origin: { x: 0, y: 0 } },
+    ], connectors: [],
+  }),
   floor(WORKS, 'W1 · Stillwater Works', -1, INTAKE),
 ];

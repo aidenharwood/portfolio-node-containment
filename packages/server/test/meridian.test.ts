@@ -147,9 +147,9 @@ test('Unit Thirteen runs from an empty pack through W1 and unlocks the inspectio
   assert.equal(quest().status,'completed');
   assert.equal(player.record.quests['commons-rounds']?.stepId,'central');
   use('service-line');
-  assert.deepEqual(player.record.location.position,{x:71,y:21});
+  assert.deepEqual(player.record.location.position,content.levels.get('floodline')!.layout.toLevelPoint('floodline',{x:71,y:21}));
   use('return-line');
-  assert.deepEqual(player.record.location.position,{x:26,y:44});
+  assert.deepEqual(player.record.location.position,content.levels.get('floodline')!.spawn);
   talk('courier-max','take the call');
   const passenger = () => player.record.quests['the-last-passenger'];
   assert.equal(passenger()?.stepId,'call');

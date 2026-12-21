@@ -1,4 +1,4 @@
-import { FLOODLINE_ROUTES, FLOODLINE, WORKS, ARRIVAL, HEADHOUSE, INTAKE } from '../../packages/shared/src/content/span/meridian.ts';
+import { SPILL, SPILL_WIDTH, CLINIC_DOOR, FLOODLINE_ROUTES, FLOODLINE, WORKS, ARRIVAL, HEADHOUSE, INTAKE } from '../../packages/shared/src/content/span/meridian.ts';
 import { MAP_LEGEND } from '../../packages/shared/src/world/tiles.ts';
 import type { TileRect } from '../../packages/shared/src/world/geometry.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
@@ -26,6 +26,11 @@ function blueprint(id: string, width: number, height: number) {
     areas.push({room,name,safe});
   }
   function bake() {
+    if (id === FLOODLINE || id === SPILL) {
+      for (const offset of [21,43]) steps.push({kind:'exit', id:'footbridge-'+offset,
+        room:id === SPILL ? 'spill' : 'district', side:id === SPILL ? 'east' : 'west',
+        floor:'grate',width:3,offset,gate:true});
+    }
     for (const [y,row] of ground.entries()) {
       for (let x=0; x<width;) {
         let end=x+1;
@@ -68,6 +73,12 @@ function floodline(): DistrictLayout {
     for(const x of [44,49,55]) for(const row of [y,y+3]) put('fl-guide',x,row);
     for(const x of [42,57]) put('waypost',x,y+3);
   }
+  for(const y of [21,43]) {
+    paint(0,y,6,3,'=');
+    for(const row of [y,y+2]) put('sp-marker',2,row);
+    put('sp-routes',3,y-1);
+  }
+  paint(0,7,3,2,'T');
   // North terminus. The rails face the open water, behind the turnstiles.
   paint(3,7,43,2,'T');
   paint(15,5,20,11,'C');
@@ -239,4 +250,97 @@ function works(): DistrictLayout {
     anchors:{arrival:INTAKE},ambience:{darkness:0.76,tint:'#5194c2',fog:'#101633',weather:[],haze:0.85}};
 }
 
-export const MERIDIAN_LAYOUTS = [floodline(),works()];
+// The north crossing points straight at the clinic. The south crossing
+// puts you in the middle of the unlicensed trade in patient hardware.
+function spill(): DistrictLayout {
+  const b = blueprint(SPILL, SPILL_WIDTH, 80);
+  const {paint,put,person,area,enemy} = b;
+  paint(6,9,49,44,',');
+  paint(3,26,11,28,'=');
+  paint(13,52,39,14,'%');
+  paint(21,65,16,6,'=');
+  paint(40,63,8,5,'=');
+  paint(9,21,46,3,'^');
+  paint(9,43,46,3,'^');
+  for(const x of [16,30,45]) paint(x,16,3,44,'^');
+  paint(16,56,32,3,'^');
+  for(const y of [21,43]) {
+    paint(54,y,10,3,'=');
+    for(const x of [55,61]) for(const row of [y,y+2]) put('sp-marker',x,row);
+    put('sp-routes',53,y+3);
+  }
+  // The railway runs across the back of the sleeping district.
+  paint(4,7,60,2,'T');
+  paint(22,5,19,11,'C');
+  paint(23,6,17,9,'.');
+  paint(23,6,17,1,'C');
+  paint(22,7,19,2,'T');
+  paint(30,15,3,1,'D');
+  for(const x of [22,40]) paint(x,11,1,2,'D');
+  put('sp-marker',24,13);
+  put('w1-strip',38,13);
+  put('sp-routes',33,16);
+  person('alarm-kez',29,17);
+
+  // The bunks on the high side are stacked into the disused arches.
+  // Cut alleys through the back of each block to the shared kitchens.
+  for(const [x,y] of [[7,10],[14,11],[7,25],[21,25],[34,26],[48,26],[5,36],
+    [22,37],[13,48],[25,48],[39,49],[17,60],[35,60]] as const) put('sp-bunks',x,y);
+  for(const [x,y] of [[8,16],[24,16],[35,16],[20,31],[38,32],[12,37],[49,48],[23,61],[42,60]] as const) put('sp-cages',x,y);
+  for(const [x,y] of [[7,30],[11,34],[23,29],[13,41],[39,30],[26,53],[20,64]] as const) put('fl-rack',x,y);
+  for(const [x,y] of [[14,24],[19,46],[29,32],[33,41],[28,58],[49,54],[8,47],[15,16],[42,15]] as const) put('sp-marker',x,y);
+  for(const [x,y] of [[8,41],[18,29],[33,24],[40,42],[25,55]] as const) put('fl-bike',x,y);
+  put('fl-cup',10,20);
+  put('fl-eel',12,32);
+  put('w1-oven',14,35);
+  put('sp-meter',9,29);
+  put('sp-meter',24,41);
+  put('sp-meter',41,26);
+  person('aunt-viv',12,30);
+  put('w1-culture',6,48);
+  put('w1-culture',8,48);
+  put('w1-culture',6,50);
+  put('w1-culture',8,50);
+  // Cut-price retinal work across the road from a very clean pharmacy.
+  paint(34,38,19,5,'P');
+  paint(44,38,2,5,'!');
+  put('sp-pin',36,39);
+  put('sp-loop',48,39);
+  person('pin-ro',39,42);
+  person('loop-jax',47,42);
+  put('sp-night',42,37);
+  put('w1-synth',35,46);
+  put('w1-locker',37,46);
+  put('w1-press',39,46);
+  put('sp-routes',33,46);
+  put('fl-vend',15,54);
+  put('fl-bolt',22,54);
+  person('sleeper-nell',43,21);
+  paint(42,12,11,8,'.');
+  paint(44,19,7,1,'!');
+  put('c4-clinic',43,14);
+  put('sp-marker',42,19);
+  put('sp-marker',52,19);
+  put('fl-waste',53,15);
+  put('fl-waste',53,16);
+  put('fl-guide',38,20);
+  // Salvage the scrapped sleep monitors out on the live deck.
+  for(const [x,y] of [[23,67],[29,69],[32,66],[43,66],[46,64]] as const) put('w1-drone',x,y);
+  for(const x of [27,31,35]) put('w1-residue',x,65);
+  put('sp-marker',30,64);
+  for(const x of [22,36,41,47]) put('fl-waste',x,64);
+  enemy('wire-crawler',26,68);
+  enemy('patch-jay',44,65);
+  area('spill','The Spill',{x:0,y:0,width:64,height:80});
+  area('tram-terminal','The Spill',{x:23,y:6,width:17,height:9});
+  area('pillows','Pillow Court',{x:5,y:11,width:16,height:31});
+  area('cut','The Cut',{x:33,y:34,width:21,height:15});
+  area('admissions','C4 Sleep Clinic',{x:41,y:12,width:13,height:12});
+  area('drain','Monitor Dump',{x:20,y:63,width:29,height:9},false);
+  return {...b.bake(),name:'The Spill',subtitle:'New Meridian · Sector 04',tier:1,region:'kestrel-reach',
+    assemblies:[{id:'spill-car',assembly:'tram-car',at:{x:28,y:7}}],
+    anchors:{arrival:CLINIC_DOOR,tramPlatform:{x:31,y:10}},
+    ambience:{darkness:0.75,tint:'#ba9df3',fog:'#33173c',sky:'#130e29',weather:['rain','mist'],haze:0.94}};
+}
+
+export const MERIDIAN_LAYOUTS = [floodline(),spill(),works()];

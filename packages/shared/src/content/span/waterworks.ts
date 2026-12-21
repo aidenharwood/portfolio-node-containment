@@ -1,3 +1,4 @@
+import { SPILL_OBJECTS } from './spill.ts';
 import { FLOODLINE, WORKS, ARRIVAL, HEADHOUSE, INTAKE, LOST_IN_THE_WASH, UNIT_THIRTEEN } from './meridian.ts';
 import type { ItemDefinition } from '../../gear/items.ts';
 import type { CreatureDefinition } from '../../combat/creatures.ts';
@@ -72,7 +73,7 @@ export function meridianKit(kit: readonly WorldObjectDefinition[], port: TilePoi
       interactions:[{verb:'Ride to '+destination,conditions:[completed(UNIT_THIRTEEN)],failureText:'Locked until the Block 12 water supply has been cleared by Dr Nia.',
         effects:[{type:'teleport',districtId:FLOODLINE,position}]}]});
   }
-  return [...kit,...extra].map((obj): WorldObjectDefinition => {
+  return [...kit,...extra,...SPILL_OBJECTS].map((obj): WorldObjectDefinition => {
     switch(obj.id) {
       case 'fl-stack': case 'fl-spire': case 'rig-shop': case 'fl-clinic': {
         const color = obj.id === 'fl-stack' ? '#ff318a' : obj.id === 'rig-shop' ? '#ff7526' : '#18faff';
@@ -112,7 +113,7 @@ export function meridianKit(kit: readonly WorldObjectDefinition[], port: TilePoi
         alreadyUsedText:'The packaging is wet on the inside.'}]};
       case 'ration-terminal': return {...obj,light:{color:'#ff1949',radius:5,intensity:1.35,flicker:true},
         interactions:[{verb:'Scan ID',effects:[{type:'notify',text:'MCORP WATER  //  BLOCK 12  //  Retinal scan accepted.'}]}]};
-      case 'waypost': return {...obj,interactions:[{verb:'Read',effects:[{type:'notify',text:'West bank · Block 12, tram north, riverbus south. East bank · W1 airlock north, toxic outfall south.'}]}]};
+      case 'waypost': return {...obj,interactions:[{verb:'Read',effects:[{type:'notify',text:'West to the Spill. Block 12 · tram north, riverbus south. East bank · W1 north, outfall south.'}]}]};
       case 'w1-airlock': return {...obj,modelScale:2,light:{color:'#ff2848',radius:8,intensity:1.4},
         interactions:[{verb:'Descend into W1',effects:[{type:'teleport',districtId:WORKS,position:INTAKE}]}]};
       case 'w1-west':

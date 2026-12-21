@@ -4,7 +4,7 @@ import type { ShopDefinition } from '../../economy/shop.ts';
 import type { NpcDefinition } from '../../world/entities.ts';
 import type { RegionDefinition } from '../../world/region.ts';
 import { NIGHT_PATCH } from './quests/rinseRow.ts';
-import { FLOODLINE_ROUTES, LOST_IN_THE_WASH, UNIT_THIRTEEN } from './meridian.ts';
+import { SPILL_WIDTH, FLOODLINE_ROUTES, LOST_IN_THE_WASH, UNIT_THIRTEEN } from './meridian.ts';
 import { HOTPOT } from './hotpot.ts';
 import { CONTRACTS_OFFICE } from '../catalog/services.ts';
 
@@ -132,16 +132,30 @@ const npc = (resident: Resident): NpcDefinition => ({
 // Keep the coastal shops intact. A local trader and their counter share
 // one catalogue, including any new stock earned by finishing cases.
 const localShops: Readonly<Partial<Record<string, string>>> = { 'logistics-uma':'eel-express', 'tech-bo':'rig-lab' };
+// Layouts store district-local stops, while server routes use level tiles.
+const cityRoute = (id: keyof typeof FLOODLINE_ROUTES) =>
+  FLOODLINE_ROUTES[id].map(stop => ({ ...stop, x: stop.x + SPILL_WIDTH }));
+
 const neighbours: readonly Resident[] = [
+  { id:'pin-ro', name:'Ro', title:'Backstreet optician', uniform:'workshop', look:['female','#a8664b','undercut','#ee4779',{augment:'ocularImplant'}], shop:'pin-optics',
+    examine:'A jeweller’s loupe that screws straight into the socket.', says:'Steady Pin. Holds your aim for you. Used to keep spoons level on the ward. I can still do the spoon thing if you like.' },
+  { id:'loop-jax', name:'Jax', title:'Unlicensed audiologist', uniform:'market', look:['male','#603925','braids','#53edb2',{augment:'neuralPort'}], shop:'loop-audio',
+    examine:'Both ears are on a lanyard for cleaning.', says:'Hear your own name in the hum of the fridge? Quiet Loop cuts the psychic interference. If you hear mine, tell it I’ve moved.' },
+  { id:'aunt-viv', name:'Auntie Viv', title:'Bed broker', uniform:'civic', look:['female','#915c43','bun','#d0c6af'],
+    examine:'Twenty keys. They all have the same number.', says:'Pillow Court rule one. Turn the pillow over when you leave. Rule two. If someone turns it back, get out and tell Nell at C4.' },
+  { id:'alarm-kez', name:'Kez', title:'Knocker-up', uniform:'courier', look:['male','#dea67f','mohawk','#ef7f22'],
+    examine:'Carries a very long pole and a bag of peas.', says:'I wake people for the early tram. Pea against the window. Two if you’re deaf. Since the clinic went dark I’ve been through three kilos.' },
+  { id:'sleeper-nell', name:'Nell', title:'Night tenant', uniform:'street', look:['female','#ac7445','crop','#a861ed',{augment:'neuralPort'}],
+    examine:'Her bedding is neatly rolled under one arm.', says:'I sold C4 eight hours of sleep. I keep waking up halfway through yesterday.' },
   { id:'washer-mina', name:'Mina', title:'Rinse Row laundry', uniform:'market', look:['female','#8a5537','bun','#ff398d',{augment:'ocularImplant'}],
     examine:'A wooden peg holds her hair up. Tiny socks are embroidered on her cuffs.', says:'I do loads by the kilo. Memories cost extra.' },
   { id:'deckhand-dew', name:'Dew', title:'Riverbus deckhand', uniform:'civic', look:['male','#8a5537','buzz','#e8e2d4',{augment:'jawPlate',bodyType:'broad'}],
     examine:'A little padlock blinks on his throat mic.', says:'Dew writes on his palm. “NO VOICE. ASK MY SISTER MINA.” He points west past the clothes lines.' },
-  { id:'runner-pip', name:'Pip', title:'Apron courier', uniform:'courier', look:['female','#d9a37f','braids','#5fd1b8',{faceMark:'freckles'}], route:FLOODLINE_ROUTES['runner-pip'],
+  { id:'runner-pip', name:'Pip', title:'Apron courier', uniform:'courier', look:['female','#d9a37f','braids','#5fd1b8',{faceMark:'freckles'}], route:cityRoute('runner-pip'),
     examine:'Counts the aprons with her good hand. Counts again with the other one.', says:'Six aprons out of EEL, seven back from WASH. Ask Mina about it. Follow the west road south and look for the spinning drum.' },
-  { id:'porter-gus', name:'Gus', title:'Clinic porter', uniform:'clinic', look:['male','#6b3f28','mohawk','#17d6ed',{bodyType:'broad'}], route:FLOODLINE_ROUTES['porter-gus'],
+  { id:'porter-gus', name:'Gus', title:'Clinic porter', uniform:'clinic', look:['male','#6b3f28','mohawk','#17d6ed',{bodyType:'broad'}], route:cityRoute('porter-gus'),
     examine:'Carrying his noodles on a sterile instrument tray.', says:'The clinic pays me for a six-minute break. I spend five of them waiting for CUP to finish arguing with my allergy implant.' },
-  { id:'reader-inez', name:'Inez', title:'Meter reader', uniform:'workshop', look:['female','#f6d7c3','undercut','#d8b46a',{augment:'respirator'}], route:FLOODLINE_ROUTES['reader-inez'],
+  { id:'reader-inez', name:'Inez', title:'Meter reader', uniform:'workshop', look:['female','#f6d7c3','undercut','#d8b46a',{augment:'respirator'}], route:cityRoute('reader-inez'),
     examine:'The gauge on her wrist measures water pressure. Today it reads THURSDAY.', says:'See those drums at the outfall? I left a ration in a case up there. If you can get past the sentries, it’s yours.' },
 ];
 
@@ -213,6 +227,9 @@ export const SPAN_REGIONS: readonly RegionDefinition[] = [
 // materials only, so equipment still goes to Bo for appraisal.
 export const MERIDIAN_SHOPS: readonly ShopDefinition[] = [
   ...SPAN_SHOPS,
+  store('pin-optics', 'PIN · Ro’s optics', 'One careful owner. Keep dry for 24 hours.', [['steady-pin',32],['copper-wire',9]],false),
+  store('loop-audio', 'LOOP · Jax’s implants', 'Cash only. No serials. No voices.', [['quiet-loop',32],['scrap-plating',11]],false),
+  store('night-doses', 'Night dispensary', 'Emergency supply only. C4 circuit offline.', [['greens-poultice',12]],false),
   { ...scrapArmoury, id:'rig-lab', name:'Bo’s Rig Lab',
     greeting:'I buy scrap. I sell spares. I draw the line at spare heads.' },
   store('eel-express', 'Eel Express', 'Six scrip raw. Take it to the cooker by Uma.', [
