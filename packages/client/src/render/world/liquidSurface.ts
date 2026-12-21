@@ -5,6 +5,7 @@ import { STEP_HEIGHT } from './worldScale.ts';
 
 export const SHORE_REACH = 8;
 const DEEP_AT = 5;
+export const OPEN_WATER_REACH = 96;
 
 const VERTEX_DECLARATIONS = `
   attribute float depth;
@@ -192,12 +193,30 @@ export class LiquidSurface {
     this.time = time;
   }
 
-  static build(layout: TileLayout, kind: string, region: TileRect, palette: LiquidPalette = COOLANT_PALETTE): LiquidSurface | null {
+  // Extend only perimeter chunks. Keep the existing depths and wave phases
+  // through the shallows, then stretch the last deep row into the fog.
+  static build(layout: TileLayout, kind: string, bounds: TileRect, palette: LiquidPalette = COOLANT_PALETTE, openSea = false): LiquidSurface | null {
+    const rim = DEEP_AT + 1;
+    const west = openSea && bounds.x === 0 ? rim : 0;
+    const north = openSea && bounds.y === 0 ? rim : 0;
+    const east = openSea && bounds.x + bounds.width === layout.width ? rim : 0;
+    const south = openSea && bounds.y + bounds.height === layout.height ? rim : 0;
+    const region = {
+      x: bounds.x-west, y: bounds.y-north,
+      width: bounds.width+west+east, height: bounds.height+north+south,
+    };
+    const outer = (point: number, size: number) => {
+      if (!openSea) return point;
+      if (point === -rim) return -OPEN_WATER_REACH;
+      return point === size+rim ? size+OPEN_WATER_REACH : point;
+    };
+    const offshore = (x: number, y: number) => openSea && (x < 0 || y < 0 || x >= layout.width || y >= layout.height);
     const positions: number[] = [];
     const depths: number[] = [];
     const indices: number[] = [];
-    const isLiquid = (x: number, y: number) => layout.tileAt({ x, y }) === kind;
+    const isLiquid = (x: number, y: number) => offshore(x,y) || layout.tileAt({ x, y }) === kind;
     const beyondShore = (x: number, y: number): boolean => {
+      if (offshore(x,y)) return true;
       const tile: TileKindId = layout.tileAt({ x, y });
       return tile === kind || tile === 'void';
     };
@@ -206,9 +225,10 @@ export class LiquidSurface {
       for (let x = region.x; x < region.x + region.width; x++) {
         if (!isLiquid(x, y)) continue;
         const base = positions.length / 3;
+        const surfaceY = palette.level + (offshore(x,y) ? 0 : layout.heightAt({ x, y }) * STEP_HEIGHT);
         const corners: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]];
         for (const [u, v] of corners) {
-          positions.push(x - 0.5 + u, palette.level + layout.heightAt({ x, y }) * STEP_HEIGHT, y - 0.5 + v);
+          positions.push(outer(x+u, layout.width)-0.5, surfaceY, outer(y+v, layout.height)-0.5);
           depths.push(shore[(y - region.y + v) * (region.width + 1) + x - region.x + u] as number);
         }
         indices.push(base, base + 2, base + 1, base, base + 3, base + 2);

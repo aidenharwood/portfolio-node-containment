@@ -46,6 +46,8 @@ Return to Block 12 and run the same scan again. The tenant count changes. Nia un
 | --- | --- |
 | ![MCorp airlock](docs/visuals/meridian/airlock.webp) | ![W1 pressure vessel](docs/visuals/meridian/wet-well.webp) |
 
+Four cargo launches circle Floodline between the channel markers. The far bank and moving vessels are scenery. Board the riverbus at the south pier to travel.
+
 The Outer Reach is the pre-existing coast, accessible during city construction. The original Span keeps its own roster and market. Retired surface locations resume at Block 12. Existing waterworks quest steps, personal seals, equipment, skills and coast progress carry over. Former Breakwater links still open New Meridian.
 
 ## Planned districts

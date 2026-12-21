@@ -304,7 +304,7 @@ export class ChunkView {
       this.structure = null;
       this.coolant = LiquidSurface.build(layout, 'coolant', region);
       if (this.coolant) this.root.add(this.coolant.mesh);
-      this.water = LiquidSurface.build(layout, 'water', region, layout.stillwater || layout.floodline ? STILLWATER_WATER : WATER_PALETTE);
+      this.water = LiquidSurface.build(layout, 'water', region, layout.stillwater || layout.floodline ? STILLWATER_WATER : WATER_PALETTE, layout.floodline);
       if (this.water) this.root.add(this.water.mesh);
     });
   }

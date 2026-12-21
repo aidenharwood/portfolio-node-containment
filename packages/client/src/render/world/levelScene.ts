@@ -16,6 +16,7 @@ import { AdditiveBlending, Group, Mesh, MeshBasicMaterial, type Vector3 } from '
 import type { ActiveZone } from '../../state/worldState.ts';
 import { chunkSignature, objectChanges, type ChunkSignature } from './chunkSignature.ts';
 import { planWallLighting, type FillLight, type SconceSpot, type WallLighting } from './wallLights.ts';
+import { FloodlineHarbour } from './floodlineHarbour.ts';
 import { freezeMatrices } from './frozenMatrices.ts';
 import { buildChunkPlaceholder } from './chunkPlaceholder.ts';
 import { ownedLayoutOf } from './chunkStructure.ts';
@@ -109,12 +110,17 @@ export class LevelScene {
   private centre: ChunkCoord | null = null;
   private mesher: ChunkMesherPool | null;
   private streamed: StreamReach = DEFAULT_REACH;
+  private readonly harbour?: FloodlineHarbour;
   private readonly ringMaterial = new MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.8, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
 
   constructor(zone: ActiveZone, options: { readonly editable?: boolean; readonly content?: GameContent; readonly workers?: boolean; readonly releaseArrays?: boolean } = {}) {
     this.root.matrixAutoUpdate = false;
     this.zone = zone;
     this.content = options.content;
+    if (zone.definition.id === 'floodline') {
+      this.harbour = new FloodlineHarbour(zone.layout);
+      this.root.add(this.harbour.root);
+    }
     this.editable = options.editable ?? false;
     this.releaseArrays = options.releaseArrays ?? (!this.editable && isConstrained());
     this.mesher = (!this.editable || options.workers === true) && shipped(zone) ? chunkMesherPool() : null;
@@ -408,6 +414,7 @@ export class LevelScene {
   }
 
   update(time: number, objectiveObjectIds: ReadonlySet<string>, depletedObjects: ReadonlySet<string>, usedObjects: ReadonlySet<string>, doors: DoorView): void {
+    this.harbour?.update(time);
     const nearDoors = new Set<string>();
     if (doors.self) {
       for (const view of this.objects.values()) {
@@ -509,6 +516,7 @@ export class LevelScene {
     this.signatures.clear();
     this.chunks.clear();
     this.objects.clear();
+    this.harbour?.dispose();
     this.ringMaterial.dispose();
   }
 
