@@ -5,8 +5,14 @@ import { readViewState, writeViewState, type ViewState } from '../src/editor/vie
 const KNOWN = new Set(['intake-wing', 'meridian-atrium']);
 
 test('a full view state survives a trip through the URL', () => {
-  const state: ViewState = { district: 'meridian-atrium', room: 'plaza', view: '3d', yaw: 30, pitch: 40, zoom: 0.4, focus: { x: 61, y: 47 }, layers: ['tiles', 'objects', 'issues'] };
+  const state: ViewState = { district: 'meridian-atrium', room: 'plaza', view: '3d', yaw: 30, pitch: 40, zoom: 0.4, focus: { x: 61, y: 47 }, layers: ['tiles', 'objects', 'issues'], hd: true };
   assert.deepEqual(readViewState(writeViewState(state), KNOWN), state);
+});
+
+test('the preview opens in HD only when the address asks for it', () => {
+  assert.equal(readViewState('?district=meridian-atrium&hd=1', KNOWN).hd, true);
+  assert.equal(readViewState('?district=meridian-atrium&hd=0', KNOWN).hd, undefined);
+  assert.equal(writeViewState({ ...readViewState('?district=meridian-atrium', KNOWN), hd: false }).includes('hd='), false);
 });
 
 test('an unknown district and a negative zoom fall back to safe values', () => {

@@ -49,6 +49,7 @@ export interface GameSettings {
   readonly vignette: boolean;
   readonly grain: boolean;
   readonly sharpen: boolean;
+  readonly hd: boolean;
   readonly brightness: number;
   readonly frameCap: FrameCap;
   readonly fpsCounter: boolean;
@@ -56,13 +57,13 @@ export interface GameSettings {
   readonly uiScale: number;
 }
 
-type PresetSettings = Pick<GameSettings, 'renderScale' | 'viewDistance' | 'antialiasing' | 'shadows' | 'lights' | 'glow' | 'weather' | 'particles' | 'grading' | 'vignette' | 'grain' | 'sharpen'>;
+type PresetSettings = Pick<GameSettings, 'renderScale' | 'viewDistance' | 'antialiasing' | 'shadows' | 'lights' | 'glow' | 'weather' | 'particles' | 'grading' | 'vignette' | 'grain' | 'sharpen' | 'hd'>;
 
 export const PRESET_SETTINGS: Readonly<Record<GraphicsPreset, PresetSettings>> = {
-  low: { renderScale: 'performance', viewDistance: 'near', antialiasing: 'off', shadows: 'off', lights: 'low', glow: 'off', weather: 'reduced', particles: 'low', grading: false, vignette: false, grain: false, sharpen: false },
-  medium: { renderScale: 'balanced', viewDistance: 'far', antialiasing: '2x', shadows: 'low', lights: 'medium', glow: 'subtle', weather: 'reduced', particles: 'medium', grading: true, vignette: true, grain: false, sharpen: true },
-  high: { renderScale: 'sharp', viewDistance: 'vast', antialiasing: 'auto', shadows: 'high', lights: 'high', glow: 'full', weather: 'full', particles: 'high', grading: true, vignette: true, grain: true, sharpen: true },
-  ultra: { renderScale: 'native', viewDistance: 'extreme', antialiasing: '4x', shadows: 'ultra', lights: 'high', glow: 'full', weather: 'full', particles: 'high', grading: true, vignette: true, grain: true, sharpen: true },
+  low: { renderScale: 'performance', viewDistance: 'near', antialiasing: 'off', shadows: 'off', lights: 'low', glow: 'off', weather: 'reduced', particles: 'low', grading: false, vignette: false, grain: false, sharpen: false, hd: false },
+  medium: { renderScale: 'balanced', viewDistance: 'far', antialiasing: '2x', shadows: 'low', lights: 'medium', glow: 'subtle', weather: 'reduced', particles: 'medium', grading: true, vignette: true, grain: false, sharpen: true, hd: false },
+  high: { renderScale: 'sharp', viewDistance: 'vast', antialiasing: 'auto', shadows: 'high', lights: 'high', glow: 'full', weather: 'full', particles: 'high', grading: true, vignette: true, grain: true, sharpen: true, hd: false },
+  ultra: { renderScale: 'native', viewDistance: 'extreme', antialiasing: '4x', shadows: 'ultra', lights: 'high', glow: 'full', weather: 'full', particles: 'high', grading: true, vignette: true, grain: true, sharpen: true, hd: true },
 };
 
 const PRESET_KEYS = Object.keys(PRESET_SETTINGS.high) as readonly (keyof PresetSettings)[];
@@ -226,7 +227,7 @@ export function normalizeSettings(raw: unknown, defaults: GameSettings = DEFAULT
   const source = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const leanPost = !('grading' in source) && source.renderScale === 'performance';
   const post = (value: unknown, fallback: boolean): boolean => flag(value, leanPost ? false : fallback);
-  return {
+  const settings: GameSettings = {
     renderScale: oneOf(RENDER_SCALES, source.renderScale, defaults.renderScale),
     viewDistance: oneOf(VIEW_DISTANCES, source.viewDistance, VIEW_DISTANCE_OF_SCALE[oneOf(RENDER_SCALES, source.renderScale, defaults.renderScale)]),
     antialiasing: oneOf(ANTIALIASING_MODES, source.antialiasing, defaults.antialiasing),
@@ -239,12 +240,15 @@ export function normalizeSettings(raw: unknown, defaults: GameSettings = DEFAULT
     vignette: post(source.vignette, defaults.vignette),
     grain: post(source.grain, defaults.grain),
     sharpen: post(source.sharpen, defaults.sharpen),
+    hd: flag(source.hd, defaults.hd),
     brightness: typeof source.brightness === 'number' ? clampBrightness(source.brightness) : defaults.brightness,
     frameCap: oneOf(FRAME_CAPS, source.frameCap, defaults.frameCap),
     fpsCounter: flag(source.fpsCounter, defaults.fpsCounter),
     scanlines: flag(source.scanlines, defaults.scanlines),
     uiScale: typeof source.uiScale === 'number' ? clampUiScale(source.uiScale) : defaults.uiScale,
   };
+  const ultra = { ...settings, hd: PRESET_SETTINGS.ultra.hd };
+  return typeof source.hd !== 'boolean' && presetOf(ultra) === 'ultra' ? ultra : settings;
 }
 
 type Listener = (settings: GameSettings) => void;

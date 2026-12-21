@@ -251,6 +251,15 @@ export class PreviewView {
     this.sceneLook.setSurvey(on);
   }
 
+  get hd(): boolean {
+    return this.sceneLook.hdActive;
+  }
+
+  setHd(on: boolean): void {
+    this.sceneLook.setHd(on);
+    this.unsettle();
+  }
+
   setEditPointer(pointer: EditPointer | null): void {
     this.editPointer = pointer;
     if (!pointer) this.overlay.showGhost(null, true);

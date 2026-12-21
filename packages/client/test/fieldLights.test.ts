@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Color, Vector3 } from 'three';
-import { buildFieldLightGrid, FIELD_LIGHTS_PER_CELL, fieldLightsAt, type FieldLight } from '../src/render/voxel/fieldLights.ts';
+import { Color, MeshLambertMaterial, MeshStandardMaterial, ShaderLib, Vector3, type Material } from 'three';
+import { buildFieldLightGrid, FIELD_LIGHTS_PER_CELL, fieldLightsAt, receiveFieldLights, type FieldLight } from '../src/render/voxel/fieldLights.ts';
 
 const random = (() => {
   let state = 7;
@@ -44,4 +44,24 @@ test('a cell lists only lights whose reach touches it', () => {
   assert.deepEqual(fieldLightsAt(10, 10), [0]);
   assert.deepEqual(fieldLightsAt(20, 10), []);
   assert.deepEqual(fieldLightsAt(-20, -20), []);
+});
+
+const patched = (material: Material, base: 'lambert' | 'standard') => {
+  const shader = { uniforms: { ...ShaderLib[base].uniforms }, vertexShader: ShaderLib[base].vertexShader, fragmentShader: ShaderLib[base].fragmentShader } as Parameters<Material['onBeforeCompile']>[0];
+  material.onBeforeCompile(shader, undefined as never);
+  return shader;
+};
+
+test('HD detail is patched into ground materials, without grain on actors and not at all on liquid surfaces', () => {
+  const ground = patched(receiveFieldLights(new MeshLambertMaterial()), 'lambert');
+  for (const piece of ['RE_Direct_FieldLambert', 'fieldFinish( diffuseColor.rgb )', 'fieldGrain( fieldGrainAt', 'fieldReflectivity = min(', 'gl_FragColor.a = 1.0 - fieldReflectivity']) {
+    assert.ok(ground.fragmentShader.includes(piece), piece);
+  }
+  assert.ok(ground.fragmentShader.indexOf('gl_FragColor.a = 1.0 - fieldReflectivity') > ground.fragmentShader.indexOf('airApply( gl_FragColor.rgb'));
+  assert.ok(ground.vertexShader.includes('vFieldLocal = transformed;'));
+  const actor = patched(receiveFieldLights(new MeshLambertMaterial(), 0.3), 'lambert');
+  assert.ok(actor.fragmentShader.includes('fieldFinish( diffuseColor.rgb )'));
+  assert.ok(!actor.fragmentShader.includes('fieldGrain( fieldGrainAt'));
+  const liquid = patched(receiveFieldLights(new MeshStandardMaterial(), 0, 'mirror'), 'standard');
+  assert.ok(!liquid.fragmentShader.includes('fieldHd > 0.0') && !liquid.vertexShader.includes('vFieldLocal'));
 });

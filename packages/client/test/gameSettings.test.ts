@@ -76,6 +76,25 @@ test('presets are recognised until any graphics option departs from them', () =>
   assert.equal(presetOf({ ...DEFAULT_SETTINGS, brightness: 1.2, fpsCounter: true }), 'high');
 });
 
+test('HD mode comes with the Ultra preset and a stored choice survives a reload', () => {
+  assert.deepEqual((['low', 'medium', 'high', 'ultra'] as const).map((preset) => PRESET_SETTINGS[preset].hd), [false, false, false, true]);
+  assert.equal(DEFAULT_SETTINGS.hd, false);
+  assert.equal(normalizeSettings({ hd: true }).hd, true);
+  assert.equal(normalizeSettings({ hd: 'on' }).hd, false);
+  assert.equal(presetOf({ ...DEFAULT_SETTINGS, hd: true }), 'custom');
+  assert.equal(presetOf({ ...DEFAULT_SETTINGS, ...PRESET_SETTINGS.ultra }), 'ultra');
+});
+
+test('a profile saved on Ultra before HD mode existed stays on Ultra, and any other keeps HD off', () => {
+  const savedBeforeHd = (preset: 'high' | 'ultra') => Object.fromEntries(Object.entries(PRESET_SETTINGS[preset]).filter(([key]) => key !== 'hd'));
+  assert.equal(normalizeSettings(savedBeforeHd('ultra')).hd, true);
+  assert.equal(presetOf(normalizeSettings(savedBeforeHd('ultra'))), 'ultra');
+  assert.equal(normalizeSettings({ ...savedBeforeHd('ultra'), hd: false }).hd, false);
+  assert.equal(normalizeSettings({ ...savedBeforeHd('ultra'), shadows: 'high' }).hd, false);
+  assert.equal(normalizeSettings(savedBeforeHd('high')).hd, false);
+  assert.equal(normalizeSettings({}).hd, false);
+});
+
 test('each preset reaches further, and older settings keep the reach their resolution gave them', () => {
   assert.deepEqual(
     (['low', 'medium', 'high', 'ultra'] as const).map((preset) => PRESET_SETTINGS[preset].viewDistance),

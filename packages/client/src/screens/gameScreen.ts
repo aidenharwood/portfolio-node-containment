@@ -510,6 +510,13 @@ export function createGameScreen(app: AppNavigator): Screen {
       worldMap.toggle();
       return;
     }
+    if ((event.key === 'h' || event.key === 'H') && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      event.preventDefault();
+      const hd = !gameSettings.current.hd;
+      gameSettings.update({ hd });
+      chat.push({ channel: 'notice', text: hd ? 'HD mode on.' : 'HD mode off.' });
+      return;
+    }
     if (dialogue.handleKey(event.key)) {
       event.preventDefault();
       return;

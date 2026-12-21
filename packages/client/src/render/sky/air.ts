@@ -115,12 +115,16 @@ uniform vec3 airHorizon;
 uniform vec4 airNear;
 uniform vec3 airFar;
 uniform vec3 airGlowFade;
-vec3 airApply( vec3 color, float depth, float share ) {
+vec2 airAmounts( float depth ) {
 	float past = max( depth - airNear.x, 0.0 );
 	float mood = ( 1.0 - exp( - airNear.y * airNear.y * past * past ) ) * airNear.z;
 	float aerial = 1.0 - exp( - pow( max( past - airFar.x, 0.0 ) / airFar.y, airFar.z ) );
-	color = mix( color, airHaze, mood * airNear.w * share );
-	return mix( color, airHorizon, aerial * airNear.w * share );
+	return vec2( mood, aerial ) * airNear.w;
+}
+vec3 airApply( vec3 color, float depth, float share ) {
+	vec2 amounts = airAmounts( depth ) * share;
+	color = mix( color, airHaze, amounts.x );
+	return mix( color, airHorizon, amounts.y );
 }
 vec3 airGlow( vec3 glow, float depth ) {
 	float faded = smoothstep( airGlowFade.x, airGlowFade.y, depth - airNear.x ) * airNear.w;

@@ -152,6 +152,7 @@ export class SettingsWindow {
     });
     const customButton = preset.element.lastElementChild;
     if (customButton instanceof HTMLButtonElement) customButton.disabled = true;
+    const hd = toggleControl('HD mode', (value) => store.update({ hd: value }));
     const renderScale = choiceRow('Resolution', RENDER_SCALES, RENDER_SCALE_LABELS, (value) => store.update({ renderScale: value }));
     const viewDistance = choiceRow('View distance', VIEW_DISTANCES, VIEW_DISTANCE_LABELS, (value) => store.update({ viewDistance: value }));
     const antialiasing = choiceRow('Anti-aliasing', ANTIALIASING_MODES, ANTIALIASING_LABELS, (value) => store.update({ antialiasing: value }));
@@ -180,6 +181,7 @@ export class SettingsWindow {
       h('div', { className: 'settings-body' },
         group('Quality',
           row('Preset', 'Sets every graphics option below at once. Changing any of them makes it Custom.', preset.element, true),
+          row('HD mode', 'Adds detail by algorithm: material grain and relief, highlights, ambient shadow, lit edges and floor reflections. Costs GPU time. H toggles it.', hd.element),
         ),
         group('Display',
           row('Resolution', 'How many pixels the 3D view draws. Native is sharpest; Performance is fastest.', renderScale.element, true),
@@ -220,6 +222,7 @@ export class SettingsWindow {
 
     this.unsubscribe = store.subscribe((settings: GameSettings) => {
       preset.sync(presetOf(settings));
+      hd.sync(settings.hd);
       renderScale.sync(settings.renderScale);
       viewDistance.sync(settings.viewDistance);
       antialiasing.sync(settings.antialiasing);
