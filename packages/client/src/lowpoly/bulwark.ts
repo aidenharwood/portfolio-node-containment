@@ -172,7 +172,7 @@ export function legguards(b: ModelBuilder, body: Frame): void {
         const row = on(level, pad);
         return columns.map((column): Point => row[column]!);
       };
-      const top = pick(135, 0.6);
+      const top = pick(135, 1.6);
       const levels = [131, 131, 131, 131, 131, 131, 131].map((level, column) => bottom[columns.indexOf(column)] ?? level);
       const flared = (level: Fit, pad: number, fan = spread): Row => pick(level, pad).map(([x, y, z], index): Point => [x + (index - 1) * fan, y, z]);
       shell(b, [loop(flared(levels, out - 3), 'dark', thigh), loop(flared(levels, out), 'edge', thigh), loop(flared(plus(levels, 3.5), out - 0.4), 'main', thigh), loop(flared(117, out - 2, spread / 2), 'main', pelvis), loop(top, null, pelvis)], { lining: 'clothDeep' });
@@ -211,8 +211,9 @@ export function legguards(b: ModelBuilder, body: Frame): void {
     const at = (x: number, y: number): Point => torsoFront(body, x, y, 5.6);
     shell(b, [loop([[0, 92, 21], [6, 100, 19.4]], 'edge', drape), loop([[0, 96, 21], [6, 104, 19.4]], 'clothLight', drape), loop([at(0, 131), at(6, 131)], null, pelvis)], { lining: 'clothDeep' });
     const tail = [thigh, pelvis] as const;
-    const tucked = on(133, 0.4).slice(TORSO.blade);
-    shell(b, [loop([[12, 97, -18.6], [0, 87, -21.5]], 'edge', tail), loop([[12, 101, -18.6], [0, 91, -21.5]], 'clothLight', tail), loop([[12, 117, -17.4], [0, 117, -20.5]], 'cloth', pelvis), loop(tucked, null, pelvis)], { lining: 'clothDeep' });
+    const tucked = on(131, 1.8).slice(TORSO.blade);
+    const behind = (x: number, y: number, clear: number): Point => [x, y, on(117, 0)[TORSO.blade]![2] - clear];
+    shell(b, [loop([behind(12, 97, 4), behind(0, 87, 6.5)], 'edge', tail), loop([behind(12, 101, 4), behind(0, 91, 6.5)], 'clothLight', tail), loop([behind(12, 117, 3), behind(0, 117, 5.5)], 'cloth', pelvis), loop(tucked, null, pelvis)], { lining: 'clothDeep' });
   });
   b.part(pelvis, () => stud(b, torsoFront(body, 0, 134, 4), 8, 5, 3, 'edge', 'steel'));
 }
