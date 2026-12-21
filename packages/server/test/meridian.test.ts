@@ -155,6 +155,14 @@ test('Unit Thirteen runs from an empty pack through W1 and unlocks the inspectio
   assert.equal(passenger()?.stepId,'call');
   use('dead-phone');
   assert.equal(passenger()?.stepId,'station');
+  const buySpecial = () => {
+    use('fl-cup');
+    assert.equal(player.shopSession?.shopId,'night-cup');
+    h.send({type:'shop.buy',itemId:'bent-eel-hotpot',quantity:1});
+  };
+  const bowls = () => countItem(player.record.inventory,'bent-eel-hotpot');
+  buySpecial();
+  assert.equal(bowls(),0);
   talk('line-rae');
   assert.equal(passenger()?.stepId,'tape');
   talk('watch-jin');
@@ -163,6 +171,10 @@ test('Unit Thirteen runs from an empty pack through W1 and unlocks the inspectio
   assert.equal(passenger()?.status,'completed');
   assert.ok(player.record.flags.includes('last-passenger:sealed'));
   assert.ok(!player.record.flags.includes('last-passenger:broadcast'));
+  buySpecial();
+  assert.equal(bowls(),1);
+  talk('logistics-uma','Show me');
+  assert.equal(player.shopSession?.shopId,'eel-express');
   use('ferry');
   assert.equal(player.record.quests['commons-rounds']?.stepId,'mess');
   assert.equal(player.levelId,'overworld');

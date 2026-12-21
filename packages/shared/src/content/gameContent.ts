@@ -51,7 +51,7 @@ import { liftsFor, SPAN_LIFTS, SPAN_RELICS } from './span/lifts.ts';
 import { MEGASTRUCTURE_KIT } from './span/megastructures.ts';
 import { SPAN_KIT } from './span/objects.ts';
 import { WILD_DIALOGUES, WILD_KIT, WILD_NPCS } from './span/wilds.ts';
-import { SPAN_BASE_DIALOGUES, SPAN_NPCS, SPAN_REGIONS, SPAN_SHOPS } from './span/people.ts';
+import { MERIDIAN_BASE_DIALOGUES, MERIDIAN_NPCS, MERIDIAN_SHOPS, SPAN_BASE_DIALOGUES, SPAN_NPCS, SPAN_REGIONS, SPAN_SHOPS } from './span/people.ts';
 import { QUEST_FOLK_DIALOGUES, QUEST_FOLK_NPCS } from './span/questFolk.ts';
 import { SPAN_QUESTS, SPAN_QUESTLINES, SPAN_QUEST_DIALOGUES, SPAN_QUEST_ITEMS, SPAN_QUEST_OBJECTS, SPAN_QUEST_RECIPES, TUTORIAL_QUEST_ID } from './span/quests/index.ts';
 import { CONTRACTS } from './contracts.ts';
@@ -161,10 +161,10 @@ export function buildGameContent(realm: Realm): GameContent {
   return {
     items: catalogue([...CURRENCY_ITEMS, ...WARD_MATERIALS, ...WARD_FOOD, ...(meridian ? [HOTPOT] : []), ...WARD_KITS, ...(meridian ? WARD_GEAR.map(siteGear) : WARD_GEAR), ...WARD_UNIQUES, ...MASTERY_MANTLES, ...CREATURE_UNIQUES, ...FIELD_GEAR, ...SPAN_QUEST_ITEMS]),
     renamedItems: RENAMED_WARD_ITEMS,
-    npcs: catalogue([...SPAN_NPCS, ...WILD_NPCS, ...QUEST_FOLK_NPCS]),
+    npcs: catalogue([...(meridian ? MERIDIAN_NPCS : SPAN_NPCS), ...WILD_NPCS, ...QUEST_FOLK_NPCS]),
     worldObjects: catalogue(INSTALLED.objects),
     assemblies: ASSEMBLY_INDEX,
-    dialogues: catalogue<DialogueDefinition>(combineDialogues([...SPAN_BASE_DIALOGUES, ...WILD_DIALOGUES, ...QUEST_FOLK_DIALOGUES, ...conversations], (questId) => quests.find((quest) => quest.id === questId)?.name ?? questId)),
+    dialogues: catalogue<DialogueDefinition>(combineDialogues([...(meridian ? MERIDIAN_BASE_DIALOGUES : SPAN_BASE_DIALOGUES), ...WILD_DIALOGUES, ...QUEST_FOLK_DIALOGUES, ...conversations], (questId) => quests.find((quest) => quest.id === questId)?.name ?? questId)),
     quests: catalogue<QuestDefinition>(quests),
     questlines: catalogue<QuestlineDefinition>(meridian ? [...lines, {
       id: 'floodline-cases', name: 'Floodline', kind: 'side', summary: 'Investigate reports that MCorp deleted from the public record.',
@@ -182,7 +182,7 @@ export function buildGameContent(realm: Realm): GameContent {
       DISTRICTS, LEVEL_INDEX,
     ),
     creatures: catalogue<CreatureDefinition>(meridian ? [...SPAN_CREATURES.map(breachLife), ...FLOODLINE_CREATURES, wellEcho(SPAN_CREATURES.find(c => c.id === 'sim-wisp')!)] : SPAN_CREATURES),
-    shops: catalogue(SPAN_SHOPS),
+    shops: catalogue(meridian ? MERIDIAN_SHOPS : SPAN_SHOPS),
     recipes: catalogue<RecipeDefinition>([...WARD_RECIPES, ...(meridian ? [HOTPOT_RECIPE] : []), ...FIELD_GEAR_RECIPES, ...SPAN_QUEST_RECIPES]),
     contracts: catalogue<ContractDefinition>(CONTRACTS),
     newCharacter: {

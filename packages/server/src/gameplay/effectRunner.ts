@@ -34,7 +34,7 @@ export interface EffectHost {
   raiseQuestEvent(player: Player, event: QuestEvent): void;
   teleport(player: Player, location: WorldLocation): void;
   notify(player: Player, tone: NoticeTone, text: string): void;
-  openShop(player: Player, shopId: string, keeperInstanceId: string | null): void;
+  openShop(player: Player, shopId: string, vendorInstanceId: string | null): void;
   dropToGround(owner: Player, itemId: string, quantity: number, position: TilePoint): void;
   openCrafting(player: Player, station: CraftingStation): void;
   openStorage(player: Player): void;
@@ -54,11 +54,11 @@ export class EffectRunner {
     this.host = host;
   }
 
-  apply(player: Player, effects: readonly GameEffect[]): void {
-    for (const effect of effects) this.applyOne(player, effect);
+  apply(player: Player, effects: readonly GameEffect[], objectInstanceId?: string): void {
+    for (const effect of effects) this.applyOne(player, effect, objectInstanceId);
   }
 
-  private applyOne(player: Player, effect: GameEffect): void {
+  private applyOne(player: Player, effect: GameEffect, objectInstanceId?: string): void {
     switch (effect.type) {
       case 'giveItem':
         return this.giveItem(player, effect.itemId, effect.count ?? 1);
@@ -80,7 +80,7 @@ export class EffectRunner {
       case 'teleport':
         return this.teleport(player, effect.districtId, effect.position);
       case 'openShop':
-        return this.host.openShop(player, effect.shopId, player.dialogue?.npcInstanceId ?? null);
+        return this.host.openShop(player, effect.shopId, objectInstanceId ?? player.dialogue?.npcInstanceId ?? null);
       case 'openCrafting':
         return this.host.openCrafting(player, effect.station);
       case 'openStorage':

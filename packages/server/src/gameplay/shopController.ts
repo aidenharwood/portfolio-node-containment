@@ -1,4 +1,4 @@
-import { chebyshevDistance, purchase, sale, shopCurrencyLabel, type GameContent, type InstanceId, type ItemId, type ShopId } from '@containment/shared';
+import { chebyshevDistance, objectFootprintTiles, purchase, sale, shopCurrencyLabel, type GameContent, type InstanceId, type ItemId, type ShopId } from '@containment/shared';
 import type { Player } from '../world/player.ts';
 import type { World } from '../world/world.ts';
 import type { EffectHost } from './effectRunner.ts';
@@ -16,9 +16,9 @@ export class ShopController {
     this.host = host;
   }
 
-  open(player: Player, shopId: ShopId, keeperInstanceId: InstanceId | null): void {
+  open(player: Player, shopId: ShopId, vendorInstanceId: InstanceId | null): void {
     if (!this.content.shops.has(shopId)) return;
-    player.shopSession = { shopId, keeperInstanceId };
+    player.shopSession = { shopId, vendorInstanceId };
     player.send({ type: 'shop.opened', shopId });
   }
 
@@ -58,9 +58,14 @@ export class ShopController {
   private activeShop(player: Player) {
     const session = player.shopSession;
     if (!session) return null;
-    if (session.keeperInstanceId) {
-      const keeper = this.world.findLevelOf(player)?.npcs.get(session.keeperInstanceId);
-      if (!keeper || chebyshevDistance(keeper.position, player.position) > MAX_TRADE_DISTANCE) {
+    if (session.vendorInstanceId) {
+      const level = this.world.findLevelOf(player);
+      const keeper = level?.npcs.get(session.vendorInstanceId);
+      const counter = level?.objects.get(session.vendorInstanceId);
+      // Trade from any side of a large storefront, including the far
+      // corner of RIG. Recheck the exact vendor for every transaction.
+      const tiles = keeper ? [keeper.position] : counter ? objectFootprintTiles(counter.definition, counter.placement) : [];
+      if (!tiles.some(tile => chebyshevDistance(tile, player.position) <= MAX_TRADE_DISTANCE)) {
         this.close(player);
         this.host.notify(player, 'warning', 'You are too far away to trade.');
         return null;

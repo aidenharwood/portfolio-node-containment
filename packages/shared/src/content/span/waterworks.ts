@@ -13,10 +13,12 @@ const pieces: Piece[] = [
   ['uplinkTower','fl-spire','MCorp relay','Public warning system. Alert history for the past six hours has been redacted.',5,5],
   ['medBay','fl-clinic','Trauma kiosk','MCorp will replace your organs on credit. The small print includes a repossession clause.',6,4],
   ['rigShop','rig-shop','Bo’s Rig Lab','An independent garage licensed for military prosthetics. Someone has painted over the MCorp logo.',6,4],
-  ['eelBar','fl-eel','Eel Express','Cultured protein. Street prices. The franchise number is a biohazard permit.',3,2],
+  ['eelBar','fl-eel','Eel Express','Uma’s self-service counter. The franchise number doubles as a biohazard permit.',3,2],
+  ['cupBar','fl-cup','Night Cup','An automatic noodle bar. The ticket printer keeps feeding a receipt for car zero back into the slot.',3,2],
+  ['boltBar','fl-bolt','Bolt Exchange','A magnetic hopper sorts scrap by weight. It has a separate price for anything that moves.',3,2],
   ['magBike','fl-bike','Courier bike','A stripped induction bike. The ignition still wants a thumbprint.',2,1],
   ['signalLamp','fl-guide','Streetlight','The municipal colour code for potable water.'],
-  ['doseVend','fl-vend','Dose dispenser','Anti-radiation chews and single-use lungs. Sold out.'],
+  ['doseVend','fl-vend','Dose dispenser','A sealed dose drops into the tray with a small, very human sigh.'],
   ['hotline','dead-phone','Disconnected hotline','Someone is breathing on the other end of a severed cable.'],
   ['effluent','fl-waste','Biohazard drums','MCorp Water. Keep at least five metres away from drinking water.'],
   ['isolationGate','fl-gate','Quarantine barrier','Two red bars mean a breach is in progress.',3,1],
@@ -46,6 +48,9 @@ const fittings: [WorldObjectModel, string, string, string, string][] = [
   ['stillwaterDrone','drone','Wrecked drone','A maintenance unit crushed from the inside. Salvageable.','scrap-pile'],
 ];
 
+const trade = (shopId: string): WorldObjectDefinition['interactions'][number] =>
+  ({verb:'Trade', effects:[{type:'openShop',shopId}]});
+
 export function meridianKit(kit: readonly WorldObjectDefinition[], port: TilePoint): WorldObjectDefinition[] {
   const extra = pieces.map(([model,id,name,examine,width=1,height=1]): WorldObjectDefinition => ({
     id, model, name, examine, blocksMovement:true, footprint:{width,height},
@@ -66,13 +71,20 @@ export function meridianKit(kit: readonly WorldObjectDefinition[], port: TilePoi
     switch(obj.id) {
       case 'fl-stack': case 'fl-spire': case 'rig-shop': case 'fl-clinic': {
         const color = obj.id === 'fl-stack' ? '#ff318a' : obj.id === 'rig-shop' ? '#ff7526' : '#18faff';
+        const shop = obj.id === 'rig-shop' ? 'rig-lab' : obj.id === 'fl-clinic' ? 'med-kiosk' : null;
         return {...obj,modelScale:2,light:{color,radius:7,intensity:1.2},
-          interactions:[{verb:'Read display',effects:[{type:'notify',text:obj.examine}]}]};
+          interactions:[...(shop ? [trade(shop)] : []), {verb:'Read display',effects:[{type:'notify',text:obj.examine}]}]};
       }
       case 'fl-filter': return {...obj,modelScale:2,interactions:[{verb:'Check pressure',effects:[{type:'notify',text:'The gauge reads zero. Something knocks on the inside.'}]}]};
       case 'fl-guide': return {...obj,light:{color:'#24eaff',radius:4,intensity:0.85}};
-      case 'fl-vend': return {...obj,light:{color:'#ff2caa',radius:4,intensity:1}};
-      case 'fl-eel': return {...obj,light:{color:'#ff4835',radius:5,intensity:1.15}};
+      case 'fl-vend': return {...obj,interactions:[trade('dose-bank')],light:{color:'#ff2caa',radius:4,intensity:1}};
+      case 'fl-eel': return {...obj,interactions:[trade('eel-express')],light:{color:'#ff4835',radius:5,intensity:1.15}};
+      case 'fl-cup': return {...obj,interactions:[trade('night-cup')],light:{color:'#ff9045',radius:5,intensity:1.1}};
+      case 'fl-bolt': return {...obj,interactions:[trade('bolt-exchange')],light:{color:'#26edff',radius:5,intensity:1.1}};
+      case 'street-stall':
+      case 'market-stall': return {...obj,interactions:[trade('street-supplies')]};
+      case 'food-stall':
+      case 'vending-machine': return {...obj,interactions:[trade('quick-rations')]};
       case 'dead-phone': return {...obj,light:{color:'#ffc03a',radius:3,intensity:1,flicker:true},
         interactions:[{verb:'Answer',effects:[{type:'notify',text:'“Your emergency call was received tomorrow. Please remain submerged.”'}]}]};
       case 'scald-sample': return {...obj,interactions:[{verb:'Unseal',oncePerCharacter:true,

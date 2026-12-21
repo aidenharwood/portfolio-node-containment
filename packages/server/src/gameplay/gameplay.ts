@@ -207,6 +207,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
         this.world.walk(player, message.target);
         break;
       case 'world.interact':
+        this.shops.close(player);
         this.stopActivities(player);
         if (message.targetKind === 'creature') {
           this.dialogues.close(player);
@@ -462,8 +463,8 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.contracts.close(player);
   }
 
-  openShop(player: Player, shopId: string, keeperInstanceId: string | null): void {
-    this.shops.open(player, shopId, keeperInstanceId);
+  openShop(player: Player, shopId: string, vendorInstanceId: string | null): void {
+    this.shops.open(player, shopId, vendorInstanceId);
   }
 
   teleport(player: Player, location: WorldLocation): void {

@@ -1075,6 +1075,22 @@ body {
     display: none;
   }
 
+  .shop-window .shop-row {
+    gap: 5px;
+    grid-template-columns: 36px minmax(0, 1fr) auto 50px 44px;
+  }
+
+  .shop-window .shop-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .shop-window .shop-name {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 760px) and (min-height: 521px) and (max-height: 659px) {
   .shop-window .shop-greeting {
     display: none;
   }

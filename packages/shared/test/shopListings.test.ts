@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CURRENCY_ITEM_ID, GAME_CONTENT, npcIdsForObjective, offeredListings, purchase, type InventoryState } from '../src/index.ts';
+import { buildGameContent, CURRENCY_ITEM_ID, GAME_CONTENT, npcIdsForObjective, offeredListings, purchase, type InventoryState } from '../src/index.ts';
 
 const mess = GAME_CONTENT.shops.get('kestrel-mess')!;
 const wallet: InventoryState = [{ itemId: CURRENCY_ITEM_ID, quantity: 500 }, ...Array.from({ length: 27 }, () => null)];
@@ -28,4 +28,21 @@ test('quest guidance skips shops whose listing of the item is still locked', () 
   assert.ok(!locked.has('cook-tavi'));
   const unlocked = npcIdsForObjective(objective, GAME_CONTENT.npcs, GAME_CONTENT.dialogues, GAME_CONTENT.shops, { 'names-in-the-bunks': { status: 'completed' } } as never);
   assert.ok(unlocked.has('cook-tavi'));
+});
+
+test('New Meridian outfits the old street stalls without changing the Span', () => {
+  const span = buildGameContent('span');
+  for (const [objectId, shopId] of [
+    ['street-stall', 'street-supplies'], ['market-stall', 'street-supplies'],
+    ['food-stall', 'quick-rations'], ['vending-machine', 'quick-rations'],
+  ] as const) {
+    const action = GAME_CONTENT.worldObjects.get(objectId)?.interactions[0];
+    assert.equal(action?.verb, 'Trade');
+    assert.deepEqual(action?.effects, [{ type: 'openShop', shopId }]);
+    assert.ok(GAME_CONTENT.shops.get(shopId)?.listings.length);
+    assert.ok(!span.shops.has(shopId));
+    assert.ok(!span.worldObjects.get(objectId)?.interactions.some(i => i.verb === 'Trade'));
+  }
+  assert.equal(span.npcs.get('tech-bo')?.shopId, 'kestrel-armoury');
+  assert.equal(span.npcs.get('logistics-uma')?.shopId, 'kestrel-mess');
 });

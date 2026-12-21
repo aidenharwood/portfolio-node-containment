@@ -151,8 +151,11 @@ function rationScanner() {
   }});
 }
 
-function counter(pier:boolean) {
-  const m=new VoxelModel(), glow=pier?cyan:hot, trim=pier?blue:crimson;
+function counter(label:'BUS'|'EEL'|'BOLT'|'CUP') {
+  const [glow,trim,letter] = ({
+    BUS:[cyan,blue,cold], EEL:[hot,crimson,amber], BOLT:[cyan,blue,cyan], CUP:[amber,orange,cold],
+  } as const)[label];
+  const m=new VoxelModel();
   m.fill(-22,0,-12,21,3,12,black).fill(-21,3,-11,20,11,11,trim);
   m.fill(-22,11,-13,21,13,13,steel).fill(-20,7,12,19,8,12,glow,lit);
   m.fill(-20,13,-12,20,30,-9,rubber).fill(-18,17,-8,18,24,-8,iron);
@@ -163,15 +166,49 @@ function counter(pier:boolean) {
   m.fill(-23,28,-15,22,32,14,trim).fill(-22,29,15,21,30,15,glow,lit);
   for(let i=-22;i<22;i+=6) m.fill(i,33,-14,i+2,33,12,iron);
   m.fill(-18,31,9,18,44,14,black);
-  sign(m,pier?'BUS':'EEL',0,33,15,pier?cold:amber,2);
-  if(pier) {
+  sign(m,label,0,33,15,letter,2);
+  if(label==='BUS') {
     m.fill(-8,13,3,8,21,9,black).fill(-6,16,10,6,20,10,cyan,lit);
     aerial(m,-18,34,-8);
-  } else {
-    for(const x of [-13,-4,5,14]) m.fill(x-3,14,1,x+3,15,8,black).fill(x-2,16,2,x+2,16,7,x<0?orange:0xc9d761);
-    for(const x of [-15,15]) m.fill(x-2,19,9,x+2,27,13,red,lit).fill(x-2,21,14,x+2,21,14,rubber);
+    return done(m,56);
   }
-  return done(m,pier?56:45);
+
+  // A common green payment pad distinguishes usable counters from signs.
+  m.fill(10,13,6,17,21,12,rubber).fill(11,16,13,16,20,13,acid,lit);
+  m.fill(12,14,13,15,14,13,white).fill(10,8,13,17,10,13,black);
+  if(label==='BOLT') {
+    m.fill(-16,5,12,5,13,14,hazard).fill(-14,6,15,3,12,15,black);
+    m.fill(-13,7,15,2,8,15,cyan,lit);
+    for(let x=-15;x<=3;x+=3) m.fill(x,14,-1,x+1,15,12,iron);
+    m.fill(-12,16,2,-6,18,9,steel).fill(-2,16,3,4,20,8,orange);
+    aircon(m,10,34,-6);
+    const claw = new VoxelModel().fill(-3,24,1,3,27,5,steel).fill(-2,23,2,2,24,4,cyan,lit);
+    for (const x of [-4,4]) claw.fill(x,20,1,x,24,6,amber);
+    return done(m,45,{model:claw,animate(part,t) {
+      part.position.x=(-5+Math.sin(t*1.4)*7)*MODEL_VOXEL_SIZE;
+    }});
+  }
+  if(label==='CUP') {
+    // Two bowls already waiting, and a steaming cup on the awning.
+    for (const x of [-11,1]) {
+      m.fill(x-3,14,2,x+3,16,8,white).fill(x-4,17,1,x+4,18,9,crimson);
+      m.fill(x-3,19,2,x+3,19,8,amber).fill(x+1,19,4,x+1,24,4,orange);
+    }
+    for(let y=0;y<9;y++) {
+      const w=5+Math.floor(y/2);
+      m.fill(-w,40+y,-6,w,40+y,5,y===7?orange:white);
+    }
+    m.fill(-7,49,-5,7,49,4,amber,lit).fill(-6,34,-5,6,39,4,rubber);
+    const steam=new VoxelModel();
+    for(const x of [-4,0,4]) for(let y=0;y<6;y++) steam.set(x+(y%4<2?0:1),51+y,1,cold,lit);
+    return done(m,60,{model:steam,animate(part,t) {
+      part.position.y=(1+Math.sin(t*2))*MODEL_VOXEL_SIZE;
+      part.position.x=Math.sin(t*2.5)*MODEL_VOXEL_SIZE;
+    }});
+  }
+  for(const x of [-13,-4,5]) m.fill(x-3,14,1,x+3,15,8,black).fill(x-2,16,2,x+2,16,7,x<0?orange:0xc9d761);
+  for(const x of [-15,15]) m.fill(x-2,22,9,x+2,27,13,red,lit).fill(x-2,23,14,x+2,23,14,rubber);
+  return done(m,45);
 }
 
 // Pressurised filters behind W1. The three inward arrows also appear
@@ -264,8 +301,10 @@ function box(phone:boolean) {
   } else {
     for(let y=12;y<=23;y+=5) for(let x=-5;x<=4;x+=3) m.fill(x,y,7,x+1,y+2,7,x>2?cyan:pink,lit);
     m.fill(-4,4,7,3,7,7,black).fill(-4,8,7,3,8,7,cyan,lit);
+    m.fill(4,6,7,6,9,7,acid,lit);
+    m.fill(-5,31,-1,5,40,4,black).fill(-1,32,5,1,38,5,pink,lit).fill(-3,34,5,3,36,5,pink,lit);
   }
-  return done(m,31);
+  return done(m,phone?31:41);
 }
 
 function drums() {
@@ -315,7 +354,7 @@ function hatch() {
 
 export const MERIDIAN_BUILDERS = {
   rationScanner, tenement, uplinkTower, filterTower, rigShop:()=>shop(false), medBay:()=>shop(true),
-  eelBar:()=>counter(false), magBike:bike, signalLamp:lamp, doseVend:()=>box(false),
-  hotline:()=>box(true), effluent:drums, isolationGate:barrier, meridianPier:()=>counter(true),
+  eelBar:()=>counter('EEL'), cupBar:()=>counter('CUP'), boltBar:()=>counter('BOLT'), magBike:bike, signalLamp:lamp, doseVend:()=>box(false),
+  hotline:()=>box(true), effluent:drums, isolationGate:barrier, meridianPier:()=>counter('BUS'),
   meridianWorks:works, meridianValve:valve, meridianSign:waypost, meridianHatch:hatch,
 };

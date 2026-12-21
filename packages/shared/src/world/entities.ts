@@ -85,7 +85,7 @@ export type WorldObjectModel =
   | 'headframe'
   | 'shipRadio'
   | 'shipFunnel'
-  | 'rationScanner' | 'tenement' | 'filterTower' | 'uplinkTower' | 'rigShop' | 'medBay' | 'eelBar'
+  | 'rationScanner' | 'tenement' | 'filterTower' | 'uplinkTower' | 'rigShop' | 'medBay' | 'eelBar' | 'cupBar' | 'boltBar'
   | 'magBike' | 'signalLamp' | 'doseVend' | 'hotline' | 'effluent' | 'isolationGate'
   | 'meridianSign' | 'meridianPier' | 'meridianWorks' | 'meridianValve' | 'meridianHatch'
   | 'stillwaterVault'

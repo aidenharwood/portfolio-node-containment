@@ -3,6 +3,8 @@ import type { DialogueDefinition } from '../../dialogue/dialogue.ts';
 import type { ShopDefinition } from '../../economy/shop.ts';
 import type { NpcDefinition } from '../../world/entities.ts';
 import type { RegionDefinition } from '../../world/region.ts';
+import { UNIT_THIRTEEN } from './meridian.ts';
+import { HOTPOT } from './hotpot.ts';
 import { CONTRACTS_OFFICE } from '../catalog/services.ts';
 
 type Look = [physique: CharacterAppearance['physique'], skin: string, hair: CharacterAppearance['hairStyle'], hairColor: string, extra?: Partial<CharacterAppearance>];
@@ -112,7 +114,7 @@ const say = (resident: Resident): DialogueDefinition => ({
   },
 });
 
-export const SPAN_NPCS: readonly NpcDefinition[] = RESIDENTS.map((resident) => ({
+const npc = (resident: Resident): NpcDefinition => ({
   id: resident.id,
   name: resident.name,
   title: resident.title,
@@ -122,27 +124,40 @@ export const SPAN_NPCS: readonly NpcDefinition[] = RESIDENTS.map((resident) => (
   dialogueId: resident.dialogueId ?? resident.id,
   ...(resident.shop ? { shopId: resident.shop } : {}),
   wanderRadius: 0,
-}));
+});
+
+// Keep the coastal shops intact. A local trader and their counter share
+// one catalogue, including any new stock earned by finishing cases.
+const localShops: Readonly<Partial<Record<string, string>>> = { 'logistics-uma':'eel-express', 'tech-bo':'rig-lab' };
+const cityResidents = RESIDENTS.map(resident => {
+  const shop = localShops[resident.id];
+  return shop ? { ...resident, shop } : resident;
+});
+export const MERIDIAN_NPCS = cityResidents.map(npc);
+export const MERIDIAN_BASE_DIALOGUES = cityResidents.map(say);
+export const SPAN_NPCS: readonly NpcDefinition[] = RESIDENTS.map(npc);
 
 export const SPAN_BASE_DIALOGUES: readonly DialogueDefinition[] = RESIDENTS.map(say);
 
-type Listing = readonly [itemId: string, price: number];
+type Listing = readonly [itemId: string, price: number, afterQuest?: string];
 
 const store = (id: string, name: string, greeting: string, listings: readonly Listing[], buys = true): ShopDefinition => ({
   id,
   name,
   greeting,
-  listings: listings.map(([itemId, price]) => ({ itemId, price })),
+  listings: listings.map(([itemId, price, afterQuest]) => ({ itemId, price, ...(afterQuest ? {afterQuest} : {}) })),
   buysCategories: buys ? ['material', 'consumable', 'equipment'] : [],
   sellRate: buys ? 0.5 : 0,
 });
 
 const RATIONS: readonly Listing[] = [['rag-bundle', 4], ['smoked-eel', 8], ['greens-poultice', 14]];
 
+const scrapArmoury = store('kestrel-armoury', 'Salvage Works', 'Scrap issue. Earn the rest.', [['scrap-shock-baton', 30], ['scrap-monoblade', 45], ['scrap-power-hammer', 60], ['scrap-coil-pistol', 40], ['scrap-pulse-carbine', 60], ['scrap-psi-focus', 40], ['scrap-helmet', 40], ['scrap-carapace', 70], ['scav-hood', 30], ['static-crown', 40]]);
+
 export const SPAN_SHOPS: readonly ShopDefinition[] = [
   CONTRACTS_OFFICE,
   store('kestrel-stores', 'Fish Exchange', 'Sign for it.', [...RATIONS, ['scrap-metal', 4], ['scrap-shock-baton', 30], ['scrap-coil-pistol', 40], ['scrap-psi-focus', 40]]),
-  store('kestrel-armoury', 'Salvage Works', 'Scrap issue. Earn the rest.', [['scrap-shock-baton', 30], ['scrap-monoblade', 45], ['scrap-power-hammer', 60], ['scrap-coil-pistol', 40], ['scrap-pulse-carbine', 60], ['scrap-psi-focus', 40], ['scrap-helmet', 40], ['scrap-carapace', 70], ['scav-hood', 30], ['static-crown', 40]]),
+  scrapArmoury,
   { ...store('kestrel-mess', 'Eel House', 'Sit, eat.', [['noodle-bowl', 15], ['day-old-loaf', 2], ['basin-eel', 6]], false), listings: [{ itemId: 'noodle-bowl', price: 15 }, { itemId: 'day-old-loaf', price: 2 }, { itemId: 'basin-eel', price: 6 }, { itemId: 'smoked-eel', price: 8, afterQuest: 'names-in-the-bunks' }, { itemId: 'tide-broth', price: 110, afterQuest: 'names-in-the-bunks' }] },
   store('kestrel-parts', 'Net Loft', 'Parts and plate.', [['scrap-plating', 10], ['scrap-metal', 4], ['trace-dust', 6]]),
   store('kestrel-clinic', 'Lifeboat Clinic', 'Dressings and tinctures.', [['greens-poultice', 12], ['hand-leaf-cutting', 9], ['grip-tincture', 30]]),
@@ -176,4 +191,33 @@ export const SPAN_REGIONS: readonly RegionDefinition[] = [
   { id: 'wreckfield', name: 'The Wreckfield', hubDistrictId: 'rustwater', ground: 'gravel' },
   { id: 'glass-steppe', name: 'The Glass Steppe', hubDistrictId: 'the-choir', ground: 'soil' },
   { id: 'the-spindle', name: 'The Spindle', hubDistrictId: 'last-post', ground: 'concrete' },
+];
+
+// The nearby counter is cheaper than a pre-packed dose. BOLT accepts
+// materials only, so equipment still goes to Bo for appraisal.
+export const MERIDIAN_SHOPS: readonly ShopDefinition[] = [
+  ...SPAN_SHOPS,
+  { ...scrapArmoury, id:'rig-lab', name:'Bo’s Rig Lab',
+    greeting:'I buy scrap. I sell spares. I draw the line at spare heads.' },
+  store('eel-express', 'Eel Express', 'Six scrip raw. Take it to the cooker by Uma.', [
+    ['basin-eel',6], ['day-old-loaf',2], ['noodle-bowl',15], ['smoked-eel',8,UNIT_THIRTEEN],
+  ], false),
+  store('night-cup', 'Night Cup', 'One bowl per seat. Car zero gets two.', [
+    ['noodle-bowl',15], ['smoked-eel',9], [HOTPOT.id,20,'the-last-passenger'],
+  ], false),
+  { ...store('bolt-exchange', 'Bolt Exchange', 'Feed scrap into the blue slot. Keep your sleeves clear.', [
+    ['scrap-metal',4], ['scrap-plating',10], ['copper-wire',8], ['rag-bundle',4],
+  ]), buysCategories:['material'] },
+  store('dose-bank', 'Dose Dispenser', 'Report any second heartbeat to MCorp.', [
+    ['greens-poultice',14], ['grip-tincture',34,UNIT_THIRTEEN],
+  ], false),
+  store('med-kiosk', 'MED · Trauma Kiosk', 'Scan either wrist. If they disagree, call Dr Nia.', [
+    ['greens-poultice',12], ['hand-leaf-cutting',9], ['grip-tincture',30],
+  ], false),
+  store('street-supplies','Tram Surplus','Last night’s freight, priced to clear.', [
+    ['rag-bundle',4], ['scrap-metal',4], ['day-old-loaf',2],
+  ]),
+  store('quick-rations','Quick Rations','Exact change returned in the event of a breach.', [
+    ['smoked-eel',9], ['noodle-bowl',16],
+  ], false),
 ];

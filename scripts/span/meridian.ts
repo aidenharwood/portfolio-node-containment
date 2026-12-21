@@ -108,8 +108,10 @@ function floodline(): DistrictLayout {
   for(const [x,y] of [[39,35],[42,32],[40,31],[76,54],[81,57]] as const) put('w1-drone',x,y);
   for(const [x,y] of [[39,40],[41,42],[38,28],[61,29],[67,51]] as const) put('w1-residue',x,y);
   for(const [x,y] of [[38,36],[41,33],[42,30],[42,37],[40,43],[37,38],[67,55],[79,52],[71,57]] as const) put('scrap-mound',x,y);
-  // Eel stalls, curbside parking and public uplinks.
-  for (const [x,y] of [[17,45],[5,40],[13,19],[37,17],[75,39],[64,61]] as const) put('fl-eel',x,y);
+  // Food on the tram approaches, buyback at the salvage yard and west alley.
+  for (const [x,y] of [[17,45],[64,61]] as const) put('fl-eel',x,y);
+  for (const [x,y] of [[13,19],[75,39]] as const) put('fl-cup',x,y);
+  for (const [x,y] of [[5,40],[37,17]] as const) put('fl-bolt',x,y);
   person('logistics-uma',19,48);
   put('w1-oven',16,48);
   put('w1-locker',21,46);

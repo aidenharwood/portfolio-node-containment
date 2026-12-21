@@ -19,6 +19,8 @@ function roomFor(inventory: InventoryState, item: ItemDefinition): number {
 }
 
 const BULK_QUANTITY = 5;
+const materialsOnly = (shop: ShopDefinition) =>
+  shop.buysCategories.length === 1 && shop.buysCategories[0] === 'material';
 
 export class ShopWindow implements InventoryMode {
   readonly element = h('section', { className: 'shop-window panel', hidden: true, role: 'dialog', ariaLabel: 'Shop' });
@@ -57,7 +59,8 @@ export class ShopWindow implements InventoryMode {
   private open(shopId: string): void {
     this.shop = GAME_CONTENT.shops.get(shopId) ?? null;
     this.element.hidden = !this.shop;
-    if (this.shop) this.modes.enter(this);
+    if (this.shop?.buysCategories.length) this.modes.enter(this);
+    else this.modes.leave(this);
     this.render();
   }
 
@@ -68,7 +71,8 @@ export class ShopWindow implements InventoryMode {
   }
 
   get hint(): string {
-    return `Selling to ${this.shop?.name ?? 'the shop'}`;
+    return this.shop && materialsOnly(this.shop)
+      ? 'Sell materials to ' + this.shop.name : 'Selling to ' + this.shop?.name;
   }
 
   accepts(item: ItemDefinition): boolean {
@@ -96,16 +100,19 @@ export class ShopWindow implements InventoryMode {
     const self = this.world.self;
     if (!shop || !self) return;
     const scrip = countItem(self.inventory, shopCurrencyOf(shop));
+    const accepts = shop.buysCategories.length > 0;
+    const sales = !accepts ? 'Purchases only' : materialsOnly(shop)
+      ? 'Sell materials from your bag' : 'Sell from your bag';
     preserveScroll(this.element, ['.shop-column'], () => replaceChildren(
       this.element,
       h('header', { className: 'shop-header' },
         h('div', {}, h('h3', {}, shop.name), h('p', { className: 'shop-greeting' }, shop.greeting)),
         h('button', { className: 'dialogue-close', type: 'button', ariaLabel: 'Close shop', onclick: () => this.requestClose() }, '×'),
       ),
-      h('div', { className: 'shop-column' }, h('p', { className: 'eyebrow' }, 'Requisition'), this.renderStock(shop, scrip, self)),
+      h('div', { className: 'shop-column' }, h('p', { className: 'eyebrow' }, sales), this.renderStock(shop, scrip, self)),
       h('footer', { className: 'shop-footer' },
         h('span', {}, `${shopCurrencyLabel(shop).replace(/^./, (letter) => letter.toUpperCase())} `, h('strong', { className: 'scrip-amount' }, scrip.toLocaleString())),
-        h('span', { className: 'tab-hint' }, `${secondaryGesture()} to buy more · sell from your inventory`),
+        h('span', { className: 'tab-hint' }, `${secondaryGesture()} for quantity`),
       ),
     ));
   }

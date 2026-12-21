@@ -29,8 +29,15 @@ export const LAST_PASSENGER: QuestDefinition = {
     { id:'verdict', journal:'Return to Max and decide who gets to hear the recording.',
       objectives:[handTo(decision,'courier-max','Decide what to do with the tape')] },
   ],
-  ...paid([scrip(30), questPay('research',2,2)]),
+  ...paid([scrip(30), questPay('research',2,2)], [], ['Glowpot at Night Cup']),
 };
+
+const umaCounter = (text: string) => ({
+  speaker: 'npc', text, options: [
+    { text:'Show me what you have.', effects:[{ type:'openShop', shopId:'eel-express' }], next:null },
+    { text:'Goodbye.', next:null },
+  ],
+} as const);
 
 export const FLOODLINE_DIALOGUES: readonly DialogueDefinition[] = [
   choiceTalk({
@@ -52,6 +59,17 @@ export const FLOODLINE_DIALOGUES: readonly DialogueDefinition[] = [
     [broadcast,'We get a queue of parents every night now. Every one of them has the same photograph.'],
     [buried,'The glass is empty every morning. Nobody’s been on the platform.'],
   ]),
+  {
+    id:'logistics-uma',
+    entries:[
+      { node:'queue', conditions:[{ type:'hasFlag', flag:broadcast }] },
+      { node:'empty', conditions:[{ type:'hasFlag', flag:buried }] },
+    ],
+    nodes:{
+      queue:umaCounter('I put Glowpot on at Night Cup for the parents. Twelve orders so far. All on the same family card.'),
+      empty:umaCounter('I sent my Glowpot recipe to Night Cup. Every morning I get a clean bowl back with a little thank-you in the steam.'),
+    },
+  },
   { id:'line-rae', entries:[{ node:'ticket', conditions:[active(passenger,'station')] }],
     nodes:{ ticket:say('Car zero was a recording booth. Kids used to do the station announcements. MCorp sank it under W1 with a girl still inside. Jin kept the last tape.') } },
   { id:'watch-jin', entries:[{ node:'evidence', conditions:[active(passenger,'tape')] }],
@@ -180,7 +198,7 @@ export function meridianQuest(quest: QuestDefinition): QuestDefinition {
   return {
     ...quest, id:UNIT_THIRTEEN, name:'Unit Thirteen', stepsAddedBeforeStepIds:0,
     summary:'An extra tenant in Block 12 is using your identity. Follow the water main to MCorp’s underground containment site.',
-    rewardSummary:[...quest.rewardSummary, 'W1 inspection line'],
+    rewardSummary:[...quest.rewardSummary, 'W1 inspection line', 'Smoked eel at EEL and grip tincture at dose dispensers'],
     steps:[
       { id:'landing', journal:'Scan your ID at the red eye in Block 12.',
         fieldNote:'Click the red eye to walk over and scan. Drag to turn. Right-click for options.',
@@ -193,8 +211,8 @@ export function meridianQuest(quest: QuestDefinition): QuestDefinition {
       lesson('refine','Refine two scrap metal into a plate at the refinery beside Bo.', 'Choose scrap plating. Stay until the bar fills. Check an item’s Sources to find materials.'),
       lesson('fabricate','Make scrap gauntlets at Bo’s fabricator. Put them on.', 'Assemble one pair of scrap gauntlets. Equip them from Inventory. Engineering unlocks stronger gear.'),
       lesson('synthesise','Mix a greens poultice at the synthesiser.', 'Combine two greens and one trace dust. Keep the poultice for a quick heal during combat.'),
-      { id:'provisions', journal:'Find Eel Express southwest of the scanner. Buy a raw basin eel from Uma.',
-        fieldNote:'Talk to Uma and open the shop. Buy one basin eel with scrip. Sell spare scrap to Bo if you need funds.',
+      { id:'provisions', journal:'Speak to Uma southwest of the scanner and buy a raw basin eel at Eel Express.',
+        fieldNote:'Speak to Uma. Buy a raw eel for six scrip from her or the EEL counter. Bo and BOLT buy scrap.',
         objectives:[{ type:'talkTo', npcId:'logistics-uma', label:'Speak to Uma' }, { type:'obtainItem', itemId:'basin-eel', count:1, label:'Buy a basin eel' }] },
       lesson('cook','Prepare a field ration at the cooker next to Uma.', 'Choose smoked eel at the cooker. Uma sells another raw eel if you need one.'),
       { id:'supper', journal:'Eat your smoked eel before the trip to W1.', fieldNote:'Choose Eat on the smoked eel in Inventory. Food restores integrity. You also heal between fights.',

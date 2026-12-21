@@ -181,7 +181,7 @@ export class InteractionController {
     }
 
     if (interaction.oncePerCharacter) player.update({ flags: [...player.record.flags, useFlag] });
-    this.effects.apply(player, interaction.effects);
+    this.effects.apply(player, interaction.effects, placed.placement.instanceId);
     this.host.raiseQuestEvent(player, { type: 'interactedWith', objectId: placed.definition.countsAs ?? placed.definition.id });
   }
 
@@ -192,7 +192,7 @@ export class InteractionController {
       this.host.notify(player, 'warning', interaction.failureText ?? 'The door is locked.');
       return;
     }
-    if (player.addFlag(doorOpenedFlag(id))) this.effects.apply(player, interaction.effects);
+    if (player.addFlag(doorOpenedFlag(id))) this.effects.apply(player, interaction.effects, placed.placement.instanceId);
     const grid = level.gridWithDoors(openDoorsOf(player, this.content));
     player.path = pathThroughDoor(grid, level.layout, level.doors, player.position, placed.placement.position);
     this.host.raiseQuestEvent(player, { type: 'interactedWith', objectId: id });
