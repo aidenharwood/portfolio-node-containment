@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createObjectWalkabilityGrid, GAME_CONTENT, innermostArea } from '@containment/shared';
+import { createObjectWalkabilityGrid, GAME_CONTENT, innermostArea, LONG_BLINK, CLINIC, objectiveObjectIds, type QuestLog } from '@containment/shared';
 import { FacilityRoute } from '../src/state/facilityRoute.ts';
+import { guidanceGoals } from '../src/state/guidanceGoals.ts';
 
 const definition = GAME_CONTENT.levels.get('floodline')!;
 const grid = createObjectWalkabilityGrid(definition.layout, definition.objects, id => GAME_CONTENT.worldObjects.get(id));
@@ -58,4 +59,25 @@ test('a crossing leads to the W1 airlock and a pin clears on descent', () => {
   assert.ok(path.every(p=>innermostArea(definition.areas,p)?.safe !== false));
   const works = GAME_CONTENT.levels.get('stillwater')!;
   assert.equal(route.current({definition:works,grid},works.spawn),null);
+});
+
+test('C4 pins, walking arrows and objective rings follow the current relay and reset on blackout', () => {
+  const level = GAME_CONTENT.levels.get(CLINIC)!;
+  const grid = createObjectWalkabilityGrid(level.layout,level.objects,id=>GAME_CONTENT.worldObjects.get(id));
+  const log:QuestLog = {[LONG_BLINK]:{questId:LONG_BLINK,status:'active',stepId:'circuit',stepIndex:1,objectiveProgress:[0]}};
+  const target = { kind:'quest',questId:LONG_BLINK } as const;
+  let from = level.spawn;
+  for(const [next,id] of [[0,'c4-pulse'],[1,'c4-voice'],[2,'c4-sight'],[0,'c4-pulse']] as const) {
+    const point = level.objects.find(o=>o.objectId===id)!.position;
+    const relay = {signal:'c4:awake',next};
+    const scene = {level,npcPositions:new Map(),creatures:[],depletedInstances:new Set<string>(),...(next?{relay}:{})};
+    assert.deepEqual(guidanceGoals(target,log,scene).goals,[{point,arriveAdjacent:true}]);
+    assert.deepEqual([...objectiveObjectIds(log,GAME_CONTENT.quests,LONG_BLINK,GAME_CONTENT.worldObjects,GAME_CONTENT.recipes,scene.relay)],[id]);
+    const map = new FacilityRoute();
+    const floor = {definition:level,grid};
+    map.pin(floor,from,point);
+    const path = map.current(floor,from);
+    assert.ok(path?.length && path.every(p=>grid.isWalkable(p)));
+    from = path.at(-1)!;
+  }
 });

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { findContentIssues, GAME_CONTENT } from '../src/index.ts';
-import { ladderWeaponId, MATERIAL_LADDER } from '../src/content/catalog/items.ts';
+import { GEAR_MOTIFS } from '../src/gear/items.ts';
+import { ladderArmourId, ladderWeaponId, MATERIAL_LADDER } from '../src/content/catalog/items.ts';
 
 test('the shipped world passes every content check', () => {
   assert.deepEqual(findContentIssues(GAME_CONTENT), []);
@@ -59,8 +60,19 @@ test('every material in the ladder has a full set of weapons and armour', () => 
   for (const rung of MATERIAL_LADDER) {
     const weapons = (['baton', 'blade', 'maul', 'pistol', 'carbine', 'rifle', 'focus', 'resonator'] as const).map((kind) => ladderWeaponId(rung, kind));
     for (const id of weapons) assert.ok(GAME_CONTENT.items.get(id)?.equipment?.weapon, `${id} is a weapon`);
-    const armour = [...GAME_CONTENT.items.values()].filter((item) => item.equipment && !item.equipment.weapon && !item.unique && GAME_CONTENT.recipes.get(`fabricator:${item.id}`)?.inputs.some((input) => input.itemId === rung.plating || input.itemId === rung.fibre));
-    assert.equal(armour.length, 18, `${rung.name} has fifteen armour pieces and three back pieces`);
+    // Implants can consume plating too. Check each armour slot and motif,
+    // so a spare recipe cannot hide a missing piece of the ladder.
+    const armour = new Set<string>();
+    for (const motif of GEAR_MOTIFS) for (const slot of ['head','torso','hands','legs','feet','back'] as const) {
+      const id = ladderArmourId(rung, motif, slot);
+      armour.add(id);
+      const item = GAME_CONTENT.items.get(id);
+      assert.equal(item?.equipment?.slot, slot, id);
+      assert.ok(!item?.unique && !item?.equipment?.weapon, id);
+      const recipe = GAME_CONTENT.recipes.get(`fabricator:${id}`);
+      assert.ok(recipe?.inputs.some(input => input.itemId === rung.plating || input.itemId === rung.fibre), id);
+    }
+    assert.equal(armour.size, 18, `${rung.name} has fifteen armour pieces and three back pieces`);
   }
 });
 

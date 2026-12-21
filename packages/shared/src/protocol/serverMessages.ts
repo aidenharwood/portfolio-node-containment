@@ -74,6 +74,7 @@ export interface SelfState {
   readonly stats: Readonly<Record<StatId, number>>;
   readonly profile: CombatProfile;
   readonly boosts: readonly BoostView[];
+  readonly relay?: { readonly signal: string; readonly next: number; readonly label: string; readonly remainingMs: number };
   readonly vitals: EntityVitals;
   readonly combatLevel: number;
   readonly discoveredStations: readonly TramStationId[];

@@ -142,9 +142,10 @@ import gallowglassUndercity from './gallowglass-undercity.json' with { type: 'js
 import nullBelow from './null-below.json' with { type: 'json' };
 import tallowHolding from './tallow-holding.json' with { type: 'json' };
 import vesperDeep from './vesper-deep.json' with { type: 'json' };
-import spill from './the-spill.json' with { type: 'json' };
 import floodline from './floodline.json' with { type: 'json' };
+import theSpill from './the-spill.json' with { type: 'json' };
 import stillwater from './stillwater.json' with { type: 'json' };
+import c4Sleep from './c4-sleep.json' with { type: 'json' };
 
 export const LAYOUT_SOURCES: Readonly<Record<DistrictId, unknown>> = {
   'combine-blocks': combineBlocks,
@@ -290,9 +291,10 @@ export const LAYOUT_SOURCES: Readonly<Record<DistrictId, unknown>> = {
   'null-below': nullBelow,
   'tallow-holding': tallowHolding,
   'vesper-deep': vesperDeep,
-  'the-spill': spill,
   'floodline': floodline,
+  'the-spill': theSpill,
   'stillwater': stillwater,
+  'c4-sleep': c4Sleep,
 };
 
 export const SQUARE_LAYOUT_IDS: readonly DistrictId[] = [
@@ -445,7 +447,8 @@ export const BELOW_LAYOUT_IDS: readonly DistrictId[] = [
 ];
 
 export const MERIDIAN_LAYOUT_IDS: readonly DistrictId[] = [
-  'the-spill',
   'floodline',
+  'the-spill',
   'stillwater',
+  'c4-sleep',
 ];

@@ -5,6 +5,15 @@ export const FLOODLINE = 'floodline';
 export const SPILL = 'the-spill';
 export const SPILL_WIDTH = 64;
 export const CLINIC_DOOR = { x: 47, y: 20 };
+export const CLINIC = 'c4-sleep';
+export const ADMISSIONS = { x:23, y:38 };
+export const LONG_BLINK = 'the-long-blink';
+export const WAKE_SIGNAL = 'c4:awake';
+export const RELAYS = [
+  {id:'c4-pulse',model:'pulseRelay',name:'1 · Pulse west',color:'#ff9840',text:'A heartbeat. The west ward goes dark. Carry the beat north to Voice within 45 seconds.'},
+  {id:'c4-voice',model:'voiceRelay',name:'2 · Voice north',color:'#a97bff',text:'“Morning, Nell!” The north ward goes dark. Take the voice east to Sight within 45 seconds.'},
+  {id:'c4-sight',model:'sightRelay',name:'3 · Sight east',color:'#67ffb0',text:'A green pea hangs in the air. Three wards dark. Bed 08 is awake.'},
+] as const;
 export const WORKS = 'stillwater';
 export const ARRIVAL = { x: 26, y: 44 };
 export const HEADHOUSE = { x: 71, y: 21 };
@@ -43,5 +52,6 @@ export const MERIDIAN_LEVELS = [
       { districtId: SPILL, origin: { x: 0, y: 0 } },
     ], connectors: [],
   }),
+  floor(CLINIC, 'C4 · Sleep Clinic', -1, ADMISSIONS),
   floor(WORKS, 'W1 · Stillwater Works', -1, INTAKE),
 ];

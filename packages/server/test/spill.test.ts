@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   countItem, createDefaultDraft, findPath, GAME_CONTENT as content,
-  samePoint, walkableTilesNear, type TilePoint,
+  samePoint, walkableTilesNear, usedObjectsOf, type TilePoint,
 } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { restoreLocation, storeLocation } from '../src/characters/storedLocation.ts';
@@ -34,13 +34,15 @@ function visit(cleared = false) {
   const use = (key:string) => {
     const obj = level().objects.find(o => o.objectId===key)!;
     walk(obj.position);
-    h.interactWithObject(obj.instanceId);
+    h.send({type:'world.interact',targetKind:'object',instanceId:obj.instanceId,interactionIndex:0});
+    h.ticksUntil(()=>!player.pendingInteraction);
     return h.sink.last('notice')?.text ?? '';
   };
   const talk = (key:string, choice?:string) => {
     const person = level().npcs.find(n => n.npcId===key)!;
     walk(person.position);
-    h.talkTo(person.instanceId);
+    h.send({type:'world.interact',targetKind:'npc',instanceId:person.instanceId,interactionIndex:0});
+    h.ticksUntil(()=>!player.pendingInteraction);
     finishDialogue(h,t => !!choice && t.includes(choice));
     return h.sink.last('dialogue.opened')?.view.text ?? '';
   };
@@ -98,4 +100,101 @@ test('both illicit implants are for sale at the counter and from the resident, w
     assert.equal(player.shopSession?.shopId,shopId);
   }
   assert.equal(count('meridian-scrip'),56);
+});
+
+const blink='the-long-blink';
+
+test('C4 requires W1. Early visitors can still escape without accepting Nell’s case', () => {
+  const trainee=visit();
+  trainee.talk('sleeper-nell','night shift');
+  assert.equal(trainee.player.record.quests[blink],undefined);
+  assert.match(trainee.use('c4-clinic'),/W1 clearance/);
+  assert.equal(trainee.player.levelId,city.id);
+  const {player,use}=visit(true);
+  assert.match(use('c4-down'),/Nell/);
+  use('c4-clinic');
+  assert.equal(player.levelId,'c4-sleep');
+  assert.match(use('c4-pulse'),/Admissions/);
+  assert.match(use('c4-bed'),/live/);
+  use('c4-exit');
+  assert.equal(player.levelId,city.id);
+  assert.equal(city.layout.districtAt(player.position),'the-spill');
+});
+
+test('wrong, repeated, expired and abandoned memory transfers cannot finish the circuit', () => {
+  const {player,gameplay,talk,use,h}=visit(true);
+  talk('sleeper-nell','night shift');
+  use('c4-clinic');
+  use('c4-register');
+  assert.match(use('c4-sight'),/Pulse west/);
+  use('c4-pulse');
+  const state=()=>player.relay;
+  assert.equal(state()?.next,1);
+  const expires=state()?.expires;
+  assert.match(use('c4-pulse'),/Voice north/);
+  assert.equal(state()?.expires,expires);
+  assert.match(use('c4-sight'),/Voice north/);
+  h.ticksUntil(()=>!state(),155);
+  assert.match(h.sink.last('notice')?.text??'',/Blackout/);
+  assert.match(use('c4-voice'),/Pulse west/);
+  use('c4-pulse');
+  use('c4-exit');
+  assert.equal(state(),null);
+  use('c4-clinic');
+  assert.match(use('c4-sight'),/Pulse west/);
+  use('c4-pulse');
+  assert.equal(state()?.next,1);
+  const fresh=gameplay.enterWorld(player.persistableRecord(),h.sink);
+  assert.equal(fresh.relay,null);
+  assert.equal(fresh.record.quests[blink]?.stepId,'circuit');
+});
+
+test('The Long Blink runs on foot through a live containment, a personal seal and the two-way linen lift', () => {
+  const {player,gameplay,h,talk,walk,use,count,buy}=visit(true);
+  const check=(step:string)=>assert.equal(player.record.quests[blink]?.stepId,step,h.sink.last('notice')?.text);
+  use('sp-night');
+  buy('wake-strip');
+  assert.equal(count('wake-strip'),0);
+  talk('sleeper-nell','night shift');
+  check('check-in');
+  use('c4-clinic');
+  use('c4-register');
+  check('circuit');
+  use('c4-pulse');
+  assert.equal(player.relay?.next,1);
+  use('c4-voice');
+  assert.equal(player.relay?.next,2);
+  use('c4-sight');
+  assert.equal(player.relay,null);
+  check('blink');
+  assert.match(use('c4-bed'),/live/);
+  const floor=content.levels.get('c4-sleep')!;
+  const instanceId=floor.creatures.find(c=>c.creatureId==='c4-blink')!.instanceId;
+  const target=gameplay.world.levelOf(player).creatureByInstance(instanceId)!;
+  walk(target.position);
+  const act=(interactionIndex:number)=>h.send({type:'world.interact',targetKind:'creature',instanceId,interactionIndex});
+  act(0);
+  h.ticksUntil(()=>player.heldFireOn===target.entityId,400);
+  act(1);
+  h.ticksUntil(()=>!target.isAlive);
+  check('seal');
+  use('c4-bed');
+  check('home');
+  const seal=floor.objects.find(o=>o.objectId==='c4-bed')!.instanceId;
+  assert.ok(usedObjectsOf(player.record.flags).includes(seal));
+  assert.match(use('c4-bed'),/contained/);
+  use('c4-exit');
+  assert.match(use('c4-down'),/Nell/);
+  talk('sleeper-nell');
+  assert.equal(player.record.quests[blink]?.status,'completed');
+  assert.equal(count('meridian-scrip'),156);
+  use('c4-down');
+  assert.deepEqual(player.position,{x:42,y:40});
+  use('sp-night');
+  buy('wake-strip');
+  assert.equal(count('wake-strip'),1);
+  use('c4-up');
+  assert.deepEqual(player.position,{x:44,y:21});
+  assert.match(talk('alarm-kez'),/Third storey/);
+  assert.equal(count('meridian-scrip'),138);
 });

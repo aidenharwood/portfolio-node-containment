@@ -65,6 +65,10 @@ export const selfStateOf = (player: Player, content: GameContent, clock: { reado
     quests: player.record.quests,
     stats: gearStats,
     profile: deriveCombatProfile(player.record.skills, player.combatStats(content.items)),
+    ...(player.relay ? { relay: {
+      signal: player.relay.signal, next: player.relay.next, label: player.relay.label,
+      remainingMs: Math.max(0, player.relay.expires - clock.tick) * clock.tickMs,
+    }} : {}),
     boosts: boostViews(player.boosts, clock.tick, clock.tickMs),
     combatLevel: combatLevel(player.record.skills),
     vitals: player.vitals(),

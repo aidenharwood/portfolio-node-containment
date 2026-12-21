@@ -255,7 +255,7 @@ export class WorldState {
     if (!position || !level) return undefined;
     const area = innermostArea(level.areas, position);
     if (level.id === 'floodline' && area?.id !== 'district') return area;
-    return level.id === 'stillwater' ? area : undefined;
+    return level.id === 'stillwater' || level.id === 'c4-sleep' ? area : undefined;
   }
 
   currentDistrict(): DistrictDefinition | undefined {

@@ -4,7 +4,7 @@ import type { ShopDefinition } from '../../economy/shop.ts';
 import type { NpcDefinition } from '../../world/entities.ts';
 import type { RegionDefinition } from '../../world/region.ts';
 import { NIGHT_PATCH } from './quests/rinseRow.ts';
-import { SPILL_WIDTH, FLOODLINE_ROUTES, LOST_IN_THE_WASH, UNIT_THIRTEEN } from './meridian.ts';
+import { LONG_BLINK, SPILL_WIDTH, FLOODLINE_ROUTES, LOST_IN_THE_WASH, UNIT_THIRTEEN } from './meridian.ts';
 import { HOTPOT } from './hotpot.ts';
 import { CONTRACTS_OFFICE } from '../catalog/services.ts';
 
@@ -229,7 +229,9 @@ export const MERIDIAN_SHOPS: readonly ShopDefinition[] = [
   ...SPAN_SHOPS,
   store('pin-optics', 'PIN · Ro’s optics', 'One careful owner. Keep dry for 24 hours.', [['steady-pin',32],['copper-wire',9]],false),
   store('loop-audio', 'LOOP · Jax’s implants', 'Cash only. No serials. No voices.', [['quiet-loop',32],['scrap-plating',11]],false),
-  store('night-doses', 'Night dispensary', 'Emergency supply only. C4 circuit offline.', [['greens-poultice',12]],false),
+  store('night-doses', 'Night dispensary', 'Night stock requires clearance from Bed 08.', [
+    ['greens-poultice',12], ['wake-strip',18,LONG_BLINK], ['grip-tincture',26,LONG_BLINK],
+  ],false),
   { ...scrapArmoury, id:'rig-lab', name:'Bo’s Rig Lab',
     greeting:'I buy scrap. I sell spares. I draw the line at spare heads.' },
   store('eel-express', 'Eel Express', 'Six scrip raw. Take it to the cooker by Uma.', [

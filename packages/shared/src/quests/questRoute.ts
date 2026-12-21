@@ -9,7 +9,7 @@ import type { TilePoint } from '../world/geometry.ts';
 import type { ResolvedLevel } from '../world/levelLayout.ts';
 import type { QuestObjective } from './questDefinition.ts';
 import type { QuestLog } from './questProgress.ts';
-import { creatureIdsForObjective, npcIdsForObjective, objectIdsForObjective, type ActiveQuest } from './questGuidance.ts';
+import { nextRelayObject, creatureIdsForObjective, npcIdsForObjective, objectIdsForObjective, type ActiveQuest } from './questGuidance.ts';
 
 export interface RouteGoal {
   readonly point: TilePoint;
@@ -28,6 +28,7 @@ export interface RouteScene {
   readonly npcPositions: ReadonlyMap<NpcId, TilePoint>;
   readonly creatures: readonly LiveCreature[];
   readonly depletedInstances: ReadonlySet<string>;
+  readonly relay?: { readonly signal: string; readonly next: number };
   readonly studiedCreatures?: ReadonlySet<CreatureId>;
 }
 
@@ -77,6 +78,10 @@ function goalsForObjective(objective: QuestObjective, scene: RouteScene, content
   switch (objective.type) {
     case 'talkTo':
     case 'signal':
+      if (objective.type === 'signal' && objective.inOrder && objective.searchObjects) {
+        const id = nextRelayObject(objective, scene.relay);
+        return id ? objectGoals({...objective, searchObjects:[id]}, scene, content) : [];
+      }
       return [
         ...[...npcIdsForObjective(objective, content.npcs, content.dialogues, content.shops)].flatMap((npcId) => npcGoals(npcId, scene)),
         ...(objective.type === 'signal' && objective.searchObjects

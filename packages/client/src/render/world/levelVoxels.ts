@@ -94,6 +94,7 @@ export type Side = 'north' | 'south' | 'east' | 'west';
 const isWallKind = (kind: TileKindId): boolean => TILE_KINDS[kind].structure === 'wall';
 
 export interface OwnedLayout extends TileLayout {
+  readonly clinic?: boolean;
   readonly stillwater?: boolean;
   readonly floodline?: boolean;
   readonly wayfinding?: ReadonlyMap<number, Frontage>;
@@ -155,7 +156,7 @@ export function paintTileRows(volume: DenseVolume, layout: OwnedLayout, region: 
       const kind = layout.tileAt({ x: tx, y: ty });
       if (kind === 'void') continue;
       const base = tileBase(layout, tx, ty);
-      if (layout.stillwater) { paintStillwater(canvas, kind, tx, ty); continue; }
+      if (layout.stillwater) { paintStillwater(canvas, kind, tx, ty, layout.clinic); continue; }
       if (layout.floodline && kind !== 'cladding' && kind !== 'track' && kind !== 'door') { paintFloodline(canvas, kind, tx, ty); continue; }
       const land = landSpotOf(layout.paletteRegionAt ?? layout.regionAt, tx, ty);
       const palette = dominantLand(land);

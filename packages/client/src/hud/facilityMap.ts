@@ -14,6 +14,11 @@ export function facilityTile(level: ResolvedLevel, point: TilePoint, kind: TileK
   if (kind === 'wall') return '#7faaca';
   if (kind === 'grate') return '#426180';
   if (kind === 'hazard') return '#c17c45';
+  if (area?.id === 'registry') return '#226277';
+  if (area?.id === 'pulse') return '#814735';
+  if (area?.id === 'voice') return '#654786';
+  if (area?.id === 'sight') return '#286254';
+  if (area?.id === 'bed-eight') return '#893b64';
   if (area?.id === 'threshold') return '#226277';
   if (area?.id === 'vault') return '#783b44';
   if (area?.id === 'west') return '#75482e';

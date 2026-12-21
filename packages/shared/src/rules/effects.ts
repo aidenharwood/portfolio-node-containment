@@ -10,6 +10,8 @@ export type GameEffect =
   | { readonly type: 'grantExperience'; readonly skill: SkillId; readonly amount: number }
   | { readonly type: 'grantStyleExperience'; readonly amount: number }
   | { readonly type: 'startQuest'; readonly questId: QuestId }
+  | { readonly type: 'relaySignal'; readonly signal: string; readonly index: number;
+      readonly stages: readonly string[]; readonly seconds: number; readonly text: string }
   | { readonly type: 'emitSignal'; readonly signal: string }
   | { readonly type: 'setFlag'; readonly flag: string }
   | { readonly type: 'notify'; readonly text: string }

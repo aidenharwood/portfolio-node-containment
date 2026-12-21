@@ -1,5 +1,7 @@
 import { portraitPanelLimit } from '../hud/fitLayout.ts';
 import {
+  CLINIC,
+  LONG_BLINK,
   GAME_CONTENT,
   salvageSourceOf,
   npcQuestMarker,
@@ -229,7 +231,10 @@ export function createGameScreen(app: AppNavigator): Screen {
   const refreshGuidance = () => {
     const self = world.self;
     if (!self) return;
-    guidanceTracking.bind(self.characterId);
+    const inClinic = world.zone?.definition.id === CLINIC;
+    const localCase = self.quests[LONG_BLINK];
+    const suggest = localCase?.status === 'active' && (inClinic || localCase.stepId === 'home' || localCase.stepId === 'check-in');
+    guidanceTracking.bind(self.characterId, suggest ? LONG_BLINK : undefined);
     const preferred = guidanceTracking.questPreference();
     const resourceId = guidanceTracking.resourceId;
     npcMarkers = new Map();
@@ -239,7 +244,7 @@ export function createGameScreen(app: AppNavigator): Screen {
     }
     setTooltipEquipment(self.equipment);
     party.update(self.characterId);
-    objectiveObjects = resourceId ? new Set([resourceId]) : objectiveObjectIds(self.quests, GAME_CONTENT.quests, preferred || null, GAME_CONTENT.worldObjects, GAME_CONTENT.recipes);
+    objectiveObjects = resourceId ? new Set([resourceId]) : objectiveObjectIds(self.quests, GAME_CONTENT.quests, preferred || null, GAME_CONTENT.worldObjects, GAME_CONTENT.recipes, self.relay);
     objectiveCreatures = resourceId ? new Set() : objectiveCreatureIds(self.quests, GAME_CONTENT.quests, preferred || null, new Set(self.studiedCreatures));
     refreshBeacons();
     guidanceRoute.invalidate();
@@ -267,7 +272,7 @@ export function createGameScreen(app: AppNavigator): Screen {
     renderer.rebuildZone();
     guidanceRoute.invalidate();
     minimap.rebuild();
-    refreshBeacons();
+    refreshGuidance();
     shownDistrictId = null;
   };
 

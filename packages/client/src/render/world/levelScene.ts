@@ -1,4 +1,7 @@
 import {
+  CLINIC,
+  LONG_BLINK,
+  type SelfState,
   assemblyInstanceOf,
   CHUNK_SIZE,
   chunkKey,
@@ -240,8 +243,17 @@ export class LevelScene {
     return [...this.chunks].filter(([, { view }]) => view.ready).map(([key]) => key);
   }
 
+  private darkWards = 0;
+
+  private blackedOut(x:number,z:number): boolean {
+    if (!this.darkWards || z>=31) return false;
+    if (z<=12) return this.darkWards>=2;
+    return x<17 || (x>28 && this.darkWards>=3);
+  }
+
   get lights(): LightSource[] {
-    return [...this.readyViews(), ...this.retiring.values()].flatMap((view) => view.lights);
+    const lights = [...this.readyViews(), ...this.retiring.values()].flatMap((view) => view.lights);
+    return this.darkWards ? lights.filter(l=>!this.blackedOut(l.position.x,l.position.z)) : lights;
   }
 
   stream(focus: TilePoint, budgetMs = BUILD_BUDGET_MS, reachOverride?: StreamReach): void {
@@ -413,7 +425,11 @@ export class LevelScene {
     for (const object of view.objects) this.objects.set(object.instanceId, object);
   }
 
-  update(time: number, objectiveObjectIds: ReadonlySet<string>, depletedObjects: ReadonlySet<string>, usedObjects: ReadonlySet<string>, doors: DoorView): void {
+  update(time: number, objectiveObjectIds: ReadonlySet<string>, depletedObjects: ReadonlySet<string>, usedObjects: ReadonlySet<string>, doors: DoorView, self?: SelfState | null): void {
+    if (this.zone.definition.id === CLINIC) {
+      const step = self?.quests[LONG_BLINK]?.stepId;
+      this.darkWards = step === 'blink' || step === 'seal' ? 3 : self?.relay?.next ?? 0;
+    }
     this.harbour?.update(time);
     const nearDoors = new Set<string>();
     if (doors.self) {
@@ -425,7 +441,7 @@ export class LevelScene {
     for (const view of this.objects.values()) {
       if (view.definition.door) this.slideDoor(view, doors, nearDoors);
       const depleted = depletedObjects.has(view.instanceId);
-      const used = usedObjects.has(view.instanceId);
+      const used = usedObjects.has(view.instanceId) || this.blackedOut(view.placement.position.x,view.placement.position.y);
       for (const { part, animate } of view.animated) {
         animate(part, time, view.seed, used);
         part.updateMatrix();
@@ -481,7 +497,7 @@ export class LevelScene {
     const feet = { x: focus.x, y: focus.y - ROOF_FEET, z: focus.z };
     for (const view of [...this.readyViews(), ...this.retiring.values()]) {
       // Cut only the building between the camera and the player.
-      if (this.zone.definition.id === 'floodline') for (const block of view.objects) {
+      if (this.zone.definition.id === 'floodline' || this.zone.definition.id === CLINIC) for (const block of view.objects) {
         const footprint = block.definition.footprint;
         if (!footprint || footprint.width < 4) continue;
         const { x, z } = block.group.position;

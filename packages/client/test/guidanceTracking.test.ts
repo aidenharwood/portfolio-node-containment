@@ -77,3 +77,19 @@ describe('guidance tracking', () => {
     assert.equal(second.target, null);
   });
 });
+
+test('a local case supplies a temporary default and leaves an explicit pin alone', () => {
+  const storage = new MemoryStorage();
+  Object.assign(globalThis, { localStorage: storage });
+  const tracking = new GuidanceTracking(isSlag);
+  tracking.bind('sleeper','the-long-blink');
+  assert.equal(tracking.questPreference(),'the-long-blink');
+  assert.deepEqual(tracking.target,{kind:'quest',questId:'the-long-blink'});
+  assert.equal(storage.values.size,0);
+  tracking.trackResource('slag-heap');
+  tracking.bind('sleeper','the-long-blink');
+  assert.equal(tracking.resourceId,'slag-heap');
+  tracking.untrack();
+  tracking.bind('sleeper');
+  assert.equal(tracking.target,null);
+});

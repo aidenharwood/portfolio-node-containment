@@ -357,7 +357,14 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.research.tick(this.tickNumber);
     this.crafting.tick(this.tickNumber, this.online.values());
     this.trams.tick(this.tickNumber);
-    for (const player of this.online.values()) this.gear.expireBoosts(player, this.tickNumber);
+    for (const player of this.online.values()) {
+      if (player.relay && player.relay.expires <= this.tickNumber) {
+        this.notify(player, 'warning', 'Blackout. Return to ' + player.relay.restart + ' to start again.');
+        player.relay = null;
+        player.markStateDirty();
+      }
+      this.gear.expireBoosts(player, this.tickNumber);
+    }
     this.social.tick(this.tickNumber);
     if (this.tickNumber % CONTRACT_REFRESH_TICKS === 0) for (const player of this.online.values()) this.contracts.refresh(player, true);
     for (const player of this.online.values()) this.flush(player);
@@ -369,6 +376,25 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
 
   saveAll(): void {
     for (const player of this.online.values()) this.store.save(player.persistableRecord());
+  }
+
+  relaySignal(player: Player, effect: Parameters<EffectHost['relaySignal']>[1]): void {
+    const {signal,index,stages,seconds,text} = effect;
+    const expected = player.relay?.signal === signal ? player.relay.next : 0;
+    if (index !== expected) {
+      this.notify(player, 'warning', 'Carry the signal to ' + stages[expected] + ' next.');
+      return;
+    }
+    this.notify(player, 'info', text);
+    player.markStateDirty();
+    const label = stages[index+1];
+    if (!label) {
+      player.relay = null;
+      this.raiseQuestEvent(player, { type:'signal', signal });
+      return;
+    }
+    player.relay = {signal, next:index+1, label, restart:stages[0]!,
+      expires:this.tickNumber + Math.ceil(seconds*1000/this.tickMs)};
   }
 
   startQuest(player: Player, questId: QuestId): void {

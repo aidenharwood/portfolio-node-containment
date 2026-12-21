@@ -32,6 +32,7 @@ import type { Player } from '../world/player.ts';
 export interface EffectHost {
   startQuest(player: Player, questId: QuestId): void;
   raiseQuestEvent(player: Player, event: QuestEvent): void;
+  relaySignal(player: Player, effect: Extract<GameEffect, { type: 'relaySignal' }>): void;
   teleport(player: Player, location: WorldLocation): void;
   notify(player: Player, tone: NoticeTone, text: string): void;
   openShop(player: Player, shopId: string, vendorInstanceId: string | null): void;
@@ -70,6 +71,8 @@ export class EffectRunner {
         return this.grantExperience(player, equippedStyleSkill(player.record.equipment, this.content.items), effect.amount);
       case 'startQuest':
         return this.host.startQuest(player, effect.questId);
+      case 'relaySignal':
+        return this.host.relaySignal(player, effect);
       case 'emitSignal':
         return this.host.raiseQuestEvent(player, { type: 'signal', signal: effect.signal });
       case 'setFlag':
