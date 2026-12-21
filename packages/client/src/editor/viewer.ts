@@ -274,7 +274,16 @@ function start(root: HTMLElement, services: ViewerServices): void {
     survey.setAttribute('aria-pressed', String(on));
     preview3d.setSurvey(on);
   });
-  previewControls.append(survey, gameAngle);
+  preview3d.setHd(state.hd === true);
+  const hd = element('button', { type: 'button', 'aria-pressed': String(preview3d.hd), title: 'HD mode: material grain, highlights, ambient occlusion, lit edges and floor reflections' }, 'HD');
+  hd.addEventListener('click', () => {
+    const on = !preview3d.hd;
+    preview3d.setHd(on);
+    hd.setAttribute('aria-pressed', String(on));
+    state = { ...state, hd: on };
+    history.replaceState(null, '', writeViewState(state));
+  });
+  previewControls.append(hd, survey, gameAngle);
   preview.append(previewControls);
 
   let cameraKey = '';

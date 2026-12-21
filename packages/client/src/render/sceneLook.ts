@@ -1,11 +1,12 @@
-import { ACESFilmicToneMapping, Color, CustomBlending, DirectionalLight, FogExp2, HalfFloatType, HemisphereLight, LinearSRGBColorSpace, MathUtils, OneFactor, PCFSoftShadowMap, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, ZeroFactor, type Camera, type Scene, type Object3D } from 'three';
+import { ACESFilmicToneMapping, Color, CustomBlending, DepthTexture, DirectionalLight, FogExp2, HalfFloatType, HemisphereLight, LinearSRGBColorSpace, MathUtils, OneFactor, PCFSoftShadowMap, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, ZeroFactor, type Camera, type Scene, type Object3D } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { HdPass } from './hdPass.ts';
 import { assignLights, type LightAssignment } from './lightAssignment.ts';
-import { buildFieldLightGrid, clearFieldLights, FIELD_LIGHT_LIMIT, fieldLightFade, KEY_LIGHT_OFFSET, setFieldAtmosphere, setFieldLights, setFieldTime, type FieldLight } from './voxel/fieldLights.ts';
+import { buildFieldLightGrid, clearFieldLights, FIELD_LIGHT_LIMIT, fieldLightFade, KEY_LIGHT_OFFSET, setFieldAtmosphere, setFieldHd, setFieldLights, setFieldMirrorMask, setFieldTime, type FieldLight } from './voxel/fieldLights.ts';
 import { lighten } from './voxel/palette.ts';
 import { SkyDome } from './sky/skyDome.ts';
 import { createSkyLook, skyLookFor } from './sky/skyLook.ts';
@@ -227,6 +228,7 @@ export class SceneLook {
   readonly renderer: WebGLRenderer;
   private readonly composer: EffectComposer;
   private readonly bloom = new UnrealBloomPass(new Vector2(256, 256), BLOOM_STRENGTH, BLOOM_RADIUS, BLOOM_THRESHOLD);
+  private readonly hd = new HdPass();
   private graphics: GameSettings = DEFAULT_SETTINGS;
   private pixelRatio = 1;
   private glowStrength = 1;
@@ -279,6 +281,8 @@ export class SceneLook {
 
     this.composer = new EffectComposer(this.renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
     this.composer.addPass(new RenderPass(scene, camera));
+    this.hd.watch(camera);
+    this.composer.addPass(this.hd);
     this.composer.addPass(this.bloom);
     Object.assign(this.output.uniforms, { hotCore: this.hotCore });
     this.output.material.fragmentShader = this.output.material.fragmentShader
@@ -365,7 +369,23 @@ export class SceneLook {
       this.keyLight.shadow.map = null;
     }
     this.keyLight.castShadow = settings.shadows !== 'off';
+    this.setHd(settings.hd);
     return needsResize;
+  }
+
+  get hdActive(): boolean {
+    return this.hd.enabled;
+  }
+
+  setHd(on: boolean): void {
+    if (on === this.hd.enabled) return;
+    this.hd.enabled = on;
+    for (const target of [this.composer.renderTarget1, this.composer.renderTarget2]) {
+      target.depthTexture?.dispose();
+      target.depthTexture = on ? new DepthTexture(target.width, target.height) : null;
+      target.dispose();
+    }
+    setFieldHd(on);
   }
 
   reachTo(reach: number | null): void {
@@ -493,7 +513,9 @@ export class SceneLook {
     setFieldTime(this.time);
     camera.updateMatrixWorld();
     setFieldLights(this.activeFieldLights, camera.matrixWorldInverse);
+    setFieldMirrorMask(this.hd.enabled);
     this.composer.render(delta);
+    setFieldMirrorMask(false);
     clearFieldLights();
   }
 
@@ -503,6 +525,7 @@ export class SceneLook {
 
   dispose(): void {
     this.sky.dispose();
+    this.hd.dispose();
     this.composer.dispose();
     this.renderer.dispose();
   }

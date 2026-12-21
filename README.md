@@ -33,7 +33,7 @@ Open http://localhost:5173. The Vite client proxies `/ws` to the game server on 
 
 - Left-click to walk or to do the default action. Hover anything interactive to see its bubble; right-click for every option.
 - Drag, middle-drag or Q/E to rotate the camera. Use the arrow keys to tilt, scroll to zoom, and Home to reset.
-- 1–8 (or F1–F8) switch the side panel tabs. M opens the world map. Enter opens chat. Hotkeys are ignored while you are typing in a text field; Escape leaves the field.
+- 1–8 (or F1–F8) switch the side panel tabs. M opens the world map. H toggles HD mode. Enter opens chat. Hotkeys are ignored while you are typing in a text field; Escape leaves the field.
 
 Environment variables for the server: `GAME_SERVER_PORT` (default 7420), `DATABASE_PATH` (default `data/containment.sqlite`) and `CLIENT_DIST_PATH`. For the client dev server, `GAME_SERVER_URL` sets the proxy target.
 
