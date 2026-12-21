@@ -301,7 +301,7 @@ export class GameRenderer {
     this.look.followFocus(viewDistance);
     this.look.aimKeyLight(focus, viewDistance);
     this.look.matchBloomToDistance(viewDistance);
-    this.zone.update(time, overlay.objectiveObjectIds, this.world.depletedObjects, this.world.usedObjects, { open: this.world.openDoors, self: this.world.selfEntity?.to ?? null });
+    this.zone.update(time, overlay.objectiveObjectIds, this.world.depletedObjects, this.world.usedObjects, { open: this.world.openDoors, self: this.world.selfEntity?.to ?? null }, this.world.self);
     this.zone.updateCutaway(this.cameraRig.camera.position, focus, this.world.selfEntity?.to ?? null);
     if (this.rock) cutRockAlong(this.cameraRig.camera.position, focus);
     this.look.updateLights(this.zone.lights, delta, time, focus);

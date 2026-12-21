@@ -22,6 +22,7 @@ export class GuidanceTracking {
   private readonly isResource: (id: string) => boolean;
   private characterId: CharacterId | null = null;
   private current: GuidanceTarget | null = null;
+  private suggested: GuidanceTarget | null = null;
   private readonly listeners = new Set<() => void>();
 
   constructor(isResource: (id: string) => boolean) {
@@ -29,11 +30,12 @@ export class GuidanceTracking {
   }
 
   get target(): GuidanceTarget | null {
-    return this.current;
+    return this.current ?? this.suggested;
   }
 
   get questId(): QuestId | null {
-    return this.current?.kind === 'quest' ? this.current.questId : null;
+    const target = this.target;
+    return target?.kind === 'quest' ? target.questId : null;
   }
 
   get resourceId(): WorldObjectId | null {
@@ -44,7 +46,10 @@ export class GuidanceTracking {
     return this.current?.kind === 'resource' ? false : this.questId;
   }
 
-  bind(characterId: CharacterId): void {
+  // The local case is a default only. Never overwrite the player's pin
+  // or carry this suggestion into another district or character.
+  bind(characterId: CharacterId, localCase?: QuestId): void {
+    this.suggested = localCase ? { kind:'quest', questId:localCase } : null;
     if (this.characterId === characterId) return;
     this.characterId = characterId;
     try {

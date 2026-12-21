@@ -1,4 +1,4 @@
-import { SPILL, SPILL_WIDTH, CLINIC_DOOR, FLOODLINE_ROUTES, FLOODLINE, WORKS, ARRIVAL, HEADHOUSE, INTAKE } from '../../packages/shared/src/content/span/meridian.ts';
+import { CLINIC, ADMISSIONS, SPILL, SPILL_WIDTH, CLINIC_DOOR, FLOODLINE_ROUTES, FLOODLINE, WORKS, ARRIVAL, HEADHOUSE, INTAKE } from '../../packages/shared/src/content/span/meridian.ts';
 import { MAP_LEGEND } from '../../packages/shared/src/world/tiles.ts';
 import type { TileRect } from '../../packages/shared/src/world/geometry.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
@@ -319,6 +319,8 @@ function spill(): DistrictLayout {
   paint(42,12,11,8,'.');
   paint(44,19,7,1,'!');
   put('c4-clinic',43,14);
+  put('c4-down',44,20);
+  put('c4-up',42,39);
   put('sp-marker',42,19);
   put('sp-marker',52,19);
   put('fl-waste',53,15);
@@ -343,4 +345,49 @@ function spill(): DistrictLayout {
     ambience:{darkness:0.75,tint:'#ba9df3',fog:'#33173c',sky:'#130e29',weather:['rain','mist'],haze:0.94}};
 }
 
-export const MERIDIAN_LAYOUTS = [floodline(),spill(),works()];
+// A circuit of three sleep wards surrounds an isolated bed. The middle
+// walk runs straight from the bed to the emergency lift, even mid-case.
+function sleepClinic(): DistrictLayout {
+  const b=blueprint(CLINIC,46,46);
+  const {paint,put,enemy,area}=b;
+  area('sleep-floor','C4 Sleep Clinic',{x:0,y:0,width:46,height:46},false);
+  function room(id:string,name:string,x:number,y:number,width:number,height:number,safe=false) {
+    paint(x-1,y-1,width+2,height+2,'#');
+    paint(x,y,width,height,'.');
+    area(id,name,{x,y,width,height},safe);
+    put('sp-marker',x+1,y+1);
+    put('sp-marker',x+width-2,y+height-2);
+  }
+  room('registry','Admissions',12,32,22,10,true);
+  room('pulse','1 · Pulse',3,15,12,13);
+  room('voice','2 · Voice',13,3,20,9);
+  room('sight','3 · Sight',31,15,12,13);
+  room('bed-eight','Bed 08',18,16,10,12);
+  for(const x of [8,35]){
+    paint(x,8,3,8,'=');
+    paint(x,27,3,11,'=');
+    paint(x===8?8:32,8,6,3,'=');
+    paint(x===8?8:33,35,5,3,'=');
+  }
+  paint(21,11,4,6,'=');
+  paint(21,27,4,6,'=');
+  paint(20,23,6,1,'!');
+  paint(18,39,10,1,'!');
+  put('c4-exit',21,40);
+  put('c4-register',17,35);
+  put('c4-pulse',7,18);
+  put('c4-voice',22,5);
+  put('c4-sight',36,18);
+  put('c4-bed',21,19);
+  for(const x of [4,12,32,40]) for(const y of [18,23]) put('c4-pod',x,y);
+  for(const x of [17,27]) put('c4-pod',x,5);
+  for(const x of [15,30]) put('c4-pod',x,38);
+  for(const x of [5,39]) put('w1-residue',x,21);
+  for(const x of [10,34]) enemy('c4-orderly',x,24);
+  for(const x of [18,27]) enemy('c4-orderly',x,9);
+  for(const x of [20,25]) enemy('c4-blink',x,24);
+  return {...b.bake(),name:'C4 Sleep Clinic',subtitle:'MCorp Somatics',tier:1,region:'kestrel-reach',
+    anchors:{arrival:ADMISSIONS},ambience:{darkness:0.78,tint:'#af9dff',fog:'#170e2a',weather:[],haze:0.7}};
+}
+
+export const MERIDIAN_LAYOUTS = [floodline(),spill(),works(),sleepClinic()];

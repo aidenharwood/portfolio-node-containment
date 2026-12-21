@@ -1,3 +1,4 @@
+import { CLINIC_BUILDERS } from './clinicModels.ts';
 import { SPILL_BUILDERS } from './spillModels.ts';
 import { RINSE_ROW_BUILDERS } from './rinseRowModels.ts';
 import { VoxelModel } from '../voxel/voxelModel.ts';
@@ -357,6 +358,7 @@ function hatch() {
 export const MERIDIAN_BUILDERS = {
   ...RINSE_ROW_BUILDERS,
   ...SPILL_BUILDERS,
+  ...CLINIC_BUILDERS,
   rationScanner, tenement, uplinkTower, filterTower, rigShop:()=>shop(false), medBay:()=>shop(true),
   eelBar:()=>counter('EEL'), cupBar:()=>counter('CUP'), boltBar:()=>counter('BOLT'), magBike:bike, signalLamp:lamp, doseVend:()=>box(false),
   hotline:()=>box(true), effluent:drums, isolationGate:barrier, meridianPier:()=>counter('BUS'),

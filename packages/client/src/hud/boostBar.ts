@@ -14,7 +14,8 @@ interface Chip {
 }
 
 export class BoostBar {
-  readonly element = h('section', { className: 'hud-boosts', hidden: true, ariaLabel: 'Active boosts' });
+  readonly element = h('section', { className: 'hud-boosts', hidden: true, ariaLabel: 'Active effects' });
+  private readonly relay = h('div', { className: 'boost-chip relay-countdown', role: 'timer' });
   private readonly chips = new Map<string, Chip>();
   private boosts: readonly BoostView[] = [];
   private receivedAt = 0;
@@ -29,6 +30,15 @@ export class BoostBar {
       this.rebuild();
     }
     const elapsed = now - this.receivedAt;
+    const relay = world.self?.relay;
+    if (relay) {
+      if (!this.relay.parentElement) this.element.prepend(this.relay);
+      const remaining = Math.max(0, relay.remainingMs - elapsed);
+      const text = relay.label + ' · ' + Math.ceil(remaining/1000) + 's';
+      if (this.relay.textContent !== text) this.relay.textContent = text;
+      this.relay.dataset.state = remaining <= 10000 ? 'ending' : 'active';
+    } else if (this.relay.parentElement) this.relay.remove();
+    this.element.hidden = !relay && !this.boosts.length;
     for (const boost of this.boosts) {
       const chip = this.chips.get(boost.itemId);
       if (!chip) continue;
@@ -62,7 +72,6 @@ export class BoostBar {
       const allSuperseded = groups.length > 0 && groups.every((group) => group.stats.every((id) => superseded.has(id)));
       chip.element.dataset.state = allSuperseded ? 'superseded' : 'active';
     }
-    this.element.hidden = this.boosts.length === 0;
   }
 
   private createChip(boost: BoostView): Chip {

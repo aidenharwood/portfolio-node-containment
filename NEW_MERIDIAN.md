@@ -68,19 +68,22 @@ Shared kitchens ─┴──── The Cut ────────── South 
 
 **The Cut** sells implants without serial numbers. Visit Ro at PIN for a Steady Pin (+2 accuracy) or Jax at LOOP for a Quiet Loop (+2 cognitive ward). Trade with either the dealer or the booth. Each costs 32 scrip. At Engineering 4, use the fabricator opposite the stalls to make either implant from scrap plating, two copper wire and trace dust.
 
+**The Long Blink** opens after Unit Thirteen. Talk to Nell beneath the SLEEP sign. Check Bed 08’s file in Admissions, then carry her last waking memory through Pulse, Voice and Sight. Each transfer gives you 45 seconds. A blackout, an early exit or a disconnect resets the circuit. The emergency lift remains open. Capture a Borrowed Blink alive, seal the bed and return to Nell.
+
+Clearing C4 opens the linen lift between the clinic and the Cut. The night dispensary stocks Wake Strips, which restore 4 integrity and give +3 cognitive ward for three minutes. You can also synthesise them at Biochemistry 6.
+
 ## Planned districts
 
 | District | Walk there for | Facility and containment rule | Lasting reward |
 | --- | --- | --- | --- |
-| The Spill, west of Floodline | Informal housing under tram arches, med vendors and a bootleg implant trade | C4 Sleep Clinic. Keep a borrowed memory awake through a rotating blackout | Night dispensary and a maintenance cut-through |
 | Furnace Mile, beyond the outfall | Shift change, drone breaking, rail freight and component foundries | F2 Induction Hall. De-energise a moving machine in the order its workers disappeared | Reopened freight bridge and alloy recipes |
 | Meridian Central | Market exchange, courier routes and a tram interchange | T0 Platform Zero. Identify the extra train from its impossible timetable and seal it empty | Cross-city transfer and lost freight |
 | Crown Heights | Corporate arcologies, biometric gates and the MCorp registry | A5 Records. Reconcile two versions of a resident before the older one is deleted | Registry access and the source of Unit 13’s lease |
 
-Next, open C4 beneath the clinic. Then extend the east bank beyond the outfall to Furnace Mile.
+Next, extend the east bank beyond the outfall to Furnace Mile.
 
 ## Building and checking the district
 
-Edit [the district generator](scripts/span/meridian.ts) and run `node scripts/span/writeMeridian.ts`. The [levels](packages/shared/src/content/span/meridian.ts) own arrivals. The [object catalogue](packages/shared/src/content/span/waterworks.ts) links the [case](packages/shared/src/content/span/quests/meridian.ts) to the [street models](packages/client/src/render/models/meridianModels.ts) and [surface materials](packages/client/src/render/world/floodlineGround.ts).
+Edit [the district generator](scripts/span/meridian.ts) and run `node scripts/span/writeMeridian.ts`. Run `node scripts/span/cutSquares.ts` to regenerate the index when adding a district or floor. The [levels](packages/shared/src/content/span/meridian.ts) own arrivals. The [object catalogue](packages/shared/src/content/span/waterworks.ts) links the [case](packages/shared/src/content/span/quests/meridian.ts) to the [street models](packages/client/src/render/models/meridianModels.ts) and [surface materials](packages/client/src/render/world/floodlineGround.ts).
 
 Run `node --test packages/server/test/{meridian,meridianMarket,rinseRow,spill}.test.ts` for the empty-pack case and the tram round trip. Check early entry, defeat, reconnects, repeat visits and a second operative’s independent seal. On a phone, check scanner selection, map pins and the W1 entrance at default zoom.

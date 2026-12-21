@@ -683,7 +683,7 @@ export class WorldMap {
       const small = frame.scale < 3.6;
       context.font = '700 ' + (small ? 10 : 12) + 'px "Rajdhani", sans-serif';
       for (const { id, name, rect, safe } of level.areas) {
-        if (id === 'district' || id === 'spill' || id === 'reservoir') continue;
+        if (id === 'district' || id === 'spill' || id === 'sleep-floor' || id === 'reservoir') continue;
         const text = id === 'boundary' ? 'W1 · AIRLOCK' : id === 'admissions' ? 'C4 · CLINIC' : name.toUpperCase();
         const x = frame.offsetX + (rect.x + rect.width / 2) * frame.scale;
         const offset = id === 'tram-terminal' ? -12 : frame.scale < READABLE_SCALE ? 0 : 2 * frame.scale;

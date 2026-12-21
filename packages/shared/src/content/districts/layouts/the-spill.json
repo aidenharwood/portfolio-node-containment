@@ -625,6 +625,8 @@
     { "id": "the-spill-fl-vend-15-54", "object": "fl-vend", "at": { "x": 15, "y": 54 } },
     { "id": "the-spill-fl-bolt-22-54", "object": "fl-bolt", "at": { "x": 22, "y": 54 } },
     { "id": "the-spill-c4-clinic-43-14", "object": "c4-clinic", "at": { "x": 43, "y": 14 } },
+    { "id": "the-spill-c4-down-44-20", "object": "c4-down", "at": { "x": 44, "y": 20 } },
+    { "id": "the-spill-c4-up-42-39", "object": "c4-up", "at": { "x": 42, "y": 39 } },
     { "id": "the-spill-sp-marker-42-19", "object": "sp-marker", "at": { "x": 42, "y": 19 } },
     { "id": "the-spill-sp-marker-52-19", "object": "sp-marker", "at": { "x": 52, "y": 19 } },
     { "id": "the-spill-fl-waste-53-15", "object": "fl-waste", "at": { "x": 53, "y": 15 } },

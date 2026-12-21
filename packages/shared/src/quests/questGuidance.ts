@@ -196,16 +196,24 @@ export function npcIdsForObjective(
   );
 }
 
+export function nextRelayObject(objective: QuestObjective, relay?: {signal:string; next:number}): WorldObjectId | undefined {
+  if (objective.type !== 'signal' || !objective.inOrder) return undefined;
+  return objective.searchObjects?.[relay?.signal === objective.signal ? relay.next : 0];
+}
+
 export function objectiveObjectIds(
   log: QuestLog,
   quests: ReadonlyMap<QuestId, QuestDefinition>,
   preferred: QuestId | null,
   objects: ReadonlyMap<WorldObjectId, WorldObjectDefinition> = new Map(),
   recipes: ReadonlyMap<string, RecipeDefinition> = new Map(),
+  relay?: {signal:string; next:number},
 ): Set<WorldObjectId> {
   const ids = new Set<WorldObjectId>();
   for (const objective of openObjectives(log, quests, preferred)) {
-    for (const id of objectIdsForObjective(objective, objects, recipes)) ids.add(id);
+    const next = nextRelayObject(objective, relay);
+    if (next) ids.add(next);
+    else for (const id of objectIdsForObjective(objective, objects, recipes)) ids.add(id);
   }
   return ids;
 }

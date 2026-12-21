@@ -94,6 +94,7 @@ export type WorldObjectModel =
   | 'shipRadio'
   | 'shipFunnel'
   | 'rationScanner' | 'tenement' | 'filterTower' | 'uplinkTower' | 'rigShop' | 'medBay' | 'eelBar' | 'cupBar' | 'boltBar'
+  | 'pulseRelay' | 'voiceRelay' | 'sightRelay' | 'loopBed' | 'wardPod' | 'wardRegister' | 'clinicLift' | 'clinicHatch'
   | 'hotBunks' | 'podCourt' | 'spillLight' | 'spillSign' | 'rentClock'
   | 'pinBooth' | 'loopBooth' | 'nightBooth' | 'sleepClinic'
   | 'coinWash' | 'patchBooth' | 'dryingRack' | 'callBox' | 'lintTrap'

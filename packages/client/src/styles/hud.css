@@ -4496,6 +4496,14 @@
   pointer-events: auto;
 }
 
+.boost-chip.relay-countdown {
+  color: #c2ffdf;
+  font: 700 14px/1.3 'Rajdhani', sans-serif;
+  font-variant-numeric: tabular-nums;
+  padding: 5px 10px;
+  pointer-events: none;
+}
+
 .boost-chip[data-state='ending'] {
   border-color: var(--color-warning);
   animation: boost-ending 1s ease-in-out infinite;

@@ -138,7 +138,7 @@ const OWNED = new WeakMap<TileLayout, { readonly definition: ResolvedLevel; read
 
 export function ownedLayoutOf(definition: ResolvedLevel, layout: SceneLayout): OwnedLayout {
   const { land } = definition.definition;
-  if (definition.definition.id === 'stillwater') return { width: layout.width, height: layout.height, tileAt: p => layout.tileAt(p), heightAt: p => layout.heightAt(p), stillwater: true };
+  if (definition.definition.id === 'stillwater' || definition.definition.id === 'c4-sleep') return { width: layout.width, height: layout.height, tileAt: p => layout.tileAt(p), heightAt: p => layout.heightAt(p), stillwater: true, clinic: definition.definition.id === 'c4-sleep' };
   if (definition.definition.id === 'floodline') return { width: layout.width, height: layout.height, tileAt: p => layout.tileAt(p), heightAt: p => layout.heightAt(p), floodline: true };
   if (!land) return layout;
   const known = OWNED.get(layout);

@@ -86,6 +86,9 @@ export class Player {
   nextConsumableTick = 0;
   boosts: ActiveBoost[] = [];
   boostTick = 0;
+  // A relay is a single uninterrupted run. Quest steps before and after it
+  // persist normally, but leaving the floor drops a live signal.
+  relay: { signal: string; next: number; label: string; expires: number; restart: string } | null = null;
   lastCombatTick = -Infinity;
   lastNoteTick = -Infinity;
   lastChaseTarget: TilePoint | null = null;
@@ -114,6 +117,10 @@ export class Player {
   }
 
   relocate(location: WorldLocation): void {
+    if (this.relay) {
+      this.relay = null;
+      this.markStateDirty();
+    }
     this.record = { ...this.record, location };
     this.position = location.position;
     this.path = [];

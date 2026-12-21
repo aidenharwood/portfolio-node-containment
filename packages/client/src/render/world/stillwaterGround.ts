@@ -51,9 +51,34 @@ function deck(kind:TileKindId,x:number,z:number,zone:ReturnType<typeof gallery>)
   return zone.deck;
 }
 
-export function paintStillwater(c:VoxelCanvas,kind:TileKindId,tx:number,ty:number):void {
+function ward(tx:number,ty:number) {
+  if (ty>=31) return {deck:0x254452,accent:ice};
+  if (ty<=12) return {deck:0x40355d,accent:0xc478ff};
+  if (tx<17) return {deck:0x56384a,accent:0xff9438};
+  if (tx>28) return {deck:0x214245,accent:0x52ffb9};
+  return {deck:0x492946,accent:0xff5094};
+}
+
+// Porcelain tiles and an ECG trace running down the centre of each ward.
+function porcelain(kind:TileKindId,x:number,z:number,zone:ReturnType<typeof ward>) {
+  const u=x%R,v=z%R;
+  if(kind==='hazard') return (x+z)%10<5 ? zone.accent : ink;
+  if(kind==='grate') return !u || !v ? edge : u===2 && v<5 ? zone.accent : (u+v)%2 ? 0x353655 : ink;
+  const strip = z<13*R ? z-8*R : x<17*R ? x-9*R : x>29*R ? x-36*R : x-23*R;
+  const beat = (z<13*R ? x : z)%40;
+  if(Math.abs(strip)<=6) {
+    if(strip===-6 || strip===6) return edge;
+    if(Math.abs(strip - (beat===9 ? -3 : beat===10 ? 4 : 0)) < (beat===9 || beat===10 ? 3 : 1)) return zone.accent;
+    return ink;
+  }
+  if(!u || !v) return 0x151729;
+  if((u===2 || u===6) && v===2) return edge;
+  return zone.deck;
+}
+
+export function paintStillwater(c:VoxelCanvas,kind:TileKindId,tx:number,ty:number,clinic=false):void {
   const wear=noise3(tx,ty,0,83);
-  const zone=gallery(tx,ty);
+  const zone=clinic?ward(tx,ty):gallery(tx,ty);
   for(let x=tx*R;x<(tx+1)*R;x++) for(let z=ty*R;z<(ty+1)*R;z++) {
     c.set(x,0,z,ink);
     if (kind==='water' || kind==='coolant') continue;
@@ -66,7 +91,7 @@ export function paintStillwater(c:VoxelCanvas,kind:TileKindId,tx:number,ty:numbe
       }
       continue;
     }
-    const color=deck(kind,x,z,zone);
+    const color=clinic?porcelain(kind,x,z,zone):deck(kind,x,z,zone);
     const lit=color===ice || color===scarlet || (color===zone.accent && (x+z)%16<4);
     c.set(x,1,z,lit ? color : jitter(jitter(color,0.026,wear),0.018,noise3(x,z,1)),lit?VOXEL_EMISSIVE:undefined);
   }
