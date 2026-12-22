@@ -9,7 +9,7 @@ New Meridian is the only world. It is one street level, the storeys that stand o
 | Level | Holds | Depth |
 | ----- | ----- | ----- |
 | `floodline` | The Spill (x 0–63) and Floodline (x 64–159), side by side | street |
-| `floodline-2` to `floodline-7` | The upper floors and roofs of Block 12, the MCorp Relay and their neighbours | storeys |
+| `floodline-2` to `floodline-7` | The upper floors and roofs of every building in both districts | storeys |
 | `stillwater` | The W1 Stillwater Works | underground |
 | `c4-sleep` | The C4 Sleep Clinic | underground |
 
@@ -103,7 +103,7 @@ The rest is judgement:
 
 - **Districts meet at exits.** An open exit is at least nine tiles wide. Only a door, a bridge or a gate may be narrower, and it is marked `gate`. **Checked.**
 - **No floor opens onto the void.** Every exit meets the floor of its neighbour. **Checked.**
-- **Two ways in.** On a level with more than one district, a district has at least two exits. A deliberate cul-de-sac sets `deadEnd`. **Checked.**
+- **Two ways in.** On a level with more than one district, a district has at least two exits. A deliberate cul-de-sac sets `deadEnd`, and a storey is reached by its stairs and lifts instead. **Checked.**
 - **Walk first.** Every place can be reached on foot from the arrival point. Trams, ferries and lifts are shortcuts.
 
 ## People, creatures and services

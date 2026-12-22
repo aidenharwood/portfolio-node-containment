@@ -109,8 +109,10 @@ class Floor {
     if (stance === 'free') return undefined;
     if (stance === 'seat') return SOUTH_FIRST.map((side) => BACK[side]).find((side) => FURNITURE[this.beside(tile, side)]?.surface);
     const against = (facing: Facing): string => this.beside(tile, BACK[facing]);
-    const walls = SOUTH_FIRST.filter((facing) => BACKING.has(against(facing)));
-    const backed = walls.length > 0 ? walls : BACK_TO_BACK.filter((facing) => FURNITURE[against(facing)]?.stance === 'backed');
+    const [wide, tall] = [this.beside(tile, 'east') === COVERED, this.beside(tile, 'south') === COVERED];
+    const lies = (facing: Facing): boolean => wide === tall || SIDEWAYS.has(facing) === tall;
+    const walls = SOUTH_FIRST.filter((facing) => lies(facing) && BACKING.has(against(facing)));
+    const backed = walls.length > 0 ? walls : BACK_TO_BACK.filter((facing) => lies(facing) && FURNITURE[against(facing)]?.stance === 'backed');
     const inLine = (facing: Facing): number => {
       const sides: readonly Facing[] = SIDEWAYS.has(facing) ? ['north', 'south'] : ['west', 'east'];
       return sides.reduce((sum, side) => sum + this.run(tile, side) * 2 + (FURNITURE[this.beside(tile, side)] ? 1 : 0), 0);

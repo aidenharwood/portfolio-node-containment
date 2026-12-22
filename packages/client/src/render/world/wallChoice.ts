@@ -16,6 +16,7 @@ export interface StreetSpot {
   readonly glow: number | null;
   readonly neon: number | null;
   readonly aloft?: boolean;
+  readonly bare?: boolean;
 }
 
 const COLD_LIGHT = 0x9fe6ff;
@@ -24,23 +25,23 @@ const chosen = <T,>(share: number, options: readonly T[]): T => options[Math.min
 const lit = (piece: string, glow: number | null): FaceLayer => (glow === null ? { piece } : { piece, glow });
 const behind = (detail: number, glow: number | null): FaceLayer => lit(PIECE.backroom(glow === null ? 'dark' : chosen(detail, SCENES)), glow);
 
-export function streetFace(material: StreetMaterial, { pick, detail, window, hollow, glow, neon, aloft = false }: StreetSpot): FaceLayer[] {
+export function streetFace(material: StreetMaterial, { pick, detail, window, hollow, glow, neon, aloft = false, bare = false }: StreetSpot): FaceLayer[] {
   const layers: FaceLayer[] = [{ piece: PIECE.shell(material, window) }];
   const awake = glow !== null;
   if (window && material === 'cladding') layers.push(lit(PIECE.shopWindow(chosen(pick, SHOP_WINDOWS), awake), glow));
   else if (window) layers.push(lit(PIECE.habWindow(material, chosen(pick, HAB_WINDOWS), awake), glow));
-  else if (pick < 0.62) layers.push({ piece: PIECE.blank(chosen(detail, aloft ? BLANKS_ON[material].filter((name) => BLANKS_ALOFT.has(name)) : BLANKS_ON[material])) });
+  else if (pick < 0.62 && !bare) layers.push({ piece: PIECE.blank(chosen(detail, aloft ? BLANKS_ON[material].filter((name) => BLANKS_ALOFT.has(name)) : BLANKS_ON[material])) });
   if (window && hollow) layers.push(behind(detail, glow));
   if (neon !== null) layers.push({ piece: PIECE.tube, glow: neon });
   return layers;
 }
 
-export function corporateFace({ pick, detail, window, hollow }: StreetSpot): FaceLayer[] {
+export function corporateFace({ pick, detail, window, hollow, bare = false }: StreetSpot): FaceLayer[] {
   const layers: FaceLayer[] = [{ piece: PIECE.shell('corporate', window) }];
   if (window) {
     layers.push({ piece: PIECE.ribbon(window), glow: COLD_LIGHT });
     if (hollow) layers.push(behind(detail, COLD_LIGHT));
-  } else if (pick < 0.55) layers.push({ piece: PIECE.badge(chosen(detail, BADGES)) });
+  } else if (pick < 0.55 && !bare) layers.push({ piece: PIECE.badge(chosen(detail, BADGES)) });
   return layers;
 }
 

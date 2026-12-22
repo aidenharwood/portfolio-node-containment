@@ -38,7 +38,7 @@ function findExitIssues(district: DistrictDefinition, level: ResolvedLevel, repo
   for (const [exitId, exit] of exits) {
     if (!exit.gate && exit.tiles.length < MIN_EXIT_WIDTH) report(`exit "${exitId}" is ${exit.tiles.length} wide; open exits need ${MIN_EXIT_WIDTH}`);
   }
-  if (level.definition.districts.length > 1 && exits.length < 2 && !district.deadEnd) {
+  if (level.definition.districts.length > 1 && !level.definition.storey && exits.length < 2 && !district.deadEnd) {
     report(`has ${exits.length} exit(s); a district needs two ways in unless it is a dead end`);
   }
 }

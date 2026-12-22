@@ -75,6 +75,7 @@ const INSIDE: readonly WorldObjectDefinition[] = [
   { ...fixture({ id: 'capsule-bunk', model: 'capsuleBunk', name: 'Sleeping capsules', size: [2, 1], homes: ['home'], examine: 'Two berths, one curtain and a card slot. The pillow is still warm.' }), furnishing: { mount: 'backed', homes: ['home'], inRows: true } },
   { ...fixture({ id: 'turnstile', model: 'turnstile', name: 'Turnstile', homes: ['civic', 'works'], examine: 'It counts people in and people out. The totals have not matched since spring.' }), furnishing: { mount: 'free', homes: ['civic', 'works'], inRows: true } },
   fixture({ id: 'boiler', model: 'boiler', name: 'Steam boiler', size: [2, 2], homes: ['wet', 'works'], examine: 'Hot enough to scald paint. Something inside is humming in tune.', light: { color: '#ff8a3a', radius: 4, intensity: 0.8, flicker: true } }),
+  fixture({ id: 'watching-eye', model: 'watchingEye', name: 'The C4 eye', size: [4, 1], homes: ['street', 'garden', 'works'], examine: 'It never blinks. The staff take turns to check.', light: { color: '#63ffb0', radius: 7, intensity: 1.1 } }),
   fixture({ id: 'pigeon-loft', model: 'pigeonLoft', name: 'Relay loft', size: [2, 1], homes: ['street', 'garden'], examine: 'Relay pigeons nest here. Each one carries a chip somebody else is looking for.' }),
 ];
 

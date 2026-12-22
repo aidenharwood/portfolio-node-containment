@@ -108,10 +108,6 @@ export function lattice(b: ModelBuilder, { foot, head, base, top, bays, leg = 0.
   }
 }
 
-const OCCUPANT: Outline = [[-0.24, 0], [0.24, 0], [0.23, 0.42], [0.09, 0.56], [0.11, 0.66], [0.06, 0.82], [-0.06, 0.82], [-0.11, 0.66], [-0.09, 0.56], [-0.23, 0.42]];
-
-export const occupant = (b: ModelBuilder, panel: Panel, x: number, sill: number, lift = LIFT * 2): void => decal(b, panel, OCCUPANT.map(([u, v]): Pair => [x + u, sill + v]), of('graphiteDeep'), lift);
-
 const RAIL = 0.95;
 
 export function railing(b: ModelBuilder, [x0, x1]: Pair, y: number, z: number, look: Hue = 'hazard'): void {
@@ -127,20 +123,6 @@ export function railing(b: ModelBuilder, [x0, x1]: Pair, y: number, z: number, l
 export function rungs(b: ModelBuilder, x: number, z: number, [from, to]: Pair, look: Hue = 'steelLight'): void {
   for (const side of [-1, 1]) slab(b, [x + side * 0.18 - 0.02, from, z - 0.02], [x + side * 0.18 + 0.02, to, z + 0.02], 0, of(look));
   for (let y = from + 0.24; y < to - 0.06; y += 0.28) slab(b, [x - 0.16, y, z - 0.014], [x + 0.16, y + 0.03, z + 0.014], 0, of('steelLight'));
-}
-
-export function pod(b: ModelBuilder, [x, y]: Pair, z: number, glow: Neon | null, seed: number): void {
-  moulded(b, chamfered([x, y], [1.06, 1.06], 0.2), z, z + 0.34, 0.07, seed % 3 === 0 ? PLUM : seed % 3 === 1 ? GREY : BLUE);
-  const face = south(x, y, z + 0.34);
-  decal(b, face, chamfered([0, 0.05], [0.76, 0.62], 0.15), glow ? lit(glow) : of('glass'), LIFT);
-  if (glow) {
-    const bright: Neon = glow === 'dimWarm' ? 'warm' : glow === 'dimCyan' ? 'cyan' : 'pink';
-    if (seed % 2 === 0) for (let slat = 0; slat < 3; slat++) patch(b, face, [0, 0.26 - slat * 0.1], [0.66 - (slat === 0 ? 0.16 : 0), 0.05], of('graphiteDeep'), LIFT * 2);
-    else decal(b, face, [[-0.2, -0.2], [0.02, -0.2], [0.0, 0.02], [-0.05, 0.12], [-0.13, 0.12], [-0.18, 0.02]], of('graphiteDeep'), LIFT * 2);
-    glint(b, face, [0.24, -0.14], [0.12, 0.06], bright, LIFT * 2);
-  } else patch(b, face, [-0.14, 0.12], [0.2, 0.04], of('sheen'), LIFT * 2);
-  outlined(b, face, [0, 0.05], [0.8, 0.66], 0.165, 0.05, of('graphiteDeep'), LIFT * 3);
-  patch(b, face, [0, -0.4], [0.42, 0.045], of('graphiteDeep'), LIFT);
 }
 
 export function roller(b: ModelBuilder, panel: Panel, [wide, tall]: Pair, hue: Parameters<typeof skin>[1]): void {

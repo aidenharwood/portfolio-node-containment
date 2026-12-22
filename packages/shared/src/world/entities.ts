@@ -89,15 +89,12 @@ export type WorldObjectModel =
   | 'wardRegister'
   | 'clinicLift'
   | 'clinicHatch'
-  | 'hotBunks'
-  | 'podCourt'
   | 'spillLight'
   | 'spillSign'
   | 'rentClock'
   | 'pinBooth'
   | 'loopBooth'
   | 'nightBooth'
-  | 'sleepClinic'
   | 'patchBooth'
   | 'dryingRack'
   | 'callBox'
@@ -199,7 +196,8 @@ export type WorldObjectModel =
   | 'capsuleBunk'
   | 'turnstile'
   | 'boiler'
-  | 'pigeonLoft';
+  | 'pigeonLoft'
+  | 'watchingEye';
 
 export interface ObjectInteraction {
   readonly verb: string;

@@ -4,8 +4,8 @@ import { spaced } from '../../lowpoly/lettering.ts';
 import { SIGN_LETTER } from '../../lowpoly/wallSet.ts';
 import type { Turn } from './batchSheet.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
-import type { RoofBuilding } from './roofs.ts';
-import { exposureAt, OUTWARD, SIDES } from './wallFaces.ts';
+import { roofPlanOf, type RoofBuilding } from './roofs.ts';
+import { exposureAt, OUTWARD, SIDES, type Side } from './wallFaces.ts';
 
 export const SIGN_LIGHTS = { cyan: 0x12daff, pink: 0xff217d, amber: 0xff9c26, violet: 0x9c52ff } as const;
 
@@ -18,6 +18,7 @@ export interface NameSign {
   readonly door: TilePoint;
   readonly x: number;
   readonly z: number;
+  readonly width: number;
 }
 
 interface Front {
@@ -89,5 +90,16 @@ export function signOf(layout: OwnedLayout, building: RoofBuilding): NameSign | 
   if (!lines) return null;
   const half = widestOf(lines) / 2 + MARGIN;
   const middle = Math.min(from + length - half, Math.max(from + half, (alongX ? door.x : door.y) + (width - 1) / 2));
-  return { lines, neon: NEONS[building.id % NEONS.length]!, turn, door, x: alongX ? middle : door.x, z: alongX ? door.y : middle };
+  return { lines, neon: NEONS[building.id % NEONS.length]!, turn, door, x: alongX ? middle : door.x, z: alongX ? door.y : middle, width: widestOf(lines) };
+}
+
+const SIGNS = new WeakMap<RoofBuilding, NameSign | null>();
+
+export function behindSign({ beneath, storey }: OwnedLayout, tx: number, ty: number, side: Side): boolean {
+  const building = storey === 1 && beneath ? roofPlanOf(beneath).buildingAt({ x: tx, y: ty }) : null;
+  if (!building || !beneath) return false;
+  if (!SIGNS.has(building)) SIGNS.set(building, signOf(beneath, building));
+  const sign = SIGNS.get(building);
+  if (!sign || SIDES[sign.turn] !== side) return false;
+  return Math.abs(sign.turn % 2 === 0 ? tx - sign.x : ty - sign.z) < sign.width / 2 + 0.5;
 }

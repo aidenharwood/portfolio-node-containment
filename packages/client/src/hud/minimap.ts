@@ -20,6 +20,7 @@ const EDGE_INSET = 3;
 const DESTINATION_STALL_MS = 1500;
 const INTERACT_REACH_TILES = 1.5;
 const ICON_SIZE = 11;
+const LONG_NAME = 14;
 const RESOURCE_ICON_SIZE = 8;
 const STREET_BELOW = 0.3;
 const DESTINATION_COLORS: Readonly<Record<ClickTone, string>> = { walk: '#ffd23f', interact: '#ff5e3a' };
@@ -120,6 +121,7 @@ export class Minimap {
     const place = placeName(name);
     const shown = this.world.layer > 1 ? `${place.name} · L${this.world.layer}` : place.name;
     replaceChildren(this.title, ...(place.building ? [h('small', {}, place.building)] : []), shown);
+    this.title.classList.toggle('long', shown.length > LONG_NAME);
     this.title.title = name;
   }
 

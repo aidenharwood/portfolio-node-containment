@@ -46,8 +46,6 @@ const small = (color: string): WorldObjectDefinition['light'] => ({ color, radiu
 const large = (color: string): WorldObjectDefinition['light'] => ({ color, radius: 5, intensity: 0.75 });
 
 const PILLOW_COURT: readonly WorldObjectDefinition[] = [
-  fixture({ id: 'sp-bunks', model: 'hotBunks', name: 'Hot bunks', size: [6, 4], light: large('#e87031'), examine: 'Three shifts share each bed. There are four sets of boots outside.' }),
-  fixture({ id: 'sp-cages', model: 'podCourt', name: 'Capsule court', size: [5, 3], light: large('#bd47ff'), examine: 'An old tram carriage subdivided into thirty-six legal addresses.' }),
   fixture({ id: 'sp-marker', model: 'spillLight', name: 'Night light', light: small('#51ffac'), examine: 'Residents keep the light on for the walk home.' }),
   fixture({
     id: 'sp-routes', model: 'spillSign', name: 'Spill directory', light: small('#ab72ff'),
@@ -80,8 +78,8 @@ const hatch = (id: string, name: string, position: typeof CLINIC_DOOR): WorldObj
 
 const SLEEP_CLINIC: readonly WorldObjectDefinition[] = [
   fixture({
-    id: 'c4-clinic', model: 'sleepClinic', name: 'C4 · Sleep Clinic', size: [8, 5], light: large('#c873ff'),
-    examine: 'MCorp Somatics buys sleep in eight-hour lots. The sign outside never blinks.',
+    id: 'c4-clinic', model: 'clinicLift', name: 'C4 ward lift', size: [4, 2], homes: ['medical'], light: large('#c873ff'),
+    examine: 'MCorp Somatics buys sleep in eight-hour lots. The lift only ever goes down full.',
     interactions: [
       {
         verb: 'Descend into C4',
@@ -102,7 +100,7 @@ const SLEEP_CLINIC: readonly WorldObjectDefinition[] = [
     interactions: [read('Bed 08 · MON 05:59:59. Pea strikes glass. MON 05:59:59. Pea strikes glass. Carry the last second through Pulse, Voice and Sight. Start at 1 in the west.')],
   }),
   fixture({
-    id: 'c4-pod', model: 'wardPod', name: 'Rental pod', size: [2, 2], light: small('#705ce3'),
+    id: 'c4-pod', model: 'wardPod', name: 'Rental pod', size: [2, 2], homes: ['street', 'medical', 'ward'], light: small('#705ce3'),
     examine: 'The mattress rises and falls under an empty sheet.',
     interactions: [read('MCorp Somatics · By lying down you agree that any dreams, memories or dependants found in your sleep become company property.')],
   }),
@@ -140,4 +138,4 @@ const SLEEP_CLINIC: readonly WorldObjectDefinition[] = [
 
 export const SPILL_OBJECTS: readonly WorldObjectDefinition[] = [...PILLOW_COURT, ...SLEEP_CLINIC];
 
-export const SPILL_SIGNATURES = ['sp-marker', 'sp-bunks', 'sp-pin', 'c4-clinic'] as const;
+export const SPILL_SIGNATURES = ['sp-marker', 'sp-pin', 'sp-routes'] as const;

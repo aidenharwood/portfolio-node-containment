@@ -6,7 +6,7 @@ import { AMBER, BLUE, bolted, cable, chevronRow, CRIMSON, cross, cuboid, DARK, e
 import { fitted, mark, script } from '../kit/signage.ts';
 import { lump } from './growth.ts';
 import { blink, both, diceOf, drift, prop, spin, sway, type PropDesign } from './kit.ts';
-import { beacon, lattice, occupant, plate } from './parts.ts';
+import { beacon, lattice, plate } from './parts.ts';
 import { doorway, storeys } from './scale.ts';
 
 const WALL = -0.5;
@@ -163,13 +163,15 @@ const watchtower = (flagged: boolean): PropDesign => prop((b, moving) => {
   slab(b, [-0.96, 2.72, -0.96], [0.96, deck, 0.96], 0, slabLook(DARK));
   for (const side of SIDES) chevronRow(b, facing(side, 2.78, 0.96), [0, 0], 9, [0.21, 0.11], of(flagged ? 'scarlet' : 'hazard'));
   slab(b, [-0.76, deck, -0.76], [0.76, sill, 0.76], 0.03, slabLook(ENAMEL));
-  slab(b, [-0.7, sill, -0.7], [0.7, head, 0.7], 0, { front: lit('dimCyan'), back: lit('dimCyan'), side: lit('dimCyan') });
+  slab(b, [-0.7, sill, -0.7], [0.7, sill + 0.04, 0.7], 0, { top: of('graphiteLight') });
+  cuboid(b, [0.3, sill, 0.2], [0.5, 0.3, 0.4], 0.03, DARK);
+  glint(b, panelAt([0.3, sill + 0.34, 0.2], [0, 1, 0.4]), [0, 0], [0.36, 0.22], 'cyan');
+  for (const side of SIDES) patch(b, facing(side, (sill + head) / 2, 0.69), [0, 0], [1.4, head - sill], pane('tint', 0.26));
   for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) slab(b, [x * 0.71 - 0.05, sill - 0.02, z * 0.71 - 0.05], [x * 0.71 + 0.05, head + 0.02, z * 0.71 + 0.05], 0, slabLook(DARK));
   for (const side of SIDES) {
     patch(b, facing(side, (sill + head) / 2, 0.7), [0, 0], [0.05, head - sill], of('graphite'), LIFT);
     glint(b, facing(side, sill + 0.04, 0.7), [0, 0], [1.3, 0.04], 'cold', LIFT);
   }
-  occupant(b, south(-0.32, sill, 0.7), 0, 0, LIFT * 2);
   if (flagged) script(b, south(0, 3.42, 0.76), 'RANGE', { size: 0.3, lift: LIFT }, of('scarletDeep'));
   else mark(b, south(0, 3.42, 0.76), 'mcorp', { size: 0.44, weight: 0.09, lift: LIFT }, of('graphite'));
   slab(b, [-0.92, head, -0.92], [0.92, top, 0.92], 0.05, slabLook(SOFT));

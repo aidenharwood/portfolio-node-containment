@@ -1,10 +1,10 @@
 import type { WorldObjectModel } from '@containment/shared';
 import type { Point } from '../../src/lowpoly/model.ts';
 import type { ModelBuilder } from '../kit/builder.ts';
-import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, slab, slabLook, type Panel } from '../kit/hardware.ts';
-import { AMBER, bolted, cable, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, screen, skin, slide, SOFT, south, STEEL, TEAL, west, type Neon } from '../kit/scenery.ts';
+import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, slabLook, type Outline, type Panel } from '../kit/hardware.ts';
+import { AMBER, bolted, cable, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, screen, skin, slide, SOFT, south, STEEL, TEAL, west, type Neon, type Pair } from '../kit/scenery.ts';
 import { mark, script } from '../kit/signage.ts';
-import { blink, diceOf, drift, flicker, prop, spin, sway, type PropDesign } from './kit.ts';
+import { blink, both, diceOf, drift, flicker, prop, spin, sway, type PropDesign } from './kit.ts';
 import { beacon, lattice, readout, rungs, tank } from './parts.ts';
 
 const RACK_LAMPS: readonly Neon[] = ['cyan', 'green', 'amber', 'cold'];
@@ -242,6 +242,30 @@ const pigeonLoft = prop((b, moving, variant) => {
   pipe(b, curve([[0.9, 1.86, 0.3], [1.0, 2.2, 0.3], [0.94, 2.5, 0.3]], 3), { radius: 0.014, sides: 3, paint: of('steelLight') });
 });
 
+const EYE_FRAME: Outline = [[-1.5, 0], [-1.06, -0.36], [-0.5, -0.62], [0, -0.7], [0.5, -0.62], [1.06, -0.36], [1.5, 0], [1.06, 0.36], [0.5, 0.62], [0, 0.7], [-0.5, 0.62], [-1.06, 0.36]];
+
+const watchingEye = prop((b, moving) => {
+  slab(b, [-1.9, 0, -0.42], [1.9, 0.16, 0.42], 0.03, slabLook(DARK));
+  hatchTape(b, south(0, 0.08, 0.42), [0, 0], [3.4, 0.1]);
+  for (const x of [-1.2, 1.2]) {
+    cuboid(b, [x, 0.16, 0], [0.18, 2.1, 0.18], 0.03, STEEL);
+    pipe(b, [[x, 1.9, -0.06], [x, 0.2, -0.4]], { radius: 0.045, sides: 4, paint: of('steelLight') });
+  }
+  slab(b, [-1.3, 1.0, -0.06], [1.3, 1.1, 0.06], 0, slabLook(STEEL));
+  const eye = south(0, 2.5, 0.1);
+  hull(b, [-0.08, 0.1].map((z) => EYE_FRAME.map(([x, y]): Point => [x * 1.08, 2.5 + y * 1.14, 0.08 + z])), byFacing(DARK), [of('graphite'), of('graphiteDeep')]);
+  ribbon(b, slide(eye, 0, 0, 0.1), EYE_FRAME, 0.1, lit('green'), { closed: true, lift: LIFT });
+  decal(b, slide(eye, 0, 0, 0.1), EYE_FRAME.map(([x, y]): Pair => [x * 0.86, y * 0.8]), lit('night'), LIFT);
+  const plaque = bolted(b, south(0, 0.66, 0.14), [0, 0], [2.7, 0.62], 0.14, 0.05, DARK);
+  script(b, plaque, 'SLEEP', { size: 0.42, weight: 0.075, lift: LIFT }, lit('violet'));
+  run(b, [[1.5, 0.16, -0.2], [1.5, 1.5, -0.2], [1.24, 1.9, -0.1]], 0.05, 'steel', 'graphiteLight');
+  moving([0, 2.5, 0.24], both(drift('x', 0.52, 0.45), drift('x', 0.05, 1.31)), (part) => {
+    disc(part, south(0, 0, 0), 0.42, 14, lit('pink'), 0);
+    disc(part, south(0, 0, 0), 0.24, 10, of('graphiteDeep'), LIFT);
+    disc(part, south(0.09, 0.1, 0), 0.075, 6, lit('cold'), LIFT * 2);
+  });
+});
+
 export const INTERIORS = {
-  serverRack, uplinkMast, waterTank, traumaDesk, rigCounter, bigDrum, capsuleBunk, turnstile, boiler, pigeonLoft,
+  serverRack, uplinkMast, waterTank, traumaDesk, rigCounter, bigDrum, capsuleBunk, turnstile, boiler, pigeonLoft, watchingEye,
 } as const satisfies Partial<Readonly<Record<WorldObjectModel, PropDesign>>>;

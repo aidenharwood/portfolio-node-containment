@@ -13,9 +13,6 @@ export const PLAYER_SCALE = {
 export type BuildingEntrance = 'door' | 'counter' | 'ladder';
 
 export const BUILDING_MODELS: Readonly<Partial<Record<WorldObjectModel, BuildingEntrance>>> = {
-  hotBunks: 'ladder',
-  podCourt: 'ladder',
-  sleepClinic: 'door',
   eelBar: 'counter',
   cupBar: 'counter',
   boltBar: 'counter',

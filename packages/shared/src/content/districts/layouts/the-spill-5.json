@@ -1,0 +1,66 @@
+{
+  "id": "the-spill-5",
+  "name": "The Spill",
+  "subtitle": "New Meridian · Level 5",
+  "ambience": { "darkness": 0.75, "tint": "#ba9df3", "fog": "#33173c", "sky": "#130e29", "weather": ["rain", "mist"], "haze": 0.94 },
+  "size": { "width": 64, "height": 80 },
+  "steps": [
+    { "kind": "hollow", "rect": { "x": 0, "y": 0, "width": 64, "height": 80 } },
+    { "kind": "room", "id": "slip-51", "rect": { "x": 49, "y": 26, "width": 5, "height": 9 }, "floor": "concrete", "shape": "rect" },
+    { "kind": "patch", "rect": { "x": 48, "y": 25, "width": 7, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 48, "y": 26, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 49, "y": 26, "width": 5, "height": 1 }, "tile": "concrete" },
+    { "kind": "patch", "rect": { "x": 54, "y": 26, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 48, "y": 27, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 49, "y": 27, "width": 5, "height": 1 }, "tile": "concrete" },
+    { "kind": "patch", "rect": { "x": 54, "y": 27, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 48, "y": 28, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 49, "y": 28, "width": 5, "height": 1 }, "tile": "concrete" },
+    { "kind": "patch", "rect": { "x": 54, "y": 28, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 48, "y": 29, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 49, "y": 29, "width": 5, "height": 1 }, "tile": "concrete" },
+    { "kind": "patch", "rect": { "x": 54, "y": 29, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 48, "y": 30, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 49, "y": 30, "width": 5, "height": 1 }, "tile": "concrete" },
+    { "kind": "patch", "rect": { "x": 54, "y": 30, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 48, "y": 31, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 49, "y": 31, "width": 5, "height": 1 }, "tile": "concrete" },
+    { "kind": "patch", "rect": { "x": 54, "y": 31, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 48, "y": 32, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 49, "y": 32, "width": 5, "height": 1 }, "tile": "concrete" },
+    { "kind": "patch", "rect": { "x": 54, "y": 32, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 48, "y": 33, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 49, "y": 33, "width": 5, "height": 1 }, "tile": "concrete" },
+    { "kind": "patch", "rect": { "x": 54, "y": 33, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 48, "y": 34, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 49, "y": 34, "width": 5, "height": 1 }, "tile": "concrete" },
+    { "kind": "patch", "rect": { "x": 54, "y": 34, "width": 1, "height": 1 }, "tile": "barrier" },
+    { "kind": "patch", "rect": { "x": 48, "y": 35, "width": 7, "height": 1 }, "tile": "barrier" }
+  ],
+  "tiles": [],
+  "areas": [
+    { "room": "slip-51", "name": "Slip House · Roof", "safe": false }
+  ],
+  "anchors": {},
+  "recovery": { "districtId": "floodline", "anchor": "start" },
+  "objects": [
+    { "id": "the-spill-5-stairs-down-49-26", "object": "stairs-down", "at": { "x": 49, "y": 26 }, "facing": "south" },
+    { "id": "the-spill-5-overgrown-planter-53-26", "object": "overgrown-planter", "at": { "x": 53, "y": 26 } },
+    { "id": "the-spill-5-pigeon-loft-50-30", "object": "pigeon-loft", "at": { "x": 50, "y": 30 } },
+    { "id": "the-spill-5-pigeon-loft-51-32", "object": "pigeon-loft", "at": { "x": 51, "y": 32 } },
+    { "id": "the-spill-5-burn-barrel-49-34", "object": "burn-barrel", "at": { "x": 49, "y": 34 } },
+    { "id": "the-spill-5-utility-pole-53-34", "object": "utility-pole", "at": { "x": 53, "y": 34 } }
+  ],
+  "assemblies": [],
+  "npcs": [],
+  "creatures": [
+    { "id": "the-spill-5-patch-jay-51-31", "creature": "patch-jay", "at": { "x": 51, "y": 31 } }
+  ],
+  "lights": [],
+  "decals": [],
+  "setPieces": [],
+  "dressing": {
+    "slip-51": { "theme": "garden", "also": ["street", "home", "works"], "people": 0 }
+  },
+  "furnish": {}
+}
