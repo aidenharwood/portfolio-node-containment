@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AttackMotion } from '@containment/shared';
 import { ATTACK_CONTACT, ATTACK_DURATION_MS } from '../src/state/attackTiming.ts';
-import { ATTACK_KEYS } from '../src/lowpoly/motions.ts';
+import { ATTACK_KEYS } from '../models/body/motions.ts';
 
 const MAX_CONTACT_DELAY_MS = 320;
 

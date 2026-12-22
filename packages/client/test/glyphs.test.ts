@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { columnCells, columnHeight, glyphInterior, glyphOutline, KANA, LETTERS, SYMBOLS, textCells, textWidth } from '../src/lowpoly/glyphs.ts';
+import { columnCells, columnHeight, glyphInterior, glyphOutline, KANA, LETTERS, SYMBOLS, textCells, textWidth } from '../models/kit/glyphs.ts';
 
 test('letters are three by five and words lay out with a gap between them', () => {
   for (const [char, glyph] of Object.entries(LETTERS)) {

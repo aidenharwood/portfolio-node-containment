@@ -1,8 +1,8 @@
-import type { ModelBuilder, Paint } from '../src/lowpoly/builder.ts';
+import type { ModelBuilder, Paint } from './kit/builder.ts';
 import type { Point } from '../src/lowpoly/model.ts';
 import { colourOf } from '../src/lowpoly/colour.ts';
-import { hull, ribbon, type Outline } from '../src/lowpoly/hardware.ts';
-import { DARK, south } from '../src/lowpoly/scenery.ts';
+import { hull, ribbon, type Outline } from './kit/hardware.ts';
+import { DARK, south } from './kit/scenery.ts';
 
 const TALL = 0.2;
 const WIDE = 0.16;

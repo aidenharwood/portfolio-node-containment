@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Matrix4, Vector3 } from 'three';
-import { HUMAN_CLIPS } from '../models/people.ts';
+import { HUMAN_CLIPS } from '../models/bake/people.ts';
 import { decode, encode } from '../src/cache/schema.ts';
 import { ANIMATION, SKELETON, turnsToSteps, type Animation, type Skeleton } from '../src/lowpoly/animation.ts';
-import { ModelBuilder } from '../src/lowpoly/builder.ts';
+import { ModelBuilder } from '../models/kit/builder.ts';
 import { decodeModel, encodeModel } from '../src/lowpoly/codec.ts';
 import { colourOf, hueOf, lightnessOf, packColour, saturationOf, shade } from '../src/lowpoly/colour.ts';
-import { HUMANOID } from '../src/lowpoly/figure.ts';
+import { HUMANOID } from '../models/body/figure.ts';
 import { meshModel, PRIORITY_LIFT } from '../src/lowpoly/meshing.ts';
 import { FACE_FLAT, FACE_GLOW, faceCountOf, UNITS_PER_TILE, vertexCountOf, type ModelData, type Point } from '../src/lowpoly/model.ts';
 import { clipOf, jointMatrices, Pose, sampleClip } from '../src/lowpoly/pose.ts';

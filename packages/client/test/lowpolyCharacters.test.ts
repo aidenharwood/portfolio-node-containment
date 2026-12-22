@@ -2,19 +2,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PHYSIQUES } from '@containment/shared';
 import { Matrix4, Vector3 } from 'three';
-import { builtPiece, HUMAN_CLIPS, PIECES } from '../models/people.ts';
-import { ModelBuilder } from '../src/lowpoly/builder.ts';
+import { builtPiece, HUMAN_CLIPS, PIECES } from '../models/bake/people.ts';
+import { ModelBuilder } from '../models/kit/builder.ts';
 import { decodeModel, encodeModel } from '../src/lowpoly/codec.ts';
 import { mergeModels } from '../src/lowpoly/compose.ts';
-import { HUMANOID, RIFLE_TILT } from '../src/lowpoly/figure.ts';
-import { FRAMES } from '../src/lowpoly/frame.ts';
+import { HUMANOID, RIFLE_TILT } from '../models/body/figure.ts';
+import { FRAMES } from '../models/body/frame.ts';
 import { FIXED_COLOUR, GEAR_COLOUR, SLOT } from '../src/lowpoly/gearColours.ts';
 import { GRIPS } from '../src/lowpoly/handling.ts';
 import { ITEM_SLOTS } from '../src/lowpoly/itemTint.ts';
 import { JOINT } from '../src/lowpoly/joints.ts';
 import { bakeFormShade, formShadeOf, meshModel } from '../src/lowpoly/meshing.ts';
 import { faceCountOf, UNITS_PER_TILE, vertexCountOf, type ModelData, type Point } from '../src/lowpoly/model.ts';
-import { gripOf } from '../src/lowpoly/plating.ts';
+import { gripOf } from '../models/body/plating.ts';
 import { clipOf, jointMatrices, Pose, sampleClip } from '../src/lowpoly/pose.ts';
 
 function emptyModel(vertices: number): ModelData {
