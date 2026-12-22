@@ -5,7 +5,7 @@ import type { VoxelMeshes } from './voxelMesher.ts';
 
 const EMISSIVE_GAIN = 1.15;
 const EMISSIVE_CHROMA_GAIN = 1.5;
-const ACTOR_FILL = 0.22;
+export const ACTOR_FILL = 0.22;
 
 const CHROMA_GAIN_FRAGMENT = `#include <color_fragment>
 float emissivePeak = max( max( diffuseColor.r, diffuseColor.g ), diffuseColor.b );
