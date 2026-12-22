@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createObjectWalkabilityGrid, GAME_CONTENT, innermostArea, LONG_BLINK, CLINIC, objectiveObjectIds, rectContains, type QuestLog } from '@containment/shared';
+import { createObjectWalkabilityGrid, frontTileOf, GAME_CONTENT, innermostArea, LONG_BLINK, CLINIC, objectiveObjectIds, rectContains, samePoint, storeyFrom, storeyIndexOf, storeyName, type QuestLog } from '@containment/shared';
 import { FacilityRoute } from '../src/state/facilityRoute.ts';
 import { guidanceGoals } from '../src/state/guidanceGoals.ts';
 
@@ -59,6 +59,49 @@ test('a crossing leads to the W1 airlock and a pin clears on descent', () => {
   assert.ok(path.every(p=>innermostArea(definition.areas,p)?.safe !== false));
   const works = GAME_CONTENT.levels.get('stillwater')!;
   assert.equal(route.current({definition:works,grid},works.spawn),null);
+});
+
+test('a walk planned from Level 3 of Block 12 to another building goes down the stairs, along the street and up again', () => {
+  const floorOf = (levelId: string) => {
+    const level = GAME_CONTENT.levels.get(levelId)!;
+    return { definition: level, grid: createObjectWalkabilityGrid(level.layout, level.objects, (id) => GAME_CONTENT.worldObjects.get(id)) };
+  };
+  const roofBar = GAME_CONTENT.levels.get('floodline-3')!.areas.find(({ name }) => name === 'Market House · Roof bar')!.rect;
+  const route = new FacilityRoute();
+  let floor = floorOf('floodline-3');
+  let from = { x: 85, y: 32 };
+  route.pin(floor, from, { x: roofBar.x + Math.floor(roofBar.width / 2), y: roofBar.y + Math.floor(roofBar.height / 2) });
+  const floors: string[] = [];
+  for (let leg = 0; leg < 8 && route.current(floor, from); leg++) {
+    const path = route.current(floor, from)!;
+    floors.push(floor.definition.id);
+    assert.ok(path.every((point) => floor.grid.isWalkable(point)), floor.definition.id);
+    from = path.at(-1)!;
+    if (route.via === null) break;
+    const way = floor.definition.objects.flatMap((placed) => {
+      const definition = GAME_CONTENT.worldObjects.get(placed.objectId);
+      return (definition?.interactions ?? []).flatMap(({ verb, effects }) => effects.flatMap((effect) =>
+        effect.type === 'climb' && samePoint(frontTileOf(definition, placed), from) && (route.via === `${verb} the ${definition!.name.toLowerCase()}` || route.via === `Take the lift to ${storeyName(storeyIndexOf(floor.definition) + effect.storeys)}`) ? [storeyFrom(GAME_CONTENT.levels, floor.definition, effect.storeys)!.id] : []));
+    })[0];
+    assert.ok(way, `${route.via} is not at ${from.x},${from.y} on ${floor.definition.id}`);
+    floor = floorOf(way);
+  }
+  assert.equal(floors[0], 'floodline-3', floors.join(' > '));
+  assert.ok(floors.includes('floodline'));
+  assert.equal(floors.at(-1), 'floodline-3');
+  assert.ok(rectContains(roofBar, from));
+  assert.equal(route.current(floor, from), null);
+});
+
+test('a tap on the dimmed street around an upper floor plans the walk down to it', () => {
+  const level = GAME_CONTENT.levels.get('floodline-3')!;
+  const floor = { definition: level, grid: createObjectWalkabilityGrid(level.layout, level.objects, (id) => GAME_CONTENT.worldObjects.get(id)) };
+  const route = new FacilityRoute();
+  route.pin(floor, { x: 85, y: 32 }, airlock);
+  assert.equal(route.destination?.levelId, 'floodline');
+  assert.ok(route.via);
+  assert.ok(route.current(zone, start)!.length > 1);
+  assert.equal(route.via, null);
 });
 
 test('C4 pins, walking arrows and objective rings follow the current relay and reset on blackout', () => {

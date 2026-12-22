@@ -97,8 +97,8 @@ describe('storeys', () => {
     };
     const plan = planTransit({ levelId: 'tower', position: { x: 4, y: 10 } }, [{ levelId: 'tower-3', goal: { point: { x: 9, y: 8 }, arriveAdjacent: false } }], hops, regions);
     assert.deepEqual(plan?.hops.map((hop) => [hop.levelId, hop.label, hop.arrive.levelId]), [
-      ['tower', 'Climb up the Stairs', 'tower-2'],
-      ['tower-2', 'Climb up the Stairs', 'tower-3'],
+      ['tower', 'Climb up the stairs', 'tower-2'],
+      ['tower-2', 'Climb up the stairs', 'tower-3'],
     ]);
   });
 });

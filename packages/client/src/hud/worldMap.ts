@@ -1,6 +1,7 @@
 import { FacilityRoute } from '../state/facilityRoute.ts';
 import { guidanceGoals, guidanceScene } from '../state/guidanceGoals.ts';
 import { facilityPoints, facilityTile, paintFacilityRoute } from './facilityMap.ts';
+import { LABEL_LINE, mapLabels, type MapLabel } from './mapLabels.ts';
 import { MAP_AMBER, MAP_CYAN } from './mapPalette.ts';
 import { paintTiles } from './tilePainter.ts';
 import {
@@ -45,6 +46,8 @@ const TOUCH_HIT_RADIUS = 24;
 const TAP_SLOP = 8;
 const MAX_SCALE = 28;
 const READABLE_SCALE = 5;
+const FINE_PRINT_SCALE = 3.6;
+const LABEL_REACH = 8;
 const ZOOM_STEP = 1.4;
 const ICON_SIZE = 18;
 const RESOURCE_ICON_SIZE = 13;
@@ -101,7 +104,7 @@ export class WorldMap {
   private shownLevelId: LevelId | null = null;
   private openedAtStationId: TramStationId | null = null;
   private stationHits: StationHit[] = [];
-  private sectorLabels: { x: number; y: number; width: number; centre: TilePoint }[] = [];
+  private sectorLabels: readonly MapLabel[] = [];
   private view: MapView | null = null;
   private pinching = false;
   private pinchDistance: number | null = null;
@@ -125,10 +128,7 @@ export class WorldMap {
       connection.on('tram.mapOpened', ({ stationId }) => this.show('transit', stationId)),
       connection.on('tram.departed', () => this.hide()),
       world.on('selfChanged', () => this.render()),
-      world.on('zoneChanged', () => {
-        this.facilityRoute.clear();
-        this.hide();
-      }),
+      world.on('zoneChanged', () => this.hide()),
     ];
     questTracking.onChange(() => {
       this.facilityRoute.clear();
@@ -261,10 +261,12 @@ export class WorldMap {
     if (!route) return h('div', { className: 'facility-key' },
       h('span', {}, 'Safe sector'), h('span', {}, 'Hostile sector'), h('span', {}, '◆ Objective'),
     );
-    const area = innermostArea(this.planeOf(level).areas, route.at(-1)!);
+    const { destination, via } = this.facilityRoute;
+    const arrival = destination ? GAME_CONTENT.levels.get(destination.levelId) : undefined;
+    const area = destination && arrival ? innermostArea(arrival.areas, destination.position) : undefined;
     const name = area?.id === 'intake' ? 'Intake' : area?.name ?? level.name;
     return h('div', { className: 'facility-key' },
-      h('span', { role: 'status' }, `${name} · ${route.length - 1} ${route.length === 2 ? 'step' : 'steps'}`),
+      h('span', { role: 'status' }, `${name} · ${via ?? `${route.length - 1} ${route.length === 2 ? 'step' : 'steps'}`}`),
       h('button', { type: 'button', onclick: () => {
         this.facilityRoute.clear();
         this.render();
@@ -392,8 +394,15 @@ export class WorldMap {
   private currentView(): MapView | null {
     const level = this.shownLevel();
     if (!level || this.canvas.clientWidth === 0) return null;
-    this.view ??= { fitted: true, scale: Math.min(MAX_SCALE, this.fitScale(level)), centreX: level.layout.width / 2, centreY: level.layout.height / 2 };
+    this.view ??= this.openingView(level);
     return this.view;
+  }
+
+  private openingView(level: ResolvedLevel): MapView {
+    const fit = this.fitScale(level);
+    const self = this.mode === 'map' && this.streetId === level.id ? this.world.selfEntity?.to : undefined;
+    if (self && fit < READABLE_SCALE) return { fitted: false, scale: READABLE_SCALE, centreX: self.x + 0.5, centreY: self.y + 0.5 };
+    return { fitted: true, scale: Math.min(MAX_SCALE, fit), centreX: level.layout.width / 2, centreY: level.layout.height / 2 };
   }
 
   private clampView(view: MapView, level: ResolvedLevel): void {
@@ -524,7 +533,7 @@ export class WorldMap {
       const view = this.currentView();
       if (!zone || this.shownLevelId !== this.streetId || !view || !from) return;
       const frame = this.frameOf(view);
-      const label = this.sectorLabels.find(hit => Math.abs(x - hit.x) <= hit.width / 2 && Math.abs(y - hit.y) <= (this.shownLevelId === FLOODLINE ? 16 : 8));
+      const label = this.sectorLabels.find((hit) => Math.abs(x - hit.x) <= hit.width / 2 && Math.abs(y - hit.y) <= hit.height / 2 + LABEL_REACH);
       this.facilityRoute.pin(zone, from, label?.centre ?? {
         x: Math.floor((x - frame.offsetX) / frame.scale),
         y: Math.floor((y - frame.offsetY) / frame.scale),
@@ -632,21 +641,16 @@ export class WorldMap {
   private paintAreaLabels(context: CanvasRenderingContext2D, level: ResolvedLevel, frame: MapFrame): void {
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    this.sectorLabels = [];
-    const small = frame.scale < 3.6;
-    context.font = `700 ${small ? 10 : 12}px "Rajdhani", sans-serif`;
-    for (const { id, name, rect, safe } of level.areas) {
-      if (id === 'district' || id === 'spill' || id === 'sleep-floor' || id === 'reservoir') continue;
-      const text = id === 'boundary' ? 'W1 · AIRLOCK' : id === 'admissions' ? 'C4 · CLINIC' : name.toUpperCase();
-      const x = frame.offsetX + (rect.x + rect.width / 2) * frame.scale;
-      const offset = id === 'tram-terminal' ? -12 : frame.scale < READABLE_SCALE ? 0 : 2 * frame.scale;
-      const y = frame.offsetY + rect.y * frame.scale + offset;
-      const width = context.measureText(text).width + 8;
-      this.sectorLabels.push({ x, y, width, centre: { x: rect.x + Math.floor(rect.width / 2), y: rect.y + Math.floor(rect.height / 2) } });
+    context.font = `700 ${frame.scale < FINE_PRINT_SCALE ? 10 : 12}px "Rajdhani", sans-serif`;
+    this.sectorLabels = mapLabels(level, frame, (text) => context.measureText(text).width);
+    for (const { lines, x, y, width, height, safe } of this.sectorLabels) {
       context.fillStyle = 'rgba(5, 9, 23, 0.92)';
-      context.fillRect(x - width / 2, y - 7, width, 14);
-      context.fillStyle = safe ? MAP_CYAN : MAP_AMBER;
-      context.fillText(text, x, y + 1);
+      context.fillRect(x - width / 2, y - height / 2, width, height);
+      lines.forEach((line, index) => {
+        const isName = index === lines.length - 1;
+        context.fillStyle = !isName ? '#c9d6ee' : safe ? MAP_CYAN : MAP_AMBER;
+        context.fillText(line, x, y + 1 + (index - (lines.length - 1) / 2) * LABEL_LINE);
+      });
     }
   }
 
