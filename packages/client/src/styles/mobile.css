@@ -183,7 +183,8 @@ body {
     --bevel: 6px;
   }
 
-  .minimap-title {
+  .minimap-title,
+  .minimap-title:has(small) {
     display: none;
   }
 

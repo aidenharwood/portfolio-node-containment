@@ -5,7 +5,7 @@ import type { WorldObjectDefinition } from '../world/entities.ts';
 import { CARDINAL_OFFSETS, type TilePoint } from '../world/geometry.ts';
 import type { WorldLocation } from '../world/level.ts';
 import type { ResolvedLevel } from '../world/levelLayout.ts';
-import { frontTileOf, storeyFrom } from '../world/storeys.ts';
+import { frontTileOf, storeyFrom, storeyIndexOf, storeyName } from '../world/storeys.ts';
 import { WALK_SNAP_RADIUS, type WalkabilityGrid } from '../world/pathfinding.ts';
 import { linesThrough, type TramNetwork } from '../world/tram.ts';
 import type { RouteGoal } from './questRoute.ts';
@@ -105,6 +105,9 @@ function tramHops(network: TramNetwork, access: TransitAccess): TransitHop[] {
   return hops;
 }
 
+const climbLabel = (verb: string, name: string, storey: ResolvedLevel): string =>
+  verb.startsWith('Climb') ? `${verb} the ${name.toLowerCase()}` : `Take the ${name.toLowerCase()} to ${storeyName(storeyIndexOf(storey))}`;
+
 function passageHops(content: TransitContent, access: TransitAccess): TransitHop[] {
   const hops: TransitHop[] = [];
   for (const level of content.levels.values()) {
@@ -119,7 +122,7 @@ function passageHops(content: TransitContent, access: TransitAccess): TransitHop
             if (!storey) continue;
             hops.push({
               kind: 'passage',
-              label: `${interaction.verb} the ${definition.name}`,
+              label: climbLabel(interaction.verb, definition.name, storey),
               levelId: level.id,
               board: { point: front, arriveAdjacent: false },
               arrive: { levelId: storey.id, position: front },
