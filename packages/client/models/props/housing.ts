@@ -1,11 +1,11 @@
 import type { ModelBuilder, Paint } from '../kit/builder.ts';
 import type { Point } from '../../src/lowpoly/model.ts';
-import { byFacing, chamfered, decal, disc, hull, louvres, patch, pipe, slab, type Outline, type Panel } from '../kit/hardware.ts';
-import { BLUE, bolted, cable, cooler, cuboid, DARK, east, glint, GREY, hatchTape, LIFT, lit, north, of, outlined, run, RUST, skin, slide, SOFT, south, STEEL, under, west, type Hue, type Neon, type Pair } from '../kit/scenery.ts';
+import { byFacing, chamfered, decal, disc, hull, patch, pipe, slab, type Outline, type Panel } from '../kit/hardware.ts';
+import { bolted, cable, cooler, cuboid, DARK, east, glint, hatchTape, LIFT, lit, north, of, outlined, run, RUST, skin, slide, SOFT, south, STEEL, west, type Hue, type Neon, type Pair } from '../kit/scenery.ts';
 import { script } from '../kit/signage.ts';
 import { blink, diceOf, pick, prop, sway, type Dice, type PropDesign } from './kit.ts';
-import { aerial, beacon, boots, occupant, paper, plate, pod, railing, roller, roofUnit, rungs, stack, tank } from './parts.ts';
-import { doorway, storeys } from './scale.ts';
+import { aerial, beacon, boots, occupant, plate, railing, roofUnit, rungs, stack, tank } from './parts.ts';
+import { storeys } from './scale.ts';
 
 export function carcass(b: ModelBuilder, min: Point, max: Point, bevel: number, wall: Paint, edge: Hue, roof: Paint = of('graphite')): void {
   slab(b, min, max, bevel, { front: wall, back: wall, side: wall, top: roof, edge: of(edge) });
@@ -47,86 +47,6 @@ export function stairs(b: ModelBuilder, at: Point, { levels, rise, run: reach, d
     }
   }
 }
-
-const POD_GLOWS: readonly (Neon | null)[] = ['dimWarm', 'dimWarm', 'dimCyan', 'dimPink', null, null];
-const WALLS: readonly Hue[] = ['blueLight', 'plumLight', 'enamelDeep', 'tealLight'];
-
-export const tenement = prop((b, moving, variant) => {
-  const dice = diceOf(variant * 7 + 3);
-  const [right, back, front] = [3.3, -2.8, 2.36];
-  const decks = storeys(b, 2.9, 2.8, variant % 3 === 2 ? 3 : 2);
-  const top = decks.at(-1)! + 2.9;
-  carcass(b, [-right, 0, back], [right, top, front], 0.12, skin('concrete', WALLS[variant % 4], 0.5), 'graphite');
-  const face = south(0, 0, front);
-  bolted(b, face, [0, 0.18], [6.66, 0.36], 0.16, 0.04, DARK);
-  const [wide, tall] = doorway(b, 1.3, 2.32);
-  const porch = bolted(b, face, [-2.1, 1.31], [1.74, 2.6], 0.24, 0.07, SOFT);
-  patch(b, porch, [0, -0.1], [wide, tall], of('graphiteDeep'), LIFT);
-  for (const side of [-1, 1]) {
-    const leaf = bolted(b, porch, [side * 0.32, -0.1], [0.62, tall - 0.04], 0.05, 0.02, BLUE);
-    patch(b, leaf, [side * -0.08, 0.42], [0.18, 0.92], lit('dimCyan'), LIFT);
-    patch(b, leaf, [side * -0.22, -0.16], [0.05, 0.36], of('steelLight'), LIFT);
-  }
-  glint(b, porch, [0, 1.15], [1.3, 0.06], 'cyan');
-  const call = bolted(b, face, [-0.98, 1.4], [0.34, 0.72], 0.1, 0.03, DARK);
-  for (let bell = 0; bell < 12; bell++) glint(b, call, [-0.06 + (bell % 2) * 0.12, 0.25 - Math.floor(bell / 2) * 0.095], [0.08, 0.05], bell === 9 ? 'red' : bell % 5 === 2 ? 'amber' : 'dimWarm');
-  const garage = bolted(b, face, [1.16, 1.32], [3.3, 2.6], 0.1, 0.05, DARK);
-  roller(b, slide(garage, 0, -0.1), doorway(b, 2.94, 2.34), variant % 2 ? 'rustLight' : 'plumLight');
-  script(b, slide(garage, 0.7, -0.1, LIFT), `B${(variant % 8) + 1}`, { size: 0.66, weight: 0.12, lift: LIFT }, of('enamelDeep'));
-  hatchTape(b, slide(garage, 0, -1.19), [0, 0], [2.94, 0.15]);
-  cuboid(b, [0, 2.7, 2.74], [6.74, 0.2, 0.86], 0.05, DARK);
-  const trim: Neon = variant % 3 === 1 ? 'amber' : 'pink';
-  glint(b, south(0, 2.8, 3.17), [0, 0], [6.5, 0.05], trim);
-  for (const [panel, x] of [[east, 3.37], [west, -3.37]] as const) glint(b, panel(x, 2.8, 2.74), [0, 0], [0.7, 0.05], trim);
-  for (const x of [-2.2, 0, 2.2]) patch(b, under(x, 2.7, 2.82), [0, 0], [1.3, 0.13], lit(x === 0 ? 'cold' : 'warm'), LIFT);
-  decks.forEach((y, level) => {
-    if (level > 0) slab(b, [-2.26, y - 0.14, front - 0.02], [2.5, y, 3.06], 0.02, { front: of('graphite'), back: null, side: of('graphite'), top: skin('grating', 'steelLight', 1), bottom: of('graphiteDeep') });
-    railing(b, [-2.22, 2.46], y, 3.02, 'steelLight');
-    if (level > 0) glint(b, south(0.12, y - 0.07, 3.06), [0, 0], [4.6, 0.04], 'cyan', 0.004);
-    for (let row = 0; row < 2; row++) for (let column = 0; column < 4; column++) pod(b, [-1.62 + column * 1.16, y + 0.72 + row * 1.24], front - 0.04, pick(dice, POD_GLOWS), level * 5 + row * 3 + column * 2 + variant);
-    rungs(b, 0.12 + (level % 2 ? -1.16 : 1.16), front + 0.4, [y, y + 2.0], 'hazard');
-  });
-  for (const [index, x] of [2.66, 2.82, 2.98].entries()) run(b, [[x, 2.9, front + 0.08], [x, top - 0.3, front + 0.08], [x, top + 0.1, front - 0.2]], 0.05, index === 1 ? 'hazard' : 'steel', 'graphiteLight');
-  const [blade, middle, long] = [-2.78, top - 2.96, 5.4];
-  const board = bolted(b, slide(face, blade, middle), [0, 0], [0.86, long], 0.34, 0.06, DARK);
-  outlined(b, board, [0, 0], [0.7, long - 0.18], 0.08, 0.035, lit('cyan'));
-  script(b, board, 'PODS', { size: 0.62, weight: 0.105, stacked: true, lift: LIFT }, lit('pink'));
-  script(b, west(blade - 0.43, middle, front + 0.17), 'PODS', { size: 0.26, stacked: true, lift: LIFT }, lit('pink'));
-  for (const way of [1, -1] as const) {
-    const wall = way === 1 ? east(right, 0, -0.2) : west(-right, 0, -0.2);
-    decks.forEach((y, level) => {
-      windowOf(b, wall, [way * -1.3, y + 1.5], [0.98, 1.24], dice);
-      windowOf(b, wall, [way * 0.2, y + 1.5], [0.98, 1.24], dice);
-      if ((level + variant) % 2 === 0) cooler(b, slide(wall, way * 1.5, y + 1.0), [0.84, 0.56], 0.3);
-      else windowOf(b, wall, [way * 1.5, y + 1.5], [0.86, 1.24], dice, null);
-      bolted(b, wall, [0, y - 0.05], [5.0, 0.14], 0.05, 0.02, DARK);
-    });
-    run(b, [[way * (right + 0.1), 0.2, 2.0], [way * (right + 0.1), top - 0.2, 2.0]], 0.08, 'steel', 'graphiteLight');
-    bolted(b, wall, [0, 0.18], [5.0, 0.36], 0.08, 0.03, DARK);
-    louvres(b, wall, [way * 1.4, 1.5], [1.2, 0.8], 5, of('graphiteDeep'), LIFT);
-  }
-  paper(b, east(right, 1.5, -0.5), [0, 0], [0.5, 0.7], 4, 'crimson');
-  const rear = north(0, 0, back);
-  bolted(b, rear, [0, 0.18], [6.4, 0.36], 0.08, 0.03, DARK);
-  for (const y of decks) for (const x of [-2.3, 2.3]) windowOf(b, rear, [x, y + 1.5], [0.98, 1.24], dice);
-  stairs(b, [0, decks[0]!, back - 0.28], { levels: decks.length, rise: 2.8, run: 2.0, deep: 0.52 });
-  rungs(b, 0.9, back - 0.3, [0.5, 2.9], 'rust');
-  const service = bolted(b, rear, [-1.8, 1.27], [1.2, 2.5], 0.06, 0.03, GREY);
-  outlined(b, service, [0, -0.06], doorway(b, 1.0, 2.3), 0, 0.03, of('graphiteDeep'));
-  script(b, slide(service, 0, 0.5), 'LIFT 13', { size: 0.16, lift: LIFT }, of('ink'));
-  bolted(b, face, [0, top], [6.66, 0.5], 0.12, 0.05, DARK);
-  glint(b, slide(face, 0, top, 0.12), [0, 0], [6.3, 0.04], 'cyan');
-  parapet(b, [-right - 0.06, back - 0.06], [right + 0.06, front + 0.06], top, 0.32);
-  tank(b, [-2.3, top, -1.7], 0.52, 1.36);
-  tank(b, [-1.1, top, -1.7], 0.52, 1.36, variant % 2 ? 'crimson' : 'hazard');
-  roofUnit(b, [0.9, top, -0.5], [1.7, 0.72, 1.2]);
-  roofUnit(b, [-1.6, top, 0.7], [1.2, 0.5, 1.0], GREY);
-  run(b, [[1.75, top + 0.4, -0.5], [2.5, top + 0.4, -0.5], [2.5, top + 0.4, 1.2], [2.5, top, 1.2]], 0.12, 'steel', 'graphiteLight');
-  aerial(b, [2.6, top, -1.9], 2.3, 'red', 3);
-  aerial(b, [2.1, top, -2.3], 1.3, 'red', 1);
-  cable(b, [-2.3, top + 1.3, -1.7], [2.6, top + 1.7, -1.9], 0.5, 0.02);
-  moving([blade, middle + long / 2 + 0.03, front + 0.2], blink(1.1), (part) => beacon(part, [0, 0, 0], 'pink', 0.07));
-});
 
 const CLOTHS: readonly Hue[] = ['crimson', 'navy', 'cream', 'teal', 'rose', 'ochre'];
 
@@ -255,4 +175,4 @@ export const podCourt = prop((b, moving, variant) => {
   moving([-0.9, top + 0.14, 1.2], blink(1.4), (part) => beacon(part, [0, 0, 0], 'violet', 0.06));
 });
 
-export const HOUSING = { tenement, hotBunks, podCourt } as const satisfies Readonly<Record<string, PropDesign>>;
+export const HOUSING = { hotBunks, podCourt } as const satisfies Readonly<Record<string, PropDesign>>;

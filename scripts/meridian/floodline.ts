@@ -3,9 +3,10 @@ import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchem
 import { BLOCK_TWELVE } from './blockTwelve.ts';
 import { raise, type BuildingPlan } from './building.ts';
 import { drawing, type Drawing } from './drawing.ts';
+import { EAST_BANK } from './eastBank.ts';
 import { WEST_BANK } from './westBank.ts';
 
-const BUILDINGS: readonly BuildingPlan[] = [BLOCK_TWELVE, ...WEST_BANK];
+const BUILDINGS: readonly BuildingPlan[] = [BLOCK_TWELVE, ...WEST_BANK, ...EAST_BANK];
 
 function drawGround({ paint }: Drawing): void {
   paint(3, 9, 43, 57, 'P');
@@ -20,7 +21,7 @@ function drawGround({ paint }: Drawing): void {
   paint(4, 43, 41, 3, '^');
   paint(37, 21, 7, 23, '%');
   paint(54, 20, 37, 4, '^');
-  paint(58, 22, 4, 39, '^');
+  paint(58, 22, 4, 24, '^');
   paint(69, 22, 5, 24, '^');
   paint(54, 43, 37, 4, '^');
   paint(85, 23, 4, 22, '^');
@@ -55,13 +56,6 @@ function drawStation({ paint, put, scatter, person }: Drawing): void {
   person('line-rae', 28, 16);
   scatter('street-bench', [[17, 16], [19, 16]]);
   put('litter-bin', 18, 16);
-}
-
-function drawTowers({ scatter }: Drawing): void {
-  scatter('fl-stack', [[55, 7], [84, 8], [75, 26], [63, 32], [81, 35], [55, 48]]);
-  scatter('fl-spire', [[55, 30], [78, 7], [77, 62]]);
-  scatter('fl-clinic', [[62, 25]]);
-  scatter('fl-filter', [[40, 60]]);
 }
 
 function drawBlockTwelve({ paint, put, scatter, person }: Drawing): void {
@@ -123,10 +117,10 @@ function drawCanal({ scatter }: Drawing): void {
 
 function drawStreetLife({ put, scatter, person }: Drawing): void {
   scatter('fl-eel', [[17, 45], [64, 61]]);
-  scatter('fl-cup', [[13, 19], [75, 39]]);
+  scatter('fl-cup', [[13, 19], [76, 39]]);
   scatter('fl-bolt', [[3, 41], [35, 17]]);
   scatter('fl-bike', [[15, 42], [29, 46], [31, 51], [32, 19], [6, 56], [64, 22], [80, 42], [56, 59], [9, 20]]);
-  scatter('fl-vend', [[18, 40], [37, 20], [29, 59], [54, 36], [80, 36], [16, 24], [77, 60]]);
+  scatter('fl-vend', [[18, 40], [37, 20], [29, 59], [54, 36], [82, 39], [16, 24], [77, 60]]);
   put('dead-phone', 11, 38);
   person('courier-max', 13, 41);
   for (const [npc, stops] of Object.entries(FLOODLINE_ROUTES)) person(npc, stops[0]!.x, stops[0]!.y);
@@ -153,15 +147,21 @@ function drawRinseRow({ paint, put, scatter, person }: Drawing): void {
 }
 
 function drawStillwaterGate({ paint, put, scatter, person }: Drawing): void {
-  paint(63, 9, 17, 11, '.');
+  paint(61, 9, 23, 11, '.');
   paint(67, 18, 9, 2, '!');
   paint(69, 20, 5, 2, '=');
-  put('w1-airlock', 68, 14);
   put('return-line', 66, 20);
-  for (const x of [64, 78]) scatter('w1-pylon', [[x, 13], [x, 20]]);
+  for (const x of [64, 79]) scatter('w1-pylon', [[x, 15], [x, 20]]);
   scatter('fl-gate', [[63, 19], [66, 19], [74, 19], [77, 19]]);
-  scatter('fl-filter', [[65, 8], [73, 8]]);
+  scatter('fl-filter', [[62, 9], [78, 9]]);
   person('watch-jin', 76, 21);
+}
+
+function drawCanalWalk({ put, scatter }: Drawing): void {
+  for (const y of [30, 33]) put('street-bench', 57, y, 'west');
+  put('litter-bin', 57, 31);
+  put('street-stall', 55, 39);
+  scatter('cargo-container', [[89, 26], [89, 29], [89, 35]]);
 }
 
 function drawOutfall({ put, scatter, enemy }: Drawing): void {
@@ -178,7 +178,7 @@ function drawOutfall({ put, scatter, enemy }: Drawing): void {
   scatter('eel-trap', [[70, 67], [58, 64]]);
   put('ferry-east', 60, 65);
   put('waypost', 64, 62);
-  scatter('w1-strip', [[59, 62], [69, 62], [75, 67], [84, 66]]);
+  scatter('w1-strip', [[59, 62], [69, 62], [75, 67]]);
   put('waypost', 80, 49);
   put('scald-sample', 83, 48);
   enemy('drill-sentry', 72, 52);
@@ -188,10 +188,10 @@ function drawOutfall({ put, scatter, enemy }: Drawing): void {
 const LITTER: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
   'fl-guide': [
     [14, 39], [21, 41], [37, 41], [22, 48], [29, 50], [22, 57], [23, 62], [30, 60], [8, 45], [12, 18], [22, 19], [37, 24],
-    [45, 28], [45, 37], [55, 27], [55, 40], [63, 40], [75, 38], [83, 21], [90, 31], [89, 48], [85, 58], [63, 55], [62, 65], [75, 52],
+    [45, 28], [45, 37], [55, 27], [55, 42], [63, 40], [74, 38], [83, 21], [90, 31], [89, 48], [85, 58], [63, 55], [62, 65], [75, 52],
   ],
   'fl-waste': [
-    [82, 47], [80, 48], [79, 49], [86, 49], [67, 56], [68, 56], [74, 50], [41, 28], [38, 33], [43, 40], [55, 24], [63, 11], [81, 18], [57, 56], [68, 61], [45, 57],
+    [82, 47], [80, 48], [79, 49], [86, 49], [67, 56], [68, 56], [74, 50], [41, 28], [38, 33], [43, 40], [55, 24], [62, 16], [82, 18], [57, 58], [68, 61], [45, 57],
   ],
 };
 
@@ -208,7 +208,6 @@ export function floodline(): DistrictLayout {
   drawGround(plan);
   drawBridges(plan);
   drawStation(plan);
-  drawTowers(plan);
   drawBlockTwelve(plan);
   drawGardenYard(plan);
   drawRelayAlley(plan);
@@ -217,6 +216,7 @@ export function floodline(): DistrictLayout {
   drawStreetLife(plan);
   drawRinseRow(plan);
   drawStillwaterGate(plan);
+  drawCanalWalk(plan);
   drawOutfall(plan);
   for (const building of BUILDINGS) raise(plan, building, 0);
   for (const [object, spots] of Object.entries(LITTER)) plan.scatter(object, spots);

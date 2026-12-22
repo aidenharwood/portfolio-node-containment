@@ -12,18 +12,6 @@ const BUILDINGS: readonly WorldObjectDefinition[] = [
     interactions: [read('MCORP WATER  //  BLOCK 12  //  Retinal scan accepted.', 'Scan ID')],
   }),
   fixture({
-    id: 'fl-stack', model: 'tenement', name: 'Modular housing', size: [7, 6],
-    examine: 'Twelve sleep pods share a single shower. A thirteenth drain has appeared in the lift.',
-    light: { color: '#ff318a', radius: 7, intensity: 1.2 },
-    interactions: [read('Twelve sleep pods share a single shower. A thirteenth drain has appeared in the lift.', 'Read display')],
-  }),
-  fixture({
-    id: 'fl-spire', model: 'uplinkTower', name: 'MCorp relay', size: [5, 5],
-    examine: 'Public warning system. Alert history for the past six hours has been redacted.',
-    light: { color: '#18faff', radius: 7, intensity: 1.2 },
-    interactions: [read('Public warning system. Alert history for the past six hours has been redacted.', 'Read display')],
-  }),
-  fixture({
     id: 'fl-clinic', model: 'traumaDesk', name: 'Trauma desk', size: [2, 1], homes: ['medical'],
     examine: 'MCorp will replace your organs on credit. The small print includes a repossession clause.',
     light: { color: '#18faff', radius: 7, intensity: 1.2 },
@@ -71,7 +59,7 @@ const BUILDINGS: readonly WorldObjectDefinition[] = [
     interactions: [read('The gauge reads zero. Something knocks on the inside.', 'Check pressure')],
   }),
   fixture({
-    id: 'w1-airlock', model: 'meridianWorks', name: 'W1 · Stillwater Works', size: [7, 5],
+    id: 'w1-airlock', model: 'stillwaterLift', name: 'W1 inspection lift', size: [4, 2], homes: ['works'],
     examine: 'MCorp Water. An armed lift descends into a containment site the city map omits.',
     light: { color: '#ff2848', radius: 8, intensity: 1.4 },
     interactions: [{ verb: 'Descend into W1', effects: [{ type: 'teleport', districtId: WORKS, position: INTAKE }] }],
@@ -260,4 +248,4 @@ const WORKBENCHES: readonly WorldObjectDefinition[] = [
 
 export const FLOODLINE_OBJECTS: readonly WorldObjectDefinition[] = [...BUILDINGS, ...INSIDE, ...STREET, ...WATERWORKS, ...WORKBENCHES];
 
-export const FLOODLINE_SIGNATURES = ['w1-strip', 'ration-terminal', 'w1-airlock', 'fl-stack', 'waypost'] as const;
+export const FLOODLINE_SIGNATURES = ['w1-strip', 'ration-terminal', 'waypost', 'fl-gate'] as const;

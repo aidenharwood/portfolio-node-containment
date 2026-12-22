@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createObjectWalkabilityGrid, GAME_CONTENT, innermostArea, LONG_BLINK, CLINIC, objectiveObjectIds, type QuestLog } from '@containment/shared';
+import { createObjectWalkabilityGrid, GAME_CONTENT, innermostArea, LONG_BLINK, CLINIC, objectiveObjectIds, rectContains, type QuestLog } from '@containment/shared';
 import { FacilityRoute } from '../src/state/facilityRoute.ts';
 import { guidanceGoals } from '../src/state/guidanceGoals.ts';
 
@@ -18,7 +18,7 @@ test('each sector centre on the Floodline map leads to walkable floor in that se
     const path = route.current(zone, start);
     assert.ok(path, id);
     assert.deepEqual(path[0], start);
-    assert.equal(innermostArea(definition.areas, path.at(-1)!)?.id, id);
+    assert.ok(rectContains(rect, path.at(-1)!), id);
     assert.ok(path.every(p => grid.isWalkable(p)), id);
   }
 });

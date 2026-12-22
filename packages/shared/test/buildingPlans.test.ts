@@ -74,14 +74,16 @@ test('a plan that does not add up is refused with the place to look', () => {
 });
 
 test('a storey may hold more creatures than the street, up to a limit', () => {
-  const crowded = (id: string, copies: number): string[] => {
+  const holding = (id: string, count: number): string => {
     const district = GAME_CONTENT.districts.get(id) as DistrictDefinition;
-    const creatures = Array.from({ length: copies }, () => district.creatures ?? []).flat();
+    const creatures = Array.from({ length: count }, () => district.creatures![0]!);
     const districts = new Map(GAME_CONTENT.districts).set(id, { ...district, creatures });
-    return findWorldDesignIssues({ ...GAME_CONTENT, districts }).filter((issue) => issue.includes('creatures on'));
+    return findWorldDesignIssues({ ...GAME_CONTENT, districts }).filter((issue) => issue.includes('creatures on')).join();
   };
-  assert.deepEqual(crowded('floodline-4', 1), []);
-  assert.deepEqual(crowded('floodline-4', 3), []);
-  assert.match(crowded('floodline-4', 6).join(), /keep it between 3 and 50/);
-  assert.match(crowded('floodline', 6).join(), /keep it between 3 and 14/);
+  const hostileTiles = (id: string): number => Number(/on (\d+) hostile tiles/.exec(holding(id, 10_000))![1]);
+  for (const [id, most] of [['floodline-4', 50], ['floodline', 14]] as const) {
+    const limit = Math.floor((hostileTiles(id) * most) / 1000);
+    assert.equal(holding(id, limit), '');
+    assert.match(holding(id, limit + 1), new RegExp(`keep it between 3 and ${most}`));
+  }
 });

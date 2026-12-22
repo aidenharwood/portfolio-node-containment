@@ -1,21 +1,5 @@
-import type { BuildingPlan, Extra, Lamp, RoomPlan } from './building.ts';
-
-const WARM: Lamp = ['#ffc48a', 0.9, 5];
-const COOL: Lamp = ['#9fdcff', 0.85, 5];
-const COLD: Lamp = ['#d8f0ff', 1, 7];
-const ROSE: Lamp = ['#ff7ab0', 0.85, 5];
-const AMBER: Lamp = ['#ffb45a', 0.9, 5.5];
-const FAILING: Lamp = ['#ff6a4a', 0.55, 4.5];
-const ALARM: Lamp = ['#ff3d5a', 0.7, 6];
-const VIOLET: Lamp = ['#b48aff', 0.8, 5.5];
-
-const TANK: Extra = { object: 'water-tank', stance: 'free' };
-const LOFT: Extra = { object: 'pigeon-loft', stance: 'free' };
-const CAPSULE: Extra = { object: 'capsule-bunk', stance: 'backed' };
-
-const home = (id: string, light: Lamp, also?: RoomPlan['also']): RoomPlan => ({ id, floor: 'boards', theme: 'home', light, ...(also ? { also } : {}) });
-const hall = (name: string, light: Lamp): RoomPlan => ({ floor: 'carpet', theme: 'home', also: ['civic'], name, light, whole: true });
-const roof = (name: string, hostile = true): RoomPlan => ({ floor: 'concrete', theme: 'garden', also: ['street', 'home', 'works'], name, hostile });
+import type { BuildingPlan } from './building.ts';
+import { ALARM, AMBER, balcony, CAPSULE, COLD, condemned, COOL, counterFacing, FAILING, GREEN, hall, home, LOFT, roof, ROSE, TANK, VIOLET, WARM } from './rooms.ts';
 
 const RELAY: BuildingPlan = {
   id: 'relay',
@@ -46,7 +30,7 @@ const RELAY: BuildingPlan = {
         1: { id: 'lobby', floor: 'terrazzo', theme: 'civic', also: ['office'], name: 'MCorp Relay', light: COLD },
         2: { id: 'loading', floor: 'plating', theme: 'freight', also: ['office'], light: AMBER },
       },
-      extras: { '@': { person: 'guard-tove' }, '%': 'turnstile', k: { object: 'counter', stance: 'free', facing: 'east' } },
+      extras: { '@': { person: 'guard-tove' }, '%': 'turnstile', k: counterFacing('east') },
     },
     {
       plan: [
@@ -197,7 +181,7 @@ const HALDEN: BuildingPlan = {
         '###DD####',
       ],
       rooms: {
-        1: { id: 'trauma', floor: 'ceramic', theme: 'medical', name: 'Trauma clinic', light: ['#a8ffe0', 1, 6] },
+        1: { id: 'trauma', floor: 'ceramic', theme: 'medical', name: 'Trauma clinic', light: GREEN },
         2: { id: 'stairwell', floor: 'terrazzo', theme: 'civic', also: ['home'], light: COOL },
       },
       extras: { '@': { person: 'medic-sab' }, '%': { object: 'fl-clinic', stance: 'free', facing: 'south' } },
@@ -273,7 +257,7 @@ const BOLT_HOUSE: BuildingPlan = {
         '##WDDW##',
       ],
       rooms: { 1: { id: 'hall', floor: 'concrete', theme: 'shop', also: ['freight'], name: 'Bolt House', light: AMBER } },
-      extras: { '@': { person: 'scaler-hask' }, k: { object: 'counter', stance: 'free', facing: 'east' } },
+      extras: { '@': { person: 'scaler-hask' }, k: counterFacing('east') },
     },
     {
       plan: [
@@ -511,8 +495,8 @@ const CANAL_COURT: BuildingPlan = {
         1: hall('Canal Court · Level 3', WARM),
         2: home('flat-c', ['#ffb36a', 0.8, 4.5]),
         3: home('flat-d', WARM),
-        4: { id: 'balcony-c', floor: 'grate', theme: 'street', also: ['home'] },
-        5: { id: 'balcony-d', floor: 'grate', theme: 'street', also: ['home'] },
+        4: balcony('balcony-c'),
+        5: balcony('balcony-d'),
       },
     },
     {
@@ -528,9 +512,9 @@ const CANAL_COURT: BuildingPlan = {
         '###########',
       ],
       rooms: {
-        1: { floor: 'plating', theme: 'home', also: ['camp'], name: 'Canal Court · Level 4', hostile: true, light: FAILING, whole: true },
-        2: { ...home('flat-e', FAILING, ['camp']) },
-        3: { ...home('flat-f', FAILING, ['camp']) },
+        1: condemned('Canal Court · Level 4'),
+        2: home('flat-e', FAILING, ['camp']),
+        3: home('flat-f', FAILING, ['camp']),
       },
       extras: { '!': { enemy: 'wire-crawler' } },
     },
@@ -567,7 +551,7 @@ const LAUNDRY: BuildingPlan = {
         '##WDDDW##',
       ],
       rooms: { 1: { id: 'laundry', floor: 'terrazzo', theme: 'wet', name: 'Rinse Row laundry', light: ['#ff9ac8', 1, 6] } },
-      extras: { '@': { person: 'washer-mina' }, '%': { object: 'fl-wash', stance: 'free', facing: 'south' }, k: { object: 'counter', stance: 'free', facing: 'east' } },
+      extras: { '@': { person: 'washer-mina' }, '%': { object: 'fl-wash', stance: 'free', facing: 'south' }, k: counterFacing('east') },
     },
     {
       plan: [
@@ -642,7 +626,7 @@ const FERRY_HOUSE: BuildingPlan = {
         '##WDDDW##',
       ],
       rooms: { 1: { id: 'waiting', floor: 'terrazzo', theme: 'transit', also: ['office', 'civic'], name: 'Ferry House', light: COOL } },
-      extras: { '@': { person: 'purser-otti' }, k: { object: 'counter', stance: 'free', facing: 'west' } },
+      extras: { '@': { person: 'purser-otti' }, k: counterFacing('west') },
     },
     {
       plan: [
