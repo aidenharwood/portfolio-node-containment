@@ -1,17 +1,20 @@
 import {
   AUGMENTS,
   BODY_TYPES,
-  PHYSIQUES,
+  CHARACTER_NAME_RULES,
   characterDraftErrors,
   characterNameError,
   createDefaultDraft,
   EYE_COLORS,
   FACE_MARKS,
   GAME_CONTENT,
+  GEAR_MOTIF_INFO,
+  GEAR_MOTIFS,
   HAIR_COLORS,
   HAIR_STYLES,
   HEIGHT_RANGE,
   labelFor,
+  PHYSIQUES,
   PRONOUN_SET_IDS,
   PRONOUN_SETS,
   randomAppearance,
@@ -20,245 +23,286 @@ import {
   SKIN_TONES,
   type CharacterAppearance,
   type CharacterDraft,
+  type GearMotif,
 } from '@containment/shared';
 import type { AppNavigator } from '../app.ts';
+import { lineIcon, skillIcon } from '../hud/skillIcons.ts';
 import { itemIconUrl } from '../render/items/itemSprites.ts';
-import { AvatarPreview } from '../ui/avatarPreview.ts';
-import { createBackdrop } from '../ui/backdrop.ts';
-import { h, replaceChildren, type Screen } from '../ui/dom.ts';
+import type { StageShot } from '../render/stage/framing.ts';
+import { fittingFor, placeOf } from '../state/operativeFile.ts';
+import { createChoiceGroup, steppedIndex, type ChoiceGroup } from '../ui/choiceGroup.ts';
+import { h, type Screen } from '../ui/dom.ts';
+import { createHeadPortrait } from '../ui/headPortrait.ts';
+import { objectiveCard, operativesHeader, stageWindow } from './operativesFrame.ts';
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+type OptionKey = Exclude<keyof CharacterAppearance, 'uniform' | 'height'>;
+type Outfit = 'issue' | GearMotif;
+
+interface LookField {
+  readonly element: HTMLElement;
+  sync(appearance: CharacterAppearance): void;
+}
+
+interface LookTab {
+  readonly label: string;
+  readonly shot: StageShot;
+  readonly fields: readonly LookField[];
+}
+
+const PORTRAIT_SIZE = 72;
+const ICONS_PER_OUTFIT = 3;
+const OUTFITS: readonly Outfit[] = ['issue', ...GEAR_MOTIFS];
+
+const ICONS = {
+  dice: ['M4 4h16v16H4z', 'M8.5 8.5h.01', 'M15.5 8.5h.01', 'M12 12h.01', 'M8.5 15.5h.01', 'M15.5 15.5h.01'],
+  turnLeft: ['M4 5v5h5', 'M4.6 10A8 8 0 1 1 4 14'],
+  turnRight: ['M20 5v5h-5', 'M19.4 10A8 8 0 1 0 20 14'],
+  walk: ['M13 4.5a1.5 1.5 0 1 0 0-.01', 'M9 21l2.5-6L9 12.5 10 8l3 1.5 3 1.5', 'M11.5 15l3 2 1 4', 'M10 8l-3 2-1 3'],
+} as const;
 
 export function createCreatorScreen(app: AppNavigator, canGoBack: boolean): Screen {
+  const { stage } = app;
+  const { startingLocation, startingQuestId } = GAME_CONTENT.newCharacter;
+  const start = placeOf(GAME_CONTENT, startingLocation);
+  const assignment = startingQuestId ? GAME_CONTENT.quests.get(startingQuestId) : undefined;
   const draft: Mutable<CharacterDraft> = { ...createDefaultDraft() };
-  const kit = GAME_CONTENT.newCharacter.kit;
-  let showKit = true;
-  const backdrop = createBackdrop();
+  const window = stageWindow(stage);
+  let outfit: Outfit = 'issue';
+  let openTab = 0;
 
-  const preview = new AvatarPreview(
-    { appearance: draft.appearance, gear: [...kit.equipment], facing: 'south', walking: false },
-    { width: 320, height: 400, pedestal: true },
-  );
-
-  const summary = h('div', { className: 'creator-summary' });
-  const errors = h('ul', { className: 'form-errors', role: 'alert' });
-  const submit = h('button', { className: 'button primary wide', type: 'button' }, 'Submit for processing');
-  const submitHint = h('p', { className: 'submit-hint', id: 'creator-submit-hint', ariaLive: 'polite' });
-  submit.setAttribute('aria-describedby', submitHint.id);
-  const hasKit = kit.equipment.length > 0 || kit.items.length > 0;
-  const identitySection = h('section', { className: 'creator-section' });
-  const appearanceSection = h('section', { className: 'creator-section' });
-
-  const refresh = () => {
-    preview.model.appearance = draft.appearance;
-    preview.model.gear = showKit ? [...kit.equipment] : [];
-    renderSummary();
+  const gear = () => (outfit === 'issue' ? [] : fittingFor(GAME_CONTENT, outfit).map(({ id }) => id));
+  const refresh = (): void => {
+    stage.dress(draft.appearance, gear());
+    for (const field of tabs[openTab]!.fields) field.sync(draft.appearance);
   };
-
-  const updateAppearance = (changes: Partial<CharacterAppearance>) => {
+  const change = (changes: Partial<CharacterAppearance>): void => {
     draft.appearance = { ...draft.appearance, ...changes };
-    renderAppearance();
     refresh();
   };
 
-  const nameInput = h('input', { className: 'field-input', maxLength: 18, placeholder: 'Given name and surname', value: draft.name });
-  const nameError = h('span', { className: 'field-error' });
+  const segments = <K extends OptionKey>(key: K, title: string, options: readonly CharacterAppearance[K][]): LookField =>
+    choiceField(title, key, 'choice-segments', options.map((value) => ({ value, label: labelFor(value) })));
+
+  const colours = <K extends OptionKey>(key: K, title: string, options: readonly CharacterAppearance[K][]): LookField =>
+    choiceField(title, key, 'choice-swatches', options.map((value) => ({ value, label: labelFor(value), content: [], style: { '--swatch': value } })), true);
+
+  const portraits = <K extends OptionKey>(key: K, title: string, options: readonly CharacterAppearance[K][]): LookField => {
+    const heads = options.map(() => createHeadPortrait(PORTRAIT_SIZE));
+    const field = choiceField(title, key, 'choice-portraits', options.map((value, index) => ({ value, label: labelFor(value), content: [heads[index]!.element, h('span', {}, labelFor(value))] })));
+    let drawn = '';
+    return {
+      element: field.element,
+      sync: (appearance) => {
+        field.sync(appearance);
+        const others = JSON.stringify({ ...appearance, [key]: null, height: 1, bodyType: null });
+        if (others === drawn) return;
+        drawn = others;
+        options.forEach((value, index) => heads[index]!.show({ ...appearance, [key]: value }));
+      },
+    };
+  };
+
+  const choiceField = <K extends OptionKey>(title: string, key: K, className: string, choices: Parameters<typeof createChoiceGroup<CharacterAppearance[K]>>[0]['choices'], named = false): LookField => {
+    const chosen = h('span', { className: 'look-chosen' });
+    const group: ChoiceGroup<CharacterAppearance[K]> = createChoiceGroup({ label: title, className, choices, selected: draft.appearance[key], onSelect: (value) => change({ [key]: value }) });
+    return {
+      element: lookField(title, group.element, named ? chosen : null),
+      sync: (appearance) => {
+        group.select(appearance[key]);
+        chosen.textContent = labelFor(appearance[key]);
+      },
+    };
+  };
+
+  const heightField = (): LookField => {
+    const input = h('input', { type: 'range', className: 'look-slider', min: String(HEIGHT_RANGE.minimum), max: String(HEIGHT_RANGE.maximum), step: '0.01', ariaLabel: 'Height' });
+    input.oninput = () => change({ height: Number(input.value) });
+    return {
+      element: lookField('Height', h('div', { className: 'look-range' }, h('span', {}, 'Shorter'), input, h('span', {}, 'Taller'))),
+      sync: ({ height }) => {
+        input.value = String(height);
+      },
+    };
+  };
+
+  const outfitField = (): LookField => {
+    const group = createChoiceGroup<Outfit>({
+      label: 'Gear line',
+      className: 'choice-outfits',
+      selected: outfit,
+      choices: OUTFITS.map((value) => {
+        const { name, summary } = value === 'issue' ? { name: 'Recruit issue', summary: 'What you walk in wearing.' } : GEAR_MOTIF_INFO[value];
+        const icons = value === 'issue' ? [] : fittingFor(GAME_CONTENT, value).filter(({ equipment }) => equipment!.weapon || equipment!.slot === 'torso' || equipment!.slot === 'hands').slice(0, ICONS_PER_OUTFIT);
+        return {
+          value,
+          label: `${name}. ${summary}`,
+          content: [
+            h('span', { className: 'file-text' }, h('strong', {}, name), h('span', {}, summary)),
+            h('span', { className: 'outfit-icons' }, ...icons.map((item) => h('img', { src: itemIconUrl(item), alt: '' }))),
+          ],
+        };
+      }),
+      onSelect: (value) => {
+        outfit = value;
+        refresh();
+      },
+    });
+    return {
+      element: h('div', { className: 'look-field' }, h('p', { className: 'file-note' }, 'Try on the three gear lines you can earn in the field. You start in recruit issue.'), group.element),
+      sync: () => undefined,
+    };
+  };
+
+  const tabs: readonly LookTab[] = [
+    { label: 'Body', shot: 'figure', fields: [segments('physique', 'Body', PHYSIQUES), segments('bodyType', 'Build', BODY_TYPES), heightField(), colours('skinTone', 'Complexion', SKIN_TONES)] },
+    { label: 'Hair', shot: 'head', fields: [portraits('hairStyle', 'Style', HAIR_STYLES), colours('hairColor', 'Colour', HAIR_COLORS)] },
+    { label: 'Face', shot: 'head', fields: [colours('eyeColor', 'Eyes', EYE_COLORS), portraits('faceMark', 'Marks', FACE_MARKS), portraits('augment', 'Augments', AUGMENTS)] },
+    { label: 'Gear', shot: 'figure', fields: [outfitField()] },
+  ];
+
+  const panel = h('div', { className: 'look-panel', id: 'look-panel', role: 'tabpanel' });
+  const tabButtons = tabs.map(({ label }, index) =>
+    h('button', {
+      className: 'look-tab',
+      type: 'button',
+      role: 'tab',
+      id: `look-tab-${index}`,
+      onclick: () => show(index),
+      onkeydown: (event) => {
+        const next = steppedIndex(event.key, index, tabs.length);
+        if (next === null) return;
+        event.preventDefault();
+        show(next);
+        tabButtons[next]!.focus();
+      },
+    }, label),
+  );
+  for (const button of tabButtons) button.setAttribute('aria-controls', panel.id);
+  const show = (index: number): void => {
+    openTab = index;
+    tabButtons.forEach((button, position) => {
+      button.ariaSelected = String(position === index);
+      button.tabIndex = position === index ? 0 : -1;
+    });
+    panel.setAttribute('aria-labelledby', `look-tab-${index}`);
+    panel.replaceChildren(...tabs[index]!.fields.map(({ element }) => element));
+    panel.scrollTop = 0;
+    stage.frameShot(tabs[index]!.shot);
+    refresh();
+  };
+
+  const nameInput = h('input', { className: 'hero-name name-input', id: 'operative-name', maxLength: CHARACTER_NAME_RULES.maximumLength, placeholder: 'Enter a name', autocomplete: 'off', spellcheck: false });
+  const nameError = h('p', { className: 'form-error', id: 'operative-name-error', role: 'alert' });
+  nameInput.setAttribute('aria-describedby', nameError.id);
+  const complain = (message: string): void => {
+    nameError.textContent = message;
+    nameInput.ariaInvalid = String(message !== '');
+  };
   nameInput.oninput = () => {
     draft.name = nameInput.value;
-    nameError.textContent = draft.name.trim() ? (characterNameError(draft.name) ?? '') : '';
-    renderSummary();
+    complain('');
   };
+  nameInput.onblur = () => complain(draft.name.trim() ? (characterNameError(draft.name) ?? '') : '');
 
-  const renderIdentity = () => {
-    replaceChildren(
-      identitySection,
-      sectionHeading('01', 'Identity'),
-      h('label', { className: 'field' }, h('span', { className: 'field-label' }, 'Name'), nameInput, nameError),
-      h('div', { className: 'field' }, h('span', { className: 'field-label' }, 'Pronouns'),
-        segmented(PRONOUN_SET_IDS.map((id) => ({ value: id, label: PRONOUN_SETS[id].label })), draft.pronouns, (value) => {
-          draft.pronouns = value;
-          renderIdentity();
-          renderSummary();
-        }),
-      ),
-    );
-  };
-
-  const renderAppearance = () => {
-    const appearance = draft.appearance;
-    const heightInput = h('input', {
-      type: 'range',
-      className: 'slider',
-      min: String(HEIGHT_RANGE.minimum),
-      max: String(HEIGHT_RANGE.maximum),
-      step: '0.01',
-      value: String(appearance.height),
-    });
-    heightInput.oninput = () => {
-      draft.appearance = { ...draft.appearance, height: Number(heightInput.value) };
-      refresh();
-    };
-    replaceChildren(
-      appearanceSection,
-      sectionHeading('02', 'Appearance',
-        h('button', { className: 'button ghost small', type: 'button', onclick: () => {
-          draft.appearance = randomAppearance();
-          renderAppearance();
-          refresh();
-        } }, 'Randomise'),
-      ),
-      optionField('Body', segmented(PHYSIQUES.map((value) => ({ value, label: labelFor(value) })), appearance.physique, (physique) => updateAppearance({ physique }))),
-      optionField('Build', segmented(BODY_TYPES.map((value) => ({ value, label: labelFor(value) })), appearance.bodyType, (bodyType) => updateAppearance({ bodyType }))),
-      optionField('Height', heightInput),
-      optionField('Complexion', swatches(SKIN_TONES, appearance.skinTone, (skinTone) => updateAppearance({ skinTone }))),
-      optionField('Hair', chips(HAIR_STYLES, appearance.hairStyle, (hairStyle) => updateAppearance({ hairStyle }))),
-      optionField('Hair colour', swatches(HAIR_COLORS, appearance.hairColor, (hairColor) => updateAppearance({ hairColor }))),
-      optionField('Eyes', swatches(EYE_COLORS, appearance.eyeColor, (eyeColor) => updateAppearance({ eyeColor }))),
-      optionField('Distinguishing marks', chips(FACE_MARKS, appearance.faceMark, (faceMark) => updateAppearance({ faceMark }))),
-      optionField('Augmentation', chips(AUGMENTS, appearance.augment, (augment) => updateAppearance({ augment }))),
-    );
-  };
-
-  const renderSummary = () => {
-    const issued = [...kit.equipment.map((itemId) => ({ itemId, count: 1 })), ...kit.items];
-    replaceChildren(
-      summary,
-      h('div', { className: 'summary-block' },
-        h('p', { className: 'eyebrow' }, 'Personnel record'),
-        h('h2', { className: 'summary-name' }, draft.name.trim() || 'Unnamed Operative'),
-        h('p', { className: 'summary-meta' }, `Intake operative · ${PRONOUN_SETS[draft.pronouns].label}`),
-      ),
-      h('div', { className: 'summary-block' },
-        h('p', { className: 'eyebrow' }, 'Proficiencies'),
-        h('ul', { className: 'summary-skills' },
-          ...SKILL_IDS.map((id) => h('li', {}, h('span', {}, SKILL_INFO[id].name), h('strong', {}, 'Lv 1'))),
-        ),
-        h('p', { className: 'summary-note' }, 'Every operative starts equal. Proficiencies — and everything derived from them — are earned through training.'),
-      ),
-      hasKit && h('div', { className: 'summary-block' },
-        h('p', { className: 'eyebrow' }, 'Standard issue'),
-        h('div', { className: 'summary-kit' },
-          ...issued.map(({ itemId, count }) => {
-            const item = GAME_CONTENT.items.get(itemId);
-            return item
-              ? h('div', { className: `kit-item rarity-${item.rarity}`, title: `${item.name}\n${item.examine}` },
-                  h('img', { src: itemIconUrl(item), alt: item.name }),
-                  count > 1 && h('span', { className: 'kit-count' }, String(count)),
-                )
-              : null;
-          }),
-        ),
-      ),
-    );
-    const [problem] = characterDraftErrors(draft);
-    submit.disabled = problem !== undefined;
-    submitHint.textContent = problem === undefined ? '' : draft.name.trim() ? problem : 'Enter a name to submit.';
-  };
-
-  submit.onclick = () => {
-    const problems = characterDraftErrors(draft);
-    replaceChildren(errors, ...problems.map((problem) => h('li', {}, problem)));
-    if (problems.length > 0) return;
-    submit.disabled = true;
-    submit.textContent = 'Processing…';
-    app.connection.send({ type: 'character.create', draft });
-  };
-
-  const stopRejections = app.connection.on('character.rejected', ({ errors: problems }) => {
-    submit.disabled = false;
-    submit.textContent = 'Submit for processing';
-    replaceChildren(errors, ...problems.map((problem) => h('li', {}, problem)));
+  const pronouns = createChoiceGroup({
+    label: 'Pronouns',
+    className: 'choice-segments',
+    choices: PRONOUN_SET_IDS.map((value) => ({ value, label: PRONOUN_SETS[value].label })),
+    selected: draft.pronouns,
+    onSelect: (value) => {
+      draft.pronouns = value;
+    },
   });
 
-  const kitToggle = h('input', { type: 'checkbox', checked: showKit });
-  kitToggle.onchange = () => {
-    showKit = kitToggle.checked;
-    refresh();
+  const submit = h('button', { className: 'button primary deploy-button', type: 'submit' });
+  const setPending = (pending: boolean): void => {
+    submit.disabled = pending;
+    submit.textContent = pending ? 'Deploying…' : `Deploy to ${start.spot}`;
+    stage.depart(pending);
   };
-  const walkToggle = h('input', { type: 'checkbox' });
-  walkToggle.onchange = () => {
-    preview.model.walking = walkToggle.checked;
+  const reject = (message: string): void => {
+    setPending(false);
+    nameInput.focus();
+    complain(message);
   };
+  setPending(false);
 
-  renderIdentity();
-  renderAppearance();
-  refresh();
+  const hero = h('form', { className: 'operative-hero creator-hero', noValidate: true },
+    h('div', { className: 'operative-title' }, h('label', { className: 'eyebrow', htmlFor: nameInput.id }, 'Operative name'), nameInput, nameError),
+    h('div', { className: 'creator-pronouns' }, pronouns.element),
+    h('div', { className: 'operative-deploy' }, submit),
+  );
+  hero.onsubmit = (event) => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    const [problem] = draft.name.trim() ? characterDraftErrors(draft) : ['Give your operative a name first.'];
+    if (problem) {
+      reject(problem);
+      return;
+    }
+    complain('');
+    setPending(true);
+    app.connection.send({ type: 'character.create', draft });
+  };
+  const stopRejections = app.connection.on('character.rejected', ({ errors }) => reject(errors.join(' ')));
+  const stopErrors = app.connection.on('error', ({ message }) => {
+    if (submit.disabled) reject(message);
+  });
 
-  const element = h(
-    'div',
-    { className: 'screen creator-screen' },
-    backdrop.element,
-    h('div', { className: 'creator-layout' },
-      h('header', { className: 'screen-header' },
-        h('div', {}, h('p', { className: 'eyebrow' }, 'New Meridian · Intake'), h('h1', {}, 'New Operative')),
-        h('button', { className: 'button ghost', onclick: () => (canGoBack ? app.showRoster() : app.logout()) }, canGoBack ? 'Back to files' : 'Sign out'),
+  const walk = stageButton('Walk', ICONS.walk, () => {
+    stage.walking = !stage.walking;
+    walk.ariaPressed = String(stage.walking);
+  });
+  walk.ariaPressed = 'false';
+
+  const element = h('div', { className: 'screen operatives-screen creator-screen' },
+    stage.element,
+    h('div', { className: 'operatives-layout' },
+      operativesHeader('New operative', app.username,
+        h('button', { className: 'button ghost small', type: 'button', onclick: () => (canGoBack ? app.showRoster() : app.logout()) }, canGoBack ? 'Back' : 'Sign out'),
       ),
-      h('div', { className: 'creator-columns' },
-        h('div', { className: 'creator-form panel' }, identitySection, appearanceSection),
-        h('div', { className: 'creator-stage' },
-          h('div', { className: 'stage-frame' }, preview.element),
-          h('div', { className: 'stage-controls' },
-            h('button', { className: 'button ghost small', type: 'button', onclick: () => preview.rotate(-1), ariaLabel: 'Rotate left' }, '⟲'),
-            hasKit && h('label', { className: 'toggle' }, kitToggle, 'Issue kit'),
-            h('label', { className: 'toggle' }, walkToggle, 'Walk cycle'),
-            h('button', { className: 'button ghost small', type: 'button', onclick: () => preview.rotate(1), ariaLabel: 'Rotate right' }, '⟳'),
-          ),
+      h('section', { className: 'look-editor', ariaLabel: 'Appearance' },
+        h('div', { className: 'look-tabs' },
+          h('div', { className: 'look-tablist', role: 'tablist', ariaLabel: 'Appearance' }, ...tabButtons),
+          h('button', { className: 'look-random', type: 'button', title: 'Randomise the look', ariaLabel: 'Randomise the look', onclick: () => change(randomAppearance()) }, lineIcon(ICONS.dice, 'look-icon'), h('span', {}, 'Random')),
         ),
-        h('aside', { className: 'creator-aside panel' }, summary, errors, submit, submitHint),
+        panel,
+      ),
+      window.element,
+      h('div', { className: 'stage-controls', role: 'group', ariaLabel: 'Preview controls' },
+        stageButton('Turn left', ICONS.turnLeft, () => stage.turn(-1)),
+        walk,
+        stageButton('Turn right', ICONS.turnRight, () => stage.turn(1)),
+      ),
+      hero,
+      h('aside', { className: 'operative-dossier', ariaLabel: 'Your posting' },
+        assignment ? objectiveCard('First assignment', assignment.name, assignment.summary) : null,
+        h('section', { className: 'file-card' },
+          h('h3', { className: 'operatives-heading' }, 'No classes'),
+          h('p', { className: 'file-note' }, `Looks are only looks. Every operative can train all ${SKILL_IDS.length} skills and switch gear at any time.`),
+          h('ul', { className: 'file-trades' }, ...SKILL_IDS.map((id) => h('li', { title: SKILL_INFO[id].name, ariaLabel: SKILL_INFO[id].name }, skillIcon(id)))),
+        ),
       ),
     ),
   );
+
+  stage.present({ appearance: draft.appearance, gear: gear(), location: startingLocation });
+  show(0);
 
   return {
     element,
     unmount: () => {
       stopRejections();
-      preview.dispose();
-      backdrop.dispose();
+      stopErrors();
+      stage.walking = false;
+      stage.frameShot('figure');
     },
   };
 }
 
-function sectionHeading(index: string, title: string, accessory?: Node): HTMLElement {
-  return h('div', { className: 'section-heading' }, h('span', { className: 'section-index' }, index), h('h2', {}, title), accessory ?? null);
-}
+const lookField = (title: string, control: Node, chosen: Node | null = null): HTMLElement =>
+  h('div', { className: 'look-field' }, h('h3', { className: 'operatives-heading' }, title, chosen), control);
 
-function optionField(label: string, control: Node): HTMLElement {
-  return h('div', { className: 'field' }, h('span', { className: 'field-label' }, label), control);
-}
-
-function segmented<T extends string>(options: readonly { value: T; label: string }[], selected: T, onSelect: (value: T) => void): HTMLElement {
-  return h('div', { className: 'segmented', role: 'radiogroup' },
-    ...options.map((option) =>
-      h('button', {
-        className: option.value === selected ? 'selected' : '',
-        type: 'button',
-        role: 'radio',
-        ariaChecked: String(option.value === selected),
-        onclick: () => onSelect(option.value),
-      }, option.label),
-    ),
-  );
-}
-
-function chips<T extends string>(options: readonly T[], selected: T, onSelect: (value: T) => void): HTMLElement {
-  return h('div', { className: 'chip-row' },
-    ...options.map((value) =>
-      h('button', { className: `chip selectable${value === selected ? ' selected' : ''}`, type: 'button', onclick: () => onSelect(value) }, labelFor(value)),
-    ),
-  );
-}
-
-function swatches<T extends string>(options: readonly T[], selected: T, onSelect: (value: T) => void): HTMLElement {
-  return h('div', { className: 'swatch-row' },
-    ...options.map((color) =>
-      h('button', {
-        className: `swatch${color === selected ? ' selected' : ''}`,
-        type: 'button',
-        style: { background: color },
-        ariaLabel: color,
-        onclick: () => onSelect(color),
-      }),
-    ),
-  );
-}
+const stageButton = (label: string, icon: readonly string[], onclick: () => void): HTMLButtonElement =>
+  h('button', { className: 'stage-button', type: 'button', ariaLabel: label, title: label, onclick }, lineIcon(icon, 'look-icon'));

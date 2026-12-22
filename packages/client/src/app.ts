@@ -1,5 +1,6 @@
 import type { CharacterSummary } from '@containment/shared';
 import type { GameConnection } from './net/gameConnection.ts';
+import { OperativeStage } from './render/stage/operativeStage.ts';
 import { createCreatorScreen } from './screens/creatorScreen.ts';
 import { createGameScreen } from './screens/gameScreen.ts';
 import { createLoginScreen } from './screens/loginScreen.ts';
@@ -14,6 +15,7 @@ export interface AppNavigator {
   readonly connection: GameConnection;
   readonly world: WorldState;
   readonly username: string;
+  readonly stage: OperativeStage;
   logout(): void;
   showRoster(): void;
   showCreator(): void;
@@ -29,11 +31,16 @@ export class App implements AppNavigator {
   private roster: readonly CharacterSummary[] = [];
   private maxCharacters = 0;
   private resuming = false;
+  private operativeStage: OperativeStage | null = null;
 
   constructor(root: HTMLElement, connection: GameConnection) {
     this.root = root;
     this.connection = connection;
     this.world = new WorldState(connection);
+  }
+
+  get stage(): OperativeStage {
+    return (this.operativeStage ??= new OperativeStage());
   }
 
   async start(): Promise<void> {
@@ -93,7 +100,9 @@ export class App implements AppNavigator {
       else this.showRoster();
     });
     this.connection.on('world.entered', () => {
-      if (this.screenName !== 'game') this.mount('game', createGameScreen(this));
+      if (this.screenName === 'game') return;
+      this.strikeStage();
+      this.mount('game', createGameScreen(this));
     });
     this.connection.onStatus((status) => {
       if (status === 'closed') this.mount('connecting', statusScreen('Connection to world lost.', true));
@@ -105,6 +114,12 @@ export class App implements AppNavigator {
     this.root.replaceChildren(screen.element);
     this.screen = screen;
     this.screenName = name;
+    if (name !== 'roster' && name !== 'creator') this.strikeStage();
+  }
+
+  private strikeStage(): void {
+    this.operativeStage?.dispose();
+    this.operativeStage = null;
   }
 }
 

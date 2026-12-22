@@ -434,7 +434,8 @@ Everything in the world is built procedurally; there are no model or texture ass
   - **Reflectivity mask:** each ground fragment writes how much it mirrors into the alpha of the scene target (as `1 - alpha`), less the fog and mist in front of it. It writes the mask only inside `SceneLook.render` (`fieldMirrorMask`), because the portrait studio, item sprites and editor thumbnails share these materials and draw to transparent canvases.
   - The composer's two render targets carry depth textures only while HD is on, so with HD off the pass costs nothing.
 - **`cameraRig.ts`** is the orbit camera. Drag or middle-drag orbits, Q/E or the arrow keys rotate and tilt, the wheel zooms, and Home resets. It tilts from 10 to 82 degrees and pulls back from 3.5 to 30 tiles. It keeps its eye 1.2 above the ground under it and halfway to the player (`clearedEyeHeight`), rising at once and easing back down, so it never sinks into a slope. Its near plane grows with the zoom from 0.3 to 0.9 for depth precision.
-- **`portraitStudio.ts`** is one shared offscreen WebGL renderer that draws every `AvatarPreview` (creator, roster, dossier) into its own 2D canvas. It avoids exhausting browser WebGL contexts.
+- **`portraitStudio.ts`** is one shared offscreen WebGL renderer that draws every `AvatarPreview` (dossier, equipment) and every still `createHeadPortrait` (roster files, creator options) into its own 2D canvas. It avoids exhausting browser WebGL contexts.
+- **`render/stage/`** is the live backdrop of the roster and creator. `OperativeStage` draws the operative in the level they were left in, with the same `LevelScene`, `SceneLook` and weather as the game. `viewpointFor` picks a clear camera angle there, and `frameSubject` fits the operative to the space the panels leave free. `App` owns the one stage both screens share, and disposes it before the game screen opens its own renderer.
 
 To add a look:
 

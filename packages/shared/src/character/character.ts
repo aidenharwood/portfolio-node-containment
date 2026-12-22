@@ -41,6 +41,10 @@ export interface CharacterSummary {
   readonly name: string;
   readonly appearance: CharacterAppearance;
   readonly equipment: EquipmentState;
+  readonly skills: SkillExperience;
+  readonly quests: QuestLog;
   readonly combatLevel: number;
   readonly districtId: DistrictId;
+  readonly location: WorldLocation;
+  readonly lastPlayedAt: number;
 }

@@ -76,6 +76,21 @@ describe('character creation', () => {
     assert.equal(characters.roster(account.value.accountId).length, 1);
   });
 
+  test('a personnel file tells where the operative was left, what they know and when they last played', async () => {
+    const { auth, characters } = createServices();
+    const account = await auth.register('operative_1', 'correct horse battery');
+    assert.ok(account.ok);
+    const before = Date.now();
+    const created = characters.create(account.value.accountId, { ...createDefaultDraft(), name: 'Mara Voss' });
+    assert.ok(created.ok);
+    const [file] = characters.roster(account.value.accountId);
+    assert.ok(file);
+    assert.deepEqual(file.location, GAME_CONTENT.newCharacter.startingLocation);
+    assert.deepEqual(file.skills, created.value.skills);
+    assert.deepEqual(Object.keys(file.quests), Object.keys(created.value.quests));
+    assert.ok(file.lastPlayedAt >= before && file.lastPlayedAt <= Date.now());
+  });
+
   test('deletes a personnel file only when its name is retyped, and only for its owner', async () => {
     const { auth, characters } = createServices();
     const owner = await auth.register('operative_1', 'correct horse battery');
