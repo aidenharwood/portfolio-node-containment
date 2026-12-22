@@ -6,7 +6,7 @@ import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
 import { BAND_ROWS, bandsOf, hasStructure, ownedLayoutOf } from './chunkStructure.ts';
 import { buildFloorScatter } from './floorScatter.ts';
 import { groundAt } from './ground.ts';
-import type { OwnedLayout } from './levelVoxels.ts';
+import type { OwnedLayout } from './ownedLayout.ts';
 import { isStaticDecor, meshObject, objectKey, objectSeed, objectVariant, type MeshedObject, type ObjectFacts, type ObjectMeshes } from './objectMeshes.ts';
 import { MODEL_VOXEL_SIZE, STEP_HEIGHT } from './worldScale.ts';
 
@@ -100,7 +100,7 @@ export const occupiedTiles = (placements: readonly IndexedPlacement[], content: 
   new Set(placements.flatMap(({ placement }) => objectFootprintTiles(content.worldObjects.get(placement.objectId), placement).map(tileKey)));
 
 export const scatterMeshes = (layout: OwnedLayout, region: TileRect, occupied: ReadonlySet<string>, decals: ReadonlyMap<string, readonly DecalCell[]>): VoxelMeshes =>
-  layout.stillwater || layout.floodline ? EMPTY : buildFloorScatter(layout, region, (tile) => occupied.has(tileKey(tile)), decals).mesh(MODEL_VOXEL_SIZE);
+  layout.stillwater || layout.floodline ? EMPTY : buildFloorScatter(layout, region, (tile) => occupied.has(tileKey(tile)), decals);
 
 const PLACEMENTS = new WeakMap<ResolvedLevel, ReadonlyMap<ChunkKey, readonly IndexedPlacement[]>>();
 

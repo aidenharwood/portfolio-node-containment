@@ -1,11 +1,16 @@
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshStandardMaterial } from 'three';
 import type { TileKindId, TileLayout, TileRect } from '@containment/shared';
 import { receiveFieldLights } from '../voxel/fieldLights.ts';
+import { pointOf, SLOPED, surfaceOf } from './ground.ts';
 import { STEP_HEIGHT } from './worldScale.ts';
 
 export const SHORE_REACH = 8;
 const DEEP_AT = 5;
 export const OPEN_WATER_REACH = 96;
+const LAP_DEPTH = 0.2;
+const CORNER_TILES = [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const;
+const AROUND = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] as const;
+const QUARTERS = [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const;
 
 const VERTEX_DECLARATIONS = `
   attribute float depth;
@@ -193,8 +198,6 @@ export class LiquidSurface {
     this.time = time;
   }
 
-  // Extend only perimeter chunks. Keep the existing depths and wave phases
-  // through the shallows, then stretch the last deep row into the fog.
   static build(layout: TileLayout, kind: string, bounds: TileRect, palette: LiquidPalette = COOLANT_PALETTE, openSea = false): LiquidSurface | null {
     const rim = DEEP_AT + 1;
     const west = openSea && bounds.x === 0 ? rim : 0;
@@ -221,6 +224,8 @@ export class LiquidSurface {
       return tile === kind || tile === 'void';
     };
     const shore = shoreDepths(beyondShore, region);
+    const depthAt = (x: number, y: number): number => shore[(y - region.y) * (region.width + 1) + x - region.x] as number;
+    const laps = (x: number, y: number, step: number): boolean => CORNER_TILES.some(([dx, dy]) => SLOPED.has(layout.tileAt({ x: x + dx, y: y + dy })) && layout.heightAt({ x: x + dx, y: y + dy }) === step);
     for (let y = region.y; y < region.y + region.height; y++) {
       for (let x = region.x; x < region.x + region.width; x++) {
         if (!isLiquid(x, y)) continue;
@@ -229,9 +234,37 @@ export class LiquidSurface {
         const corners: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]];
         for (const [u, v] of corners) {
           positions.push(outer(x+u, layout.width)-0.5, surfaceY, outer(y+v, layout.height)-0.5);
-          depths.push(shore[(y - region.y + v) * (region.width + 1) + x - region.x + u] as number);
+          const depth = depthAt(x + u, y + v);
+          depths.push(depth < LAP_DEPTH && !offshore(x, y) && laps(x + u, y + v, layout.heightAt({ x, y })) ? LAP_DEPTH : depth);
         }
         indices.push(base, base + 2, base + 1, base, base + 3, base + 2);
+      }
+    }
+    for (let y = bounds.y; y < bounds.y + bounds.height; y++) {
+      for (let x = bounds.x; x < bounds.x + bounds.width; x++) {
+        if (!SLOPED.has(layout.tileAt({ x, y }))) continue;
+        const step = layout.heightAt({ x, y });
+        const wets = (tx: number, ty: number): boolean => isLiquid(tx, ty) && !offshore(tx, ty) && layout.heightAt({ x: tx, y: ty }) === step;
+        if (!AROUND.some(([dx, dy]) => wets(x + dx, y + dy))) continue;
+        const ground = surfaceOf(layout, x, y);
+        if (!ground) continue;
+        const surfaceY = palette.level + step * STEP_HEIGHT;
+        const wet = (dx: number, dy: number): boolean => {
+          for (let ny = Math.min(0, dy); ny <= Math.max(0, dy); ny++) for (let nx = Math.min(0, dx); nx <= Math.max(0, dx); nx++) if (wets(x + nx, y + ny)) return true;
+          return false;
+        };
+        for (const [ox, oy] of QUARTERS) {
+          const points = [[ox, oy], [ox + 1, oy], [ox + 1, oy + 1], [ox, oy + 1]] as const;
+          const soaked = points.map(([dx, dy]) => wet(dx, dy));
+          if (!soaked.some((value, index) => value && (ground[pointOf(...(points[index] as readonly [number, number]))] as number) < surfaceY)) continue;
+          if (points.some(([dx, dy], index) => !soaked[index] && (ground[pointOf(dx, dy)] as number) < surfaceY)) continue;
+          const base = positions.length / 3;
+          points.forEach(([dx, dy], index) => {
+            positions.push(x + dx / 2, surfaceY, y + dy / 2);
+            depths.push(soaked[index] ? LAP_DEPTH : 0);
+          });
+          indices.push(base, base + 2, base + 1, base, base + 3, base + 2);
+        }
       }
     }
     if (indices.length === 0) return null;

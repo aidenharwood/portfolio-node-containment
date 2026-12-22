@@ -11,7 +11,6 @@ import { decalsForLevel } from '../src/render/world/floorDecals.ts';
 import { LevelScene } from '../src/render/world/levelScene.ts';
 import { freezeMatrices } from '../src/render/world/frozenMatrices.ts';
 import { OBJECT_LIBRARY } from '../src/render/world/objectMeshes.ts';
-import { planChunkStructure, ownedLayoutOf } from '../src/render/world/chunkStructure.ts';
 
 const chunks = [...FIXTURE_CONTENT.levels.values()].flatMap((level) => {
   const zone = zoneOfLevel(FIXTURE_CONTENT, level);
@@ -131,13 +130,6 @@ test('a frozen chunk still follows the matrices it is given and reaches the scen
   child.updateMatrix();
   scene.updateMatrixWorld();
   assert.equal(child.matrixWorld.elements[13], 5);
-});
-
-test('a chunk draws its floor as one piece however many strips it was meshed in', () => {
-  const { level, zone, region } = chunks[0]!;
-  const plan = planChunkStructure(ownedLayoutOf(level, zone.layout), decalsForLevel(level), region);
-  for (const step of plan.steps) step();
-  assert.equal(plan.result().floors.length, 1);
 });
 
 test('a door in a frozen chunk slides open for whoever stands at it, and shuts and rests when they leave', () => {

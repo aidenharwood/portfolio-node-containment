@@ -2,7 +2,9 @@ import { isBuildingWall, type TileKindId, type TilePoint, type TileRect, type Wa
 import { DenseVolume } from '../voxel/denseVolume.ts';
 import { darken, jitter, mix, noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE, VOXEL_SOLID, type VoxelKind } from '../voxel/voxelKinds.ts';
-import { smoothNoise, tileBase, type OwnedLayout } from './levelVoxels.ts';
+import { tileBase } from './levelVoxels.ts';
+import { smoothNoise } from './noise.ts';
+import type { OwnedLayout } from './ownedLayout.ts';
 import { rooftopSign } from './wayfinding.ts';
 import { airUnit, aerial, vent, waterTank } from './rooftopProps.ts';
 import { HAZARD, WALL_PALETTE } from './wallPalette.ts';

@@ -141,59 +141,6 @@ export function doorGround(door: Doorway): TileKindId {
   return 'paving';
 }
 
-export function thresholdVoxel(door: Doorway, spot: DoorSpot, grain: number): DoorVoxel | null {
-  const { along, across } = spot;
-  const depth = reach(door);
-  const edge = across === 0 || across === depth - 1;
-  const jamb = fromJamb(door, along);
-  const middle = Math.floor(depth / 2);
-  switch (door.style) {
-    case 'bulkhead': {
-      const band = Math.min(across, depth - 1 - across);
-      if (band <= 1) return hazard(Math.floor((Math.floor(fromCentre(door, along)) + band) / 2));
-      if (across === middle - 1) return solid(DOOR.groove);
-      if (across === middle) return solid(DOOR.rail);
-      if (band === 2 && jamb >= 2 && along % 4 === 1) return glow(DOOR.lit);
-      if (jamb === 0) return solid(DOOR.deckSeam);
-      return solid(jitter(DOOR.deck, 0.015, grain));
-    }
-    case 'brick': {
-      if (edge) return solid(jitter(DOOR.stoneDark, 0.02, grain));
-      const wear = Math.min(jamb / span(door), Math.min(across, depth - 1 - across) / depth) * 2;
-      return solid(jitter(lighten(DOOR.stone, wear * 0.1), 0.03, grain));
-    }
-    case 'blockwork': {
-      if (edge) return solid(DOOR.rail);
-      const outdoorRow = (across === 1 && isOutdoorFloor(door.before)) || (across === depth - 2 && isOutdoorFloor(door.after));
-      if (outdoorRow) return solid(along % 2 === 0 ? DOOR.groove : DOOR.steel);
-      return solid(jitter(DOOR.concrete, 0.025, grain));
-    }
-    case 'cladding': {
-      if (edge) return solid(DOOR.steel);
-      if (across === middle - 1) return solid(DOOR.groove);
-      if (across === middle) return solid(DOOR.rail);
-      const stud = (along % 4 === 1 && across % 4 === 1) || (along % 4 === 3 && across % 4 === 3);
-      return solid(stud ? DOOR.stud : jitter(DOOR.plate, 0.02, grain));
-    }
-    case 'seam': {
-      if (edge) return hazard(Math.floor(along / 2));
-      if (along % 4 === 0) return solid(DOOR.deckSeam);
-      if (across === middle - 1 && jamb >= 2 && along % 4 === 2) return glow(DOOR.amber);
-      return solid(jitter(DOOR.steel, 0.02, grain));
-    }
-    case 'barrier': {
-      if (across === middle - 1 || across === middle) return hazard(Math.floor((along + across) / 2));
-      if (edge) return solid(darken(DOOR.apron, 0.25));
-      return solid(jitter(DOOR.apron, 0.03, grain));
-    }
-    case 'fence': {
-      if (across === middle) return solid(DOOR.rail);
-      if (across === middle - 1) return solid(DOOR.groove);
-      return null;
-    }
-  }
-}
-
 interface HeaderPalette {
   readonly outdoor: (along: number, h: number, grain: number) => number;
   readonly indoor: (along: number, h: number, grain: number) => number;

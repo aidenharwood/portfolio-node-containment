@@ -3,7 +3,8 @@ import { BufferAttribute, BufferGeometry, Color, Mesh, MeshLambertMaterial, Vect
 import { receiveFieldLights } from '../voxel/fieldLights.ts';
 import { darken, mix } from '../voxel/palette.ts';
 import { DEFAULT_LAND } from './landPalette.ts';
-import { rockFace, smoothNoise } from './levelVoxels.ts';
+import { rockFace } from './levelVoxels.ts';
+import { smoothNoise } from './noise.ts';
 import { TILE_RESOLUTION, WALL_HEIGHT, ZONE_VOXEL_SIZE } from './worldScale.ts';
 
 const MARGIN = 60;

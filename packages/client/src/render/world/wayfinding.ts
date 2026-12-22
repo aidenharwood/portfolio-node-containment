@@ -12,7 +12,6 @@ const AMBER = 0xff9c26;
 const VIOLET = 0x9c52ff;
 const INK = 0x101625;
 const METAL = 0x384658;
-const IVORY = 0xe2e4db;
 const MARK = glyphCells(SYMBOLS.directorate!);
 const SHOP_MARKS = {
   anchor: ['...###...', '...#.#...', '...###...', '....#....', '..#####..', '#...#...#', '##..#..##', '.#######.', '...###...'],
@@ -131,25 +130,4 @@ export function rooftopSign(put: VoxelPut, frontage: Frontage, base: number, ava
   }
   fillBox(put, left + 1, front - 1, width - 2, 1, bottom + 15, 1, () => sign.accent, VOXEL_EMISSIVE);
   for (const x of [left, left + width - 1]) fillBox(put, x, front, 1, 1, bottom + 4, 7, () => sign.accent, VOXEL_EMISSIVE);
-}
-
-function bayNumber(number: string, x: number, z: number): boolean {
-  const glyph = LETTERS[number[Math.floor(x / 8)] ?? ''];
-  return glyph?.[Math.floor(z / 3)]?.[Math.floor((x % 8) / 2)] === '#';
-}
-
-export function apronPaint({ sign, center, door }: Frontage, vx: number, vz: number, ground: number): number {
-  const x = vx - center * R;
-  const z = vz - (door + 3) * R;
-  const side = Math.floor(Math.abs(x + 0.5));
-  const line = Math.min(16 + Math.max(0, z - 30), 22);
-  if (z < 41 && (side === line || side === line + 1)) return 0xeaa344;
-  if (z < 41 && side === line - 3 && z % 8 < 5) return IVORY;
-  if (z < 41 && side < line) return darken(ground, 0.21);
-  if (z >= 50 && z <= 51 && side % 24 > 5) return IVORY;
-  if (z === 55) return 0xf6a63d;
-  if (z >= 5 && z < 20 && x >= -41 && x < -27 && bayNumber(sign.number ?? '', x + 41, z - 5)) return IVORY;
-  if (z >= 22 && z < 25 && x >= -42 && x < -25) return sign.accent;
-  if (z >= 6 && z < 14 && x > 24 && x < 43 && (x + z) % 6 < 3) return IVORY;
-  return ground;
 }

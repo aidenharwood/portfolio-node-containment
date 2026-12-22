@@ -1,9 +1,12 @@
-import { isBuildingWall, type RegionId, type TileKindId, type TileRect, type WallMaterialId } from '@containment/shared';
+import { TILE_KINDS, isBuildingWall, type RegionId, type TileKindId, type TileRect, type WallMaterialId } from '@containment/shared';
 import { BufferAttribute, BufferGeometry, Color, type Group } from 'three';
 import { FACADE_GROUND_FLOOR, FACADE_PANE, FACADE_STOREY, TOWER_FACE, TOWER_SIGNS, towerBlock, towerFacade, towerPaneGlow, towerSpotAt, wallFacade, type FacadeVoxel, type TowerSpot } from '../far/facadePattern.ts';
 import { createVoxelObject } from '../voxel/voxelMaterials.ts';
 import { VOXEL_EMPTY } from '../voxel/voxelKinds.ts';
-import { buildTileVolume, facesOutdoors, massingAt, tileBase, TOWER, type OwnedLayout, type Side } from './levelVoxels.ts';
+import { groundTint } from './groundLooks.ts';
+import { landPaletteOf } from './landPalette.ts';
+import { buildTileVolume, facesOutdoors, massingAt, tileBase, TOWER, type Side } from './levelVoxels.ts';
+import type { OwnedLayout } from './ownedLayout.ts';
 import { WALL_PALETTE } from './wallPalette.ts';
 import { FLOOR_LAYERS, TILE_RESOLUTION, WALL_LAYERS, ZONE_VOLUME_HEIGHT, ZONE_VOXEL_SIZE } from './worldScale.ts';
 
@@ -28,6 +31,12 @@ export function tileTint(kind: TileKindId, region?: RegionId): Tint {
   const cached = TINTS.get(key);
   if (cached) return cached;
   if (kind === 'void') return NO_TINT;
+  if (TILE_KINDS[kind].structure !== 'wall') {
+    const ground = new Color(groundTint(kind, landPaletteOf(region)));
+    const flat: Tint = { red: ground.r, green: ground.g, blue: ground.b, rise: FLOOR_LAYERS };
+    TINTS.set(key, flat);
+    return flat;
+  }
   const sample: OwnedLayout = { width: 3, height: 3, tileAt: ({ x, y }) => (x >= 0 && y >= 0 && x < 3 && y < 3 ? kind : 'void'), heightAt: () => 0, regionAt: () => region };
   const volume = buildTileVolume(sample, { x: 1, y: 1, width: 1, height: 1 });
   const color = new Color();

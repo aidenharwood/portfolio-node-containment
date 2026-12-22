@@ -63,31 +63,6 @@ export function laneMark(along: number, across: number, resolution: number): Tra
   return null;
 }
 
-const strongest = (marks: readonly TrackMark[]): TrackMark => (marks.includes('rail') ? 'rail' : marks.includes('sleeper') ? 'sleeper' : null);
-
-export function blockMark(open: ReadonlySet<TrackSide>, px: number, pz: number, resolution: number): TrackMark {
-  const size = BLOCK * resolution;
-  const lane = (value: number): number => value % resolution;
-  const marks: TrackMark[] = [];
-  if (open.has('west') && open.has('east')) marks.push(laneMark(px, lane(pz), resolution));
-  if (open.has('north') && open.has('south')) marks.push(laneMark(pz, lane(px), resolution));
-  const corners: [TrackSide, TrackSide, number, number][] = [
-    ['north', 'west', 0, 0],
-    ['north', 'east', size, 0],
-    ['south', 'west', 0, size],
-    ['south', 'east', size, size],
-  ];
-  for (const [a, b, cx, cz] of corners) {
-    if (!open.has(a) || !open.has(b)) continue;
-    const distance = Math.hypot(px - cx, pz - cz);
-    const radius = distance < resolution ? resolution / 2 : resolution * 1.5;
-    const angle = Math.atan2(Math.abs(pz - cz), Math.abs(px - cx));
-    if (Math.abs(distance - radius) > resolution / 2) continue;
-    marks.push(laneMark(radius * angle, distance - radius + resolution / 2, resolution));
-  }
-  return strongest(marks);
-}
-
 export function trackRise(layout: TileLayout, tx: number, ty: number, axis: 'x' | 'y'): (u: number) => number {
   const here = layout.heightAt({ x: tx, y: ty });
   const dx = axis === 'x' ? 1 : 0;

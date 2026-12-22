@@ -16,7 +16,7 @@ import { LiquidSurface, STILLWATER_WATER, WATER_PALETTE } from './liquidSurface.
 import { decalsForLevel } from './floorDecals.ts';
 import { BEAM_GEOMETRY, createLightBeam } from './lightBeams.ts';
 import { DecorMerger, OBJECT_FACING_YAW, objectGround, objectModelOrigin, occupiedTiles, scatterMeshes, type ChunkObjects, type IndexedPlacement } from './chunkObjects.ts';
-import { OBJECT_MATERIALS } from './objectMaterials.ts';
+import { GROUND_MATERIALS, OBJECT_MATERIALS } from './objectMaterials.ts';
 import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectAnimation, type ObjectFacts } from './objectMeshes.ts';
 import { freezeMatrices } from './frozenMatrices.ts';
 import { releaseArraysOnUpload } from './releasedArrays.ts';
@@ -145,7 +145,6 @@ export class ChunkView {
   private job: StructureJob | null = null;
   private readonly topTextures: DataTexture[] = [];
   private readonly topMaterials: MeshLambertMaterial[] = [];
-  private floorTops: MeshLambertMaterial | null = null;
   private wallTops: TopMaterials | null = null;
   private roofTops: TopMaterials | null = null;
   private nextStep = 0;
@@ -307,7 +306,6 @@ export class ChunkView {
   private addFloors(): void {
     const structure = this.structure;
     if (!structure) return;
-    if (structure.tops) this.floorTops = this.topMaterial(this.topTexture(structure.tops), false);
     if (structure.wallTops) {
       const texture = this.topTexture(structure.wallTops);
       this.wallTops = { material: this.topMaterial(texture, false), fadedMaterial: this.topMaterial(texture, true) };
@@ -316,17 +314,9 @@ export class ChunkView {
       const texture = this.topTexture(structure.roofTops);
       this.roofTops = { material: this.topMaterial(texture, false), fadedMaterial: this.topMaterial(texture, true) };
     }
-    for (const { meshes, tops } of structure.floors) {
-      const floor = createVoxelObject(meshes, { castShadow: false });
-      if (tops && this.floorTops) {
-        const mesh = new Mesh(tops, this.floorTops);
-        mesh.name = 'tops';
-        mesh.receiveShadow = true;
-        floor.add(mesh);
-      }
-      floor.name = 'floor';
-      this.root.add(floor);
-    }
+    const floor = createVoxelObject(structure.floor, { castShadow: false, materials: GROUND_MATERIALS });
+    floor.name = 'floor';
+    this.root.add(floor);
   }
 
   private addWallBand(band: number): void {

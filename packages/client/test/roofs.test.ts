@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { GAME_CONTENT, type ResolvedLevel, type TileKindId, type WallMaterialId } from '@containment/shared';
 import { interiorMaskOf, ownedLayoutOf, packStructure, planChunkStructure, unpackStructure } from '../src/render/world/chunkStructure.ts';
 import { decalsForLevel } from '../src/render/world/floorDecals.ts';
-import type { OwnedLayout } from '../src/render/world/levelVoxels.ts';
+import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
 import { paintRoof, roofPlanOf, segmentHitsBox, type RoofVolume } from '../src/render/world/roofs.ts';
 import { HAZARD } from '../src/render/world/wallPalette.ts';
 import { FLOOR_LAYERS, STEP_VOXELS, TILE_RESOLUTION, WALL_LAYERS } from '../src/render/world/worldScale.ts';

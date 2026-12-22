@@ -1,4 +1,4 @@
-import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, MeshBasicMaterial, MeshLambertMaterial, RepeatWrapping, RGBAFormat, SRGBColorSpace, UnsignedByteType, Vector2, Vector4, type Material } from 'three';
+import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, MeshBasicMaterial, MeshLambertMaterial, RepeatWrapping, RGBAFormat, SRGBColorSpace, UnsignedByteType, Vector4, type Material } from 'three';
 import { receiveFieldLights } from '../render/voxel/fieldLights.ts';
 import { ACTOR_FILL, VOXEL_MATERIALS } from '../render/voxel/voxelMaterials.ts';
 import { averageColour, paintSprite, spriteRgba, TEXTURE_SIZE, type TextureDefinition } from './textures.ts';
@@ -11,7 +11,7 @@ export const ACTOR_GLOW = 0.32;
 export interface TextureLibrary {
   readonly texture: DataArrayTexture;
   readonly layers: number;
-  readonly scroll: readonly Vector2[];
+  readonly scroll: ReadonlyMap<number, readonly [number, number]>;
   readonly repeats: readonly number[];
   readonly averages: readonly number[];
 }
@@ -20,13 +20,13 @@ export function buildTextureLibrary(definitions: readonly TextureDefinition[]): 
   const layers = Math.max(1, ...definitions.map((definition) => definition.id + 1));
   const texels = TEXTURE_SIZE * TEXTURE_SIZE * 4;
   const data = new Uint8Array(texels * layers).fill(255);
-  const scroll = Array.from({ length: layers }, () => new Vector2());
+  const scroll = new Map<number, readonly [number, number]>();
   const repeats = new Array<number>(layers).fill(1);
   const averages = new Array<number>(layers).fill(0xffff);
   for (const definition of definitions) {
     const sprite = paintSprite(definition);
     data.set(spriteRgba(sprite), definition.id * texels);
-    scroll[definition.id]!.set(definition.scroll?.[0] ?? 0, definition.scroll?.[1] ?? 0);
+    if (definition.scroll) scroll.set(definition.id, definition.scroll);
     repeats[definition.id] = 1 / definition.tilesPerRepeat;
     averages[definition.id] = averageColour(sprite);
   }
@@ -44,21 +44,24 @@ export function buildTextureLibrary(definitions: readonly TextureDefinition[]): 
   return { texture, layers, scroll, repeats, averages };
 }
 
-const declarations = (layers: number, splat: boolean): string => `#define LOWPOLY_LAYERS ${layers}
-${splat ? '#define LOWPOLY_SPLAT' : ''}
+const drifts = (scroll: TextureLibrary['scroll']): string => [...scroll].map(([layer, [u, v]]) => `if ( abs( layer - ${layer.toFixed(1)} ) < 0.5 ) return vec2( ${u.toFixed(5)}, ${v.toFixed(5)} ) * fieldTime;`).join('\n\t');
+
+const declarations = (library: TextureLibrary, splat: boolean): string => `${splat ? '#define LOWPOLY_SPLAT' : ''}
 uniform highp sampler2DArray lowpolyTextures;
-uniform vec2 lowpolyScroll[ LOWPOLY_LAYERS ];
-uniform float lowpolyRepeats[ LOWPOLY_LAYERS ];
-uniform vec4 lowpolyGround;
 varying vec3 vLowpolyTexel;
 #ifdef LOWPOLY_SPLAT
+uniform vec4 lowpolyGround;
+uniform vec4 lowpolyRepeats;
 varying vec4 vLowpolyWeights;
 #endif
 vec2 lowpolyRise = vec2( 0.0 );
+vec2 lowpolyDrift( float layer ) {
+	${drifts(library.scroll)}
+	return vec2( 0.0 );
+}
 vec4 lowpolySample( float layer, vec2 uv, vec2 dx, vec2 dy ) {
 	if ( layer < 0.0 ) return vec4( 1.0, 1.0, 1.0, 0.5 );
-	int slot = int( layer );
-	return textureGrad( lowpolyTextures, vec3( uv + lowpolyScroll[ slot ] * fieldTime, layer ), dx, dy );
+	return textureGrad( lowpolyTextures, vec3( uv + lowpolyDrift( layer ), layer ), dx, dy );
 }`;
 
 const SAMPLE = `vec2 lowpolyUv = vLowpolyTexel.xy;
@@ -83,7 +86,7 @@ else if ( lowpolyLayer < -1.5 ) {
 		lowpolyHeights[ slot ] = vec3( 0.0 );
 		if ( lowpolyWeights[ slot ] < 1e-3 ) continue;
 		float layer = lowpolyGround[ slot ];
-		float repeats = layer >= 0.0 ? lowpolyRepeats[ int( layer ) ] : 1.0;
+		float repeats = lowpolyRepeats[ slot ];
 		vec2 uv = lowpolyUv * repeats;
 		vec2 dx = lowpolyDx * repeats;
 		vec2 dy = lowpolyDy * repeats;
@@ -116,11 +119,10 @@ if ( fieldHd > 0.0 && dot( lowpolyRise, lowpolyRise ) > 0.0 ) normal = fieldReli
 function sampleLibrary<T extends MeshLambertMaterial>(material: T, library: TextureLibrary, ground: Vector4 | null): T {
   const fieldCompile = material.onBeforeCompile;
   const fieldKey = material.customProgramCacheKey;
+  const repeatOf = (layer: number): number => library.repeats[layer] ?? 1;
   const uniforms = {
     lowpolyTextures: { value: library.texture },
-    lowpolyScroll: { value: library.scroll },
-    lowpolyRepeats: { value: library.repeats },
-    lowpolyGround: { value: ground ?? new Vector4(-1, -1, -1, -1) },
+    ...(ground ? { lowpolyGround: { value: ground }, lowpolyRepeats: { value: new Vector4(repeatOf(ground.x), repeatOf(ground.y), repeatOf(ground.z), repeatOf(ground.w)) } } : {}),
   };
   const splat = ground !== null;
   material.onBeforeCompile = (shader, renderer) => {
@@ -130,7 +132,7 @@ function sampleLibrary<T extends MeshLambertMaterial>(material: T, library: Text
       .replace('#include <common>', `#include <common>\nattribute vec3 lowpolyTexel;\nvarying vec3 vLowpolyTexel;\n${splat ? 'attribute vec4 lowpolyWeights;\nvarying vec4 vLowpolyWeights;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvLowpolyTexel = lowpolyTexel;\n${splat ? 'vLowpolyWeights = lowpolyWeights;' : ''}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <normal_pars_fragment>', `${declarations(library.layers, splat)}\n#include <normal_pars_fragment>`)
+      .replace('#include <normal_pars_fragment>', `${declarations(library, splat)}\n#include <normal_pars_fragment>`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${SAMPLE}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${RELIEF}`);
   };
