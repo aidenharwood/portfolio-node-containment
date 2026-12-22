@@ -202,20 +202,9 @@ test('the Verdance terminal follows every rule', () => {
   assert.deepEqual(findTerminalIssues(FIXTURE_CONTENT).filter((issue) => issue.includes('"verdance-platform"')), []);
 });
 
-test('the Atrium terminal follows every rule', () => {
-  assert.deepEqual(findTerminalIssues(FIXTURE_CONTENT).filter((issue) => issue.includes('"atrium-transit"')), []);
-});
-
-test('the Service Yards terminal follows every rule', () => {
-  assert.deepEqual(findTerminalIssues(FIXTURE_CONTENT).filter((issue) => issue.includes('"yards-depot"')), []);
-});
-
-test('the Calder Gatehouse terminal follows every rule', () => {
-  assert.deepEqual(findTerminalIssues(FIXTURE_CONTENT).filter((issue) => issue.includes('"calder-platform"')), []);
-});
-
-test("the Vesper Porter's Lodge terminal follows every rule", () => {
-  assert.deepEqual(findTerminalIssues(FIXTURE_CONTENT).filter((issue) => issue.includes('"vesper-platform"')), []);
+test('every terminal in the fixture world follows every rule', () => {
+  assert.ok(FIXTURE_CONTENT.tram.stations.size >= 3);
+  assert.deepEqual(findTerminalIssues(FIXTURE_CONTENT), []);
 });
 
 test('the Intake Transit Bay terminal follows every rule', () => {

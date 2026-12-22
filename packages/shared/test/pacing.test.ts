@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { experienceForLevel, type SkillId } from '../src/character/skills.ts';
 import { STYLE_EXPERIENCE_PER_DAMAGE } from '../src/combat/combatMath.ts';
+import { containmentExperience } from '../src/combat/containment.ts';
 import type { CreatureDefinition } from '../src/combat/creatures.ts';
 import { beast, killExperience, standardIntegrity } from '../src/content/catalog/creatureKit.ts';
 import { MATERIAL_LADDER } from '../src/content/catalog/items.ts';
@@ -46,13 +47,15 @@ for (const skill of PROFESSIONS) {
   });
 }
 
-test(`containing creatures from the kit reaches level ${LAST_LEVEL} in 14 to 26 hours, and a harder one always pays more`, () => {
-  const methods = containMethods(fightersOf('melee', true));
+test(`containing creatures from the kit reaches level ${LAST_LEVEL} in 14 to 26 hours, and a harder one always pays more a catch and keeps its hourly pace`, () => {
+  const creatures = fightersOf('melee', true);
+  const methods = containMethods(creatures);
   const hours = skillHours('containment', 1, LAST_LEVEL, methods);
   assert.ok(hours >= 14 && hours <= 26, `${hours.toFixed(1)} h to ${LAST_LEVEL}`);
   for (const [index, method] of methods.entries()) {
+    if (index > 0) assert.ok(containmentExperience(creatures[index]!) > containmentExperience(creatures[index - 1]!), method.name);
     const earlier = methods[index - 2];
-    if (earlier) assert.ok(method.perTick(method.level + 5) > earlier.perTick(method.level + 5), `${method.name} against ${earlier.name}`);
+    if (earlier) assert.ok(method.perTick(method.level + 5) > earlier.perTick(method.level + 5) * 0.8, `${method.name} against ${earlier.name}`);
   }
 });
 

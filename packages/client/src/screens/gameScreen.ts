@@ -267,7 +267,7 @@ export function createGameScreen(app: AppNavigator): Screen {
   let shownDistrictId: string | null = null;
 
   const onZoneChanged = () => {
-    destination.textContent = world.currentDistrict()?.name ?? 'The Span';
+    destination.textContent = world.currentDistrict()?.name ?? 'New Meridian';
     deployment.classList.remove('ready');
     renderer.rebuildZone();
     guidanceRoute.invalidate();
