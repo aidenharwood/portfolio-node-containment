@@ -1,4 +1,4 @@
-import { columnCells, glyphCells, lettersOf, SYMBOLS, textCells, type GlyphCell } from '../render/models/glyphs.ts';
+import { columnCells, glyphCells, lettersOf, SYMBOLS, textCells, type GlyphCell } from './glyphs.ts';
 import type { ModelBuilder, Paint, Point } from './builder.ts';
 import type { Row } from './frame.ts';
 

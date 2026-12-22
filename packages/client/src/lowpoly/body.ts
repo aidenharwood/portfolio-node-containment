@@ -51,7 +51,7 @@ interface HeadForm {
   readonly ear: readonly Row[];
 }
 
-const HEADS: Readonly<Record<Physique, HeadForm>> = {
+export const HEADS: Readonly<Record<Physique, HeadForm>> = {
   male: {
     face: [
       [[0, 194, 9], [4, 195, 8], [7, 198, 5], [8, 202, -1]],
@@ -153,12 +153,21 @@ function head(b: ModelBuilder, body: Frame): void {
   b.mirror(() => b.sheet({ rows: [collar, form.nape], groups: [JOINT.chest, JOINT.head], paint: tone('skinDeep') }));
 }
 
-export type HairStyle = 'crop' | 'buzz' | 'long' | 'bun' | 'ridge';
+export type HairStyle = 'crop' | 'buzz' | 'long' | 'bun' | 'ridge' | 'undercut' | 'swept' | 'braids';
 
 interface HairForm {
   readonly rows: readonly Row[];
   readonly top: Point;
 }
+
+const CLIPPED: HairForm = {
+  rows: [
+    [[0, 221, 16], [5, 222, 14], [9, 220, 11], [12, 217, 4], [13, 210, 2], [13, 211, -4], [10, 204, -10], [0, 203, -13]],
+    [[0, 227, 12], [5, 226, 12], [10, 225, 8], [13, 221, 2], [13, 219, 0], [13, 219, -5], [11, 219, -12], [0, 218, -15]],
+    [[0, 230, 5], [4, 229, 5], [8, 228, 3], [9, 228, 0], [9, 228, 0], [9, 228, -5], [7, 227, -10], [0, 228, -11]],
+  ],
+  top: [0, 230, -1],
+};
 
 const HAIR: Readonly<Record<HairStyle, HairForm>> = {
   crop: {
@@ -169,14 +178,8 @@ const HAIR: Readonly<Record<HairStyle, HairForm>> = {
     ],
     top: [0, 232, -2],
   },
-  buzz: {
-    rows: [
-      [[0, 221, 16], [5, 222, 14], [9, 220, 11], [12, 217, 4], [13, 210, 2], [13, 211, -4], [10, 204, -10], [0, 203, -13]],
-      [[0, 227, 12], [5, 226, 12], [10, 225, 8], [13, 221, 2], [13, 219, 0], [13, 219, -5], [11, 219, -12], [0, 218, -15]],
-      [[0, 230, 5], [4, 229, 5], [8, 228, 3], [9, 228, 0], [9, 228, 0], [9, 228, -5], [7, 227, -10], [0, 228, -11]],
-    ],
-    top: [0, 230, -1],
-  },
+  buzz: CLIPPED,
+  undercut: CLIPPED,
   ridge: {
     rows: [
       [[0, 222, 15], [5, 222, 14], [9, 221, 11], [12, 217, 3], [13, 211, 2], [13, 211, -4], [10, 204, -10], [0, 203, -13]],
@@ -184,6 +187,22 @@ const HAIR: Readonly<Record<HairStyle, HairForm>> = {
       [[0, 230, 5], [4, 229, 5], [8, 228, 3], [9, 228, 0], [9, 228, 0], [9, 228, -5], [7, 227, -10], [0, 228, -11]],
     ],
     top: [0, 230, -1],
+  },
+  swept: {
+    rows: [
+      [[0, 221, 16], [5, 221, 15], [10, 218, 11], [13, 214, 5], [13, 208, 2], [13, 209, -4], [10, 201, -11], [0, 200, -14]],
+      [[0, 233, 14], [5, 232, 13], [10, 228, 9], [13.6, 220, 3], [14, 218, -1], [14, 216, -6], [11, 211, -15], [0, 209, -20]],
+      [[0, 237, 3], [4, 236, 3], [8, 233, 1], [10, 229, -2], [11, 227, -4], [10, 225, -9], [8, 221, -16], [0, 221, -20]],
+    ],
+    top: [0, 236, -7],
+  },
+  braids: {
+    rows: [
+      [[0, 221, 15], [5, 221, 14], [9, 219, 11], [12.6, 215, 4], [13, 209, 2], [13, 210, -4], [9, 203, -10], [0, 203, -12]],
+      [[0, 227, 13], [5, 227, 12], [10, 225, 8], [13.6, 220, 3], [13.6, 218, 0], [13.6, 218, -5], [11, 218, -12], [0, 218, -15]],
+      [[0, 232, 4], [4, 231, 4], [8, 229, 2], [10, 227, 0], [10, 227, -1], [10, 227, -5], [8, 226, -11], [0, 228, -12]],
+    ],
+    top: [0, 232, -3],
   },
   bun: {
     rows: [
@@ -202,6 +221,16 @@ const HAIR: Readonly<Record<HairStyle, HairForm>> = {
     top: [0, 231, -3],
   },
 };
+
+const SWEEP: readonly Row[] = [
+  [[-9, 222, 13], [-6, 220, 17], [0, 219, 19.6], [8, 215, 18.4], [13.6, 210, 12.4], [14.4, 212, 9]],
+  [[-10, 224, 9], [-6, 228, 16], [1, 231, 18.4], [9, 227, 17], [14.4, 218, 11.4], [14.4, 217, 7]],
+  [[-10, 226, 2], [-6, 232.4, 4], [1, 236, 5], [9, 231.6, 5], [14.6, 220, 3], [14, 217, 1]],
+  [[-9, 225, -6], [-6, 230, -7], [0, 233, -8], [7, 229, -8.6], [13, 220, -7], [13, 217, -6]],
+  [[-6, 219, -13], [-4, 222, -15.4], [0, 224, -16.4], [5, 221, -15.6], [9, 216, -13], [9, 214, -11]],
+];
+
+const BRAID: Row = [[10, 206, -8], [13, 199, -10], [14.5, 190, -10], [15, 181, -8], [15, 172, -5], [14.5, 164, -1], [14, 157, 3]];
 
 const KNOT: readonly Row[] = [
   [[0, 212, -13], [3, 211, -16], [0, 210, -19]],
@@ -224,7 +253,7 @@ const CREST: readonly Row[] = [
 function hair(b: ModelBuilder, style: HairStyle): void {
   const form = HAIR[style];
   const crown = form.rows.at(-1)!;
-  const shaved = style === 'buzz' || style === 'ridge';
+  const shaved = style === 'buzz' || style === 'ridge' || style === 'undercut';
   const layer = (band: number): Paint => tone(shaved || band === 0 ? 'hairDeep' : band === 1 ? 'hair' : 'hairLight');
   b.part(JOINT.head, () => {
     b.mirror(() => {
@@ -235,6 +264,25 @@ function hair(b: ModelBuilder, style: HairStyle): void {
       b.mirror(() => {
         b.sheet({ rows: KNOT, paint: layer });
         b.facet(KNOT.at(-1)!, [0, 1, 0], layer(2));
+      });
+    }
+    if (style === 'undercut') {
+      b.newSurface();
+      b.sheet({ rows: SWEEP, paint: (band, column) => tone(column === 4 ? 'hairDeep' : (column + band) % 3 === 0 ? 'hair' : 'hairLight') });
+      b.facet([...SWEEP.at(-1)!], [0, 0, -1], tone('hairDeep'));
+      b.newSurface();
+    }
+    if (style === 'braids') {
+      b.mirror(() => {
+        BRAID.slice(1).forEach(([x, y, z], index) => {
+          const [px, py, pz] = BRAID[index]!;
+          const [cx, cy, cz] = [(x + px) / 2, (y + py) / 2, (z + pz) / 2];
+          const wide = 3.4 - index * 0.28;
+          const ring = (at: Point, size: number): Row => [[at[0] + size, at[1], at[2]], [at[0], at[1], at[2] + size], [at[0] - size, at[1], at[2]], [at[0], at[1], at[2] - size]];
+          b.newSurface();
+          b.sheet({ closed: true, rows: [ring([x, y, z], 1), ring([cx, cy, cz], wide), ring([px, py, pz], 1)], paint: (band) => ({ ...tone(index === BRAID.length - 2 ? 'topTrim' : band === 0 ? 'hairDeep' : index % 2 === 0 ? 'hair' : 'hairLight'), flat: true }) });
+        });
+        b.newSurface();
       });
     }
     if (style === 'long') b.mirror(() => b.sheet({ rows: FALL, paint: (band, column) => tone(column === 0 ? 'hairLight' : band === 0 || column === 2 ? 'hairDeep' : 'hair'), lining: tone('hairDeep') }));
@@ -504,6 +552,9 @@ export const KIT = {
   cargoMale: 20,
   shoesMale: 21,
   shoesFemale: 22,
+  hairUndercut: 23,
+  hairSwept: 24,
+  hairBraids: 25,
 } as const;
 
 const { male, female } = FRAMES;
@@ -533,6 +584,9 @@ export const KIT_SAMPLES: readonly KitSample[] = [
   { id: KIT.cargoMale, name: 'cargo trousers (male)', slot: 'legs', build: kit((b) => trousers(b, male, true)) },
   { id: KIT.shoesMale, name: 'shoes (male)', slot: 'feet', build: kit((b) => shoes(b, male)) },
   { id: KIT.shoesFemale, name: 'shoes (female)', slot: 'feet', build: kit((b) => shoes(b, female)) },
+  { id: KIT.hairUndercut, name: 'hair: undercut', slot: 'hair', build: kit((b) => hair(b, 'undercut')) },
+  { id: KIT.hairSwept, name: 'hair: swept back', slot: 'hair', build: kit((b) => hair(b, 'swept')) },
+  { id: KIT.hairBraids, name: 'hair: braids', slot: 'hair', build: kit((b) => hair(b, 'braids')) },
 ];
 
 export const KIT_DEFINITIONS: readonly KitDefinition[] = KIT_SAMPLES.map((sample) => ({ id: sample.id, name: sample.name, slot: sample.slot, model: KIT_MODEL_BASE + sample.id }));

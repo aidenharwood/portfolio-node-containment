@@ -3,7 +3,7 @@ import { VOXEL_EMISSIVE as glow } from '../voxel/voxelKinds.ts';
 import { ACTOR_OPTIONS, createVoxelObject } from '../voxel/voxelMaterials.ts';
 import { VoxelModel } from '../voxel/voxelModel.ts';
 import { CHARACTER_VOXEL_SIZE } from '../world/worldScale.ts';
-import { swingCurve, type EntityRig } from './entityRig.ts';
+import { swingCurve, type EntityRig } from '../actors/entityRig.ts';
 
 const ink = 0x101123, steel = 0x405372, ceramic = 0xd1d9d7, red = 0xff243c, amber = 0xffa628;
 type Species = 'needleTurret' | 'staticVeil' | 'riotFrame' | 'redaction' | 'strainer' | 'cinder' | 'monitor';

@@ -4,10 +4,11 @@ import type { ModelBuilder, Paint, Point } from './builder.ts';
 import { block, boxRing, casing, FRAME, hose, METAL, mount, OUTWARD, PALE, prism, toneBy, turned } from './cladding.ts';
 import { colourOf } from './colour.ts';
 import type { ColourSwaps, GearDefinition } from './config.ts';
-import { ARM, armholeSeam, armRow, FRAMES, JOINT, limbOf, moved, shoulderRing, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Physique, type Row } from './frame.ts';
+import { earpiece, respirator } from './features.ts';
+import { ARM, armholeSeam, armRow, FRAMES, JOINT, LEG, legRow, limbOf, moved, shoulderRing, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Physique, type Row } from './frame.ts';
 import { barrel, curve, drawn, louvres, panelAt, patch, pipe, plate, spot, type Panel } from './hardware.ts';
 import type { ModelData } from './model.ts';
-import { AHEAD, BEHIND, GEAR_COLOUR, gearPaint, gripOf, headLine, onFront, type GearTone } from './plating.ts';
+import { AHEAD, BEHIND, GEAR_COLOUR, gearPaint, gripOf, headFit, headLine, onFront, type GearTone } from './plating.ts';
 
 type Dye = { readonly slot: Tone } | GearTone;
 
@@ -64,6 +65,7 @@ interface JacketCut {
   readonly band?: 'cross' | 'stripe';
   readonly long?: boolean;
   readonly plain?: boolean;
+  readonly yoke?: boolean;
 }
 
 const cross = (b: ModelBuilder, panel: Panel, size: number, tone: GearTone, lift: number): void => {
@@ -71,7 +73,7 @@ const cross = (b: ModelBuilder, panel: Panel, size: number, tone: GearTone, lift
   for (const way of [1, -1]) patch(b, panel, [0, way * size * 0.335], [size * 0.34, size * 0.33], gearPaint(tone), lift);
 };
 
-const shellJacket = ({ bare = false, band = 'stripe', long = false, plain = false }: JacketCut) => (b: ModelBuilder, body: Frame): void => {
+const shellJacket = ({ bare = false, band = 'stripe', long = false, plain = false, yoke = false }: JacketCut) => (b: ModelBuilder, body: Frame): void => {
   const { pelvis, chest } = JOINT;
   const on = (level: Fit, pad: Fit): Row => torsoRow(body, level, pad);
   const hem = long ? 112 : 132;
@@ -85,10 +87,11 @@ const shellJacket = ({ bare = false, band = 'stripe', long = false, plain = fals
     torsoSeam(body, 'collar', 1.8),
   ] as const;
   const joints = [pelvis, pelvis, chest, chest, chest, chest, chest] as const;
+  const [cap, capSide]: readonly [Dye, Dye] = yoke ? ['light', 'main'] : [TOP_LIGHT, TOP];
   b.mirror((side) => {
     const front = side === 1 ? TOP : TRIM;
     const fill = (inner: Dye): readonly (Dye | null)[] => [front, inner, TOP_DEEP, TOP_DEEP, inner, inner];
-    const dyes: readonly Band['dye'][] = ['graphiteDeep', fill(TOP), fill(TOP), fill(TOP), [front, TOP_LIGHT, null, null, TOP_LIGHT, TOP_LIGHT], ['graphite', TOP_LIGHT, TOP, TOP, TOP_LIGHT, TOP_LIGHT], null];
+    const dyes: readonly Band['dye'][] = ['graphiteDeep', fill(TOP), fill(TOP), fill(TOP), [front, cap, null, null, cap, cap], ['graphite', cap, capSide, capSide, cap, cap], null];
     wrap(b, [{ row: on(hem + 6, 0.6), dye: 'graphiteDeep', group: pelvis }, ...coat.map((row, index) => ({ row, dye: dyes[index]!, group: joints[index]! }))], false);
     b.part(chest, () => {
       const low = torsoSeam(body, 'collar', [4.4, 6, 7, 7, 7, 7, 7]);
@@ -99,10 +102,11 @@ const shellJacket = ({ bare = false, band = 'stripe', long = false, plain = fals
     const { upperArm, forearm, hand } = limbOf(side);
     const cut = bare && side === -1;
     const sleeve: readonly Dye[] = [TOP, TOP_DEEP, TOP_DEEP, TOP_DEEP, TOP, TOP_LIGHT];
+    const crown: readonly Dye[] = yoke ? ['main', 'deep', 'deep', 'deep', 'main', 'light'] : sleeve;
     const upper: Band[] = [
       { row: armRow(body, 160, 2.8), dye: sleeve, group: upperArm },
-      { row: armRow(body, 168, 2.4), dye: sleeve, group: upperArm },
-      { row: shoulderRing(body, 1.2), dye: sleeve, group: upperArm },
+      { row: armRow(body, 168, 2.4), dye: crown, group: upperArm },
+      { row: shoulderRing(body, 1.2), dye: crown, group: upperArm },
       { row: armholeSeam(body), dye: null, group: chest },
     ];
     if (cut) {
@@ -113,7 +117,7 @@ const shellJacket = ({ bare = false, band = 'stripe', long = false, plain = fals
       b,
       [
         { row: wristSeam(body), dye: 'graphiteDeep', group: hand },
-        { row: armRow(body, 131, 2.2), dye: 'graphite', group: forearm },
+        { row: armRow(body, 131, 2.2), dye: yoke ? 'main' : 'graphite', group: forearm },
         { row: armRow(body, 135, 2.8), dye: sleeve, group: forearm },
         { row: armRow(body, 147, 2.4), dye: sleeve, group: forearm },
         { row: armRow(body, 153, 2.8), dye: side === 1 ? 'ink' : sleeve, group: upperArm },
@@ -278,14 +282,96 @@ function guardVest(b: ModelBuilder, body: Frame): void {
   });
 }
 
-interface Garment {
+function apron(b: ModelBuilder, body: Frame): void {
+  const { chest, pelvis } = JOINT;
+  shellJacket({ plain: true })(b, body);
+  const front = (x: number, y: number, lift: number): Point => torsoFront(body, x, y, lift);
+  b.part(chest, () => {
+    b.mirror(() => {
+      const bib = [146, 158, 172].map((y, index): Row => [front(0, y, 6), front(index === 2 ? 8 : 10, y, 6), front(index === 2 ? 9 : 11.5, y, 4)]);
+      b.newSurface();
+      b.sheet({ rows: bib, paint: (_band, column) => ({ ...gearPaint(column === 1 ? 'deep' : 'main'), flat: true }) });
+      b.newSurface();
+      const strap = [front(7, 172, 5), front(9, 183, 5), [9, 192, 3], [8, 197, -7], [6, 186, -14]] as const;
+      b.sheet({ rows: strap.map(([x, y, z]): Row => [[x - 2, y, z], [x + 2, y, z]]), paint: { ...gearPaint('graphite'), flat: true }, lining: gearPaint('graphiteDeep') });
+      b.newSurface();
+    });
+    const pocket = mount(b, panelAt(front(-3, 163, 6), AHEAD), [0, 0], [9, 8], 1.4, 0.5, { face: 'deep', top: 'light', under: 'dark', side: 'dark' });
+    for (const [x, tone] of [[-2.4, 'steelLight'], [0.6, 'hazard']] as const) patch(b, pocket, [x, 5], [1.6, 6], gearPaint(tone), 0.4);
+    patch(b, panelAt(front(5.6, 167, 6), AHEAD), [0, 0], [4, 1.6], gearPaint('glow'), 0.8);
+  });
+  b.mirror((side) => {
+    b.part(pelvis, () => {
+      const belt = [128, 134].map((y): Row => torsoRow(body, y, 5.6).slice(0, TORSO.rear + 1));
+      b.newSurface();
+      b.sheet({ rows: belt, paint: { ...gearPaint('graphiteDeep'), flat: true } });
+      b.newSurface();
+      const pouch = mount(b, panelAt(front(side === 1 ? 11 : 9, 129, 5), AHEAD), [0, -2], [8, 11], 3.4, 1, side === 1 ? FRAME : PALE);
+      patch(b, pouch, [0, 3], [6, 1.4], gearPaint(side === 1 ? 'glow' : 'steelLight'), 0.4);
+    });
+    b.part(limbOf(side).thigh, () => {
+      const skirt = [86, 98, 110, 121].map((level): Row => {
+        const row = legRow(body, level, level > 115 ? 3.4 : 3);
+        return [[0.6, level, row[LEG.front]![2]], row[LEG.front]!, row[LEG.frontOuter]!, row[LEG.backOuter]!].map(([x, y, z]): Point => [x, y, z + 0.6]);
+      });
+      b.newSurface();
+      b.sheet({ rows: skirt, paint: (band, column) => ({ ...gearPaint(band === 0 ? 'dark' : column === 2 ? 'deep' : 'main'), flat: true }), lining: gearPaint('dark') });
+      b.newSurface();
+    });
+  });
+}
+
+function goggles(b: ModelBuilder, body: Frame): void {
+  const at = headFit(body);
+  b.part(JOINT.head, () => {
+    b.mirror(() => {
+      const [low, high] = [[[0, 221, 18], [8, 221, 16.4], [14.4, 220, 8], [15, 218, -2], [11.6, 215, -14], [0, 214, -18]], [[0, 226, 18.6], [8, 226, 16.8], [14.4, 225, 8], [15, 223, -2], [11.6, 220, -14], [0, 219, -18]]].map((row) => row.map(([x, y, z]) => at([x!, y!, z!])));
+      b.newSurface();
+      b.sheet({ rows: [low!, high!], paint: (_band, column) => ({ ...gearPaint(column >= 2 ? 'graphiteDeep' : 'graphite'), flat: true }) });
+      b.newSurface();
+      const [x, y, z] = at([5.6, 224, 15]);
+      barrel(b, [x, y, z], [x + 0.6, y + 0.6, z + 4.6], turned([[0, 4.8, 'graphiteDeep'], [0.5, 4.8, 'steel'], [0.9, 4.4, 'steelLight'], [1, 3.4, 'graphiteDeep']]), { sides: 6, end: gearPaint('glow'), flat: true });
+    });
+  });
+}
+
+function helmet(b: ModelBuilder, body: Frame): void {
+  const line = (row: Row): Row => headLine(body, row);
+  b.part(JOINT.head, () => {
+    b.mirror(() => {
+      const rows: readonly Row[] = [
+        line([[0, 216, 18], [8, 216, 16.4], [14, 212, 9], [15.4, 206, 0], [14, 202, -10], [9, 199, -17], [0, 199, -19]]),
+        line([[0, 217, 20.4], [8, 217, 18.6], [15.4, 213, 10], [17.2, 206, 0], [15.6, 202, -11], [10, 199, -18.6], [0, 199, -20.6]]),
+        line([[0, 227, 20], [8, 227, 18], [15.4, 225, 9], [17.2, 222, 0], [15.6, 220, -11], [10, 219, -18.6], [0, 219, -20.6]]),
+        line([[0, 236, 12], [6, 236, 11], [11, 235, 6], [12.6, 234, 0], [11, 233, -7], [6, 233, -12], [0, 233, -14]]),
+        line([[0, 239, -1], [0, 239, -1], [0, 239, -1], [0, 239, -1], [0, 239, -1], [0, 239, -1], [0, 239, -1]]),
+      ];
+      b.newSurface();
+      b.sheet({ rows, paint: (row, column) => ({ ...gearPaint(row === 0 ? 'graphiteDeep' : row === 1 ? (column >= 4 ? 'deep' : 'main') : column === 0 ? 'edge' : 'light'), flat: true }) });
+      b.newSurface();
+      const ear = mount(b, panelAt(line([[17, 212, -2]])[0]!, OUTWARD), [0, 0], [13, 13], 2.4, 1, FRAME);
+      patch(b, ear, [0, -2], [7, 3], gearPaint('steel'), 0.4);
+      patch(b, ear, [0, 3], [7, 1.6], gearPaint('glow'), 0.6);
+    });
+    const brow = mount(b, panelAt(line([[0, 223, 20]])[0]!, AHEAD), [0, 0], [17, 6], 3, 1, FRAME);
+    patch(b, brow, [0, 0], [12, 2], gearPaint('glow'), 0.6);
+    pipe(b, line([[15, 205, 1], [11, 196, 6], [0, 192, 12], [-11, 196, 6], [-15, 205, 1]]), { radius: 1, sides: 4, paint: gearPaint('graphiteDeep') });
+  });
+}
+
+function breacherHelmet(b: ModelBuilder, body: Frame): void {
+  helmet(b, body);
+  respirator(b, body);
+}
+
+export interface Garment {
   readonly key: string;
   readonly slot: GearDefinition['slot'];
   readonly hides: GearDefinition['hides'];
   readonly build: (b: ModelBuilder, body: Frame) => void;
 }
 
-const GARMENTS = {
+export const GARMENTS = {
   visor: { key: 'visor', slot: 'head', hides: [], build: visor },
   cap: { key: 'peaked cap', slot: 'head', hides: [], build: cap },
   shell: { key: 'shell jacket', slot: 'torso', hides: ['torso', 'arms'], build: shellJacket({}) },
@@ -296,9 +382,16 @@ const GARMENTS = {
   runners: { key: 'runners', slot: 'feet', hides: ['feet'], build: runners },
   slingBag: { key: 'sling bag', slot: 'back', hides: [], build: slingBag },
   medPack: { key: 'med pack', slot: 'back', hides: [], build: medPack },
+  workJacket: { key: 'work jacket', slot: 'torso', hides: ['torso', 'arms'], build: shellJacket({ yoke: true }) },
+  serviceCoat: { key: 'service coat', slot: 'torso', hides: ['torso', 'arms'], build: shellJacket({ yoke: true, long: true }) },
+  apron: { key: 'work apron', slot: 'torso', hides: ['torso', 'arms'], build: apron },
+  goggles: { key: 'work goggles', slot: 'head', hides: [], build: goggles },
+  headset: { key: 'headset', slot: 'head', hides: [], build: earpiece },
+  helmet: { key: 'hard hat', slot: 'head', hides: ['hair'], build: helmet },
+  breacherHelmet: { key: 'breacher helmet', slot: 'head', hides: ['hair'], build: breacherHelmet },
 } as const satisfies Readonly<Record<string, Garment>>;
 
-type GarmentName = keyof typeof GARMENTS;
+export type GarmentName = keyof typeof GARMENTS;
 
 const NAMES = Object.keys(GARMENTS) as GarmentName[];
 const GARMENT_MODEL_BASE = 400;

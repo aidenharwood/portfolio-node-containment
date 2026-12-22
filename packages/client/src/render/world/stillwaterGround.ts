@@ -3,7 +3,7 @@ import type { VoxelCanvas } from '../voxel/denseVolume.ts';
 import { jitter, noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE } from '../voxel/voxelKinds.ts';
 import { TILE_RESOLUTION as R } from './worldScale.ts';
-import { textCells } from '../models/glyphs.ts';
+import { textCells } from '../../lowpoly/glyphs.ts';
 
 const ink=0x111626, edge=0x637389, warning=0xffad29, ice=0x6ff9ff, scarlet=0xff2444, bone=0xd3dde4;
 const stencil = new Set(textCells('W1').map(({x,y})=>x+8*(4-y)));

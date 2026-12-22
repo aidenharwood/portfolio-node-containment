@@ -1,4 +1,9 @@
 import { BoxGeometry, BufferAttribute, DataTexture, Group, Mesh, SRGBColorSpace, type Material } from 'three';
+import { HUMANOID } from '../../lowpoly/figure.ts';
+import { block, FRAME } from '../../lowpoly/cladding.ts';
+import { sculpt } from '../../lowpoly/body.ts';
+import { gearPaint } from '../../lowpoly/plating.ts';
+import { JointSkeleton, skinLayers, SkinnedModel } from '../actors/skinnedModel.ts';
 import { VOXEL_MATERIALS } from '../voxel/voxelMaterials.ts';
 import { createTopMaterial, SCATTER_MATERIAL } from './chunkView.ts';
 import { liquidMaterial } from './liquidSurface.ts';
@@ -18,5 +23,19 @@ export function createShaderWarmup(): Group {
     mesh.receiveShadow = true;
     root.add(mesh);
   }
+  root.add(...actorSamples());
   return root;
+}
+
+function actorSamples(): Group[] {
+  const sample = sculpt((b) => {
+    block(b, [0, 0, 0], [8, 8, 8], 0, FRAME);
+    block(b, [0, 8, 0], [8, 16, 8], 0, { face: 'glow', top: 'glow', under: 'glow', side: 'glow' });
+    b.quad([0, 16, 0], [8, 16, 0], [8, 24, 0], [0, 24, 0], gearPaint('sheen', { opacity: 120 }));
+  });
+  return [false, true].map((flashing) => {
+    const model = new SkinnedModel(skinLayers(sample, []), new JointSkeleton(HUMANOID.joints.length));
+    model.flash(flashing);
+    return model.root;
+  });
 }

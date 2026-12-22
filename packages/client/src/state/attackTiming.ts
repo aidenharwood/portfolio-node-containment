@@ -1,8 +1,14 @@
-import type { AttackMotion } from '@containment/shared';
+import { WEAPON_KIND_INFO, type AttackMotion, type WeaponKind } from '@containment/shared';
+
+export type PoseMotion = AttackMotion | 'work';
 
 export const DEFAULT_ATTACK_MS = 380;
 
 export const CREATURE_CONTACT = 0.45;
+
+export const WORK_MS = 450;
+
+export const WORK_CONTACT = 0.45;
 
 export const ATTACK_DURATION_MS: Readonly<Record<AttackMotion, number>> = {
   jab: 300,
@@ -33,6 +39,8 @@ export const ATTACK_CONTACT: Readonly<Record<AttackMotion, number>> = {
   channel: 0.5,
   invoke: 0.5,
 };
+
+export const motionFor = (weapon: WeaponKind | null): AttackMotion => WEAPON_KIND_INFO[weapon ?? 'unarmed'].motion;
 
 export const attackDurationMs = (motion: AttackMotion | null | undefined): number => (motion ? ATTACK_DURATION_MS[motion] : DEFAULT_ATTACK_MS);
 

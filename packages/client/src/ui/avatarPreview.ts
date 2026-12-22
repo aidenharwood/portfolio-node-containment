@@ -1,5 +1,5 @@
 import type { CharacterAppearance, Facing, ItemId } from '@containment/shared';
-import { CharacterRig } from '../render/models/characterModel.ts';
+import { CharacterRig } from '../render/actors/characterRig.ts';
 import { portraitStudio, type PortraitSubject } from '../render/portraitStudio.ts';
 
 export interface AvatarPreviewOptions {
@@ -18,6 +18,7 @@ export interface AvatarPreviewModel {
 
 const FACING_YAW: Readonly<Record<Facing, number>> = { south: 0.35, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 };
 const DRAG_SENSITIVITY = 0.012;
+const STROLL_PHASE = 5.6;
 
 export class AvatarPreview {
   readonly element: HTMLCanvasElement;
@@ -52,7 +53,7 @@ export class AvatarPreview {
       yaw: () => this.yaw,
       pose: (time, delta) => {
         this.rig.setLook(this.model.appearance, this.model.gear);
-        if (this.model.walking) this.walkPhase += delta * 9;
+        if (this.model.walking) this.walkPhase += delta * STROLL_PHASE;
         this.yaw += (this.desiredYaw - this.yaw) * Math.min(1, delta * 10);
         this.rig.animate({ moving: this.model.walking, walkPhase: this.walkPhase, time });
       },
@@ -66,6 +67,7 @@ export class AvatarPreview {
 
   dispose(): void {
     portraitStudio.unregister(this.subject);
+    this.rig.dispose();
   }
 
   private enableDragRotation(): void {

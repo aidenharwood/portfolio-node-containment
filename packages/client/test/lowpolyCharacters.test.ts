@@ -14,7 +14,8 @@ import { FRAMES, JOINT } from '../src/lowpoly/frame.ts';
 import { bakeFormShade, formShadeOf, meshModel } from '../src/lowpoly/meshing.ts';
 import { faceCountOf, UNITS_PER_TILE, vertexCountOf, type ModelData } from '../src/lowpoly/model.ts';
 import { FIXED_COLOUR, GEAR_COLOUR, gripOf } from '../src/lowpoly/plating.ts';
-import { ANIMATION, HUMANOID, RIFLE_TILT } from '../src/lowpoly/stance.ts';
+import { HUMANOID, RIFLE_TILT } from '../src/lowpoly/figure.ts';
+import { ANIMATION } from '../src/lowpoly/stance.ts';
 import { GARMENT_MODELS } from '../src/lowpoly/streetwear.ts';
 
 let loaded: Promise<LoadedContent> | undefined;

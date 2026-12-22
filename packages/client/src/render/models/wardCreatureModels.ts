@@ -5,7 +5,7 @@ import { ACTOR_OPTIONS, createVoxelObject } from '../voxel/voxelMaterials.ts';
 import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
 import { VoxelModel, type Paint } from '../voxel/voxelModel.ts';
 import { CHARACTER_VOXEL_SIZE } from '../world/worldScale.ts';
-import { swingCurve, type EntityPose, type EntityRig } from './entityRig.ts';
+import { swingCurve, type EntityPose, type EntityRig } from '../actors/entityRig.ts';
 
 type Gait = 'scurry' | 'hop' | 'trot' | 'hover' | 'drift' | 'loom';
 

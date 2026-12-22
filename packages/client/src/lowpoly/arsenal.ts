@@ -1,10 +1,11 @@
 import type { WeaponKind } from '@containment/shared';
+import { Euler, Vector3 } from 'three';
 import type { ModelBuilder, Point } from './builder.ts';
 import { block, BRIGHT, chevrons, FRAME, hose, METAL, PALE, prism, SHELL, toneBy, turned, type Cladding } from './cladding.ts';
 import { JOINT, type Frame, type Row } from './frame.ts';
 import { barrel, curve, disc, drawn, hoop, louvres, panelAt, patch, pipe, ribbon, sag, stencil, type Outline, type Panel } from './hardware.ts';
 import { AHEAD, gearPaint, gripOf } from './plating.ts';
-import { PLANTED_ROLL, RIFLE_TILT } from './stance.ts';
+import { PLANTED_ROLL, RIFLE_TILT } from './figure.ts';
 
 type Build = (b: ModelBuilder) => void;
 
@@ -209,6 +210,7 @@ interface Hold {
 export interface Weapon {
   readonly build: Build;
   readonly hold: Hold;
+  readonly tip: Point;
 }
 
 const SHAFT: Hold = {};
@@ -217,14 +219,14 @@ const GUN: Hold = { pitch: RIFLE_TILT };
 export type ArsenalKind = Extract<WeaponKind, 'baton' | 'blade' | 'maul' | 'pistol' | 'carbine' | 'rifle' | 'focus' | 'resonator'>;
 
 export const ARSENAL: Readonly<Record<ArsenalKind, Weapon>> = {
-  baton: { build: shockBaton, hold: SHAFT },
-  blade: { build: monoblade, hold: SHAFT },
-  maul: { build: powerHammer, hold: { roll: PLANTED_ROLL } },
-  pistol: { build: coilPistol, hold: GUN },
-  carbine: { build: pulseCarbine, hold: GUN },
-  rifle: { build: railRifle, hold: GUN },
-  focus: { build: psiFocus, hold: SHAFT },
-  resonator: { build: resonator, hold: SHAFT },
+  baton: { build: shockBaton, hold: SHAFT, tip: [0, 0, 70] },
+  blade: { build: monoblade, hold: SHAFT, tip: [0, -9, 122] },
+  maul: { build: powerHammer, hold: { roll: PLANTED_ROLL }, tip: [0, -27, 106] },
+  pistol: { build: coilPistol, hold: GUN, tip: [0, 9, 46] },
+  carbine: { build: pulseCarbine, hold: GUN, tip: [0, 7.5, 59] },
+  rifle: { build: railRifle, hold: GUN, tip: [0, 6, 73] },
+  focus: { build: psiFocus, hold: SHAFT, tip: [0, 0, 73] },
+  resonator: { build: resonator, hold: SHAFT, tip: [0, 0, 88] },
 };
 
 export const wield = (kind: ArsenalKind) => (b: ModelBuilder, body: Frame): void => {
@@ -233,3 +235,12 @@ export const wield = (kind: ArsenalKind) => (b: ModelBuilder, body: Frame): void
   b.part(JOINT.handR, () => b.at({ x, y, z, ...hold }, () => build(b)));
   b.newSurface();
 };
+
+const FIST_TIP: Point = [0, 0, 6];
+
+export function tipOf(kind: ArsenalKind | null, body: Frame): Point {
+  const { hold, tip } = kind ? ARSENAL[kind] : { hold: SHAFT, tip: FIST_TIP };
+  const [x, y, z] = gripOf(body);
+  const at = new Vector3(...tip).applyEuler(new Euler(hold.pitch ?? 0, 0, hold.roll ?? 0, 'YXZ'));
+  return [x + at.x, y + at.y, z + at.z];
+}

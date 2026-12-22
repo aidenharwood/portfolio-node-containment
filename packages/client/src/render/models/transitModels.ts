@@ -3,7 +3,7 @@ import type { Object3D } from 'three';
 import { jitter, noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE, VOXEL_GLASS, type VoxelKind } from '../voxel/voxelKinds.ts';
 import { VoxelModel, type Paint } from '../voxel/voxelModel.ts';
-import { textCells, textWidth } from './glyphs.ts';
+import { textCells, textWidth } from '../../lowpoly/glyphs.ts';
 import type { AnimatedPart, ObjectModelParts } from './objectModels.ts';
 
 export type TransitModel = Extract<

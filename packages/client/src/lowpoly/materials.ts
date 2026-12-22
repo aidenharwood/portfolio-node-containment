@@ -6,7 +6,7 @@ import { averageColour, paintSprite, spriteRgba, TEXTURE_SIZE, type TextureDefin
 const RELIEF_DEPTH = 0.025;
 const SPLAT_HEIGHT = 0.6;
 const SPLAT_SOFTNESS = 0.18;
-const ACTOR_GLOW = 0.32;
+export const ACTOR_GLOW = 0.32;
 
 export interface TextureLibrary {
   readonly texture: DataArrayTexture;
@@ -138,7 +138,7 @@ function sampleLibrary<T extends MeshLambertMaterial>(material: T, library: Text
   return material;
 }
 
-function dimmedGlow(source: MeshBasicMaterial, share: number): MeshBasicMaterial {
+export function dimmedGlow(source: MeshBasicMaterial, share: number): MeshBasicMaterial {
   const material = source.clone();
   material.color.multiplyScalar(share);
   material.onBeforeCompile = source.onBeforeCompile;

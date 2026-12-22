@@ -3,7 +3,7 @@ import { darken, lighten, mix, noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE, VOXEL_GLASS } from '../voxel/voxelKinds.ts';
 import { VoxelModel } from '../voxel/voxelModel.ts';
 import { badge, blink, CITY, cylinder, grain, parts, ringAt, spin } from './cityModels.ts';
-import { glyphCells, LETTERS, SYMBOLS, textCells, textWidth, type Glyph } from './glyphs.ts';
+import { glyphCells, LETTERS, SYMBOLS, textCells, textWidth, type Glyph } from '../../lowpoly/glyphs.ts';
 import type { ObjectModelParts } from './objectModels.ts';
 
 export type ContainmentModel = Extract<

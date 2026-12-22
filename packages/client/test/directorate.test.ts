@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createObjectWalkabilityGrid, GAME_CONTENT, type Uniform } from '@containment/shared';
-import { wornModelsFor } from '../src/render/models/characterModel.ts';
-import { LETTERS } from '../src/render/models/glyphs.ts';
+import { createObjectWalkabilityGrid, GAME_CONTENT } from '@containment/shared';
+import { LETTERS } from '../src/lowpoly/glyphs.ts';
 import { VOXEL_EMISSIVE } from '../src/render/voxel/voxelKinds.ts';
 import { rooftopSign, wayfindingFor } from '../src/render/world/wayfinding.ts';
 import { TILE_RESOLUTION } from '../src/render/world/worldScale.ts';
@@ -46,27 +45,6 @@ test('each street sign fits the roof over its door and has a legible illuminated
   }
 });
 
-test('every NPC has a uniform and each profession has a distinct jacket on the same body', () => {
-  const roles = new Set<Uniform>(['recruit']);
-  for (const npc of GAME_CONTENT.npcs.values()) {
-    assert.ok(npc.appearance.uniform, npc.name);
-    roles.add(npc.appearance.uniform);
-  }
-  const base = GAME_CONTENT.npcs.get('sergeant-vale')!.appearance;
-  const jackets = new Set<string>();
-  for (const uniform of roles) {
-    const cells = wornModelsFor({ ...base, uniform }, []).parts.torso.cells();
-    const palette = [...new Set(cells.map((cell) => cell.color))].sort().join(',');
-    assert.ok(!jackets.has(palette), uniform);
-    jackets.add(palette);
-  }
-});
-
-test('equipping a sealed carapace replaces the uniform on the torso', () => {
-  const medic = GAME_CONTENT.npcs.get('medic-sauer')!.appearance;
-  const gear = ['plasteel-carapace'];
-  const plain = wornModelsFor(medic, []).parts.torso.cells();
-  const armoured = wornModelsFor(medic, gear).parts.torso.cells();
-  assert.notDeepEqual(armoured, plain);
-  assert.deepEqual(armoured, wornModelsFor({ ...medic, uniform: 'recruit' }, gear).parts.torso.cells());
+test('every NPC has a uniform', () => {
+  for (const npc of GAME_CONTENT.npcs.values()) assert.ok(npc.appearance.uniform, npc.name);
 });

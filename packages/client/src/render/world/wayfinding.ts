@@ -1,5 +1,5 @@
 import type { ResolvedLevel } from '@containment/shared';
-import { LETTERS, SYMBOLS, glyphCells, textCells, textWidth } from '../models/glyphs.ts';
+import { LETTERS, SYMBOLS, glyphCells, textCells, textWidth } from '../../lowpoly/glyphs.ts';
 import { darken } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE } from '../voxel/voxelKinds.ts';
 import { fillBox, type VoxelPut } from './rooftopProps.ts';

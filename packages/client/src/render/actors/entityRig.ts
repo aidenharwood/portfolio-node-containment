@@ -1,5 +1,7 @@
-import type { PoseMotion } from './weaponPoses.ts';
 import type { Group, Vector3 } from 'three';
+import type { PoseMotion } from '../../state/attackTiming.ts';
+
+export const STEP_PHASE_PER_TILE = 4.3;
 
 export interface EntityPose {
   readonly moving: boolean;
@@ -20,6 +22,9 @@ export interface EntityRig {
   muzzle?(out: Vector3): boolean;
   palette?(): readonly number[];
   readonly spirit?: boolean;
+  readonly collapses?: boolean;
+  flash?(on: boolean): void;
+  dispose?(): void;
 }
 
 export const swingCurve = (progress: number | null): number => (progress === null ? 0 : Math.sin(Math.PI * Math.min(1, Math.max(0, progress))));

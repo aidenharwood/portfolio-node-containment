@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GAME_CONTENT, type CharacterAppearance } from '@containment/shared';
+import { GAME_CONTENT } from '@containment/shared';
 import { buildItemModel } from '../src/render/items/itemModels.ts';
-import { wornModelsFor } from '../src/render/models/characterModel.ts';
-
-const APPEARANCE: CharacterAppearance = { physique: 'male', bodyType: 'average', height: 1, skinTone: '#c48a62', hairStyle: 'crop', hairColor: '#3b2618', eyeColor: '#3d6e9c', faceMark: 'none', augment: 'none' } as CharacterAppearance;
 
 const TIERS = ['scrap', 'ferro', 'plasteel', 'duralloy', 'sinter', 'vault-glass'];
 const LINES: Readonly<Record<string, readonly string[]>> = {
@@ -50,20 +47,6 @@ interface Shape {
 
 const shapeDistance = (a: Shape, b: Shape): number => Math.max(...a.views.map((view, index) => distance(view, b.views[index]!)));
 
-const wornPoints = (gear: readonly string[]): Map<string, Point> => {
-  const models = wornModelsFor(APPEARANCE, gear);
-  const points = new Map<string, Point>();
-  for (const model of [...Object.values(models.parts), ...(models.weapon ? [models.weapon] : [])]) for (const key of model.occupied()) points.set(key, parse(key));
-  return points;
-};
-
-const NAKED = wornPoints([]);
-
-const gearShape = (itemId: string): Shape => {
-  const added = [...wornPoints([itemId]).entries()].filter(([key]) => !NAKED.has(key)).map(([, point]) => point);
-  return { views: [silhouette(added, 0, 1), silhouette(added, 2, 1)] };
-};
-
 const iconShape = (itemId: string): Shape => {
   const item = GAME_CONTENT.items.get(itemId);
   assert.ok(item, itemId);
@@ -85,13 +68,11 @@ function assertDistinct(label: string, ids: readonly string[], shape: (id: strin
 for (const [line, names] of Object.entries(LINES)) {
   PIECES[line]!.forEach((piece) => {
     const ids = names.map((name) => `${name}-${piece}`);
-    test(`worn ${line} ${piece} has its own silhouette at every tier`, () => assertDistinct(`worn ${piece}`, ids, gearShape));
     test(`${line} ${piece} icons differ in shape at every tier`, () => assertDistinct(`icon ${piece}`, ids, iconShape));
   });
 }
 
 for (const kind of WEAPONS) {
   const ids = TIERS.map((tier) => `${tier}-${kind}`);
-  test(`held ${kind} has its own silhouette at every tier`, () => assertDistinct(`held ${kind}`, ids, gearShape));
   test(`${kind} icons differ in shape at every tier`, () => assertDistinct(`icon ${kind}`, ids, iconShape));
 }

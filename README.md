@@ -40,7 +40,7 @@ Environment variables for the server: `GAME_SERVER_PORT` (default 7420), `DATABA
 ## What exists today
 
 - **Auth:** scrypt-hashed passwords. Session tokens are stored as SHA-256 hashes and expire after 14 days. Failed logins are throttled.
-- **Character creation:** cosmetic only. There are no classes or attributes, and everything is earned by training skills. A live 3D voxel preview shows the character, and everything equipped appears on the body exactly as its icon shows.
+- **Character creation:** cosmetic only. There are no classes or attributes, and everything is earned by training skills. A live 3D preview shows the character, and everything equipped appears on the body.
 - **Combat:** server-authoritative and tick-based. Melee beats ranged, ranged beats psionic, and psionic beats melee. Creatures have aggro and leash ranges, loot and respawns, and can be footprinted 2×2. Bosses run data-driven encounters with telegraphs, summons, hazards, phases and enrage. Anomalous specimens can be **contained** instead of killed once you have worn them down and trained enough Containment.
 - **Gathering and crafting:** gear and medicine are crafted from gathered stock. The refinery makes plating, the fabricator gear, the synthesiser medicine and the cooker food. Six gear ladders (scrap, ferro, plasteel, duralloy, sinter, vault-glass) follow the regions spinward, and each region's nodes and creatures supply the ladder you wear there.
 - **Economy and services:** every region has an outpost with a quartermaster, a storage locker, a contract board and an exchange mailbox. Lantern Quay holds the player exchange. Daily and weekly contracts pay scrip, XP and commendations.

@@ -21,6 +21,7 @@ export const JOINT = {
   thighR: 12,
   shinR: 13,
   footR: 14,
+  drape: 15,
 } as const;
 
 export interface Limb {
@@ -47,6 +48,7 @@ export const PIVOT = {
   hip: [10, 113, -1],
   knee: [11, 77, 1],
   ankle: [11, 18, -3],
+  drape: [0, 186, -14],
 } as const satisfies Readonly<Record<string, Point>>;
 
 export type Row = readonly Point[];

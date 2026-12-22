@@ -5,7 +5,7 @@ import { CITY_BUILDERS } from '../src/render/models/cityModels.ts';
 import { CONTAINMENT_BUILDERS } from '../src/render/models/containmentModels.ts';
 import { QUEST_PROP_BUILDERS } from '../src/render/models/questPropModels.ts';
 import { STREET_BUILDERS } from '../src/render/models/streetModels.ts';
-import { columnCells, columnHeight, glyphInterior, glyphOutline, KANA, LETTERS, SYMBOLS, textCells, textWidth } from '../src/render/models/glyphs.ts';
+import { columnCells, columnHeight, glyphInterior, glyphOutline, KANA, LETTERS, SYMBOLS, textCells, textWidth } from '../src/lowpoly/glyphs.ts';
 import type { ObjectModelParts } from '../src/render/models/objectModels.ts';
 
 const BUILDERS: Readonly<Record<string, (seed: number) => ObjectModelParts>> = { ...STREET_BUILDERS, ...CONTAINMENT_BUILDERS };
