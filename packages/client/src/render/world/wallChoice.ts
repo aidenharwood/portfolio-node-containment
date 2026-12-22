@@ -1,5 +1,5 @@
 import {
-  BADGES, BLANKS_ON, CLINIC_FITTINGS, FACILITY_CODES, FACILITY_NOTICES, FLOOD_FITTINGS, HAB_WINDOWS, HOME_FITTINGS, PIECE, SCENES, SHOP_FITTINGS, SHOP_WINDOWS,
+  BADGES, BLANKS_ALOFT, BLANKS_ON, CLINIC_FITTINGS, FACILITY_CODES, FACILITY_NOTICES, FLOOD_FITTINGS, HAB_WINDOWS, HOME_FITTINGS, PIECE, SCENES, SHOP_FITTINGS, SHOP_WINDOWS,
   type OpeningName, type StreetMaterial, type WindowRun,
 } from '../../lowpoly/wallSet.ts';
 
@@ -15,6 +15,7 @@ export interface StreetSpot {
   readonly hollow: boolean;
   readonly glow: number | null;
   readonly neon: number | null;
+  readonly aloft?: boolean;
 }
 
 const COLD_LIGHT = 0x9fe6ff;
@@ -23,12 +24,12 @@ const chosen = <T,>(share: number, options: readonly T[]): T => options[Math.min
 const lit = (piece: string, glow: number | null): FaceLayer => (glow === null ? { piece } : { piece, glow });
 const behind = (detail: number, glow: number | null): FaceLayer => lit(PIECE.backroom(glow === null ? 'dark' : chosen(detail, SCENES)), glow);
 
-export function streetFace(material: StreetMaterial, { pick, detail, window, hollow, glow, neon }: StreetSpot): FaceLayer[] {
+export function streetFace(material: StreetMaterial, { pick, detail, window, hollow, glow, neon, aloft = false }: StreetSpot): FaceLayer[] {
   const layers: FaceLayer[] = [{ piece: PIECE.shell(material, window) }];
   const awake = glow !== null;
   if (window && material === 'cladding') layers.push(lit(PIECE.shopWindow(chosen(pick, SHOP_WINDOWS), awake), glow));
   else if (window) layers.push(lit(PIECE.habWindow(material, chosen(pick, HAB_WINDOWS), awake), glow));
-  else if (pick < 0.62) layers.push({ piece: PIECE.blank(chosen(detail, BLANKS_ON[material])) });
+  else if (pick < 0.62) layers.push({ piece: PIECE.blank(chosen(detail, aloft ? BLANKS_ON[material].filter((name) => BLANKS_ALOFT.has(name)) : BLANKS_ON[material])) });
   if (window && hollow) layers.push(behind(detail, glow));
   if (neon !== null) layers.push({ piece: PIECE.tube, glow: neon });
   return layers;

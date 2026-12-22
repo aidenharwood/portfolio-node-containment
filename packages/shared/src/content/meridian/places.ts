@@ -1,6 +1,7 @@
 import type { NpcStop } from '../../world/entities.ts';
 import type { TilePoint } from '../../world/geometry.ts';
 import type { LevelDefinition } from '../../world/level.ts';
+import { storeyLevelId, storeyOver, type StoreyPlan } from '../../world/storeys.ts';
 
 export const FLOODLINE = 'floodline';
 export const SPILL = 'the-spill';
@@ -61,4 +62,13 @@ export const NEW_MERIDIAN: LevelDefinition = {
   connectors: [],
 };
 
-export const MERIDIAN_LEVELS: readonly LevelDefinition[] = [NEW_MERIDIAN, site(CLINIC, 'C4 · Sleep Clinic', ADMISSIONS), site(WORKS, 'W1 · Stillwater Works', INTAKE)];
+const BLOCK_TWELVE_LANDING: TilePoint = { x: 18, y: 31 };
+const HIGHEST = 4;
+
+export const FLOODLINE_STOREYS: readonly StoreyPlan[] = Array.from({ length: HIGHEST }, (_, floor) => {
+  const index = floor + 1;
+  const districtId = storeyLevelId(FLOODLINE, index);
+  return { index, districts: { [FLOODLINE]: districtId }, spawn: { districtId, position: BLOCK_TWELVE_LANDING } };
+});
+
+export const MERIDIAN_LEVELS: readonly LevelDefinition[] = [NEW_MERIDIAN, ...FLOODLINE_STOREYS.map((plan) => storeyOver(NEW_MERIDIAN, plan)), site(CLINIC, 'C4 · Sleep Clinic', ADMISSIONS), site(WORKS, 'W1 · Stillwater Works', INTAKE)];

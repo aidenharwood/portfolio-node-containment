@@ -1,4 +1,5 @@
 import type { TilePoint } from '@containment/shared';
+import { library } from '../../cache/library.ts';
 import { spaced } from '../../lowpoly/lettering.ts';
 import { SIGN_LETTER } from '../../lowpoly/wallSet.ts';
 import type { Turn } from './batchSheet.ts';
@@ -61,8 +62,14 @@ function frontOf(layout: OwnedLayout, { walls }: RoofBuilding): Front | null {
   return best;
 }
 
+function lettered(name: string): string {
+  const known = new Set(library().font.letters.map(({ char }) => char));
+  return [...name.toUpperCase()].filter((char) => char === ' ' || known.has(char)).join('').replace(/ +/g, ' ').trim();
+}
+
 export function signOf(layout: OwnedLayout, building: RoofBuilding): NameSign | null {
-  const text = nameOf(layout, building)?.toUpperCase();
+  if (layout.aloft) return null;
+  const text = lettered(nameOf(layout, building) ?? '');
   const front = text ? frontOf(layout, building) : null;
   if (!text || !front) return null;
   const { bounds } = building;

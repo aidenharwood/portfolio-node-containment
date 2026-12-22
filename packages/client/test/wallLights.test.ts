@@ -5,6 +5,7 @@ import { NEON_RUN, rooflineNeonGlow } from '../src/render/world/wallFaces.ts';
 import { FACING_STEP, mountsIn, planWallLighting } from '../src/render/world/wallLights.ts';
 import type { ActiveZone } from '../src/state/worldState.ts';
 import { openField } from './support/fields.ts';
+import './support/cache.ts';
 
 const BORDER = 48;
 const [WEST, EAST] = ['west', 'east'] as const;

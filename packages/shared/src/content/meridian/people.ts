@@ -34,6 +34,12 @@ interface Resident {
 const onFoot = (id: keyof typeof FLOODLINE_ROUTES): NpcDefinition['route'] => FLOODLINE_ROUTES[id].map((stop) => ({ ...stop, x: stop.x + SPILL_WIDTH }));
 
 const RESIDENTS: readonly Resident[] = [
+  { id: 'keeper-odile', name: 'Odile', title: 'Block 12 caretaker', uniform: 'civic', look: ['female', '#7a4a30', 'bun', '#d8d2c6'],
+    examine: 'Twelve keys on her belt, and one empty hook she keeps polished.', says: 'Lobby, laundry, three floors of flats. The lift stops at four because MCorp welded it there. The stairs don’t stop at all. I stopped going up when somebody started coming down.' },
+  { id: 'grower-tam', name: 'Tam', title: 'Unit 2, roof gardener', uniform: 'market', look: ['male', '#c98f66', 'swept', '#2f5a3a'],
+    examine: 'Soil under every nail. The nearest soil is nine stops away.', says: 'I had trays up on the roof. Good light, clean rain. Then things started nesting between me and them. If you go up, tell the greens I’m sorry.' },
+  { id: 'cook-ren', name: 'Ren', title: 'Unit 7, noodles by the door', uniform: 'market', look: ['female', '#e2b48e', 'braids', '#2b1a24'],
+    examine: 'She stirs without looking. She is listening to the ceiling.', says: 'Use the cooker, everyone does. Twelve bowls a night, that’s the block. Last month I started finding thirteen washed up.' },
   { id: 'line-rae', name: 'Rae', title: 'Night Express', examine: 'An MCorp badge on a faded transit uniform.', uniform: 'street', look: ['female', '#935f4a', 'crop', '#e44075'], says: 'The Night Express runs to the Spill and back. If you get off and see this platform again, keep your eyes shut until the doors close.' },
   { id: 'courier-max', name: 'Max', title: 'Dispatch rider', examine: 'Their insulated satchel is dripping.', uniform: 'courier', look: ['male', '#be8256', 'mohawk', '#38c4dc'], says: 'Someone keeps ordering a single cup of water from a dead phone. Try picking it up, just up the street.' },
   { id: 'watch-jin', name: 'Jin', title: 'MCorp perimeter', examine: 'A second pulse is visible under the neck seal.', uniform: 'siteTactical', look: ['female', '#e8c4a5', 'bun', '#191824'], says: 'If asked, you were here for a routine filter change. If you hear yourself on the PA, get back in the lift.' },

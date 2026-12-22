@@ -4,11 +4,12 @@
 
 Read this before you add or change a district, a level or anything placed in one. It applies to people and AI agents alike. Every district follows these rules, and there is no exemption list. The rules marked **checked** are enforced by `findContentIssues`: the server will not boot and `npm test` fails when one is broken. The rest is judgement, and reviewers hold changes to it.
 
-New Meridian is the only world. It is one street level with two underground sites:
+New Meridian is the only world. It is one street level, the storeys that stand over it and two underground sites:
 
 | Level | Holds | Depth |
 | ----- | ----- | ----- |
 | `floodline` | The Spill (x 0–63) and Floodline (x 64–159), side by side | street |
+| `floodline-2` to `floodline-5` | Block 12: two floors of flats, the floor MCorp emptied, and the roof with Unit 13 | storeys |
 | `stillwater` | The W1 Stillwater Works | underground |
 | `c4-sleep` | The C4 Sleep Clinic | underground |
 
@@ -46,6 +47,7 @@ A tower, block, clinic or works that rises over the street is a real place, not 
 - **No floor ends in thin air.** Close every edge with a wall, a `barrier` parapet or a `fence` railing. **Checked.**
 - **The city stays in view.** From a roof or a balcony the street is still there below, and from the street the lit floors are still there above. People on another storey are out of sight and out of reach.
 - **Every floor is for something.** Give each storey its own purpose, people or danger, and make the top the best part. Harder creatures and better stock belong higher up.
+- **Draw it as a plan.** `scripts/meridian/building.ts` raises a `StoreyPlan`: rows of tiles for one floor, with its rooms, furniture, people and creatures in the building's own coordinates. The ground floor goes onto the street, every other floor onto its storey. `blockTwelve.ts` is the example to follow.
 - **Only small things stay solid.** A stall, booth, kiosk or hut may be one object you walk up to. Anything with a second floor is built from walls and rooms.
 
 ## Player scale

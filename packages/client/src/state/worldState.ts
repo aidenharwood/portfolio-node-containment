@@ -128,6 +128,8 @@ export const projectileOf = (style: CombatStyle, weapon: WeaponKind | null, over
   return weapon ? (WEAPON_KIND_INFO[weapon].projectile ?? fallback) : fallback;
 };
 
+const WHOLE_DISTRICT = 'district';
+
 export class WorldState {
   zone: ActiveZone | null = null;
   selfEntityId: EntityId | null = null;
@@ -256,8 +258,7 @@ export class WorldState {
     const position = this.selfEntity?.to;
     if (!position || !level) return undefined;
     const area = innermostArea(level.areas, position);
-    if (level.id === 'floodline' && area?.id !== 'district') return area;
-    return level.id === 'stillwater' || level.id === 'c4-sleep' ? area : undefined;
+    return area?.id === WHOLE_DISTRICT ? undefined : area;
   }
 
   currentDistrict(): DistrictDefinition | undefined {

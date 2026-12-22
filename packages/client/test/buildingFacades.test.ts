@@ -4,6 +4,7 @@ import { GAME_CONTENT, isBuildingWall, isOutdoorFloor, type ResolvedLevel, type 
 import { styleOf } from '../src/render/world/buildingWalls.ts';
 import { interiorMaskOf, ownedLayoutOf } from '../src/render/world/chunkStructure.ts';
 import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
+import { roofPlanOf } from '../src/render/world/roofs.ts';
 import { exposureAt, OUTWARD, SIDES } from '../src/render/world/wallFaces.ts';
 
 const city = GAME_CONTENT.levels.get('floodline') as ResolvedLevel;
@@ -40,7 +41,7 @@ function facesOf(rect: TileRect): { readonly outer: Face[]; readonly inner: Face
       const beside = { x: wall.x + OUTWARD[side][0], y: wall.y + OUTWARD[side][1] };
       if (['void', 'door', 'glass'].includes(owned.tileAt(beside)) || isBuildingWall(owned.tileAt(beside))) continue;
       if (within(rect, beside)) inner.push({ wall, beside });
-      else if (!within(grown(rect), beside)) outer.push({ wall, beside });
+      else if (!within(grown(rect), beside) && !roofPlanOf(owned).buildingAt(beside)) outer.push({ wall, beside });
     }
   }
   return { outer, inner };

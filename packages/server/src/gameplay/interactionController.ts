@@ -1,6 +1,7 @@
 import {
   areConditionsMet,
   assemblyInstanceOf,
+  CARDINAL_OFFSETS,
   countItem,
   destroyedQuantity,
   doorKeyOf,
@@ -18,19 +19,20 @@ import {
   type GameContent,
   type ObjectInteraction,
   type TilePoint,
+  type WalkabilityGrid,
 } from '@containment/shared';
 import type { PendingInteraction, Player } from '../world/player.ts';
 import type { World } from '../world/world.ts';
 import type { LevelInstance, PlacedObject } from '../world/levelInstance.ts';
 import type { DialogueController } from './dialogueController.ts';
 import type { EffectHost, EffectRunner } from './effectRunner.ts';
+import { conditionContextFor, openDoorsOf } from './playerContext.ts';
 
 export interface InteractionHost extends EffectHost {
   pickUp(player: Player, groundItemId: string): void;
   groundItemPosition(player: Player, groundItemId: string): TilePoint | null;
   startGathering(player: Player, instanceId: string, interactionIndex: number): void;
 }
-import { conditionContextFor, openDoorsOf } from './playerContext.ts';
 
 const MAX_REPATH_ATTEMPTS = 4;
 
@@ -42,8 +44,12 @@ interface ApproachTarget {
 
 const touches = (from: TilePoint, tiles: readonly TilePoint[]): boolean => tiles.some((tile) => isCardinallyAdjacent(from, tile));
 
-const nearestTile = (from: TilePoint, tiles: readonly TilePoint[]): TilePoint =>
-  tiles.reduce((best, tile) => (manhattanDistance(from, tile) < manhattanDistance(from, best) ? tile : best), tiles[0] as TilePoint);
+const MOST_SIDES_TRIED = 6;
+
+function openSides(grid: WalkabilityGrid, from: TilePoint, tiles: readonly TilePoint[]): TilePoint[] {
+  const open = tiles.filter((tile) => CARDINAL_OFFSETS.some(({ x, y }) => grid.isWalkable({ x: tile.x + x, y: tile.y + y })));
+  return (open.length > 0 ? open : [...tiles]).sort((a, b) => manhattanDistance(from, a) - manhattanDistance(from, b)).slice(0, MOST_SIDES_TRIED);
+}
 
 export class InteractionController {
   private readonly content: GameContent;
@@ -89,7 +95,11 @@ export class InteractionController {
   }
 
   private approachTile(player: Player, candidate: ApproachTarget): ApproachTarget | null {
-    return touches(player.position, candidate.tiles) || this.world.approach(player, nearestTile(player.position, candidate.tiles)) ? candidate : null;
+    return touches(player.position, candidate.tiles) || this.approachAny(player, candidate.tiles) ? candidate : null;
+  }
+
+  private approachAny(player: Player, tiles: readonly TilePoint[]): boolean {
+    return openSides(this.world.levelOf(player).grid, player.position, tiles).some((tile) => this.world.approach(player, tile));
   }
 
   private approachObject(player: Player, instanceId: string, interactionIndex: number): ApproachTarget | null {
@@ -135,7 +145,7 @@ export class InteractionController {
       this.execute(player, level, pending);
       return;
     }
-    if (pending.repathAttempts >= MAX_REPATH_ATTEMPTS || !this.world.approach(player, nearestTile(player.position, tiles))) {
+    if (pending.repathAttempts >= MAX_REPATH_ATTEMPTS || !this.approachAny(player, tiles)) {
       player.pendingInteraction = null;
       this.host.notify(player, 'warning', "You can't reach that.");
       return;

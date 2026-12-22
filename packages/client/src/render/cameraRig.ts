@@ -43,8 +43,6 @@ export class CameraRig {
   private sized = false;
   private siteIntake = false;
 
-  // Only set an opening shot on first login. Walking through a level transition
-  // should preserve the player's zoom and angle.
   frameSiteIntake(enabled: boolean): void {
     this.siteIntake = enabled;
     if (this.initialized || !enabled) return;

@@ -26,8 +26,8 @@ const litRoof = (layout: OwnedLayout, building: RoofBuilding): ArrayLike<number>
   return sheet.parts().layers.emissive?.geometry.getAttribute('position').array ?? [];
 };
 
-test('both tram stations carry their name over the street door', () => {
-  assert.deepEqual(signed.map(({ sign }) => sign.text).sort(), ['FLOODLINE STATION', 'THE SPILL']);
+test('every building with a name carries it over its street door', () => {
+  assert.deepEqual(signed.map(({ sign }) => sign.text).sort(), ['BLOCK 12', 'FLOODLINE STATION', 'THE SPILL']);
   for (const { sign } of signed) assert.equal(street.tileAt(sign.door), 'door', sign.text);
 });
 
