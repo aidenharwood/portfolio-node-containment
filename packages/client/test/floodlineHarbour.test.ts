@@ -44,7 +44,7 @@ test('the offshore mesh meets the original shore and the neighbouring perimeter 
 
 test('harbour launches stay in one continuous shipping lane outside the playable shore', () => {
   const harbour=new FloodlineHarbour(level);
-  const boats=harbour.root.children.filter(child=>child.name==='Harbour launch');
+  const boats=harbour.root.children.filter(child=>child.name==='harbour launch');
   assert.equal(boats.length,4);
   const previous=boats.map(boat=>boat.position.clone());
   for(let frame=1;frame<1600;frame++) {
