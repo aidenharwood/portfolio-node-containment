@@ -49,6 +49,8 @@ export const BLANKS_ON: Readonly<Record<StreetMaterial, readonly Blank[]>> = {
   brick: ['drain', 'cooler', 'vent', 'ivy', 'conduit', 'tag', 'terminal'],
 };
 
+export const BLANKS_ALOFT: ReadonlySet<Blank> = new Set(['cooler', 'conduit', 'vent', 'drain', 'column', 'ivy']);
+
 export const BADGES = ['brand', 'louvre', 'ducts', 'tape', 'seal'] as const;
 export const FACILITY_MODULES = ['plain', 'split', 'labelled', 'grille', 'cabinet', 'lockers', 'screens', 'hazard'] as const;
 export const FACILITY_CODES = ['B1', 'S4', '07', 'A2', 'K9', 'L3'] as const;

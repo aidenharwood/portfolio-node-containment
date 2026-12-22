@@ -78,7 +78,20 @@ const BUILDINGS: readonly WorldObjectDefinition[] = [
   }),
 ];
 
+const TENANTS = 'Thirteen leases. Twelve are in twelve hands. The last one is in yours, dated the night you arrived.';
+
 const STREET: readonly WorldObjectDefinition[] = [
+  fixture({
+    id: 'b12-weld', model: 'liftCabin', name: 'Welded lift', size: [2, 2], homes: ['home'],
+    examine: 'A bead of weld runs all the way round the doors. It is still warm.',
+    light: { color: '#ff3d5a', radius: 3, intensity: 0.7, flicker: true },
+    interactions: [read('Behind the weld somebody presses the button for this floor. Again. Again.', 'Listen')],
+  }),
+  fixture({
+    id: 'b12-lease', model: 'filingCabinet', name: 'Lease drawer', homes: ['home', 'office'],
+    examine: 'One drawer is open. It has been waiting for you.',
+    interactions: [read(TENANTS)],
+  }),
   fixture({
     id: 'fl-rack', model: 'dryingRack', name: 'Apron rail', size: [4, 1],
     examine: 'Each apron has a tag with a name and a decontamination date.',

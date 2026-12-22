@@ -47,7 +47,7 @@ export const toneOf = (style: WallStyle, seed: number): Rgb => {
 
 export function styleOf(layout: OwnedLayout, material: WallMaterialId, exposure: Exposure, beside: TileKindId): WallStyle {
   if (exposure === 'air') return material === 'wall' ? 'corporate' : material;
-  if (material !== 'wall') return beside === 'boards' ? 'home' : 'shop';
+  if (material !== 'wall') return beside === 'boards' || beside === 'carpet' ? 'home' : 'shop';
   return layout.clinic ? 'clinic' : layout.stillwater ? 'flood' : 'facility';
 }
 
@@ -104,7 +104,7 @@ function layersOf({ layout, material, style, side, tx, ty, topmost, hollow }: Fa
       return roomFace(style, { pick, detail, opening: window && openingIn(material) });
     default: {
       const neon = topmost ? rooflineNeonGlow(material, tx, ty, side) : null;
-      const spot = { pick, detail, window, hollow, glow: litWindowGlow(material, tx, ty, side, storey), neon };
+      const spot = { pick, detail, window, hollow, glow: litWindowGlow(material, tx, ty, side, storey), neon, aloft: storey > 0 };
       return style === 'corporate' ? corporateFace(spot) : streetFace(style, spot);
     }
   }

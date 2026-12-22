@@ -1,6 +1,6 @@
 import { particleDensityFor, weatherDensityFor, type GameSettings } from '../state/gameSettings.ts';
 import {
-  GAME_CONTENT, sharesStack, storeyIndexOf, streetLevelOf, WEAPON_KIND_INFO,
+  FLOODLINE, GAME_CONTENT, sharesStack, storeyIndexOf, streetLevelOf, WEAPON_KIND_INFO,
   type EntityId, type Facing, type ItemId, type NpcQuestMarker, type ResolvedLevel, type TilePoint, type WorldObjectDefinition,
 } from '@containment/shared';
 import { Color, CylinderGeometry, Group, MathUtils, Plane, Raycaster, Scene, Vector2, Vector3, MeshBasicMaterial, Mesh, OctahedronGeometry, type Object3D } from 'three';
@@ -302,7 +302,7 @@ export class GameRenderer {
     this.look.resetLights();
 
     const start = this.world.selfEntity?.to ?? active.definition.spawn;
-    this.cameraRig.frameSiteIntake(active.definition.definition.id === 'floodline');
+    this.cameraRig.frameSiteIntake(street.id === FLOODLINE);
     this.cameraRig.follow(new Vector3(start.x, 0.8 + this.groundOf(start.x, start.y), start.y));
     this.cameraRig.snapToFocus();
     for (const scene of this.scenes) scene.stream(start);

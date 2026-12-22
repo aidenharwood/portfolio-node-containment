@@ -1,5 +1,7 @@
 import { ARRIVAL, FLOODLINE, FLOODLINE_ROUTES, HEADHOUSE } from '../../packages/shared/src/content/meridian/places.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
+import { BLOCK_TWELVE, BLOCK_TWELVE_STOREYS } from './blockTwelve.ts';
+import { raise } from './building.ts';
 import { drawing, type Drawing } from './drawing.ts';
 
 function drawGround({ paint }: Drawing): void {
@@ -51,13 +53,14 @@ function drawStation({ paint, put, person }: Drawing): void {
 }
 
 function drawTowers({ scatter }: Drawing): void {
-  scatter('fl-stack', [[5, 10], [36, 10], [5, 25], [15, 25], [21, 31], [4, 49], [14, 60], [31, 60], [55, 7], [84, 8], [75, 26], [63, 32], [81, 35], [55, 48]]);
-  scatter('fl-spire', [[4, 33], [14, 33], [30, 24], [39, 47], [14, 49], [55, 30], [78, 7], [77, 62]]);
+  scatter('fl-stack', [[5, 10], [36, 10], [5, 25], [4, 49], [14, 60], [31, 60], [55, 7], [84, 8], [75, 26], [63, 32], [81, 35], [55, 48]]);
+  scatter('fl-spire', [[4, 33], [30, 24], [39, 47], [14, 49], [55, 30], [78, 7], [77, 62]]);
   scatter('fl-clinic', [[16, 16], [62, 25], [37, 52]]);
 }
 
 function drawBlockTwelve({ paint, put, scatter, person }: Drawing): void {
-  paint(21, 37, 9, 6, '.');
+  paint(14, 24, 14, 1, 'P');
+  paint(14, 39, 16, 4, '.');
   paint(24, 41, 5, 1, '!');
   paint(31, 34, 6, 6, '=');
   put('ration-terminal', 25, 39);
@@ -105,7 +108,7 @@ function drawStreetLife({ put, scatter, person }: Drawing): void {
   scatter('fl-eel', [[17, 45], [64, 61]]);
   scatter('fl-cup', [[13, 19], [75, 39]]);
   scatter('fl-bolt', [[5, 40], [37, 17]]);
-  scatter('fl-bike', [[15, 42], [29, 46], [31, 51], [34, 51], [20, 39], [32, 19], [7, 56], [64, 22], [80, 42], [32, 56], [56, 59], [6, 20]]);
+  scatter('fl-bike', [[15, 42], [29, 46], [31, 51], [34, 51], [32, 19], [7, 56], [64, 22], [80, 42], [32, 56], [56, 59], [6, 20]]);
   scatter('fl-vend', [[18, 40], [4, 47], [38, 16], [29, 59], [54, 36], [80, 36], [16, 24], [13, 52], [77, 60]]);
   put('dead-phone', 11, 38);
   person('courier-max', 13, 41);
@@ -170,13 +173,21 @@ function drawOutfall({ put, scatter, enemy }: Drawing): void {
 
 const LITTER: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
   'fl-guide': [
-    [14, 39], [21, 41], [30, 37], [37, 41], [21, 48], [29, 50], [15, 55], [23, 62], [30, 60], [8, 45], [5, 17], [19, 31], [22, 19], [37, 24],
+    [14, 39], [21, 41], [30, 37], [37, 41], [21, 48], [29, 50], [15, 55], [23, 62], [30, 60], [8, 45], [5, 17], [22, 19], [37, 24],
     [45, 28], [45, 37], [55, 27], [55, 40], [63, 40], [75, 38], [83, 21], [90, 31], [89, 48], [85, 58], [63, 55], [62, 65], [75, 52],
   ],
   'fl-waste': [
-    [82, 47], [80, 48], [79, 49], [86, 49], [67, 56], [68, 56], [74, 50], [41, 28], [38, 33], [43, 40], [55, 24], [63, 11], [81, 18], [57, 56], [68, 61], [14, 30], [4, 58], [38, 61],
+    [82, 47], [80, 48], [79, 49], [86, 49], [67, 56], [68, 56], [74, 50], [41, 28], [38, 33], [43, 40], [55, 24], [63, 11], [81, 18], [57, 56], [68, 61], [4, 58], [38, 61],
   ],
 };
+
+const AMBIENCE: DistrictLayout['ambience'] = { darkness: 0.72, tint: '#80b4ef', fog: '#201838', sky: '#091126', weather: ['rain', 'mist'], haze: 0.98 };
+
+export function floodlineStorey(index: number): DistrictLayout {
+  const plan = drawing(`${FLOODLINE}-${index + 1}`, 96, 80, { aloft: true });
+  raise(plan, BLOCK_TWELVE, BLOCK_TWELVE_STOREYS[index]!);
+  return plan.finish({ name: 'Floodline', subtitle: `New Meridian · Level ${index + 1}`, anchors: {}, ambience: AMBIENCE });
+}
 
 export function floodline(): DistrictLayout {
   const plan = drawing(FLOODLINE, 96, 80);
@@ -185,6 +196,7 @@ export function floodline(): DistrictLayout {
   drawStation(plan);
   drawTowers(plan);
   drawBlockTwelve(plan);
+  raise(plan, BLOCK_TWELVE, BLOCK_TWELVE_STOREYS[0]!);
   drawScrapRow(plan);
   drawCanal(plan);
   drawStreetLife(plan);
@@ -209,6 +221,6 @@ export function floodline(): DistrictLayout {
     subtitle: 'New Meridian · Sector 12',
     assemblies: [{ id: 'floodline-car', assembly: 'tram-car', at: { x: 22, y: 7 } }],
     anchors: { start: ARRIVAL, arrival: HEADHOUSE, tramPlatform: { x: 25, y: 10 } },
-    ambience: { darkness: 0.72, tint: '#80b4ef', fog: '#201838', sky: '#091126', weather: ['rain', 'mist'], haze: 0.98 },
+    ambience: AMBIENCE,
   });
 }

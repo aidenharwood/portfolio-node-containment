@@ -2,13 +2,21 @@ import type { DressingTheme } from '../../packages/shared/src/content/prefabs/ty
 import { FLOODLINE } from '../../packages/shared/src/content/meridian/places.ts';
 import type { Facing, TileRect } from '../../packages/shared/src/world/geometry.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
-import { MAP_LEGEND } from '../../packages/shared/src/world/tiles.ts';
+import { MAP_LEGEND, type TileKindId } from '../../packages/shared/src/world/tiles.ts';
 
 export type Spot = readonly [x: number, y: number];
 
 export interface AreaOptions {
   readonly safe?: boolean;
   readonly theme?: DressingTheme;
+}
+
+export interface RoomOptions {
+  readonly floor: TileKindId;
+  readonly theme: DressingTheme;
+  readonly also?: readonly DressingTheme[];
+  readonly name?: string;
+  readonly safe?: boolean;
 }
 
 export type Finish = Pick<DistrictLayout, 'name' | 'subtitle' | 'ambience' | 'anchors'> & Partial<Pick<DistrictLayout, 'assemblies'>>;
@@ -20,13 +28,18 @@ export interface Drawing {
   person(npc: string, x: number, y: number): void;
   enemy(creature: string, x: number, y: number): void;
   area(room: string, name: string, rect: TileRect, options?: AreaOptions): void;
+  room(id: string, rect: TileRect, options: RoomOptions): void;
+  light(x: number, y: number, color: string, intensity: number, radius: number): void;
   footbridge(room: string, side: 'east' | 'west', offset: number): void;
   finish(details: Finish): DistrictLayout;
 }
 
-export function drawing(id: string, width: number, height: number): Drawing {
-  const ground = Array.from({ length: height }, () => Array<string>(width).fill('w'));
-  const steps: DistrictLayout['steps'] = [];
+const VOID = ' ';
+
+export function drawing(id: string, width: number, height: number, { aloft = false } = {}): Drawing {
+  const ground = Array.from({ length: height }, () => Array<string>(width).fill(aloft ? VOID : 'w'));
+  const steps: DistrictLayout['steps'] = aloft ? [{ kind: 'hollow', rect: { x: 0, y: 0, width, height } }] : [];
+  const lights: DistrictLayout['lights'] = [];
   const areas: DistrictLayout['areas'] = [];
   const dressing: DistrictLayout['dressing'] = {};
   const objects: DistrictLayout['objects'] = [];
@@ -47,7 +60,7 @@ export function drawing(id: string, width: number, height: number): Drawing {
       for (let x = 0; x < width; ) {
         let end = x + 1;
         while (end < width && row[end] === row[x]) end++;
-        runs.push({ kind: 'patch', rect: { x, y, width: end - x, height: 1 }, tile: MAP_LEGEND[row[x]!]! });
+        if (row[x] !== VOID) runs.push({ kind: 'patch', rect: { x, y, width: end - x, height: 1 }, tile: MAP_LEGEND[row[x]!]! });
         x = end;
       }
       return runs;
@@ -64,6 +77,12 @@ export function drawing(id: string, width: number, height: number): Drawing {
       areas.push({ room, name, safe });
       dressing[room] = { theme, people: 0 };
     },
+    room: (room, rect, { floor, theme, also, name, safe = true }) => {
+      steps.push({ kind: 'room', id: room, rect, floor, shape: 'rect' });
+      if (name) areas.push({ room, name, safe });
+      dressing[room] = { theme, ...(also ? { also: [...also] } : {}), people: 0 };
+    },
+    light: (x, y, color, intensity, radius) => lights.push({ at: { x, y }, color, intensity, radius }),
     footbridge: (room, side, offset) => steps.push({ kind: 'exit', id: `footbridge-${offset}`, room, side, floor: 'grate', width: 3, offset, gate: true }),
     finish: (details) => ({
       id,
@@ -78,7 +97,7 @@ export function drawing(id: string, width: number, height: number): Drawing {
       npcs,
       creatures,
       tiles: [],
-      lights: [],
+      lights,
       decals: [],
       setPieces: [],
       furnish: {},

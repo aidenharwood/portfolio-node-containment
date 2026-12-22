@@ -109,15 +109,16 @@ test('a segment meets a box only between its ends', () => {
   assert.ok(segmentHitsBox({ x: 0.5, y: 3, z: 0.5 }, { x: 0.5, y: 0.5, z: 0.5 }, box));
 });
 
-test('a chunk of the city carries one roof piece per building it holds, through packing', () => {
+test('a chunk of the city carries one roof piece per building with no floor over it, through packing', () => {
   const city = GAME_CONTENT.levels.get('floodline') as ResolvedLevel;
   const layout = ownedLayoutOf(city, city.layout);
   const region = { x: 64, y: 0, width: 32, height: 32 };
   const plan = planChunkStructure(layout, decalsForLevel(city), region);
   for (const step of plan.steps) step();
   const structure = plan.result();
-  const buildings = roofPlanOf(layout).buildingsIn(region);
-  assert.ok(buildings.length >= 1, String(buildings.length));
+  const standing = roofPlanOf(layout).buildingsIn(region);
+  const buildings = standing.filter(({ tiles }) => [...tiles].some((at) => storeysOver(layout, { x: at % layout.width, y: Math.floor(at / layout.width) }) === 0));
+  assert.ok(buildings.length >= 1 && buildings.length < standing.length, `${buildings.length} of ${standing.length}`);
   assert.ok(structure.roofs);
   assert.equal(structure.roofs.pieces.length, buildings.length);
   for (const piece of structure.roofs.pieces) {
