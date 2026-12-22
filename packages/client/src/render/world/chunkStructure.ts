@@ -1,5 +1,5 @@
 import { GAME_CONTENT, isBuildingWall, TILE_KINDS, TRACK_GAUGE, type DecalCell, type ResolvedLevel, type SceneLayout, type TileLayout, type TilePoint, type TileRect } from '@containment/shared';
-import { Box3, BufferAttribute, BufferGeometry, Color, Sphere, SRGBColorSpace, Vector3 } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, Color, SRGBColorSpace } from 'three';
 import { VOXEL_EMPTY, VOXEL_SOLID, type VoxelGrid, type VoxelSource } from '../voxel/voxelKinds.ts';
 import type { DenseVolume } from '../voxel/denseVolume.ts';
 import { packGeometry, packMeshes, unpackGeometry, unpackMeshes, type PackedGeometry, type PackedMeshes } from '../voxel/packedMeshes.ts';

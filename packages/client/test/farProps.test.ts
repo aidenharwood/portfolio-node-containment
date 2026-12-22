@@ -5,9 +5,10 @@ import { Vector3 } from 'three';
 import { FAR_PROP_KINDS, farPropKindOf, farPropShape, farPropTriangles, placeFarProps, propSilhouette, variantOf } from '../src/render/far/farProps.ts';
 import { coarsenRows, createFarCells, FAR_SINK } from '../src/render/far/farTerrainMesher.ts';
 import { createSceneRaster, kindIndexOf } from '../src/render/far/sceneRaster.ts';
-import { MODEL_VOXEL_SIZE, STEP_HEIGHT } from '../src/render/world/worldScale.ts';
+import { PROPS } from '../src/lowpoly/props/index.ts';
+import { propHeight } from '../src/lowpoly/props/outline.ts';
+import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
 import { TILE_KIND_IDS } from '@containment/shared';
-import { buildObjectModel } from '../src/render/models/objectModels.ts';
 
 test('trees, rocks, crystals and scrap each fall in a far prop kind, and ordinary objects do not', () => {
   const kindOf = (id: string) => farPropKindOf(GAME_CONTENT.worldObjects.get(id as WorldObjectId));
@@ -24,9 +25,7 @@ test('trees, rocks, crystals and scrap each fall in a far prop kind, and ordinar
 test('a far tree takes its near model variant\'s size, trunk height and leaf and bark colours', () => {
   const tree = propSilhouette('broadleafTree', 3);
   assert.ok(tree);
-  const bounds = buildObjectModel('broadleafTree', 3).base.bounds;
-  assert.ok(bounds);
-  assert.ok(Math.abs(tree.height - bounds.max[1] * MODEL_VOXEL_SIZE) < 1e-6);
+  assert.ok(Math.abs(tree.height - propHeight(PROPS.broadleafTree(3))) < 1e-6);
   assert.ok(tree.split > 0.1 && tree.split < 0.7, `trunk share ${tree.split}`);
   assert.ok(tree.crown[1] > tree.crown[0] && tree.crown[1] > tree.crown[2], 'leaves are green');
   assert.ok(tree.trunk[0] > tree.trunk[2], 'bark is warm');
@@ -72,14 +71,17 @@ test('far props stand on the far ground, in their anchor chunk, sized by their m
     { instanceId: 'b' as ObjectPlacement['instanceId'], objectId: 'boulder' as WorldObjectId, position: { x: 40, y: 50 }, facing: 'east' },
     { instanceId: 'c' as ObjectPlacement['instanceId'], objectId: 'street-lamp' as WorldObjectId, position: { x: 20, y: 20 } },
     { instanceId: 'd' as ObjectPlacement['instanceId'], objectId: 'broadleaf-tree' as WorldObjectId, position: { x: 33, y: 5 } },
+    { instanceId: 'e' as ObjectPlacement['instanceId'], objectId: 'great-heap' as WorldObjectId, position: { x: 50, y: 40 } },
   ];
-  const batches = placeFarProps({ objects, worldObjects: GAME_CONTENT.worldObjects, moodAt: () => 3 }, raster, cells);
-  assert.deepEqual(batches.map((batch) => [batch.kind, batch.count]), [['broadleaf', 2], ['rock', 1]]);
+  const heap = { ...GAME_CONTENT.worldObjects.get('scrap-heap' as WorldObjectId)!, id: 'great-heap' as WorldObjectId, modelScale: 1.5 };
+  const batches = placeFarProps({ objects, worldObjects: new Map([...GAME_CONTENT.worldObjects, [heap.id, heap]]), moodAt: () => 3 }, raster, cells);
+  assert.deepEqual(batches.map((batch) => [batch.kind, batch.count]), [['broadleaf', 2], ['rock', 1], ['scrap', 1]]);
   const trees = batches[0]!;
   const tree = propSilhouette('broadleafTree', variantOf(objects[0]!, 0))!;
   assert.ok(Math.abs((trees.places[1] as number) - (2 * STEP_HEIGHT - FAR_SINK)) < 1e-6, 'sunk with the far ground');
   assert.ok(Math.abs((trees.places[0] as number) - 10) < 1 && Math.abs((trees.places[2] as number) - 12) < 1);
-  assert.ok(Math.abs((trees.sizes[1] as number) - tree.height * 2) < 1e-5, 'model scale applies');
+  assert.ok(Math.abs((trees.sizes[1] as number) - tree.height) < 1e-5);
+  assert.ok(Math.abs((batches[2]!.sizes[1] as number) - propSilhouette('scrapHeap', variantOf(objects[4]!, 4))!.height * heap.modelScale) < 1e-5, 'model scale applies');
   assert.deepEqual([...trees.chunks], [0, 0, Math.floor(33 / CHUNK_SIZE), 0]);
   assert.equal(trees.crowns[3], 3, 'the mood rides with the crown colour');
   const rock = batches[1]!;

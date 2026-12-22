@@ -6,10 +6,9 @@ import type { FurnishingKit } from '../furnishingKit.ts';
 import { LANDMARK_HOMES, prop } from '../catalog/landmarks.ts';
 
 const huge = { mount: 'free', homes: LANDMARK_HOMES } as const;
-const MEGA_SCALE = 2;
 
-const footing = (definition: Omit<Parameters<typeof prop>[0], 'furnishing' | 'modelScale'>): WorldObjectDefinition => prop({ ...definition, modelScale: MEGA_SCALE, furnishing: huge });
-const overhead = (definition: Omit<Parameters<typeof prop>[0], 'furnishing' | 'modelScale'>): WorldObjectDefinition => ({ ...footing(definition), blocksMovement: false });
+const footing = (definition: Omit<Parameters<typeof prop>[0], 'furnishing'>): WorldObjectDefinition => prop({ ...definition, furnishing: huge });
+const overhead = (definition: Omit<Parameters<typeof prop>[0], 'furnishing'>): WorldObjectDefinition => ({ ...footing(definition), blocksMovement: false });
 
 const MAGLEV = 'The Halcyon Spur: a Combine maglev guideway on its way to a district nobody built. The levitation strip still glows, and nothing has run on it since the anomalies.';
 const SIPHON = 'The Terrace Siphon, a precursor pipe the co-op found running down the Massif and taught to carry water to the terraces. It sweats in the morning and hums at night.';

@@ -1,7 +1,6 @@
 import type { ModelBuilder, Paint, Point } from '../builder.ts';
 import { barrel, byFacing, chamfered, decal, disc, hoop, hull, louvres, patch, pipe, slab, type Finish, type Panel } from '../hardware.ts';
-import { bolted, cuboid, DARK, fan, floor, glint, LIFT, lit, NEON, of, outlined, pane, ringAt, screen, slide, SOFT, south, STEEL, type Hue, type Neon, type Pair } from '../scenery.ts';
-import { script } from '../signage.ts';
+import { bolted, cuboid, DARK, floor, glint, LIFT, lit, of, pane, ringAt, screen, SOFT, south, STEEL, type Hue, type Neon, type Pair } from '../scenery.ts';
 import { rise, type Moving } from './kit.ts';
 
 export function beacon(b: ModelBuilder, [x, y, z]: Point, neon: Neon, radius = 0.06): void {
@@ -47,23 +46,6 @@ export function payPad(b: ModelBuilder, panel: Panel, at: Pair, size: Pair = [0.
   patch(b, pad, [0, -size[1] * 0.26], [size[0] * 0.6, size[1] * 0.1], of('ink'), LIFT);
 }
 
-export interface SignLook {
-  readonly size: number;
-  readonly neon: Neon;
-  readonly rim?: Neon;
-  readonly look?: Finish;
-  readonly depth?: number;
-  readonly weight?: number;
-}
-
-export function signBox(b: ModelBuilder, panel: Panel, [wide, tall]: Pair, text: string, { size, neon, rim, look = DARK, depth = 0.16, weight }: SignLook): Panel {
-  const board = bolted(b, panel, [0, 0], [wide, tall], depth, 0.03, look);
-  patch(b, board, [0, 0], [wide - 0.1, tall - 0.1], of('glass'), LIFT);
-  if (rim) outlined(b, board, [0, 0], [wide - 0.12, tall - 0.12], 0.05, 0.026, lit(rim), LIFT * 2);
-  script(b, board, text, { size, lift: LIFT * 2, ...(weight === undefined ? {} : { weight }) }, lit(neon));
-  return board;
-}
-
 export function readout(b: ModelBuilder, panel: Panel, at: Pair, size: Pair, neon: Neon, seed: number): Panel {
   const frame = bolted(b, panel, at, [size[0] + 0.06, size[1] + 0.06], 0.05, 0.02, DARK);
   screen(b, frame, size, neon, seed);
@@ -79,8 +61,8 @@ export function lampPost(b: ModelBuilder, height: number, radius = 0.1): void {
 export function steam(moving: Moving, at: Point, reach = 0.9, size = 0.16): void {
   for (const [index, [dx, dz]] of [[0, 0], [0.07, 0.03], [-0.06, 0.05]].entries()) {
     moving([at[0] + dx!, at[1], at[2] + dz!], rise(reach, 0.42, index / 3), (b) => {
-      const puff = (radius: number): Paint => pane('ink', 0.16 + radius * 0);
-      hull(b, [ringAt(0, -size * 0.6, 0, size * 0.55), ringAt(0, 0, 0, size), ringAt(0, size * 0.7, 0, size * 0.5)], () => puff(size), [puff(size), puff(size)]);
+      const puff = pane('ink', 0.16);
+      hull(b, [ringAt(0, -size * 0.6, 0, size * 0.55), ringAt(0, 0, 0, size), ringAt(0, size * 0.7, 0, size * 0.5)], () => puff, [puff, puff]);
     });
   }
 }
@@ -97,10 +79,30 @@ export function paper(b: ModelBuilder, panel: Panel, at: Pair, [wide, tall]: Pai
   for (let line = 0; line < lines; line++) patch(b, panel, [at[0] - wide * 0.06, at[1] + tall * (0.3 - (line * 0.6) / Math.max(1, lines - 1))], [wide * (0.72 - (line % 2) * 0.2), tall * 0.07], of(ink), LIFT * 2);
 }
 
-export const roundel = (b: ModelBuilder, panel: Panel, at: Pair, radius: number, neon: Neon, weight = 0.03, sides = 12): void => {
-  hoop(b, slide(panel, at[0], at[1]), [radius - weight, radius], LIFT * 2, sides, { face: lit(neon) });
-};
-
 export const plate = (b: ModelBuilder, panel: Panel, at: Pair, size: Pair, cut: number, paint: Paint, lift = LIFT): void => decal(b, panel, chamfered(at, size, cut), paint, lift);
 
-export const neonHex = (neon: Neon): number => NEON[neon];
+export interface LatticeLook {
+  readonly foot: number;
+  readonly head: number;
+  readonly base: number;
+  readonly top: number;
+  readonly bays: number;
+  readonly leg?: number;
+  readonly tone?: Hue;
+  readonly brace?: Hue;
+}
+
+export function lattice(b: ModelBuilder, { foot, head, base, top, bays, leg = 0.06, tone = 'steel', brace = 'steelLight' }: LatticeLook): void {
+  const reach = (y: number): number => foot + ((head - foot) * (y - base)) / (top - base);
+  for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) pipe(b, [[x * foot, base, z * foot], [x * head, top, z * head]], { radius: leg, sides: 4, paint: of(tone) });
+  for (let bay = 0; bay < bays; bay++) {
+    const [low, high] = [base + ((top - base) * bay) / bays, base + ((top - base) * (bay + 1)) / bays];
+    const [near, far] = [reach(low), reach(high)];
+    for (const [x, z] of [[0, 1], [1, 0], [0, -1], [-1, 0]] as const) {
+      const point = (along: number, y: number, out: number): Point => [x * out + z * along, y, z * out + x * along];
+      pipe(b, [point(-near, low, near), point(far, high, far)], { radius: leg * 0.42, sides: 3, paint: of(brace) });
+      if (bay % 2 === 0) pipe(b, [point(near, low, near), point(-far, high, far)], { radius: leg * 0.42, sides: 3, paint: of(brace) });
+      pipe(b, [point(-far, high, far), point(far, high, far)], { radius: leg * 0.5, sides: 3, paint: of(tone) });
+    }
+  }
+}

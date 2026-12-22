@@ -1,6 +1,6 @@
 import type { ModelBuilder, Paint, Point } from '../builder.ts';
 import { byFacing, decal, disc, hull, louvres, patch, pipe, slab, type Panel } from '../hardware.ts';
-import { BLUE, bolted, cable, cooler, cuboid, DARK, east, floor, glint, GREY, hatchTape, LIFT, lit, north, of, outlined, run, RUST, skin, slide, SOFT, south, STEEL, under, west, type Hue, type Neon, type Pair } from '../scenery.ts';
+import { BLUE, bolted, cable, cooler, cuboid, DARK, east, glint, GREY, hatchTape, LIFT, lit, north, of, outlined, run, RUST, skin, slide, SOFT, south, STEEL, under, west, type Hue, type Neon, type Pair } from '../scenery.ts';
 import { script } from '../signage.ts';
 import { pod, roller } from '../street.ts';
 import { blink, diceOf, pick, prop, sway, type Dice, type PropDesign } from './kit.ts';

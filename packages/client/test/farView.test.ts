@@ -10,7 +10,7 @@ import { planLandmarks, type Landmark } from '../src/render/far/farLandmarks.ts'
 import { FAR_SEA_LEVEL, FarSea, seaRadiance } from '../src/render/far/farSea.ts';
 import { FAR_SINK } from '../src/render/far/farTerrainMesher.ts';
 import { beaconPixels, LandmarkBeacons, NEEDLE_FROM } from '../src/render/far/landmarkBeacons.ts';
-import { SPINDLE_CROWN, SPINDLE_HEIGHT_VOXELS, spindleRadius } from '../src/render/models/cityModels.ts';
+import { SPINDLE } from '../src/lowpoly/props/monuments.ts';
 import { runPlan } from '../src/render/far/sceneRaster.ts';
 import { createAmbienceLight, lightAmbience } from '../src/render/sceneLook.ts';
 import { createBlendedAmbience } from '../src/render/world/ambienceBlend.ts';
@@ -143,13 +143,13 @@ test('the Spindle is a needle whose tip stands about eighty units up, drawn in t
   const positions = beacons.needles.geometry.getAttribute('position');
   const box = new Box3().setFromBufferAttribute(positions as never);
   assert.ok(box.max.y < spindle.y && box.max.y > spindle.y - 3, String(box.max.y));
-  const unit = spindle.height / SPINDLE_HEIGHT_VOXELS;
+  const unit = spindle.height / SPINDLE.height;
   const foot = spindle.y - spindle.height;
   for (let index = 0; index < positions.count; index++) {
-    const voxel = Math.round((positions.getY(index) - foot) / unit);
+    const level = (positions.getY(index) - foot) / unit;
     const reach = Math.hypot(positions.getX(index) - spindle.x, positions.getZ(index) - spindle.z) / unit;
-    const outline = voxel > SPINDLE_CROWN ? 1.4 : spindleRadius(voxel) - 0.71;
-    assert.ok(reach < outline, `${voxel}: ${reach} over ${outline}`);
+    const outline = (level > SPINDLE.crown + 0.01 ? 0.1 : SPINDLE.radius(level)) * Math.cos(Math.PI / 9);
+    assert.ok(reach < outline, `${level}: ${reach} over ${outline}`);
   }
   beacons.dispose();
 });

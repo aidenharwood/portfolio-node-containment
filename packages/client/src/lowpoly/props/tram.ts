@@ -1,6 +1,6 @@
 import type { ModelBuilder, Point } from '../builder.ts';
 import { barrel, panelAt, patch, slab } from '../hardware.ts';
-import { chevronRow, cuboid, DARK, glint, LIFT, lit, of, pane, slide, south, STEEL, type Hue, type Pair } from '../scenery.ts';
+import { chevronRow, cuboid, DARK, glint, lit, of, pane, slide, south, STEEL, type Hue, type Pair } from '../scenery.ts';
 import { script } from '../signage.ts';
 import { prop, type PropDesign } from './kit.ts';
 

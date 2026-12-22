@@ -64,6 +64,14 @@ export const flicker = (rate = 1): PropMotion => (part, time, seed) => {
   const wave = Math.sin(time * 11 * rate + seed) + Math.sin(time * 17.3 * rate + seed * 2.1);
   part.scale.set(1 + wave * 0.04, 1 + wave * 0.09, 1 - wave * 0.04);
 };
+export const buzz = (rate = 1): PropMotion => (part, time, seed) => {
+  const wave = Math.sin(time * 2.3 * rate + seed * 1.7) + Math.sin(time * 5.9 * rate + seed * 3.1);
+  part.visible = wave < 1.7 || Math.sin(time * 47) > 0;
+};
+export const turns = (rate: number, from: number, span = 0.5): PropMotion => (part, time, seed) => {
+  const share = (((time * rate + seed * 0.29) % 1) + 1) % 1;
+  part.visible = share >= from && share < from + span;
+};
 export const both = (...motions: readonly PropMotion[]): PropMotion => (part, time, seed, used) => {
   for (const motion of motions) motion(part, time, seed, used);
 };

@@ -1,9 +1,9 @@
 import type { ModelBuilder, Point } from '../builder.ts';
 import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, type Finish } from '../hardware.ts';
-import { AMBER, bolted, BLUE, chevronRow, CRIMSON, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, ringAt, run, screen, skin, slide, SOFT, south, STEEL, under, west, type Hue, type Neon } from '../scenery.ts';
+import { AMBER, bolted, BLUE, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, of, outlined, pane, ringAt, run, screen, skin, slide, SOFT, south, STEEL, under, west, type Hue, type Neon } from '../scenery.ts';
 import { script, mark } from '../signage.ts';
-import { blink, both, flicker, onceUsed, prop, slide as drift, spin, still, sway, type PropDesign, type PropMotion } from './kit.ts';
-import { aerial, beacon, plate, readout } from './parts.ts';
+import { blink, both, flicker, onceUsed, prop, slide as drift, spin, sway, type PropDesign, type PropMotion } from './kit.ts';
+import { aerial, beacon, readout } from './parts.ts';
 
 const DECK = { front: of('graphite'), back: of('graphite'), side: of('graphite'), top: skin('grating', 'steelLight', 1), edge: of('graphiteLight') };
 

@@ -1,12 +1,10 @@
 import { CHUNK_SIZE, objectFootprintSize, type ObjectPlacement, type TilePoint, type WorldObjectDefinition, type WorldObjectId, type WorldObjectModel } from '@containment/shared';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Points, ShaderMaterial, Vector2, type WebGLRenderer } from 'three';
 import { PROPS } from '../../lowpoly/props/index.ts';
-import { propGlow, propHeight } from '../../lowpoly/props/outline.ts';
-import { buildObjectModel } from '../models/objectModels.ts';
+import { propGlow, propHeight, type PropGlow } from '../../lowpoly/props/outline.ts';
 import { hex } from '../voxel/palette.ts';
-import { VOXEL_EMISSIVE } from '../voxel/voxelKinds.ts';
 import { groundAt } from '../world/ground.ts';
-import { MODEL_VOXEL_SIZE, STEP_HEIGHT } from '../world/worldScale.ts';
+import { STEP_HEIGHT } from '../world/worldScale.ts';
 import { AIR_PARS, FAR_MOODS, MASK_PARS, shareFarUniforms, type FarUniforms } from './farMaterial.ts';
 import { FACING_YAW } from './farProps.ts';
 import { FAR_SINK } from './farTerrainMesher.ts';
@@ -17,7 +15,6 @@ export const LIGHT_REACH = 1.4;
 export const GLOW_INTENSITY = 0.45;
 const GLOW_MIN_RADIUS = 1.6;
 const GLOW_MAX_RADIUS = 3.2;
-const GLOW_MIN_VOXELS = 3;
 const TOP_LIFT = 0.2;
 const POOL_LIFT = 0.03;
 const HEAD_MIN = 0.3;
@@ -27,12 +24,6 @@ const HEAD_SHARE = 0.45;
 const DAY_HEADS = 0.3;
 const FADE_SHARE = 0.8;
 export const FAR_LIGHT_EDGE_LIMIT = 1e6;
-
-export interface FarGlow {
-  readonly centre: readonly [number, number, number];
-  readonly color: number;
-  readonly size: number;
-}
 
 export interface FarLightBatch {
   readonly count: number;
@@ -50,45 +41,15 @@ export interface FarLightSource {
   moodAt(tx: number, ty: number): number;
 }
 
-const GLOWS = new Map<WorldObjectModel, FarGlow | null>();
+const GLOWS = new Map<WorldObjectModel, PropGlow | null>();
 const HEIGHTS = new Map<WorldObjectModel, number>();
-const scratch = new Color();
 
-export function farGlowOf(model: WorldObjectModel): FarGlow | null {
+export function farGlowOf(model: WorldObjectModel): PropGlow | null {
   const known = GLOWS.get(model);
   if (known !== undefined) return known;
-  const design = PROPS[model]?.(0);
-  if (design) {
-    const glow = propGlow(design);
-    HEIGHTS.set(model, propHeight(design));
-    GLOWS.set(model, glow);
-    return glow;
-  }
-  const parts = buildObjectModel(model, 0);
-  HEIGHTS.set(model, parts.heightVoxels * MODEL_VOXEL_SIZE);
-  const cells = [parts.base, ...parts.animated.map((spec) => spec.model)].flatMap((part) => part.cells()).filter((cell) => cell.kind === VOXEL_EMISSIVE);
-  if (cells.length < GLOW_MIN_VOXELS) {
-    GLOWS.set(model, null);
-    return null;
-  }
-  const min = [Infinity, Infinity, Infinity];
-  const max = [-Infinity, -Infinity, -Infinity];
-  const sum = new Color(0, 0, 0);
-  for (const cell of cells) {
-    const at = [cell.x, cell.y, cell.z];
-    for (let axis = 0; axis < 3; axis++) {
-      min[axis] = Math.min(min[axis] as number, at[axis] as number);
-      max[axis] = Math.max(max[axis] as number, (at[axis] as number) + 1);
-    }
-    sum.add(scratch.setHex(cell.color));
-  }
-  sum.multiplyScalar(1 / Math.max(sum.r, sum.g, sum.b, 0.001));
-  const span = [0, 1, 2].map((axis) => ((max[axis] as number) - (min[axis] as number)) * MODEL_VOXEL_SIZE);
-  const glow: FarGlow = {
-    centre: [0, 1, 2].map((axis) => (((min[axis] as number) + (max[axis] as number)) / 2) * MODEL_VOXEL_SIZE) as [number, number, number],
-    color: sum.getHex(),
-    size: Math.hypot(...span),
-  };
+  const design = PROPS[model](0);
+  const glow = propGlow(design);
+  HEIGHTS.set(model, propHeight(design));
   GLOWS.set(model, glow);
   return glow;
 }

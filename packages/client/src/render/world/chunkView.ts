@@ -1,28 +1,14 @@
 import {
-  assemblyInstanceOf,
-  CHUNK_SIZE,
-  GAME_CONTENT,
-  type GameContent,
-  objectFootprintSize,
-  objectFootprintTiles,
-  TILE_KINDS,
-  tileKey,
-  type ChunkCoord,
-  type Facing,
-  type InstanceId,
-  type ObjectPlacement,
-  type TilePoint,
-  type TileRect,
-  type WorldObjectDefinition,
+  CHUNK_SIZE, GAME_CONTENT, type GameContent, type ChunkCoord, type Facing, type InstanceId, type ObjectPlacement, type TilePoint, type TileRect, type WorldObjectDefinition,
 } from '@containment/shared';
-import { Box3, BoxGeometry, Color, DataTexture, Group, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, Quaternion, RGBAFormat, RingGeometry, SRGBColorSpace, UnsignedByteType, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
+import { BoxGeometry, DataTexture, Group, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, Quaternion, RGBAFormat, RingGeometry, SRGBColorSpace, UnsignedByteType, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
 import type { ActiveZone } from '../../state/worldState.ts';
 import { hex } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE } from '../voxel/voxelKinds.ts';
 import { VoxelModel } from '../voxel/voxelModel.ts';
 import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
 import { receiveFieldLights } from '../voxel/fieldLights.ts';
-import { createVoxelObject, type VoxelLayer, type VoxelObjectOptions } from '../voxel/voxelMaterials.ts';
+import { createVoxelObject } from '../voxel/voxelMaterials.ts';
 import { FadeBatch, type TopMaterials } from './fadeBatch.ts';
 import { createFootprintShadows, type Footprint } from './footprintShadows.ts';
 import { FACING_STEP, type FillLight, type SconceSpot } from './wallLights.ts';

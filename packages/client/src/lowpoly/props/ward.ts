@@ -1,8 +1,8 @@
 import type { ModelBuilder, Point } from '../builder.ts';
 import { barrel, byFacing, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, type Outline, type Panel } from '../hardware.ts';
-import { bolted, cable, cooler, cross, cuboid, DARK, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, ringAt, run, screen, skin, slide, SOFT, south, STEEL, turnedProfile, under, type Neon, type Pair } from '../scenery.ts';
+import { bolted, cable, cooler, cross, cuboid, DARK, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, north, of, pane, ringAt, run, screen, skin, slide, SOFT, south, STEEL, turnedProfile, under, type Neon, type Pair } from '../scenery.ts';
 import { script } from '../signage.ts';
-import { blink, both, onceUsed, prop, slide as drift, still, unlessUsed, type PropDesign } from './kit.ts';
+import { blink, onceUsed, prop, slide as drift, still, unlessUsed, type PropDesign } from './kit.ts';
 import { beacon, paper, plate } from './parts.ts';
 
 const PULSE: Outline = [[-1, 0], [-0.5, 0], [-0.36, 0.34], [-0.2, -0.5], [0, 0.9], [0.16, -0.36], [0.3, 0], [1, 0]];

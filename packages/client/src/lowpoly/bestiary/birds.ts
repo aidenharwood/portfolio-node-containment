@@ -1,6 +1,6 @@
 import type { Point } from '../builder.ts';
-import { barrel, decal, disc, panelAt, patch, plate, ribbon, stencil, symbol } from '../hardware.ts';
-import { card, clear, creature, crisp, cube, gem, knock, limb, loft, shine, spike, tint, wave, type Act } from './kit.ts';
+import { barrel, disc, panelAt, patch, plate, ribbon, stencil, symbol } from '../hardware.ts';
+import { card, clear, creature, crisp, cube, gem, knock, limb, loft, shine, tint, wave, type Act } from './kit.ts';
 
 type BirdJoint = 'body' | 'neck' | 'head' | 'beak' | 'tail' | 'wingL' | 'wingR' | 'legL' | 'legR' | 'footL' | 'footR';
 

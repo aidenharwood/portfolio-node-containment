@@ -1,8 +1,8 @@
 import type { ModelBuilder, Point } from '../builder.ts';
-import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, symbol, type Finish, type Outline, type Panel } from '../hardware.ts';
-import { AMBER, BLUE, bolted, cable, chevronRow, cooler, CRIMSON, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, RUST, screen, skin, slide, SOFT, south, STEEL, TEAL, under, west, type Hue, type Neon, type Pair } from '../scenery.ts';
+import { barrel, byFacing, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, symbol, type Finish, type Outline } from '../hardware.ts';
+import { AMBER, BLUE, bolted, cable, chevronRow, cooler, CRIMSON, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, north, of, outlined, pane, PLUM, ringAt, run, RUST, screen, skin, slide, SOFT, south, STEEL, TEAL, under, west, type Hue, type Neon, type Pair } from '../scenery.ts';
 import { mark, script } from '../signage.ts';
-import { blink, both, prop, slide as drift, spin, type Moving, type PropDesign } from './kit.ts';
+import { blink, prop, slide as drift, type Moving, type PropDesign } from './kit.ts';
 import { aerial, beacon, paper, payPad, plate, stack, steam } from './parts.ts';
 
 interface StallLook {

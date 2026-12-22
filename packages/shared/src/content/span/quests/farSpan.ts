@@ -864,7 +864,7 @@ export const FAR_SPAN_OBJECTS: readonly WorldObjectDefinition[] = [
     'rook-kit-bag',
     'Kit Bag',
     'A scavenger’s kit bag with a green strap. KIT ROOK is inked on the strap, and someone has stamped DIRECTORATE ISSUE over it.',
-    'storageLocker',
+    'kitBag',
     'Search',
     [active('dont-answer', 'bag'), { type: 'lacksItem', itemId: 'kit-rook-tags' }],
     'Somebody else’s bag. Rook would want it left alone, unless you are fetching for him.',
