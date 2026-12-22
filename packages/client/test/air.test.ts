@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Color } from 'three';
+import { Color, ShaderLib } from 'three';
 import { nightOf } from '../src/render/sceneLook.ts';
 import { AIR_PARS, airDensityFor, airUniforms, focusPlaneOf, fogAt, GLOW_SHARE, MOOD_CAP, setAir, setAirFocus, WINDOW_EDGE, type AirAmbience } from '../src/render/sky/air.ts';
 import { VOXEL_MATERIALS } from '../src/render/voxel/voxelMaterials.ts';
@@ -50,4 +50,16 @@ test('lit windows and signs take only a share of the haze, so they still read at
   assert.ok(shader.fragmentShader.includes(AIR_PARS));
   assert.ok(shader.fragmentShader.includes(`airApply( gl_FragColor.rgb, vFogDepth, ${GLOW_SHARE.toFixed(3)} )`));
   assert.equal(shader.uniforms['airNear'], airUniforms.airNear);
+});
+
+test('every haze function the lit materials call is one they carry', () => {
+  for (const material of [VOXEL_MATERIALS.solid, VOXEL_MATERIALS.emissive, VOXEL_MATERIALS.glass]) {
+    const source = material.type === 'MeshLambertMaterial' ? ShaderLib.lambert : ShaderLib.basic;
+    const shader = { uniforms: {}, vertexShader: source.vertexShader, fragmentShader: source.fragmentShader } as Parameters<typeof material.onBeforeCompile>[0];
+    material.onBeforeCompile(shader, undefined as never);
+    const declared = new Set([...shader.fragmentShader.matchAll(/^(?:vec\d|float) (air\w+)\(/gm)].map((match) => match[1]));
+    const called = [...shader.fragmentShader.matchAll(/\b(air[A-Z]\w*)\(/g)].map((match) => match[1]);
+    assert.ok(called.length > 0, material.name);
+    for (const name of called) assert.ok(declared.has(name), `${material.name || material.type} calls ${name}`);
+  }
 });

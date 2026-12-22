@@ -53,13 +53,15 @@ export function setAirFocus(focusDistance: number): void {
 export const AIR_PARS = `uniform vec3 airHaze;
 uniform vec3 airHorizon;
 uniform vec3 airNear;
-vec3 airApply( vec3 color, float depth, float share ) {
+vec2 airAmounts( float depth ) {
 	float past = max( depth - airNear.x, 0.0 );
 	float mood = ( 1.0 - exp( - airNear.y * airNear.y * past * past ) ) * ${MOOD_CAP.toFixed(3)};
 	float window = max( past - ${WINDOW_FROM.toFixed(1)}, 0.0 ) / ${WINDOW_LENGTH.toFixed(4)};
-	float aerial = 1.0 - exp( - window * window );
-	color = mix( color, airHaze, mood * airNear.z * share );
-	return mix( color, airHorizon, aerial * airNear.z * share );
+	return vec2( mood, 1.0 - exp( - window * window ) ) * airNear.z;
+}
+vec3 airApply( vec3 color, float depth, float share ) {
+	vec2 amounts = airAmounts( depth ) * share;
+	return mix( mix( color, airHaze, amounts.x ), airHorizon, amounts.y );
 }`;
 
 interface AirShader {
