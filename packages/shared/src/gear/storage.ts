@@ -22,7 +22,7 @@ function addToStorage(storage: StorageState, itemId: ItemId, quantity: number): 
   return success([...storage, { itemId, quantity }]);
 }
 
-function mergeShelves(storage: StorageState): ItemStack[] {
+export function mergeStacks(storage: StorageState): ItemStack[] {
   const shelves = new Map<ItemId, number>();
   for (const stack of storage) shelves.set(stack.itemId, (shelves.get(stack.itemId) ?? 0) + stack.quantity);
   return [...shelves].filter(([, quantity]) => quantity > 0).map(([itemId, quantity]) => ({ itemId, quantity }));
@@ -43,7 +43,7 @@ export function settleHoldings(inventory: InventoryState, storage: StorageState,
     slots = added.inventory;
     if (added.overflow > 0) shelved.push({ itemId: stack.itemId, quantity: added.overflow });
   }
-  return { inventory: slots, storage: mergeShelves(shelved) };
+  return { inventory: slots, storage: mergeStacks(shelved) };
 }
 
 export function deposit(

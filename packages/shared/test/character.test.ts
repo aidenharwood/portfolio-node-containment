@@ -15,7 +15,7 @@ describe('character names', () => {
   });
 
   test('rejects malformed and reserved names', () => {
-    for (const name of ['Al', '-Hyphen', 'Mara--Voss','Name42', 'The Directorate', "Two''Marks"]) {
+    for (const name of ['Al', '-Hyphen', 'Mara--Voss','Name42', 'MCorp Officer', "Two''Marks"]) {
       assert.notEqual(characterNameError(name), null, name);
     }
   });

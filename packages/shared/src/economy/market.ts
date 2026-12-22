@@ -1,6 +1,6 @@
 import { addItem, countItem, removeItem, type InventoryState } from '../gear/inventory.ts';
 import type { ItemCatalog, ItemDefinition } from '../gear/items.ts';
-import type { CharacterId, DistrictId, ItemId } from '../ids.ts';
+import type { CharacterId, ItemId } from '../ids.ts';
 import { failure, success, type Result } from '../result.ts';
 import { CURRENCY_ITEM_ID } from './shop.ts';
 

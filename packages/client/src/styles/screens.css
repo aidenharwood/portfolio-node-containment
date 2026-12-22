@@ -29,7 +29,7 @@
 .status-screen {
   display: grid;
   place-items: center;
-  background: linear-gradient(#050922ab, #050618ed), #070a1a url('/halcyon.webp') 64% center / cover;
+  background: linear-gradient(#050922ab, #050618ed), #070a1a url('/breach.webp') 64% center / cover;
 }
 
 .status-card {
@@ -57,7 +57,7 @@
 }
 
 .login-screen, .roster-screen, .creator-screen {
-  background: #060816 url('/halcyon.webp') 65% top / cover no-repeat;
+  background: #060816 url('/breach.webp') 65% top / cover no-repeat;
 }
 
 .login-screen::before, .roster-screen::before, .creator-screen::before {

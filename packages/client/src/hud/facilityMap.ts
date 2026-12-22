@@ -1,4 +1,4 @@
-import { FLOODLINE, GAME_CONTENT, innermostArea, npcQuestMarker, type PointOfInterest, type QuestLog, type ResolvedLevel, type RouteGoal, type TileKindId, type TilePoint } from '@containment/shared';
+import { FLOODLINE, GAME_CONTENT, innermostArea, npcQuestMarker, streetLevelOf, type PointOfInterest, type QuestLog, type ResolvedLevel, type RouteGoal, type TileKindId, type TilePoint } from '@containment/shared';
 import { MAP_AMBER, MAP_CYAN, MAP_TILES } from './mapPalette.ts';
 
 const CITY: Partial<Record<TileKindId,string>> = {
@@ -7,7 +7,7 @@ const CITY: Partial<Record<TileKindId,string>> = {
 
 export function facilityTile(level: ResolvedLevel, point: TilePoint, kind: TileKindId): string {
   const area = innermostArea(level.areas, point);
-  if (level.id === FLOODLINE) {
+  if (streetLevelOf(level) === FLOODLINE) {
     return CITY[kind] ?? MAP_TILES[kind];
   }
   if (kind === 'water' || kind === 'coolant') return '#091327';

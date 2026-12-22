@@ -116,14 +116,14 @@ test('a creature that names an accent shows its glow to the overhead camera', ()
 });
 
 test('creature rigs share their meshes, aim from the muzzle and report a palette', () => {
-  const [first, second] = [new CreatureRig('warden'), new CreatureRig('warden')];
+  const [first, second] = [new CreatureRig('trainingDrone'), new CreatureRig('trainingDrone')];
   const meshes = (rig: CreatureRig): unknown[] => rig.root.children[0]!.children.map((mesh) => (mesh as unknown as { geometry: unknown }).geometry);
   assert.deepEqual(meshes(first), meshes(second));
   first.root.position.set(4, 0, 7);
   const from = new Vector3();
   assert.ok(first.muzzle(from));
-  assert.ok(from.y > 2 && from.y < first.height && Math.hypot(from.x - 4, from.z - 7) < 1, `the warden fires from ${from.toArray().join(', ')}`);
-  assert.equal(new CreatureRig('canalRat').muzzle(from), false);
+  assert.ok(from.y > 0.3 && from.y < first.height && Math.hypot(from.x - 4, from.z - 7) < 1, `the drone fires from ${from.toArray().join(', ')}`);
+  assert.equal(new CreatureRig('scrapCrawler').muzzle(from), false);
   for (const name of names) assert.ok(new CreatureRig(name).palette().length >= 3, `${name} has too few colours to shatter into`);
   first.dispose();
   second.dispose();

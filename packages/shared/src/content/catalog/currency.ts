@@ -4,7 +4,7 @@ export const CURRENCY_ITEMS: readonly ItemDefinition[] = [
   {
     id: 'meridian-scrip',
     name: 'Scrip',
-    examine: 'Directorate pay chits. Good anywhere the Directorate is looking.',
+    examine: 'MCorp pay chits. Good anywhere MCorp is looking.',
     category: 'currency',
     rarity: 'standard',
     icon: 'credits',

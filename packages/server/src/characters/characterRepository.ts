@@ -1,32 +1,66 @@
-import { emptyContractLedger, maxIntegrityFor, normalizeAppearance, normalizeSkills, settleHoldings, type AccountId, type FriendEntry, type CharacterId, type CharacterRecord, type EquipmentState, type GameContent, type ItemId, type ItemStack } from '@containment/shared';
+import {
+  emptyContractLedger,
+  maxIntegrityFor,
+  mergeStacks,
+  normalizeAppearance,
+  normalizeSkills,
+  settleHoldings,
+  type AccountId,
+  type CharacterId,
+  type CharacterRecord,
+  type EquipmentState,
+  type FriendEntry,
+  type GameContent,
+  type ItemId,
+  type ItemStack,
+} from '@containment/shared';
 import { withStartingQuest } from './characterFactory.ts';
 import { restoreLocation, storeLocation } from './storedLocation.ts';
 import type { Database } from '../persistence/database.ts';
 
 const currentItemId = (itemId: ItemId, content: GameContent): ItemId => content.renamedItems?.get(itemId) ?? itemId;
 
-function dropUnknownItems<T extends ItemStack | null>(stacks: readonly T[], content: GameContent): T[] {
-  return stacks.map((stack) => {
-    if (!stack) return stack;
+type Holdings = Pick<CharacterRecord, 'inventory' | 'equipment'> & Partial<Pick<CharacterRecord, 'storage' | 'setAside'>>;
+
+function sortHoldings(stored: Holdings, content: GameContent): Pick<CharacterRecord, 'inventory' | 'storage' | 'equipment' | 'setAside'> {
+  const unknown: ItemStack[] = [];
+  const known = (stack: ItemStack): ItemStack | null => {
     const itemId = currentItemId(stack.itemId, content);
-    return content.items.has(itemId) ? ({ ...stack, itemId } as T) : (null as T);
+    if (content.items.has(itemId)) return { ...stack, itemId };
+    unknown.push(stack);
+    return null;
+  };
+  const inventory = stored.inventory.map((stack) => (stack ? known(stack) : stack));
+  const shelved = [...(stored.storage ?? []), ...(stored.setAside ?? [])].flatMap((stack) => known(stack) ?? []);
+  const worn = Object.entries(stored.equipment).flatMap(([slot, itemId]) => {
+    const piece = itemId === undefined ? null : known({ itemId, quantity: 1 });
+    return piece ? [[slot, piece.itemId]] : [];
   });
+  return {
+    ...settleHoldings(inventory, shelved, content.items),
+    equipment: Object.fromEntries(worn) as EquipmentState,
+    ...(unknown.length > 0 ? { setAside: mergeStacks(unknown) } : {}),
+  };
 }
 
-function renameEquipment(equipment: EquipmentState, content: GameContent): EquipmentState {
-  return Object.fromEntries(Object.entries(equipment).map(([slot, itemId]) => [slot, itemId === undefined ? itemId : currentItemId(itemId, content)]));
-}
+type Saved = Omit<CharacterRecord, 'vitals' | 'storage' | 'location' | 'friends' | 'contracts'> &
+  Partial<Pick<CharacterRecord, 'vitals' | 'storage' | 'friends' | 'contracts'>> & { readonly location: unknown; readonly wardrobe?: unknown };
 
 function parseRecord(json: string, content: GameContent): CharacterRecord {
-  const { wardrobe: _retiredWardrobe, ...stored } = JSON.parse(json) as Omit<CharacterRecord, 'vitals' | 'storage' | 'location' | 'friends' | 'contracts'> & Partial<Pick<CharacterRecord, 'vitals' | 'storage' | 'friends' | 'contracts'>> & { readonly location: unknown; readonly wardrobe?: unknown };
+  const { wardrobe: _wardrobe, setAside, ...stored } = JSON.parse(json) as Saved;
   const skills = normalizeSkills(stored.skills);
-  const { inventory, storage } = settleHoldings(
-    dropUnknownItems(stored.inventory, content),
-    dropUnknownItems(stored.storage ?? [], content).filter((stack): stack is ItemStack => stack !== null),
-    content.items,
-  );
-  const equipment = renameEquipment(stored.equipment, content);
-  return { ...stored, inventory, storage, equipment, quests: withStartingQuest(stored.quests ?? {}, inventory, equipment, content), location: restoreLocation(stored.location, content), appearance: normalizeAppearance(stored.appearance), friends: stored.friends ?? [], contracts: stored.contracts ?? emptyContractLedger(), skills, vitals: stored.vitals ?? { integrity: maxIntegrityFor(skills) } };
+  const holdings = sortHoldings({ ...stored, setAside }, content);
+  return {
+    ...stored,
+    ...holdings,
+    skills,
+    quests: withStartingQuest(stored.quests ?? {}, holdings.inventory, holdings.equipment, content),
+    location: restoreLocation(stored.location, content),
+    appearance: normalizeAppearance(stored.appearance),
+    friends: stored.friends ?? [],
+    contracts: stored.contracts ?? emptyContractLedger(),
+    vitals: stored.vitals ?? { integrity: maxIntegrityFor(skills) },
+  };
 }
 
 export class CharacterRepository {

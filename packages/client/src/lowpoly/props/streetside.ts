@@ -270,7 +270,7 @@ export const meridianSign = prop((b, moving) => {
   const arrow = slide(face, 0, -0.56);
   patch(b, arrow, [0, 0], [0.72, 0.2], of('glass'), LIFT);
   mark(b, arrow, 'arrow', { x: 0.2, size: 0.12, weight: 0.034, lift: LIFT * 2 }, lit('amber'));
-  script(b, arrow, 'LOCK', { x: -0.12, size: 0.1, lift: LIFT * 2 }, lit('amber'));
+  script(b, arrow, 'SPILL', { x: -0.12, size: 0.1, lift: LIFT * 2 }, lit('amber'));
   const head = bolted(b, south(0, 2.02, 0.06), [0, 0], [0.92, 0.3], 0.08, 0.03, SOFT);
   patch(b, head, [0, 0], [0.84, 0.22], of('glass'), LIFT);
   script(b, head, 'W1', { x: -0.2, size: 0.15, lift: LIFT * 2 }, lit('amber'));

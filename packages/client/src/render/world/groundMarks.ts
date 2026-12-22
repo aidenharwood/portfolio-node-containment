@@ -4,12 +4,9 @@ import { darken, hex, lighten, noise3 } from '../voxel/palette.ts';
 import { markCity } from './cityGround.ts';
 import { doorwayAt } from './doorways.ts';
 import { DECAL_KIND_COLORS } from './floorDecals.ts';
-import { dominantAt, FLOOR, glassSheet } from './groundLooks.ts';
-import { letter } from './groundLetters.ts';
-import { besideKind, type OwnedLayout } from './ownedLayout.ts';
+import { FLOOR } from './groundLooks.ts';
+import type { OwnedLayout } from './ownedLayout.ts';
 import type { GroundSheets, Paint, Spot } from './surfaceSheet.ts';
-import { ACCENTS, type Frontage } from './wayfinding.ts';
-import { TILE_RESOLUTION } from './worldScale.ts';
 
 interface Box {
   readonly x0: number;
@@ -227,28 +224,8 @@ function markDecal(sheets: GroundSheets, decal: FloorDecal, ground: TileKindId):
   }
 }
 
-const AMBER = { hex: 0xeaa344, layer: TEXTURE.road } as const satisfies Paint;
-const IVORY = { hex: 0xe2e4db, layer: TEXTURE.road } as const satisfies Paint;
-
-function markApron(sheets: GroundSheets, { sign, center, door }: Frontage): void {
-  const x = center - 0.5;
-  const z = door + 2.5;
-  const at = (across: number, out: number): Spot => [x + across, z + out];
-  sheets.stain([at(-2.05, 0), at(-2.05, 3.8), at(-2.8, 4.55), at(-2.8, 5.1), at(2.8, 5.1), at(2.8, 4.55), at(2.05, 3.8), at(2.05, 0)], at(0, 2.5), 0x05070c, [0.34, 0.3], 1);
-  for (const side of [-1, 1] as const) {
-    sheets.line([at(side * 2.1, 0), at(side * 2.1, 3.8), at(side * 2.85, 4.55), at(side * 2.85, 5.1)], 0.13, AMBER, 2);
-    for (let out = 0.1; out < 3.7; out += 1) sheets.rect(x + side * 1.72 - 0.045, z + out, x + side * 1.72 + 0.045, z + out + 0.6, IVORY, 2);
-    for (const [from, to] of [[0.75, 3], [3.75, 5.9]] as const) sheets.rect(x + Math.min(side * from, side * to), z + 6.24, x + Math.max(side * from, side * to), z + 6.42, IVORY, 2);
-  }
-  sheets.rect(x - 5.9, z + 6.86, x + 5.9, z + 6.98, AMBER, 2);
-  if (sign.number) letter(sheets, sign.number, x - 4.2, z + 1.5, 1.7, IVORY, 2);
-  sheets.rect(x - 5.2, z + 2.76, x - 3.15, z + 2.98, { hex: ACCENTS[sign.accent], lit: true }, 2);
-  const hatch = { x0: x + 3.1, z0: z + 0.75, x1: x + 5.3, z1: z + 1.8 };
-  for (let sum = 0.1; sum < 3.2; sum += 0.5) band(sheets, hatch, sum, sum + 0.24, IVORY, 2);
-}
-
 function markThreshold(sheets: GroundSheets, layout: OwnedLayout, tx: number, ty: number): void {
-  const door = doorwayAt((x, y) => besideKind(layout, tx, ty, x, y), tx, ty);
+  const door = doorwayAt((x, y) => layout.tileAt({ x, y }), tx, ty);
   const strip = (from: number, to: number, a0: number, a1: number, paint: Paint, lift: number): void => (door.alongX ? sheets.rect(tx + a0, ty + from, tx + a1, ty + to, paint, lift) : sheets.rect(tx + from, ty + a0, tx + to, ty + a1, paint, lift));
   const first = door.across === 0;
   const last = door.across === door.depth - 1;
@@ -292,12 +269,6 @@ function markThreshold(sheets: GroundSheets, layout: OwnedLayout, tx: number, ty
       edges(0.08, steel, 2);
       track();
       return;
-    case 'seam':
-      plate({ hex: 0x3a4a56, layer: TEXTURE.deck });
-      edges(0.2, STRIPES, 2);
-      track();
-      studs(0xff9834, 0.23);
-      return;
     case 'barrier':
       plate({ hex: 0x4c4f52, layer: TEXTURE.road });
       if (middle) strip(-0.16, 0.16, -0.5, 0.5, STRIPES, 2);
@@ -308,7 +279,7 @@ function markThreshold(sheets: GroundSheets, layout: OwnedLayout, tx: number, ty
 }
 
 function markPlating(sheets: GroundSheets, layout: OwnedLayout, tx: number, ty: number): void {
-  const walled = (dx: number, dy: number): boolean => TILE_KINDS[besideKind(layout, tx, ty, tx + dx, ty + dy)].structure === 'wall';
+  const walled = (dx: number, dy: number): boolean => TILE_KINDS[layout.tileAt({ x: tx + dx, y: ty + dy })].structure === 'wall';
   const lit: Paint = { hex: 0x18a2be, lit: true };
   if (tx % 2 === 0) {
     if (walled(0, -1)) sheets.rect(tx - 0.3, ty - 0.36, tx + 0.3, ty - 0.32, lit, 1);
@@ -318,16 +289,6 @@ function markPlating(sheets: GroundSheets, layout: OwnedLayout, tx: number, ty: 
     if (walled(-1, 0)) sheets.rect(tx - 0.36, ty - 0.3, tx - 0.32, ty + 0.3, lit, 1);
     if (walled(1, 0)) sheets.rect(tx + 0.32, ty - 0.3, tx + 0.36, ty + 0.3, lit, 1);
   }
-}
-
-function markGlass(sheets: GroundSheets, layout: OwnedLayout, tx: number, ty: number): void {
-  if (noise3(tx, ty, 0, 431) > 0.07 || glassSheet(tx * TILE_RESOLUTION, ty * TILE_RESOLUTION) < 0.4) return;
-  const { glass } = dominantAt(layout, tx, ty);
-  const angle = noise3(tx, ty, 1, 431) * Math.PI;
-  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-  const [x, z] = [tx + (noise3(tx, ty, 2, 431) - 0.5) * 0.6, ty + (noise3(tx, ty, 3, 431) - 0.5) * 0.6];
-  const at = (along: number, across: number): Spot => [x + cos * along - sin * across, z + sin * along + cos * across];
-  sheets.shape([at(-0.13, 0), at(-0.02, -0.03), at(0.14, 0), at(-0.02, 0.03)], { hex: lighten(glass, 0.45), lit: true }, 1);
 }
 
 const CRACKED: ReadonlySet<TileKindId> = new Set<TileKindId>(['asphalt', 'concrete', 'paving']);
@@ -346,7 +307,6 @@ function markWear(sheets: GroundSheets, kind: TileKindId, tx: number, ty: number
 
 export function markGround(sheets: GroundSheets, layout: OwnedLayout, region: TileRect, decals: ReadonlyMap<string, readonly DecalCell[]> | undefined): void {
   const city = layout.floodline || layout.stillwater;
-  const aprons = new Set<Frontage>();
   for (let ty = region.y; ty < region.y + region.height; ty++) {
     for (let tx = region.x; tx < region.x + region.width; tx++) {
       const kind = layout.tileAt({ x: tx, y: ty });
@@ -354,13 +314,9 @@ export function markGround(sheets: GroundSheets, layout: OwnedLayout, region: Ti
       if (kind === 'door') markThreshold(sheets, layout, tx, ty);
       else if (city) markCity(sheets, layout, kind, tx, ty);
       else if (kind === 'plating') markPlating(sheets, layout, tx, ty);
-      else if (kind === 'soil' && dominantAt(layout, tx, ty).soilStyle === 'basalt') markGlass(sheets, layout, tx, ty);
-      const frontage = layout.wayfinding?.get(ty * layout.width + tx);
-      if (frontage?.sign.number && frontage.center === tx && ty === frontage.door + 3) aprons.add(frontage);
       const cells = decals?.get(tileKey({ x: tx, y: ty }));
       if (cells) for (const { decal } of cells) if (decal.rect.x === tx && decal.rect.y === ty) markDecal(sheets, decal, kind);
-      if (!city && !cells && !frontage) markWear(sheets, kind, tx, ty);
+      if (!city && !cells) markWear(sheets, kind, tx, ty);
     }
   }
-  for (const frontage of aprons) markApron(sheets, frontage);
 }

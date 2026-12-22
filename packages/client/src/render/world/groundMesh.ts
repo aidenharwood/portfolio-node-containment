@@ -3,10 +3,9 @@ import { TEXTURE } from '../../lowpoly/surfaces.ts';
 import { darken, mix, noise3 } from '../voxel/palette.ts';
 import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
 import { bedOf, BED_DEPTH, groundAt, isLiquid, pointOf, surfaceOf, type TileSurface } from './ground.ts';
-import { earthLook, FLOOR, groundKindAt, hardLook, landAt, NATURAL_SLOT, naturalColour, naturalOf, wearAt, type GroundLook } from './groundLooks.ts';
+import { earthLook, FLOOR, groundKindAt, hardLook, NATURAL_SLOT, naturalColour, naturalOf, wearAt, type GroundLook, type NaturalKind } from './groundLooks.ts';
 import { markGround } from './groundMarks.ts';
-import { dominantLand, type LandPalette, type LandSpot } from './landPalette.ts';
-import { besideKind, type OwnedLayout } from './ownedLayout.ts';
+import type { OwnedLayout } from './ownedLayout.ts';
 import { cityLook } from './cityGround.ts';
 import { GroundSheets, inkOn, LIFT, PLAIN, rgbOf, scaled, SPLAT, UP, type Rgb, type SheetPoint, type Weights } from './surfaceSheet.ts';
 import { layTrack } from './trackMesh.ts';
@@ -16,7 +15,6 @@ const VOID_FLOOR = ZONE_MESH_ORIGIN[1];
 const EPSILON = 0.004;
 const GRIME = 0.62;
 const GRIME_REACH = 0.24;
-const SHADED_BY_TREES = 0.8;
 
 type Side = 'north' | 'south' | 'west' | 'east';
 
@@ -28,7 +26,7 @@ const ALONG: Readonly<Record<Side, readonly [number, number]>> = { north: [1, 0]
 const FAN: readonly (readonly [number, number])[] = [[-1, -1], [-1, 0], [-1, 1], [0, 1], [1, 1], [1, 0], [1, -1], [0, -1]];
 
 const isWall = (kind: TileKindId): boolean => TILE_KINDS[kind].structure === 'wall';
-const isBlock = (kind: TileKindId, aloft = false): boolean => isWall(kind) && kind !== 'fence' && kind !== 'trees' && !(aloft && kind === 'barrier');
+const isBlock = (kind: TileKindId, aloft = false): boolean => isWall(kind) && kind !== 'fence' && !(aloft && kind === 'barrier');
 
 interface Joint {
   readonly colour: Rgb;
@@ -42,7 +40,6 @@ export class GroundBuilder {
   private readonly joints = new Map<number, Joint>();
   private readonly surfaces = new Map<number, TileSurface | null>();
   private readonly kinds = new Map<number, TileKindId>();
-  private readonly lands = new Map<number, LandSpot>();
   private readonly deep: { readonly x: number; readonly y: number; readonly step: number; readonly kind: TileKindId }[] = [];
 
   constructor(layout: OwnedLayout, region: TileRect) {
@@ -80,20 +77,6 @@ export class GroundBuilder {
     return kind;
   }
 
-  private spotOf(tx: number, ty: number): LandSpot {
-    const key = this.keyOf(tx, ty);
-    let land = this.lands.get(key);
-    if (!land) {
-      land = landAt(this.layout, tx, ty);
-      this.lands.set(key, land);
-    }
-    return land;
-  }
-
-  private landOf(tx: number, ty: number): LandPalette {
-    return dominantLand(this.spotOf(tx, ty));
-  }
-
   private surface(tx: number, ty: number): TileSurface | null {
     const key = this.keyOf(tx, ty);
     let surface = this.surfaces.get(key);
@@ -115,20 +98,17 @@ export class GroundBuilder {
     return this.surface(tx, ty)?.[pointOf(dx, dy)] ?? this.levelOf(tx, ty);
   }
 
-  private naturalAt(tx: number, ty: number): ReturnType<typeof naturalOf> {
-    return naturalOf(this.groundOf(tx, ty), this.landOf(tx, ty));
+  private naturalAt(tx: number, ty: number): NaturalKind | null {
+    return naturalOf(this.groundOf(tx, ty));
   }
 
   private grimeAt(px: number, py: number): number {
-    let shade = 1;
     for (let ty = Math.floor(py / 2); ty <= Math.ceil(py / 2); ty++) {
       for (let tx = Math.floor(px / 2); tx <= Math.ceil(px / 2); tx++) {
-        const kind = this.layout.tileAt({ x: tx, y: ty });
-        if (isBlock(kind, this.layout.aloft)) return GRIME;
-        if (kind === 'trees') shade = SHADED_BY_TREES;
+        if (isBlock(this.layout.tileAt({ x: tx, y: ty }), this.layout.aloft)) return GRIME;
       }
     }
-    return shade;
+    return 1;
   }
 
   private joint(px: number, py: number): Joint {
@@ -146,7 +126,7 @@ export class GroundBuilder {
         if (!natural) continue;
         const slot = NATURAL_SLOT[natural];
         const share = 0.35 + 1.3 * noise3(px, slot, py, 57);
-        const ink = inkOn(naturalColour(natural, this.spotOf(tx, ty), tx, ty, px - tx * 2, py - ty * 2), SPLAT);
+        const ink = inkOn(naturalColour(natural, tx, ty, px - tx * 2, py - ty * 2), SPLAT);
         weights[slot] += share;
         for (const channel of [0, 1, 2] as const) colour[channel] += ink[channel] * share;
         total += share;
@@ -249,7 +229,7 @@ export class GroundBuilder {
 
   private lookAt(tx: number, ty: number): GroundLook {
     const kind = this.groundOf(tx, ty);
-    return cityLook(this.layout, kind, tx, ty) ?? hardLook(kind, this.landOf(tx, ty), tx, ty);
+    return cityLook(this.layout, kind, tx, ty) ?? hardLook(kind, tx, ty);
   }
 
   private floor(tx: number, ty: number): void {
@@ -257,7 +237,7 @@ export class GroundBuilder {
     const { layer, hex, turned } = this.lookAt(tx, ty);
     const ink = inkOn(hex, layer);
     const y = this.levelOf(tx, ty);
-    const walled = (dx: number, dy: number): boolean => isBlock(besideKind(this.layout, tx, ty, tx + dx, ty + dy), this.layout.aloft);
+    const walled = (dx: number, dy: number): boolean => isBlock(this.layout.tileAt({ x: tx + dx, y: ty + dy }), this.layout.aloft);
     const hidden = isBlock(this.layout.tileAt({ x: tx, y: ty }), this.layout.aloft);
     const [west, east, north, south] = hidden ? [false, false, false, false] : [walled(-1, 0), walled(1, 0), walled(0, -1), walled(0, 1)];
     const cuts = (low: boolean, high: boolean): number[] => [-0.5, ...(low ? [-0.5 + GRIME_REACH] : []), ...(high ? [0.5 - GRIME_REACH] : []), 0.5];
@@ -309,7 +289,7 @@ export class GroundBuilder {
     if (drops.every((drop) => drop <= EPSILON)) return;
     const level = own[0] === own[1] && own[1] === own[2] && beyond[0] === beyond[1] && beyond[1] === beyond[2];
     const spans: readonly (readonly [number, number])[] = level ? [[0, 2]] : [[0, 1], [1, 2]];
-    const look = earthLook(this.groundOf(tx, ty), this.landOf(tx, ty));
+    const look = earthLook(this.groundOf(tx, ty));
     const [top, bottom] = [inkOn(look.top, look.layer), inkOn(look.bottom, look.layer)];
     const [ax, ay] = ALONG[side];
     const normal: Rgb = [ox, 0, oy];
@@ -351,7 +331,7 @@ export class GroundBuilder {
 
   private kerbsOn(tx: number, ty: number, x: number, y: number): boolean {
     const kind = this.layout.tileAt({ x: tx, y: ty });
-    const other = besideKind(this.layout, tx, ty, x, y);
+    const other = this.layout.tileAt({ x, y });
     if (this.layout.stillwater) return false;
     if (this.layout.floodline) return TILE_KINDS[kind].structure === 'floor' && kind !== 'asphalt' && kind !== 'grate' && (other === 'asphalt' || other === 'water');
     if (kind !== 'paving' && kind !== 'asphalt' && kind !== 'concrete') return false;

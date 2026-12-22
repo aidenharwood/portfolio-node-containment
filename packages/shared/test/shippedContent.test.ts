@@ -13,33 +13,23 @@ test('new characters start in a district of the shipped world', () => {
   assert.ok(GAME_CONTENT.levels.get(start.levelId)?.layout.districtAt(start.position));
 });
 
-test('every Site lift runs from its headhouse down to its facility level and back', () => {
-  const depthOf = (districtId: string): number | undefined => {
-    const levelId = GAME_CONTENT.levelOfDistrict.get(districtId);
-    return levelId === undefined ? undefined : GAME_CONTENT.levels.get(levelId)?.definition.depth;
-  };
-  const destination = (objectId: string): string => {
-    const effect = GAME_CONTENT.worldObjects.get(objectId)?.interactions[0]?.effects[0];
-    assert.equal(effect?.type, 'teleport', `${objectId} is a lift`);
-    return effect.type === 'teleport' ? effect.districtId : '';
-  };
-  const route: readonly [string, string, number][] = [
-    ['kestrel-lift-down', 'site-kestrel', -1],
-    ['kestrel-lift-up', 'kestrel-intake', 0],
-    ['gallowglass-lift-down', 'site-gallowglass', -1],
-    ['gallowglass-lift-up', 'gallowglass-undercity', 0],
-    ['null-lift-down', 'site-null', -1],
-    ['null-lift-up', 'null-below', 0],
-    ['tallow-lift-down', 'site-tallow', -1],
-    ['tallow-lift-up', 'tallow-holding', 0],
-    ['vesper-lift-down', 'site-vesper', -1],
-    ['vesper-lift-up', 'vesper-deep', 0],
-  ];
-  for (const [lift, from, depth] of route) {
-    const placed = GAME_CONTENT.districts.get(from)?.objects.some((object) => object.objectId === lift);
-    assert.ok(placed, `${lift} stands in ${from}`);
-    assert.equal(depthOf(destination(lift)), depth, `${lift} leads to depth ${depth}`);
+test('every way down from the street leads to a site below it, and that site leads back up', () => {
+  const waysOut = (levelId: string) =>
+    (GAME_CONTENT.levels.get(levelId)?.objects ?? []).flatMap((placement) =>
+      (GAME_CONTENT.worldObjects.get(placement.objectId)?.interactions ?? []).flatMap(({ effects }) =>
+        effects.flatMap((effect) => (effect.type === 'teleport' ? [{ from: placement.objectId, to: GAME_CONTENT.levelOfDistrict.get(effect.districtId) ?? effect.districtId }] : [])),
+      ),
+    );
+  const below = waysOut('floodline').filter(({ to }) => to !== 'floodline');
+  assert.deepEqual(new Set(below.map(({ to }) => to)), new Set(['stillwater', 'c4-sleep']));
+  for (const { from, to } of below) {
+    assert.equal(GAME_CONTENT.levels.get(to)?.definition.depth, -1, from);
+    assert.ok(waysOut(to).some((way) => way.to === 'floodline'), `${to} has a way back up`);
   }
+});
+
+test('every level belongs to New Meridian', () => {
+  assert.deepEqual([...GAME_CONTENT.levels.values()].filter(({ definition }) => !definition.storey).map(({ id }) => id).sort(), ['c4-sleep', 'floodline', 'stillwater']);
 });
 
 test('the opening quest can be finished in Floodline and Stillwater Works', () => {
@@ -101,14 +91,4 @@ test('every renamed item points from a retired id to a live one', () => {
     assert.equal(GAME_CONTENT.items.has(from), false, `${from} is still live`);
     assert.equal(GAME_CONTENT.items.has(to), true, `${to} does not exist`);
   }
-});
-
-test('the tutorial lake east of the tug supplies every gathering lesson', () => {
-  const start = GAME_CONTENT.districts.get('site-kestrel')?.square;
-  const lake = GAME_CONTENT.districts.get('kestrel-lake');
-  assert.ok(start && lake?.square);
-  assert.equal(lake.square.column, start.column + 1);
-  assert.equal(lake.square.row, start.row);
-  const sources = new Set(lake.objects.map(object => object.objectId));
-  for (const id of ['scrap-pile', 'faint-trace', 'allotment-bed']) assert.ok(sources.has(id), id);
 });

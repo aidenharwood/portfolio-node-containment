@@ -2,7 +2,7 @@ import type { ModelBuilder } from '../builder.ts';
 import { barrel, decal, disc, hoop, louvres, patch, pipe, slab, slabLook, type Finish } from '../hardware.ts';
 import { aerial, beacon, roofUnit, stack, tank } from '../props/parts.ts';
 import { AMBER, bolted, cuboid, DARK, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, of, outlined, pane, SOFT, south, STEEL, STONE, type Neon } from '../scenery.ts';
-import { mark, script, scriptWidth } from '../signage.ts';
+import { script, scriptWidth } from '../signage.ts';
 import { ink, toned } from './face.ts';
 
 type Build = (b: ModelBuilder) => void;
@@ -26,7 +26,7 @@ export interface RoofTrim {
 const corner = (look: Finish): Build => (b) => slab(b, [-0.12, -0.04, -0.12], [0.12, PARAPET_TALL + 0.03, 0.12], 0.02, slabLook(look, { bottom: null }));
 
 export const ROOF_TRIMS = {
-  directorate: { parapet: parapet(DARK, ENAMEL, (b) => hatchTape(b, south(0, 0.13, PARAPET_OUT - 0.02), [0, 0], [1, 0.16])), corner: corner(ENAMEL) },
+  corporate: { parapet: parapet(DARK, ENAMEL, (b) => hatchTape(b, south(0, 0.13, PARAPET_OUT - 0.02), [0, 0], [1, 0.16])), corner: corner(ENAMEL) },
   cladding: { parapet: parapet(SOFT, STEEL), corner: corner(STEEL) },
   blockwork: { parapet: parapet(STONE, STONE), corner: corner(STONE) },
 } as const satisfies Readonly<Record<string, RoofTrim>>;
@@ -103,7 +103,7 @@ export interface RoofPiece {
 }
 
 export const ROOF_KIT = {
-  directorate: [{ key: 'plant', build: plant }, { key: 'vent', build: vent }, { key: 'dish', build: dish }, { key: 'mast', build: mast }, { key: 'vent', build: vent }],
+  corporate: [{ key: 'plant', build: plant }, { key: 'vent', build: vent }, { key: 'dish', build: dish }, { key: 'mast', build: mast }, { key: 'vent', build: vent }],
   cladding: [{ key: 'cooler', build: cooler }, { key: 'water', build: waterTank }, { key: 'whip', build: whip }, { key: 'cooler', build: cooler }, { key: 'vent', build: vent }],
   blockwork: [{ key: 'skylight', build: skylight, opens: true }, { key: 'hatch', build: hatch }, { key: 'skylight', build: skylight, opens: true }, { key: 'flues', build: flues }, { key: 'whip', build: whip }],
 } as const satisfies Readonly<Record<string, readonly RoofPiece[]>>;
@@ -131,46 +131,14 @@ export const chimney: Build = (b) => {
 const SIGN_TALL = 0.86;
 const LETTER = 0.5;
 
-export interface BoardSign {
-  readonly text: string;
-  readonly neon: Neon;
-  readonly accent: Neon;
-  readonly number?: string;
-  readonly cells?: readonly string[];
-}
+export const signWidth = (text: string): number => scriptWidth(text, LETTER) + 0.4;
 
-export const signWidth = ({ text, number, cells }: BoardSign): number => scriptWidth(text, LETTER) + 0.4 + (number || cells ? 0.8 : 0);
-
-export const signBoard = (sign: BoardSign): Build => (b) => {
-  const wide = signWidth(sign);
+export const signBoard = (text: string, neon: Neon): Build => (b) => {
+  const wide = signWidth(text);
   const half = wide / 2;
   for (const x of [-half + 0.24, half - 0.24]) cuboid(b, [x, 0, -0.14], [0.09, SIGN_TALL * 0.9, 0.09], 0, STEEL);
   slab(b, [-half, 0.2, -0.1], [half, 0.2 + SIGN_TALL, 0], 0.03, DARK);
   const face = south(0, 0.2 + SIGN_TALL / 2, 0);
-  for (const y of [-1, 1]) patch(b, face, [0, y * (SIGN_TALL / 2 - 0.06)], [wide - 0.16, 0.03], lit(sign.neon), LIFT);
-  const inset = sign.number || sign.cells ? 0.8 : 0;
-  if (sign.number) {
-    patch(b, face, [-half + 0.44, 0], [0.62, 0.6], lit(sign.neon), LIFT);
-    mark(b, face, 'directorate', { x: -half + 0.44, y: 0, size: 0.44, weight: 0.08, lift: LIFT * 2 }, ink);
-  } else if (sign.cells) {
-    const cell = 0.066;
-    sign.cells.forEach((row, line) => {
-      for (const run of row.matchAll(/#+/g)) patch(b, face, [-half + 0.44 + (run.index + run[0].length / 2 - 4.5) * cell, (4 - line) * cell], [run[0].length * cell, cell], lit(sign.accent), LIFT);
-    });
-  }
-  script(b, face, sign.text, { x: inset / 2, y: 0, size: LETTER, weight: 0.085, lift: LIFT }, lit(sign.neon));
-};
-
-export const lampString = (reach: number, neon: Neon): Build => (b) => {
-  slab(b, [reach - 0.04, 0, -0.04], [reach + 0.04, 1.25, 0.04], 0, of('steel'));
-  const drop = (share: number): number => 1.06 - Math.sin(share * Math.PI) * 0.34 + share * 0.14;
-  const lamps = Math.max(1, Math.round(reach / 0.9));
-  const path = Array.from({ length: lamps * 2 + 1 }, (_, index): readonly [number, number, number] => [(index / (lamps * 2)) * reach, drop(index / (lamps * 2)), 0]);
-  pipe(b, path, { radius: 0.014, sides: 3, paint: ink });
-  for (let lamp = 0; lamp < lamps; lamp++) {
-    const share = (lamp + 0.5) / lamps;
-    const [x, y] = [share * reach, drop(share)];
-    slab(b, [x - 0.03, y - 0.1, -0.03], [x + 0.03, y, 0.03], 0, ink);
-    slab(b, [x - 0.075, y - 0.3, -0.075], [x + 0.075, y - 0.1, 0.075], 0.02, lit(lamp % 2 ? neon : 'amber'));
-  }
+  for (const y of [-1, 1]) patch(b, face, [0, y * (SIGN_TALL / 2 - 0.06)], [wide - 0.16, 0.03], lit(neon), LIFT);
+  script(b, face, text, { x: 0, y: 0, size: LETTER, weight: 0.085, lift: LIFT }, lit(neon));
 };

@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GAME_CONTENT, MEGASTRUCTURE_DROP, objectFootprintSize, STOREY_STEPS, type WorldObjectDefinition, type WorldObjectModel } from '@containment/shared';
+import { GAME_CONTENT, objectFootprintSize, STOREY_STEPS, type WorldObjectDefinition, type WorldObjectModel } from '@containment/shared';
 import { Object3D } from 'three';
 import { faceCountOf, UNITS_PER_TILE, type ModelData } from '../src/lowpoly/model.ts';
 import { PROPS } from '../src/lowpoly/props/index.ts';
 import type { Prop, PropDesign, PropPart } from '../src/lowpoly/props/kit.ts';
-import { outlineOf, propGlow, propHeight } from '../src/lowpoly/props/outline.ts';
+import { propGlow, propHeight } from '../src/lowpoly/props/outline.ts';
 import { GROWTH } from '../src/lowpoly/props/growth.ts';
-import { farPropKindOf } from '../src/render/far/farProps.ts';
 import { meshObject, propMeshes } from '../src/render/world/objectMeshes.ts';
 import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
 import { hitsBetween } from './support/rays.ts';
@@ -28,15 +27,12 @@ function posed({ animate }: PropPart, time: number, used: boolean, part = new Ob
   return part;
 }
 
-const OVERHEAD: ReadonlySet<WorldObjectModel> = new Set<WorldObjectModel>(['maglevSpan', 'maglevSpanEnd', 'siphonPipe', 'ribArch', 'ringArch', 'uplinkCable']);
-const FOUNDATIONS: ReadonlySet<WorldObjectModel> = new Set<WorldObjectModel>(['maglevPylon', 'siphonTrestle', 'ribFoot', 'ribArch', 'ringFoot', 'ringArch', 'uplinkDish']);
 const DECK_DEPTH = 1.5;
 const SINK = 0.04;
 const FENCE_LINE = [-1.26, -0.7] as const;
 
-function depthAllowed({ model, deck, opensFloor }: WorldObjectDefinition): number {
+function depthAllowed({ deck, opensFloor }: WorldObjectDefinition): number {
   if (opensFloor) return STOREY_STEPS * STEP_HEIGHT + SINK;
-  if (FOUNDATIONS.has(model)) return MEGASTRUCTURE_DROP * STEP_HEIGHT + SINK;
   return deck ? DECK_DEPTH + SINK : SINK;
 }
 
@@ -56,7 +52,7 @@ test('every prop stands on the ground inside its own tiles, in all of its varian
         const [scale, { width, height }] = [definition.modelScale ?? 1, objectFootprintSize(definition, 'south')];
         assert.ok(lowest(meshes) * scale >= -depthAllowed(definition), `${label} reaches ${lowest(meshes) * scale} below the ground as ${definition.id}`);
         assert.ok(facesIn(design(variant)) <= FACES_AT_LEAST + FACES_PER_TILE * width * height, `${label} is over its triangle budget`);
-        if (definition.furnishing?.mount === 'wall' || OVERHEAD.has(model)) continue;
+        if (definition.furnishing?.mount === 'wall') continue;
         const { footing } = facts;
         assert.ok(footing || !meshes.base.solid, `${label} floats above the ground`);
         if (!footing) continue;
@@ -84,19 +80,14 @@ test('whatever hangs on a wall reaches the wall behind its tile and no further',
   }
 });
 
-test('trees, rocks and scrap differ from one placement to the next, and flowers stay low enough to walk through', () => {
+test('scrap and wreckage differ from one placement to the next', () => {
   for (const [model, design] of Object.entries(GROWTH) as [WorldObjectModel, PropDesign][]) {
-    const built = variantsOf(design);
-    assert.ok(new Set(built.map(({ base }) => signature(base))).size >= 4, `${model} looks the same everywhere`);
-    for (const prop of built) {
-      if (!definitionsOf(model).every((definition) => definition.blocksMovement)) assert.ok(propHeight(prop) <= 0.9, `${model} is ${propHeight(prop)} tall`);
-      if (['broadleafTree', 'birchTree', 'windbentPine', 'deadTree', 'orchardTree'].includes(model)) assert.ok(propHeight(prop) >= 1.75, `${model} is only ${propHeight(prop)} tall`);
-    }
+    assert.ok(new Set(variantsOf(design).map(({ base }) => signature(base))).size >= 4, `${model} looks the same everywhere`);
   }
 });
 
 test('a variant always builds the same shape, and the pieces placed most often differ from each other', () => {
-  for (const model of ['tenement', 'hotBunks', 'podCourt', 'uplinkTower', 'wardPod', 'barricade', 'scrapPile', 'scrapHeap', 'trashBags', 'magnetCrane', 'windpump', 'headframe', 'gantryCrane'] as const) {
+  for (const model of ['tenement', 'hotBunks', 'podCourt', 'uplinkTower', 'wardPod', 'barricade', 'scrapHeap', 'trashBags'] as const) {
     const design = PROPS[model];
     assert.equal(signature(design(3).base), signature(design(3).base), model);
     assert.ok(new Set(variantsOf(design).map(({ base }) => signature(base))).size >= 3, `${model} looks the same everywhere`);
@@ -141,15 +132,12 @@ test('the echo appears in the vault and both halves of the lock meet once it is 
   }
 });
 
-test('a prop is measured by what is drawn of it, so the far view matches the near one', () => {
+test('a prop is measured by what is drawn of it', () => {
   for (const [model, design] of DESIGNS) {
-    const built = design(0);
     const { solid, emissive, glass } = meshObject(model, 0).meshes.base;
-    const tops = [solid, emissive, glass].map((geometry) => geometry?.boundingBox?.max.y ?? 0);
-    assert.ok(Math.abs(propHeight(built) - Math.max(...tops)) < 0.02, `${model} is drawn ${Math.max(...tops)} tall and measured ${propHeight(built)}`);
-    if (!farPropKindOf(definitionsOf(model)[0])) continue;
-    const outline = outlineOf(built, false);
-    assert.ok(outline && outline.max[0] > outline.min[0] && outline.max[1] > 0.1 && outline.max[2] > outline.min[2], `${model} has no outline`);
+    const top = Math.max(...[solid, emissive, glass].map((geometry) => geometry?.boundingBox?.max.y ?? 0));
+    const measured = propHeight(design(0));
+    assert.ok(Math.abs(measured - top) < 0.02, `${model} is drawn ${top} tall and measured ${measured}`);
   }
 });
 
@@ -160,7 +148,7 @@ test('lit props cast their own colour and dark ones cast none', () => {
 });
 
 test('nothing that should hang on a wall hangs in the air', () => {
-  const standing = new Set(['storageLocker', 'contractBoard', 'liftDoor']);
+  const standing = new Set(['storageLocker']);
   const hung = new Set([...GAME_CONTENT.worldObjects.values()].flatMap(({ furnishing, model }) => (furnishing?.mount === 'wall' && !standing.has(model) ? [model] : [])));
   for (const level of GAME_CONTENT.levels.values()) {
     for (const { objectId, instanceId, position } of level.objects) {

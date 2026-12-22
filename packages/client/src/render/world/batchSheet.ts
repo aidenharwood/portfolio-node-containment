@@ -222,6 +222,6 @@ export class BatchSheet {
   }
 
   parts(): BatchParts {
-    return { count: this.pieces, layers: { solid: this.layers.solid.layer(), emissive: this.layers.emissive.layer(), glass: this.layers.glass.layer(), tops: null } };
+    return { count: this.pieces, layers: { solid: this.layers.solid.layer(), emissive: this.layers.emissive.layer(), glass: this.layers.glass.layer() } };
   }
 }

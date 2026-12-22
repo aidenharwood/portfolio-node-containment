@@ -5,7 +5,6 @@ import type { ShopDefinition } from '../../../src/economy/shop.ts';
 import type { QuestDefinition } from '../../../src/quests/questDefinition.ts';
 import type { QuestlineDefinition } from '../../../src/quests/questline.ts';
 import type { NpcDefinition } from '../../../src/world/entities.ts';
-import type { RegionDefinition } from '../../../src/world/region.ts';
 
 const LOOK: CharacterAppearance = {
   physique: 'female',
@@ -177,9 +176,4 @@ export const FIXTURE_CONTRACTS: readonly ContractDefinition[] = [
   contract('weekly', 'warden', { type: 'contain', count: 1, creatureIds: ['hollow-warden'] }),
   contract('weekly', 'gel', { type: 'craft', count: 5, itemIds: ['medgel'] }),
   contract('weekly', 'cull', { type: 'defeat', count: 20, creatureIds: ['gloam-mite'] }),
-];
-
-export const FIXTURE_REGIONS: readonly RegionDefinition[] = [
-  { id: 'fx-home', name: 'Test Home', hubDistrictId: 'fx-hub' },
-  { id: 'fx-far', name: 'Test Outpost', hubDistrictId: 'fx-outpost' },
 ];

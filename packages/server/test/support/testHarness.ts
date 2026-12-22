@@ -20,6 +20,7 @@ import {
 import { FIXTURE_CONTENT } from '@containment/shared/fixtures';
 import { createCharacterRecord } from '../../src/characters/characterFactory.ts';
 import { Gameplay, type GameplayMessage } from '../../src/gameplay/gameplay.ts';
+import type { MarketStore } from '../../src/gameplay/marketController.ts';
 import type { MessageSink, Player } from '../../src/world/player.ts';
 
 export const CONTENT = FIXTURE_CONTENT;
@@ -65,6 +66,7 @@ export interface HarnessOptions {
   readonly prepare?: (record: CharacterRecord) => CharacterRecord;
   readonly combatRandom?: () => number;
   readonly gatheringRandom?: () => number;
+  readonly market?: MarketStore;
 }
 
 const harnessWorlds = new WeakMap<Player, Gameplay>();
@@ -81,6 +83,7 @@ export function createHarness(options: HarnessOptions = {}): Harness {
     random: () => 0.99,
     combatRandom: options.combatRandom ?? (() => 0.01),
     gatheringRandom: options.gatheringRandom ?? (() => 0.01),
+    ...(options.market ? { market: options.market } : {}),
   });
   const created = createCharacterRecord(
     { ...createDefaultDraft(), name: 'Test Operative' },

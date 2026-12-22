@@ -109,7 +109,7 @@ export const rigShop = prop((b, moving, variant) => {
   cuboid(b, [0, 2.44, front + 0.18], [5.9, 0.16, 0.78], 0.05, DARK);
   for (const x of [-1.4, 0.4]) patch(b, under(x, 2.44, front + 0.3), [0, 0], [1.4, 0.13], lit('warm'), LIFT);
   const board = shopfront(b, [-2.94, 1.6], 3.1, front, 1.1, { trim: 'orange', sign: 'RIG', size: 0.76, neon: 'orange', edge: 'dimWarm', at: -0.9 });
-  mark(b, slide(board, 1.2, 0.06), 'directorate', { size: 0.5, weight: 0.1, lift: LIFT * 2 }, lit('dimCyan'));
+  mark(b, slide(board, 1.2, 0.06), 'mcorp', { size: 0.5, weight: 0.1, lift: LIFT * 2 }, lit('dimCyan'));
   for (const [x, y, wide, tilt] of [[1.2, 0.2, 1.0, 0.12], [1.14, 0.0, 1.1, -0.1], [1.24, -0.18, 0.94, 0.08]] as const) decal(b, board, [[x - wide / 2, y - 0.1 - tilt * 0.4], [x + wide / 2, y - 0.09 + tilt * 0.4], [x + wide / 2, y + 0.1 + tilt * 0.4], [x - wide / 2, y + 0.09 - tilt * 0.4]], of('hazard'), LIFT * 3);
   for (const x of [0.86, 1.28, 1.5]) patch(b, board, [x, -0.36], [0.05, 0.2 + (x % 0.3)], of('hazard'), LIFT * 3);
   for (const [z, y] of [[1.0, 0.0], [1.0, 0.26], [0.4, 0.0]] as const) {
@@ -262,7 +262,7 @@ export const uplinkTower = prop((b, moving, variant) => {
   run(b, [[2.24, 0.3, 0.76], [2.24, top - 0.2, 0.76]], 0.06, 'hazard', 'graphiteLight');
   const door = bolted(b, north(0, 1.6, -2.0), [0, 0], [1.6, 2.6], 0.1, 0.05, GREY);
   outlined(b, door, [0, -0.08], doorway(b, 1.4, 2.36), 0, 0.03, of('graphiteDeep'));
-  mark(b, slide(door, 0, 0.5), 'directorate', { size: 0.4, weight: 0.09, lift: LIFT }, lit('cyan'));
+  mark(b, slide(door, 0, 0.5), 'mcorp', { size: 0.4, weight: 0.09, lift: LIFT }, lit('cyan'));
   moving([1.0, roof + 1.14, 0.9], (part, time, seed) => {
     part.rotation.y = Math.sin(time * 0.24 + seed) * 1.1;
   }, (part) => {

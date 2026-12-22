@@ -123,7 +123,7 @@ export function carapace(b: ModelBuilder, body: Frame): void {
   b.part(JOINT.upperArmR, () => chevrons(b, panelOn(pad, -1), 3, 6, 5, 3, 'hazard'));
   b.part(chest, () => {
     const badge = panelOn(pec);
-    symbol(b, badge, 'directorate', { cell: 1, y: 3, lift: 0.6 }, gearPaint('graphiteDeep'));
+    symbol(b, badge, 'mcorp', { cell: 1, y: 3, lift: 0.6 }, gearPaint('graphiteDeep'));
     patch(b, badge, [0, -5], [9, 1.4], gearPaint('hazard'), 0.6);
     const status = panelOn(rib);
     patch(b, status, [0, 0.4], [9, 5], gearPaint('graphiteDeep'), 0.6);

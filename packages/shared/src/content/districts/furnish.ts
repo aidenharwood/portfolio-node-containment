@@ -32,7 +32,6 @@ const TILES_PER_PERSON = 170;
 const MAX_PEOPLE_PER_ROOM = 9;
 const PEOPLE_INSET = 3;
 const CROWD_SPACING = 4;
-const GATHERING_POINTS: ReadonlySet<WorldObjectId> = new Set<WorldObjectId>(['briefing-bench', 'pew', 'stool', 'canteen-table', 'bench-curve', 'street-bench', 'food-stall', 'market-stall']);
 const CARDINAL: readonly TilePoint[] = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
 
 const DRESSING_OBJECTS = new Map<WorldObjectId, WorldObjectDefinition>();
@@ -47,7 +46,10 @@ export function setPieceTurn(piece: Pick<SetPiece, 'prefab' | 'facing'>): Turn |
   return prefab ? turnsOf(prefab, dressingObjectOf)[rotationOf(piece.facing)] : undefined;
 }
 
-const THEME_CAST: Readonly<Partial<Record<DressingTheme, readonly NpcId[]>>> = {};
+const isGatheringPoint = (objectId: WorldObjectId): boolean => {
+  const object = dressingObjectOf(objectId);
+  return object?.furnishing?.mount === 'seat' || (object?.interactions ?? []).some(({ effects }) => effects.some(({ type }) => type === 'openShop'));
+};
 
 const dressingOf = (entry: DressingTheme | RoomDressing): RoomDressing => (typeof entry === 'string' ? { theme: entry } : entry);
 
@@ -115,10 +117,10 @@ export function furnish(plan: Blueprint, district: DistrictDefinition, dressing:
 
     if (!safeRooms.has(roomId)) continue;
     const random = seededRandom(`${district.id}:${roomId}:crowd`);
-    const crowd = cast ?? options.cast ?? THEME_CAST[theme] ?? [];
+    const crowd = cast ?? options.cast ?? [];
     const headcount = people ?? Math.min(MAX_PEOPLE_PER_ROOM, Math.floor(floor.length / TILES_PER_PERSON));
     const inset = { x: rect.x + PEOPLE_INSET, y: rect.y + PEOPLE_INSET, width: rect.width - PEOPLE_INSET * 2, height: rect.height - PEOPLE_INSET * 2 };
-    const gathering = new Set([...setPieceObjects, ...district.objects].filter((object) => rectContains(rect, object.position)).filter((object) => GATHERING_POINTS.has(object.objectId)).map((object) => tileKey(object.position)));
+    const gathering = new Set([...setPieceObjects, ...district.objects].filter((object) => rectContains(rect, object.position)).filter((object) => isGatheringPoint(object.objectId)).map((object) => tileKey(object.position)));
     const nearGathering = (point: TilePoint): boolean => CARDINAL.some((step) => gathering.has(tileKey({ x: point.x + step.x, y: point.y + step.y })));
     const standing = shuffle(
       floor.filter((point) => rectContains(inset, point) && !taken.has(tileKey(point))),

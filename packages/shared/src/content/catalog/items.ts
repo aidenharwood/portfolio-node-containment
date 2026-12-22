@@ -44,64 +44,64 @@ export const KIT_BOOST_MINUTES = 10;
 const kit = (id: string, name: string, examine: string, icon: ItemIconShape, colors: readonly [string, string], value: number, stats: StatBlock): ItemDefinition =>
   boosted(consumable('kit')(id, name, examine, icon, colors, value, 0, 'Apply'), stats, KIT_BOOST_MINUTES);
 
-export const WARD_MATERIALS: readonly ItemDefinition[] = [
-  material('hand-leaf-cutting', 'Hand-leaf Cutting', 'A cutting from the bed six plant, potted by Marta. It holds on to the pot.', 'leaf', ['#7aa84a', '#b8683a'], 4),
+export const MATERIALS: readonly ItemDefinition[] = [
+  material('hand-leaf-cutting', 'Hand-leaf Cutting', 'A cutting from a clinic plant that learned to grip. It holds on to the pot.', 'leaf', ['#7aa84a', '#b8683a'], 4),
   material('scrap-metal', 'Scrap Metal', 'Bent panel, stripped bolts and half a dead circuit board. Worth something pressed flat.', 'scrap', ['#8a7a6a', '#4a3a30'], 2),
   material('scrap-plating', 'Scrap Plating', 'Scrap pressed flat and spot-welded into rough armour plate. Ugly, but it stops things.', 'plating', ['#8a7a6a', '#5a4a3a'], 6),
-  material('silt-iron', 'Silt Iron', 'Iron dredged from the basin, still black with silt.', 'scrap', ['#4c555e', '#7a8896'], 6),
-  material('ferro-plating', 'Ferro Plating', 'Basin iron rolled and laminated into ferro-composite plate. The Ward has built with it for a century, mostly without knowing what it was.', 'plating', ['#5a5650', '#2e2a26'], 16),
-  material('rag-bundle', 'Rag Bundle', 'Rags, cable ties and the odd sock. Every nest in the Ward is made of this.', 'fibre', ['#a89a7a', '#5a4a3a'], 2),
+  material('silt-iron', 'Silt Iron', 'Iron dredged from the canal, still black with silt.', 'scrap', ['#4c555e', '#7a8896'], 6),
+  material('ferro-plating', 'Ferro Plating', 'Canal iron rolled and laminated into ferro-composite plate. Half of Floodline stands on it.', 'plating', ['#5a5650', '#2e2a26'], 16),
+  material('rag-bundle', 'Rag Bundle', 'Rags, cable ties and the odd sock. Every nest on Scrap Row is made of this.', 'fibre', ['#a89a7a', '#5a4a3a'], 2),
   material('reed-bundle', 'Reed Bundle', 'Tough canal reeds, cut green.', 'fibre', ['#8a9a4a', '#4a5a2a'], 5),
   material('ballistic-cloth', 'Ballistic Cloth', 'Reed fibre woven dense and set in resin. It stops shrapnel, mostly.', 'sheet', ['#b08a2a', '#6a5418'], 14),
   material('trace-dust', 'Trace Dust', 'Faintly glowing dust scraped from where an anomaly passed.', 'shard', ['#b6ff4f', '#3a5a1a'], 3),
-  material('culvert-trace', 'Culvert Trace', 'Brighter residue from the culverts. It hums if you hold it close.', 'shard', ['#3fe0b0', '#14503c'], 9),
-  material('allotment-greens', 'Allotment Greens', 'Cabbage, chard and something leafy Agnes swears is spinach.', 'moss', ['#5a8a3a', '#2a4a1a'], 2),
-  material('basin-eel', 'Basin Eel', 'A slick black eel from the basin. It is still annoyed.', 'eel', ['#4a6464', '#5a7a6a'], 4),
-  material('heavy-scrap', 'Heavy Scrap', 'Engine blocks, gantry girders and reactor shielding from the yards. The good stuff.', 'scrap', ['#9a5a3a', '#3a2018'], 12),
+  material('culvert-trace', 'Drain Trace', 'Brighter residue from the storm drains. It hums if you hold it close.', 'shard', ['#3fe0b0', '#14503c'], 9),
+  material('allotment-greens', 'Tray Greens', 'Chard, cress and something leafy the label swears is spinach.', 'moss', ['#5a8a3a', '#2a4a1a'], 2),
+  material('basin-eel', 'Canal Eel', 'A slick black eel from the canal. It is still annoyed.', 'eel', ['#4a6464', '#5a7a6a'], 4),
+  material('heavy-scrap', 'Heavy Scrap', 'Engine blocks, lift counterweights and tram axles. The good stuff.', 'scrap', ['#9a5a3a', '#3a2018'], 12),
   material('plasteel-plating', 'Plasteel Plating', 'Ferro and heavy scrap, pressed hot with a polymer binder. It rings when you drop it.', 'plating', ['#757c86', '#3a4048'], 52),
-  material('lab-culture', 'Lab Culture', 'A tray of pale fibrous growth from the B1 labs. It grows back overnight.', 'moss', ['#d8d0b8', '#8a9a7a'], 10),
+  material('lab-culture', 'Lab Culture', 'A tray of pale fibrous growth from a clinic culture bench. It grows back overnight.', 'moss', ['#d8d0b8', '#8a9a7a'], 10),
   material('synth-weave', 'Synth-weave', 'Cultured fibre spun into a tough blue-grey cloth.', 'sheet', ['#5f7f86', '#22363a'], 28),
-  material('amber-trace', 'Amber Trace', 'Residue from the amber holding cells. It is warm, and it remembers being alive.', 'shard', ['#e8a21c', '#5a3a10'], 18),
-  material('hull-plate', 'Hull Plate', 'Ship plate cut from the slipway wrecks. Thick, salt-pitted and very good.', 'panel', ['#4a5a6a', '#2a3038'], 20),
+  material('amber-trace', 'Amber Trace', 'Residue off a sleep ward floor. It is warm, and it remembers being somebody.', 'shard', ['#e8a21c', '#5a3a10'], 18),
+  material('hull-plate', 'Hull Plate', 'Plate cut from the barge that went down at the outfall. Thick, pitted and very good.', 'panel', ['#4a5a6a', '#2a3038'], 20),
   material('duralloy-plating', 'Duralloy Plating', 'Hull plate re-rolled into a light, hard duralloy. Shipwrights would weep.', 'plating', ['#a8b8c8', '#5a6878'], 60),
-  material('tide-weed', 'Tide Weed', 'Dark, rubbery weed from the Fringe shallows. It moves against the current.', 'moss', ['#2a4a3a', '#6a8a4a'], 16),
+  material('tide-weed', 'Tide Weed', 'Dark, rubbery weed from the outfall. It moves against the current.', 'moss', ['#2a4a3a', '#6a8a4a'], 16),
   material('tide-polymer', 'Tide Polymer', 'Tide weed fibre cured into a black, rubbery sheet. It sheds water and, somehow, dread.', 'sheet', ['#5c5a44', '#26261a'], 44),
-  material('hull-trace', 'Hull Trace', 'Bright residue scraped from the inside of the beached hull. It knocks, faintly.', 'shard', ['#c79bff', '#3a1a5a'], 30),
-  material('directorate-salvage', 'Directorate Salvage', 'Pale panel and cell fittings stripped from the Secure Wing. Nobody is going to miss them, officially.', 'panel', ['#d8d6cc', '#e86a1c'], 40),
-  material('sinter-plating', 'Sinter Plating', 'Directorate salvage fused under pressure into pale ceramic tiles. Lighter than plasteel and colder than it should be.', 'plating', ['#e8e6dc', '#9a988e'], 110),
-  material('red-moss', 'Red Moss', 'Moss growing in the breached ward. It grows towards the cells.', 'moss', ['#8a2a22', '#3a0e0a'], 30),
+  material('hull-trace', 'Hull Trace', 'Bright residue scraped from the inside of a barge hull. It knocks, faintly.', 'shard', ['#c79bff', '#3a1a5a'], 30),
+  material('directorate-salvage', 'Breach Salvage', 'Pale panel and cell fittings stripped from a breached ward. Nobody is going to miss them, officially.', 'panel', ['#d8d6cc', '#e86a1c'], 40),
+  material('sinter-plating', 'Sinter Plating', 'Breach salvage fused under pressure into pale ceramic tiles. Lighter than plasteel and colder than it should be.', 'plating', ['#e8e6dc', '#9a988e'], 110),
+  material('red-moss', 'Red Moss', 'Moss from a quarantined ward. It grows towards the beds.', 'moss', ['#8a2a22', '#3a0e0a'], 30),
   material('red-mesh', 'Red Mesh', 'Red moss fibre, synthesised into a fine, slightly warm mesh.', 'sheet', ['#8a3a32', '#3a1410'], 80),
-  material('red-trace', 'Red Trace', 'High-security residue. It is cold, and it is listening.', 'shard', ['#d8322a', '#3a0a08'], 60),
-  material('vault-residue', 'Vault Residue', 'Black glassy crust from the Vault floor. It reflects rooms that are not there.', 'shard', ['#1a2a3a', '#4fe3ff'], 70),
+  material('red-trace', 'Red Trace', 'Residue from behind twin red bars. It is cold, and it is listening.', 'shard', ['#d8322a', '#3a0a08'], 60),
+  material('vault-residue', 'Vault Residue', 'Black glassy crust from the floor of the W1 vault. It reflects rooms that are not there.', 'shard', ['#1a2a3a', '#4fe3ff'], 70),
   material('vault-glass-plating', 'Vault Glass Plating', 'Residue refined into dark glass panes. They are harder than sinter, and they hum.', 'plating', ['#2a3a4a', '#7fd8ff'], 200),
-  material('vault-bloom', 'Vault Bloom', 'A pale flower that grows in the dark of the Vault. It turns to follow you.', 'flower', ['#c8d8e8', '#4a6a8a'], 60),
+  material('vault-bloom', 'Vault Bloom', 'A pale flower that grows in the dark of the W1 vault. It turns to follow you.', 'flower', ['#c8d8e8', '#4a6a8a'], 60),
   material('bloom-silk', 'Bloom Silk', 'Silk spun from vault bloom. It shimmers when nobody is looking at it.', 'sheet', ['#c8d8e8', '#7fd8ff'], 150),
-  material('vault-trace', 'Vault Trace', 'Residue from the deepest chambers. It feels like being looked at from below.', 'shard', ['#7fd8ff', '#0a1a2a'], 110),
-  material('copper-wire', 'Copper Wire', 'Copper stripped off a cable drum by the Cut. Half the Ward is wired with it, and most of that half is not supposed to be.', 'coil', ['#c8743a', '#5a2e14'], 4),
-  material('brass-fittings', 'Brass Fittings', 'Gears, pins and bushings knocked off an old lock motor. Green with age and still true.', 'cell', ['#c8a23a', '#4a6a3a'], 10),
+  material('vault-trace', 'Vault Trace', 'Residue from under the W1 pressure vessel. It feels like being looked at from below.', 'shard', ['#7fd8ff', '#0a1a2a'], 110),
+  material('copper-wire', 'Copper Wire', 'Copper stripped off an old signal drum. Half of Block 12 is wired with it, and most of that half is not supposed to be.', 'coil', ['#c8743a', '#5a2e14'], 4),
+  material('brass-fittings', 'Brass Fittings', 'Gears, pins and bushings knocked off an old sluice motor. Green with age and still true.', 'cell', ['#c8a23a', '#4a6a3a'], 10),
   material('bearing-steel', 'Bearing Steel', 'Races and balls from a crusher housing. They roll downhill, and occasionally up it.', 'rotor', ['#9aa4ae', '#3a4048'], 22),
   material('hull-rivets', 'Hull Rivets', 'Fist-sized rivets cut from a seam. Each one held back the sea for eighty years, more or less.', 'scrap', ['#6a5a4a', '#c79bff'], 34),
   material('induction-coil', 'Induction Coil', 'Stripped wire wound tight round a ferrite core. It hums whenever you walk past a socket.', 'coil', ['#c8743a', '#7a3e1a'], 12),
-  material('servo', 'Servo', 'Lock-motor fittings rebuilt into a small servo. It twitches when you hold it.', 'servo', ['#c8a23a', '#6a5a2a'], 26),
+  material('servo', 'Servo', 'Sluice-motor fittings rebuilt into a small servo. It twitches when you hold it.', 'servo', ['#c8a23a', '#6a5a2a'], 26),
   material('gyro-stabiliser', 'Gyro Stabiliser', 'Bearing races ground true and spun up in a sealed housing. It refuses to fall over.', 'rotor', ['#9aa4ae', '#5a6068'], 52),
-  material('cell-mesh', 'Cell Mesh', 'Directorate containment mesh from a sprung cell door. Whatever was behind it pushed outwards.', 'panel', ['#d8d6cc', '#d8322a'], 50),
+  material('cell-mesh', 'Cell Mesh', 'MCorp containment mesh from a sprung cell door. Whatever was behind it pushed outwards.', 'panel', ['#d8d6cc', '#d8322a'], 50),
   material('day-old-loaf', 'Day-old Loaf', "Too hard to eat on its own. Good for soaking up broth.", 'loaf', ['#c8a060', '#7a5a2a'], 2),
 ];
 
-export const WARD_FOOD: readonly ItemDefinition[] = [
-  food('smoked-eel', 'Smoked Eel', 'Brined, smoked and chewy. A Ward staple.', 'eel', ['#6a4a2a', '#2a1a10'], 9, 8),
+export const PROVISIONS: readonly ItemDefinition[] = [
+  food('smoked-eel', 'Smoked Eel', 'Brined, smoked and chewy. Uma’s best seller.', 'eel', ['#6a4a2a', '#2a1a10'], 9, 8),
   boosted(medicine('greens-poultice', 'Greens Poultice', 'Mashed greens bound with trace dust. It stings, then it helps.', 'gel', ['#7cf29a', '#1f5f35'], 10, 3, 'Apply'), { armor: 2, hazardShielding: 2 }, 3),
-  food('noodle-bowl', 'Bowl of Noodles', "Vance's broth, noodles and whatever came in on the train.", 'bowl', ['#e8c070', '#8a5a2a'], 15, 10),
-  food('eel-pie', 'Eel Pie', "Ostrowski's crust, a basin eel inside. A head pokes through the top. Tradition, apparently.", 'pie', ['#c8904a', '#4a3020'], 24, 16),
+  food('noodle-bowl', 'Bowl of Noodles', 'Broth, noodles and whatever came in on the last tram.', 'bowl', ['#e8c070', '#8a5a2a'], 15, 10),
+  food('eel-pie', 'Eel Pie', 'A vat-yeast crust with a canal eel inside. A head pokes through the top. Tradition, apparently.', 'pie', ['#c8904a', '#4a3020'], 24, 16),
   boosted(medicine('culture-salve', 'Culture Salve', 'A cool grey paste that knits skin while you watch.', 'tin', ['#d8d0b8', '#e8a21c'], 70, 8, 'Apply'), { armor: 8, deflection: 8 }, 4),
   food('culture-cutlet', 'Culture Cutlet', 'Lab culture, breaded and fried. Officially it is not food. Unofficially it is the Thursday special.', 'dish', ['#c8923c', '#8a9a7a'], 60, 22),
   food('tide-broth', 'Tide Broth', 'Eel and tide weed. It tastes of the sea and of something underneath the sea.', 'bowl', ['#2a4a3a', '#c79bff'], 70, 26, 'Drink'),
   boosted(medicine('tide-tincture', 'Tide Tincture', 'Tide weed steeped over hull trace. It sloshes the wrong way in the bottle, and so do you, harder.', 'vial', ['#6a8a4a', '#c79bff'], 100, 12), { power: 5, accuracy: 5, focus: 5 }, 4),
   food('moss-pasty', 'Red Moss Pasty', "Red moss baked into yesterday's loaf. It is warm in the middle. It is warm in the middle for a long time.", 'pie', ['#c8a060', '#8a2a22'], 90, 32),
-  food('bloom-chowder', 'Bloom Chowder', 'Vault bloom and basin eel in a pale broth. The petals all face the spoon.', 'bowl', ['#c8d8e8', '#2a3a3a'], 150, 40, 'Drink'),
-  boosted(medicine('red-salve', 'Red Salve', 'A Directorate field salve, made from what grows by the cells. It works. Do not ask how.', 'tin', ['#d8322a', '#3a0a08'], 160, 13, 'Apply'), { power: 8, accuracy: 8, focus: 8 }, 4),
+  food('bloom-chowder', 'Bloom Chowder', 'Vault bloom and canal eel in a pale broth. The petals all face the spoon.', 'bowl', ['#c8d8e8', '#2a3a3a'], 150, 40, 'Drink'),
+  boosted(medicine('red-salve', 'Red Salve', 'An MCorp field salve, made from what grows by the beds. It works. Do not ask how.', 'tin', ['#d8322a', '#3a0a08'], 160, 13, 'Apply'), { power: 8, accuracy: 8, focus: 8 }, 4),
   boosted(medicine('bloom-elixir', 'Bloom Distillate', 'Distilled vault bloom. You feel very well, and very watched.', 'vial', ['#c8d8e8', '#7fd8ff'], 260, 16), { armor: 16, deflection: 16, cognitiveWard: 16, hazardShielding: 6 }, 5),
-  boosted(medicine('grip-tincture', 'Grip Tincture', "Marta's tincture of hand-leaf. Your fingers close a moment before you tell them to.", 'vial', ['#b6ff4f', '#3a5a2a'], 26, 5), { power: 2, accuracy: 2, focus: 2 }, 3),
+  boosted(medicine('grip-tincture', 'Grip Tincture', 'A tincture of hand-leaf. Your fingers close a moment before you tell them to.', 'vial', ['#b6ff4f', '#3a5a2a'], 26, 5), { power: 2, accuracy: 2, focus: 2 }, 3),
   boosted(medicine('amber-tincture', 'Amber Tincture', 'Culture and amber residue, cooked clear. It is warm going down and it keeps you warm after. Do not ask what remembers.', 'vial', ['#e8a21c', '#3a2a10'], 60, 6), { power: 4, accuracy: 4, focus: 4 }, 4),
   boosted(medicine('reed-tonic', 'Reed Tonic', 'Bitter green tonic with a bright sediment that never settles. Do not shake.', 'vial', ['#3fe0b0', '#1a4a3a'], 40, 5), { cognitiveWard: 5, insight: 2 }, 3),
 ];
@@ -160,8 +160,8 @@ export const MATERIAL_LADDER: readonly Material[] = [
     glow: '#20da99',
     skirmisher: 'Runner',
     warden: 'Null',
-    origin: 'Laminated basin iron. Heavy, honest and slightly damp.',
-    clothOrigin: 'Ballistic cloth, resin-set against the basin damp. It mostly works.',
+    origin: 'Laminated canal iron. Heavy, honest and slightly damp.',
+    clothOrigin: 'Ballistic cloth, resin-set against the canal damp. It mostly works.',
     value: 60,
     experience: 1.6,
   },
@@ -179,7 +179,7 @@ export const MATERIAL_LADDER: readonly Material[] = [
     glow: '#ff811b',
     skirmisher: 'Rigger',
     warden: 'Vigil',
-    origin: 'Scrapyard plasteel, pressed hot in the crusher shed.',
+    origin: 'Scrap Row plasteel, pressed hot on a servo press.',
     clothOrigin: 'Woven from lab culture. It is warmer than it should be.',
     value: 140,
     experience: 3.5,
@@ -198,8 +198,8 @@ export const MATERIAL_LADDER: readonly Material[] = [
     glow: '#8535ff',
     skirmisher: 'Slipway',
     warden: 'Tidewarden',
-    origin: 'Cut from hulls that never left the Fringe.',
-    clothOrigin: 'Tide polymer from the Fringe sail lofts.',
+    origin: 'Cut from barges that never left the outfall.',
+    clothOrigin: 'Tide polymer, cured on the drying rails at Rinse Row.',
     value: 260,
     experience: 5.8,
   },
@@ -217,8 +217,8 @@ export const MATERIAL_LADDER: readonly Material[] = [
     glow: '#ff186d',
     skirmisher: 'Cordon',
     warden: 'Redline',
-    origin: 'Directorate issue, once. The serial numbers are filed off.',
-    clothOrigin: 'Red mesh off the Secure Wing. It hums near the cells.',
+    origin: 'MCorp issue, once. The serial numbers are filed off.',
+    clothOrigin: 'Red mesh out of a quarantine ward. It hums near the beds.',
     value: 460,
     experience: 8,
   },
@@ -432,9 +432,26 @@ export function ladderWeaponId(tier: Material, kind: WeaponKind): string {
 
 export const ladderArmourId = (tier: Material, motif: GearMotif, slot: ArmourSlot): string => armourIdOf(tier, motif, slot);
 
+const SITE_ISSUE: Readonly<Record<string, string>> = {
+  'scrap-shock-baton': 'An insulated stun rod with twin capacitor rails. MCorp issue.',
+  'scrap-coil-pistol': 'Three induction rings accelerate a tungsten dart through the muzzle.',
+  'scrap-psi-focus': 'A neural loop housing an isolated fragment of anomalous tissue.',
+  'scrap-carapace': 'Segmented trauma plates with a live biometric display over the sternum.',
+  'scrap-gauntlets': 'Shielded gloves with a hard disconnect for the neural bus.',
+};
+
+const SITE_COLORS: readonly [string, string] = ['#394764', '#131c30'];
+
+function siteIssued(item: ItemDefinition): ItemDefinition {
+  const examine = SITE_ISSUE[item.id];
+  if (!examine || !item.equipment) return item;
+  const [primary, secondary] = SITE_COLORS;
+  return { ...item, examine, iconColors: SITE_COLORS, equipment: { ...item.equipment, visual: { ...item.equipment.visual, primary, secondary, emissive: '#46e7ff', siteIssue: true } } };
+}
+
 const LADDERS = MATERIAL_LADDER.map(ladderGear);
 
-export const WARD_GEAR: readonly ItemDefinition[] = LADDERS.flatMap((ladder) => ladder.items);
+export const LADDER_GEAR: readonly ItemDefinition[] = LADDERS.flatMap((ladder) => ladder.items.map(siteIssued));
 
 interface KitTier {
   readonly numeral: string;
@@ -462,7 +479,7 @@ interface KitLine {
 export const KIT_TIERS: readonly KitTier[] = [
   { numeral: 'I', level: 8, fittings: { 'copper-wire': 1 }, overdrive: 'scrap-plating', optics: 'rag-bundle', tuning: 'trace-dust', boost: 2, experience: 1.2, value: 12, note: 'Held together with copper wire and optimism.' },
   { numeral: 'II', level: 20, fittings: { 'induction-coil': 1 }, overdrive: 'ferro-plating', optics: 'ballistic-cloth', tuning: 'culvert-trace', boost: 3, experience: 6, value: 30, note: 'Wound round an induction coil, with a ferro clamp that will outlive you.' },
-  { numeral: 'III', level: 30, fittings: { servo: 1 }, overdrive: 'plasteel-plating', optics: 'synth-weave', tuning: 'amber-trace', boost: 4, experience: 10, value: 60, note: 'Driven by a rebuilt lock-motor servo, still green at the edges. It holds true.' },
+  { numeral: 'III', level: 30, fittings: { servo: 1 }, overdrive: 'plasteel-plating', optics: 'synth-weave', tuning: 'amber-trace', boost: 4, experience: 10, value: 60, note: 'Driven by a rebuilt sluice-motor servo, still green at the edges. It holds true.' },
   { numeral: 'IV', level: 40, fittings: { 'gyro-stabiliser': 1 }, overdrive: 'duralloy-plating', optics: 'tide-polymer', tuning: 'hull-trace', boost: 5, experience: 14, value: 100, note: 'Seated on a gyro stabiliser ground from crusher steel. It never wobbles.' },
   { numeral: 'V', level: 45, fittings: { 'cell-mesh': 1, 'hull-rivets': 1 }, overdrive: 'sinter-plating', optics: 'red-mesh', tuning: 'red-trace', boost: 8, experience: 16, value: 150, note: 'Wrapped in cell mesh and pinned with hull rivets, each of which held back the sea once. Nobody signed it out.' },
 ];
@@ -475,7 +492,7 @@ const KIT_LINES: readonly KitLine[] = [
 
 const kitId = (line: KitLine, tierIndex: number): string => `${line.key}-kit-${tierIndex + 1}`;
 
-export const WARD_KITS: readonly ItemDefinition[] = KIT_LINES.flatMap((line) =>
+export const FIELD_KITS: readonly ItemDefinition[] = KIT_LINES.flatMap((line) =>
   KIT_TIERS.map((tier, index) => kit(kitId(line, index), `${line.name} Kit ${tier.numeral}`, `${line.examine} ${tier.note} It does not stack with tinctures.`, line.icon, line.colors, tier.value, { [line.stat]: tier.boost })),
 );
 
@@ -525,9 +542,9 @@ function retiredLadderIds(tier: Material): [string, string][] {
   return [...weapons, ...armour];
 }
 
-export const RENAMED_WARD_ITEMS: ReadonlyMap<string, string> = new Map([...RETIRED_COMPONENTS, ...MATERIAL_LADDER.flatMap(retiredLadderIds)].filter(([from, to]) => from !== to));
+export const RENAMED_ITEMS: ReadonlyMap<string, string> = new Map([...RETIRED_COMPONENTS, ...MATERIAL_LADDER.flatMap(retiredLadderIds)].filter(([from, to]) => from !== to));
 
-export const WARD_RECIPES: readonly RecipeDefinition[] = [
+export const WORKSHOP_RECIPES: readonly RecipeDefinition[] = [
   recipe('refinery', 'refining', 'scrap-plating', 1, { 'scrap-metal': 2 }, 0.9),
   recipe('refinery', 'refining', 'ferro-plating', 10, { 'silt-iron': 2 }, 1.4),
   recipe('refinery', 'refining', 'ballistic-cloth', 10, { 'reed-bundle': 2 }, 1.4),
@@ -559,10 +576,4 @@ export const WARD_RECIPES: readonly RecipeDefinition[] = [
   recipe('synthesiser', 'biochemistry', 'bloom-elixir', 52, { 'vault-bloom': 2, 'vault-trace': 1 }, 14.6),
   ...KIT_RECIPES,
   ...LADDERS.flatMap((ladder) => ladder.recipes),
-];
-
-export const WARD_UNIQUES: readonly ItemDefinition[] = [
-  gear({ id: 'ratcatchers-gloves', name: "Ratcatcher's Gloves", examine: 'Thick old gloves with a lot of tooth marks. One rat was wearing them.', rarity: 'restricted', icon: 'gloves', slot: 'hands', stats: { armor: 2, accuracy: 1 }, requires: {}, visual: { primary: '#5a4a3a', secondary: '#2a2018' }, value: 40, unique: true }),
-  gear({ id: 'feather-cap', name: 'Feather Cap', examine: 'A cap a pigeon somehow built a nest in. It suits you.', rarity: 'restricted', icon: 'hood', slot: 'head', stats: { deflection: 2 }, requires: {}, visual: { primary: '#7a7f8a', secondary: '#4a8a6a', motif: 'skirmisher' }, value: 40, unique: true }),
-  gear({ id: 'strays-collar', name: "Stray's Collar", examine: 'A red leather collar with a brass tag that just says GOOD.', rarity: 'restricted', icon: 'collar', slot: 'utility', stats: { cognitiveWard: 2, armor: 1 }, requires: {}, visual: { primary: '#c84a4a', secondary: '#d8a03a' }, value: 60, unique: true }),
 ];

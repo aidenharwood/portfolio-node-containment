@@ -1,44 +1,9 @@
 import type { DialogueDefinition, DialogueNode, DialogueOption } from '../../dialogue/dialogue.ts';
-import type { ItemDefinition, ItemIconShape } from '../../gear/items.ts';
 import type { Condition } from '../../rules/conditions.ts';
 import type { GameEffect } from '../../rules/effects.ts';
-import type { WorldObjectDefinition } from '../../world/entities.ts';
-import { DRESSING_THEMES } from '../prefabs/types.ts';
 
 export const active = (questId: string, stepId?: string): Condition => ({ type: 'questActive', questId, ...(stepId ? { stepId } : {}) });
 export const completed = (questId: string): Condition => ({ type: 'questCompleted', questId });
-
-export const questItem = (id: string, name: string, examine: string, icon: ItemIconShape, colors: readonly [string, string]): ItemDefinition => ({
-  id,
-  name,
-  examine,
-  category: 'quest',
-  rarity: 'issued',
-  icon,
-  iconColors: colors,
-  maxStack: 1,
-  value: 0,
-});
-
-export const questObject = (
-  id: string,
-  name: string,
-  examine: string,
-  model: WorldObjectDefinition['model'],
-  verb: string,
-  conditions: readonly Condition[],
-  failureText: string,
-  effects: readonly GameEffect[],
-  blocksMovement = true,
-): WorldObjectDefinition => ({
-  id,
-  name,
-  examine,
-  model,
-  blocksMovement,
-  furnishing: { mount: 'free', homes: DRESSING_THEMES },
-  interactions: [{ verb, conditions, failureText, effects }],
-});
 
 export const say = (text: string, next: string | null = null): DialogueNode => ({ speaker: 'npc', text, next });
 export const bye: DialogueOption = { text: 'Goodbye.', next: null };

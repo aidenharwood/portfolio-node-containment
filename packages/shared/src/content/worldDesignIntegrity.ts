@@ -3,13 +3,10 @@ import { isSafeIn, parseTileLayout, type DistrictDefinition, type ObjectPlacemen
 import type { WorldObjectDefinition } from '../world/entities.ts';
 import { isWallFixture, objectFootprintTiles } from '../world/footprint.ts';
 import { CARDINAL_OFFSETS, chebyshevDistance, rectContains, tileKey, type Facing, type TilePoint } from '../world/geometry.ts';
-import type { LandMap } from '../world/landPlan.ts';
 import type { ResolvedLevel } from '../world/levelLayout.ts';
-import { CLIFF_DROP, TILE_KINDS } from '../world/tiles.ts';
+import { SHEER_DROP, TILE_KINDS } from '../world/tiles.ts';
 import type { GameContent } from './gameContent.ts';
 import { findFootprintIssues } from './footprintIntegrity.ts';
-import { findLandIssues } from './landIntegrity.ts';
-import { overworldLevelOf } from './overworldIntegrity.ts';
 import { findPlayerScaleIssues } from './playerScaleIntegrity.ts';
 
 export const MIN_EXIT_WIDTH = 9;
@@ -40,8 +37,7 @@ function findExitIssues(district: DistrictDefinition, level: ResolvedLevel, repo
   for (const [exitId, exit] of exits) {
     if (!exit.gate && exit.tiles.length < MIN_EXIT_WIDTH) report(`exit "${exitId}" is ${exit.tiles.length} wide; open exits need ${MIN_EXIT_WIDTH}`);
   }
-  if (district.square) return;
-  if (level.definition.districts.length > 1 && exits.length < 2 && !district.deadEnd && !district.reachedOnlyByTram) {
+  if (level.definition.districts.length > 1 && exits.length < 2 && !district.deadEnd) {
     report(`has ${exits.length} exit(s); a district needs two ways in unless it is a dead end`);
   }
 }
@@ -77,17 +73,10 @@ function findTrackIssues(content: GameContent, district: DistrictDefinition, lay
   }
 }
 
-function isBareLand(land: LandMap | undefined, point: TilePoint): boolean {
-  if (!land || point.x < 0 || point.y < 0 || point.x >= land.width || point.y >= land.height) return false;
-  const kind = land.tileAt(point);
-  return kind !== 'void' && !TILE_KINDS[kind].walkable;
-}
-
 function findSeamIssues(level: ResolvedLevel, rebuilt: ReadonlySet<DistrictId>, issues: string[]): void {
   const openToVoid = new Map<DistrictId, TilePoint>();
   const { layout } = level;
-  const { land } = level.definition;
-  const opensOntoVoid = (point: TilePoint): boolean => layout.tileAt(point) === 'void' && !isBareLand(land, point);
+  const opensOntoVoid = (point: TilePoint): boolean => layout.tileAt(point) === 'void';
   for (let y = 0; y < layout.height; y++) {
     for (let x = 0; x < layout.width; x++) {
       const districtId = layout.districtAt({ x, y });
@@ -114,7 +103,7 @@ export function findTerrainSeamIssues(level: Pick<ResolvedLevel, 'id' | 'layout'
         const there = { x: x + offset.x, y: y + offset.y };
         if (!isWalkableTile(layout, there)) continue;
         const drop = Math.abs(layout.heightAt(here) - layout.heightAt(there));
-        if (drop < CLIFF_DROP) continue;
+        if (drop < SHEER_DROP) continue;
         const owners = [layout.districtAt(here) ?? 'a connector', layout.districtAt(there) ?? 'a connector'].sort().join(' and ');
         if (reported.has(owners)) continue;
         reported.add(owners);
@@ -172,60 +161,6 @@ function findLineIssues(content: GameContent, issues: string[]): void {
   }
 }
 
-interface DistrictGraph {
-  readonly hops: ReadonlyMap<DistrictId, number>;
-  readonly neighbours: ReadonlyMap<DistrictId, ReadonlySet<DistrictId>>;
-}
-
-function districtGraphOf(level: ResolvedLevel): DistrictGraph {
-  const { layout } = level;
-  const neighbours = new Map<DistrictId, Set<DistrictId>>();
-  const join = (a: DistrictId, b: DistrictId) => neighbours.set(a, (neighbours.get(a) ?? new Set()).add(b));
-  const forward: readonly TilePoint[] = [
-    { x: 1, y: 0 },
-    { x: 0, y: 1 },
-  ];
-  for (let y = 0; y < layout.height; y++) {
-    for (let x = 0; x < layout.width; x++) {
-      const here = layout.districtAt({ x, y });
-      if (here === undefined || !isWalkableTile(layout, { x, y })) continue;
-      for (const offset of forward) {
-        const point = { x: x + offset.x, y: y + offset.y };
-        const there = layout.districtAt(point);
-        if (there === undefined || there === here || !isWalkableTile(layout, point)) continue;
-        join(here, there);
-        join(there, here);
-      }
-    }
-  }
-  const start = layout.districtAt(level.spawn);
-  const hops = new Map<DistrictId, number>();
-  const queue: DistrictId[] = start === undefined ? [] : [start];
-  if (start !== undefined) hops.set(start, 0);
-  for (let index = 0; index < queue.length; index++) {
-    const current = queue[index] as DistrictId;
-    for (const next of neighbours.get(current) ?? []) {
-      if (hops.has(next)) continue;
-      hops.set(next, (hops.get(current) as number) + 1);
-      queue.push(next);
-    }
-  }
-  return { hops, neighbours };
-}
-
-function findTierIssues(content: GameContent, level: ResolvedLevel, rebuilt: ReadonlySet<DistrictId>, issues: string[]): void {
-  const { hops, neighbours } = districtGraphOf(level);
-  for (const [districtId, distance] of hops) {
-    const district = content.districts.get(districtId);
-    if (!district || distance === 0 || !rebuilt.has(districtId)) continue;
-    const inward = [...(neighbours.get(districtId) ?? [])].filter((neighbour) => hops.get(neighbour) === distance - 1);
-    const gentlest = Math.min(...inward.map((neighbour) => content.districts.get(neighbour)?.tier ?? Infinity));
-    if (gentlest > district.tier) {
-      issues.push(`district ${districtId}: tier ${district.tier} lies beyond tier ${gentlest} on the way out from the spawn; tier must not fall with distance`);
-    }
-  }
-}
-
 const BACK_EDGE_OFFSET: Record<Facing, TilePoint> = { south: { x: 0, y: -1 }, north: { x: 0, y: 1 }, east: { x: -1, y: 0 }, west: { x: 1, y: 0 } };
 
 const isWallTile = (level: ResolvedLevel, point: TilePoint): boolean => TILE_KINDS[level.layout.tileAt(point)].structure === 'wall';
@@ -273,12 +208,10 @@ export function findWorldDesignIssues(content: GameContent): string[] {
     if (rebuilt.size === 0) continue;
     findSeamIssues(level, rebuilt, issues);
     issues.push(...findTerrainSeamIssues(level));
-    findTierIssues(content, level, rebuilt, issues);
     findFixtureIssues(content, level, issues);
   }
   findLineIssues(content, issues);
   issues.push(...findFootprintIssues(content));
-  issues.push(...findLandIssues(content));
   issues.push(...findPlayerScaleIssues(content));
   return issues;
 }

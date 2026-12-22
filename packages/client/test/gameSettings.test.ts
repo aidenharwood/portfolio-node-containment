@@ -14,8 +14,6 @@ import {
   samplesFor,
   SettingsStore,
   shadowMapSizeFor,
-  VIEW_DISTANCES,
-  viewReachFor,
 } from '../src/state/gameSettings.ts';
 
 test('stored settings fall back to defaults for anything missing or malformed', () => {
@@ -95,20 +93,6 @@ test('a profile saved on Ultra before HD mode existed stays on Ultra, and any ot
   assert.equal(normalizeSettings({}).hd, false);
 });
 
-test('each preset reaches further, and older settings keep the reach their resolution gave them', () => {
-  assert.deepEqual(
-    (['low', 'medium', 'high', 'ultra'] as const).map((preset) => PRESET_SETTINGS[preset].viewDistance),
-    VIEW_DISTANCES,
-  );
-  assert.deepEqual(VIEW_DISTANCES.map(viewReachFor), [600, 900, 1300, 1600]);
-  assert.equal(DEFAULT_SETTINGS.viewDistance, 'vast');
-  assert.equal(normalizeSettings({ viewDistance: 'extreme' }).viewDistance, 'extreme');
-  assert.equal(normalizeSettings({ viewDistance: 'endless' }).viewDistance, 'vast');
-  assert.equal(normalizeSettings({ renderScale: 'native' }).viewDistance, 'extreme');
-  assert.equal(normalizeSettings({ renderScale: 'performance', viewDistance: 'vast' }).viewDistance, 'vast');
-  assert.equal(presetOf({ ...DEFAULT_SETTINGS, viewDistance: 'near' }), 'custom');
-});
-
 test('frame caps turn into a minimum interval between frames', () => {
   assert.equal(frameIntervalFor('uncapped'), 0);
   assert.equal(frameIntervalFor('30'), 1000 / 30);
@@ -120,7 +104,10 @@ test('constrained devices default to the Medium preset and fall back to it for a
   assert.equal(presetOf(CONSTRAINED_DEFAULT_SETTINGS), 'medium');
   assert.deepEqual(normalizeSettings(null, CONSTRAINED_DEFAULT_SETTINGS), CONSTRAINED_DEFAULT_SETTINGS);
   assert.deepEqual(normalizeSettings({ shadows: 'high' }, CONSTRAINED_DEFAULT_SETTINGS), { ...CONSTRAINED_DEFAULT_SETTINGS, shadows: 'high' });
-  assert.equal(normalizeSettings({ renderScale: 'sharp' }, CONSTRAINED_DEFAULT_SETTINGS).viewDistance, 'vast');
+});
+
+test('a setting the game no longer has is dropped from what was stored', () => {
+  assert.equal('viewDistance' in normalizeSettings({ viewDistance: 'extreme' }), false);
 });
 
 test('a settings store resets to the defaults it was made with', () => {

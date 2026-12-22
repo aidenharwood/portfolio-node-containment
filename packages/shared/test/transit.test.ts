@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { GAME_CONTENT, resolveLevel, type DistrictDefinition, type GameContent, type LevelDefinition } from '../src/index.ts';
+import { findTramIssues, GAME_CONTENT, isStationKnown, resolveLevel, tramStops, type DistrictDefinition, type GameContent, type LevelDefinition } from '../src/index.ts';
 import { furnish } from '../src/content/districts/furnish.ts';
 import { findPlacementIssues } from '../src/content/placementIntegrity.ts';
 import { drawBlueprint, room } from '../src/world/blueprint.ts';
@@ -20,31 +20,12 @@ describe('transit catalog', () => {
     }
   });
 
-  test('every bridge and catwalk piece is a walkable deck', () => {
-    assert.deepEqual(piecesOf('bridge'), ['bridge-end-left', 'bridge-end-right', 'bridge-span']);
-    assert.deepEqual(piecesOf('catwalk'), ['catwalk-end', 'catwalk-span']);
-    for (const objectId of [...piecesOf('bridge'), ...piecesOf('catwalk')]) {
-      const definition = GAME_CONTENT.worldObjects.get(objectId);
-      assert.equal(definition?.deck, true, objectId);
-      assert.equal(definition?.blocksMovement, false, objectId);
-    }
-  });
-
-  test('the departure board is an examine-only wall fitting at home in a transit room', () => {
-    const board = GAME_CONTENT.worldObjects.get('departure-board');
-    assert.deepEqual(board?.interactions, []);
-    assert.equal(board?.furnishing?.mount, 'wall');
-    assert.ok(board?.furnishing?.homes.includes('transit'));
-  });
-
-  test('a transit terminal can hold the tram car, a departure board and benches without placement issues', () => {
+  test('a transit terminal can hold the tram car and benches without placement issues', () => {
     const plan = drawBlueprint({ width: 30, height: 22 }, [room('terminal', 1, 1, 24, 18, 'plating')]);
     const raw: DistrictDefinition = {
       id: 'test-terminal',
       name: 'Test Terminal',
       subtitle: '',
-      tier: 1,
-      region: [...GAME_CONTENT.regions.keys()][0] as string,
       map: plan.map,
       rooms: plan.rooms,
       exits: plan.exits,
@@ -52,7 +33,6 @@ describe('transit catalog', () => {
       areas: [],
       npcs: [],
       objects: [
-        { instanceId: 'board', objectId: 'departure-board', position: plan.at('terminal', 4, 0), facing: 'south' },
         { instanceId: 'bench-a', objectId: 'street-bench', position: plan.at('terminal', 4, 6), facing: 'south' },
         { instanceId: 'bench-b', objectId: 'street-bench', position: plan.at('terminal', 14, 6), facing: 'south' },
       ],
@@ -63,7 +43,6 @@ describe('transit catalog', () => {
     const level: LevelDefinition = {
       id: 'test-terminal-level',
       name: 'Test',
-      kind: 'floor',
       depth: 0,
       districts: [{ districtId: district.id, origin: { x: 0, y: 0 } }],
       connectors: [],
@@ -74,5 +53,20 @@ describe('transit catalog', () => {
     assert.equal(resolved.objects.filter((object) => object.instanceId.startsWith('car/')).length, 12);
     const content = { ...GAME_CONTENT, districts, levels: new Map([[level.id, resolved]]), levelOfDistrict: new Map([[district.id, level.id]]) } as GameContent;
     assert.deepEqual(findPlacementIssues(content), []);
+  });
+});
+
+describe('the Night Express', () => {
+  const network = GAME_CONTENT.tram;
+
+  test('runs between the Spill and Floodline on sound track', () => {
+    assert.deepEqual([...network.lines.keys()], ['night-express']);
+    assert.deepEqual([...network.stations.values()].map(({ id, levelId }) => [id, levelId]), [['spill-station', 'floodline'], ['floodline-station', 'floodline']]);
+    assert.equal(tramStops(network, 'spill-station', 'floodline-station'), 1);
+    assert.deepEqual(findTramIssues(GAME_CONTENT), []);
+  });
+
+  test('is known to a new arrival at Floodline only, until they walk into the other terminal', () => {
+    assert.deepEqual([...network.stations.keys()].filter((stationId) => isStationKnown(network, stationId, () => false)), ['floodline-station']);
   });
 });

@@ -264,7 +264,7 @@ export const riotFrame = creature<keyof typeof FRAME_BONES>({
         ribbon(b, face, [[-24, -36], [24, -36], [24, 36], [-24, 36]], 3, METAL.whiteLight, { closed: true, lift: 0.4 });
         hazard(b, { ...face, centre: [72, 120, 4] }, [44, 9], 5);
         hazard(b, { ...face, centre: [72, 68, 4] }, [44, 9], 5);
-        symbol(b, face, 'directorate', { cell: 2.6, lift: 0.5 }, METAL.whiteLight);
+        symbol(b, face, 'mcorp', { cell: 2.6, lift: 0.5 }, METAL.whiteLight);
         cube(b, [63, 92, 6], [6, 14, 10], 1, slabLook(GREY));
       });
       if (side === -1) on(fore, () => {

@@ -1,13 +1,9 @@
 import { walkingGrids } from './cityPaths.ts';
-import { FLOODLINE, WORKS, CLINIC, findPath, samePoint, walkableTilesNear, type TilePoint } from '@containment/shared';
+import { findPath, samePoint, walkableTilesNear, type TilePoint } from '@containment/shared';
 import type { ActiveZone } from './worldState.ts';
-
-export const hasStreetPlan = (id: string): boolean => id === FLOODLINE || id === WORKS || id === CLINIC;
 
 type Floor = Pick<ActiveZone, 'definition' | 'grid'>;
 
-// A local waypoint temporarily takes the place of the journal's floor arrows.
-// Include the origin because the renderer puts a chevron between each pair.
 export class FacilityRoute {
   private floorId: string | null = null;
   private path: readonly TilePoint[] | null = null;
@@ -18,14 +14,14 @@ export class FacilityRoute {
   }
 
   pin(zone: Floor, from: TilePoint, point: TilePoint): void {
-    const { id, scene } = zone.definition;
-    if (!hasStreetPlan(id) || point.x < 0 || point.y < 0 || point.x >= scene.width || point.y >= scene.height) return;
+    const { width, height } = zone.definition.layout;
+    if (point.x < 0 || point.y < 0 || point.x >= width || point.y >= height) return;
     const to = walkableTilesNear(zone.grid, point, from)[0];
     if (to) this.plan(zone, from, to);
   }
 
   private plan(zone: Floor, from: TilePoint, to: TilePoint): void {
-    const { width, height } = zone.definition.scene;
+    const { width, height } = zone.definition.layout;
     this.clear();
     for (const grid of walkingGrids(zone.definition, zone.grid, from, to)) {
       const steps = findPath(grid, { from, to, maxSearchNodes: width * height });

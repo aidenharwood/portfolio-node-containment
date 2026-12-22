@@ -53,11 +53,14 @@ export function refreshContractLedger(
   for (const cadence of CONTRACT_CADENCES) {
     const period = contractPeriod(cadence, now);
     const board = ledger[cadence];
-    if (board && board.period === period && board.entries.length > 0) continue;
-    const eligible = [...catalog.values()].filter((contract) => contract.cadence === cadence && isEligible(contract));
-    const offered = rollContracts(eligible, CONTRACTS_OFFERED[cadence], seedFrom(`${characterId}:${cadence}:${period}`));
-    if (board && board.period === period && offered.length === 0) continue;
-    next = { ...next, [cadence]: { period, entries: offered.map((contract) => ({ contractId: contract.id, progress: 0, claimed: false })) } };
+    const current = board?.period === period ? board.entries : undefined;
+    const kept = (current ?? []).filter(({ contractId }) => catalog.has(contractId));
+    const intact = kept.length === current?.length;
+    if (intact && kept.length > 0) continue;
+    const eligible = [...catalog.values()].filter((contract) => contract.cadence === cadence && isEligible(contract) && !kept.some(({ contractId }) => contractId === contract.id));
+    const offered = rollContracts(eligible, CONTRACTS_OFFERED[cadence] - kept.length, seedFrom(`${characterId}:${cadence}:${period}`));
+    if (intact && offered.length === 0) continue;
+    next = { ...next, [cadence]: { period, entries: [...kept, ...offered.map((contract) => ({ contractId: contract.id, progress: 0, claimed: false }))] } };
     if (offered.length > 0) rolled.push(cadence);
   }
   return { ledger: next, rolled };

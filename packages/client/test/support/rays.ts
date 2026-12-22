@@ -2,7 +2,6 @@ import type { TileKindId } from '@containment/shared';
 import type { BufferGeometry } from 'three';
 import { BatchSheet } from '../../src/render/world/batchSheet.ts';
 import { interiorMaskOf } from '../../src/render/world/chunkStructure.ts';
-import type { BatchLayerName } from '../../src/render/world/fadeBatch.ts';
 import type { OwnedLayout } from '../../src/render/world/ownedLayout.ts';
 
 export type Vec = readonly [number, number, number];
@@ -36,7 +35,7 @@ export function hitsBetween(geometry: BufferGeometry | null | undefined, from: V
 }
 
 export class Cast {
-  private readonly layers: Partial<Record<BatchLayerName, BufferGeometry>>;
+  private readonly layers: Partial<Record<'solid' | 'emissive' | 'glass', BufferGeometry>>;
 
   constructor(sheet: BatchSheet) {
     const { layers } = sheet.parts();
@@ -65,9 +64,7 @@ const KINDS: Readonly<Record<string, TileKindId>> = {
   g: 'grass',
   f: 'fence',
   B: 'barrier',
-  R: 'rock',
-  X: 'cliff',
-  Y: 'trees',
+  G: 'glass',
   ':': 'gravel',
 };
 

@@ -83,11 +83,11 @@ export function createLoginScreen(connection: GameConnection): Screen {
         h('h1', { className: 'brand-title' }, 'Containment', h('span', {}, 'Online')),
         form,
       ),
-      h('footer', { className: 'terminal-footer' }, 'Bellwater Lock', h('span', {}, 'Intake cohort 41')),
+      h('footer', { className: 'terminal-footer' }, 'New Meridian', h('span', {}, 'Block 12 intake')),
     ),
     h('div', { className: 'feed-label' },
-      h('span', {}, 'Halcyon'),
-      h('span', {}, 'Neon Row'),
+      h('span', {}, 'Floodline'),
+      h('span', {}, 'Live feed'),
     ),
   );
 

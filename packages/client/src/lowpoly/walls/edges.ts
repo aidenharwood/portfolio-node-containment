@@ -31,13 +31,13 @@ export const railPost: Build = (b) => {
   glint(b, floor(0, RAIL_TALL + 0.04, 0), [0, 0], [0.06, 0.06], 'cold');
 };
 
-export type ParapetStyle = 'cladding' | 'blockwork' | 'brick' | 'directorate';
+export type ParapetStyle = 'cladding' | 'blockwork' | 'brick' | 'corporate';
 
 const PARAPETS: Readonly<Record<ParapetStyle, { readonly wall: Paint; readonly coping: Finish }>> = {
   cladding: { wall: toned('sheeting'), coping: STEEL },
   blockwork: { wall: toned('blocks'), coping: STONE },
   brick: { wall: toned('brick'), coping: STONE },
-  directorate: { wall: toned('paintwork'), coping: DARK },
+  corporate: { wall: toned('paintwork'), coping: DARK },
 };
 const PARAPET_HALF = 0.11;
 const COPING = 0.1;
@@ -46,12 +46,12 @@ export const parapetWall = (style: ParapetStyle): Build => (b) => {
   const { wall, coping } = PARAPETS[style];
   slab(b, [-0.5, -0.02, -PARAPET_HALF], [0.5, RAIL_TALL - COPING, PARAPET_HALF], 0, { front: wall, back: wall, side: null, top: null, bottom: null });
   slab(b, [-0.5, RAIL_TALL - COPING, -PARAPET_HALF - 0.04], [0.5, RAIL_TALL, PARAPET_HALF + 0.04], 0.02, slabLook(coping, { side: null }));
-  if (style === 'directorate') hatchTape(b, south(0, 0.66, PARAPET_HALF), [0, 0], [1, 0.16]);
+  if (style === 'corporate') hatchTape(b, south(0, 0.66, PARAPET_HALF), [0, 0], [1, 0.16]);
 };
 
 export const parapetPost = (style: ParapetStyle): Build => (b) => {
   const { coping } = PARAPETS[style];
-  slab(b, [-0.17, -0.02, -0.17], [0.17, RAIL_TALL + 0.05, 0.17], 0.03, slabLook(style === 'directorate' ? SOFT : coping, { bottom: null }));
+  slab(b, [-0.17, -0.02, -0.17], [0.17, RAIL_TALL + 0.05, 0.17], 0.03, slabLook(style === 'corporate' ? SOFT : coping, { bottom: null }));
 };
 
 export const slabEdge = (style: ParapetStyle): Build => (b) => {

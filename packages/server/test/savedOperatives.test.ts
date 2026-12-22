@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createDefaultDraft, GAME_CONTENT } from '@containment/shared';
+import { countItem, createDefaultDraft, GAME_CONTENT } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
-import { returnUnfinishedTrainee } from '../src/characters/traineePlacement.ts';
 import { restoreLocation } from '../src/characters/storedLocation.ts';
 import { CharacterRepository } from '../src/characters/characterRepository.ts';
 import { openDatabase } from '../src/persistence/database.ts';
@@ -49,7 +48,7 @@ test('both saved position formats in retired areas resume in Floodline', () => {
   }
 });
 
-test('a returning operative keeps gear and coast progress, starts W1 once and can reconnect below', () => {
+test('a returning operative keeps gear and finished quests, starts W1 once and can reconnect below', () => {
   const db = openDatabase(':memory:');
   try {
     db.exec("INSERT INTO accounts VALUES ('old','returning','x',0)");
@@ -64,18 +63,17 @@ test('a returning operative keeps gear and coast progress, starts W1 once and ca
     assert.equal(saved.equipment.primary,'scrap-shock-baton');
     assert.equal(saved.storage[0]?.quantity,150);
     assert.equal(saved.quests['commons-rounds']?.status,'completed');
-    assert.ok(!saved.quests['s09-dead-air']);
+    assert.equal(saved.quests['s09-dead-air']?.status,'completed');
     const id = GAME_CONTENT.newCharacter.startingQuestId!;
     assert.equal(saved.quests[id]?.stepId,'landing');
     const location = {levelId:'stillwater',position:GAME_CONTENT.levels.get('stillwater')!.spawn};
     const steps = GAME_CONTENT.quests.get(id)!.steps;
     const partway = {...saved.quests[id]!, stepId:'isolate',stepIndex:steps.findIndex(step=>step.id==='isolate'),objectiveProgress:[1,0]};
     roster.save({...saved, location, quests:{...saved.quests,[id]:partway}});
-    const next = returnUnfinishedTrainee(roster.findOwned('old','bell')!, GAME_CONTENT);
+    const next = roster.findOwned('old','bell')!;
     assert.deepEqual(next.quests[id],partway);
     assert.deepEqual(next.location,location);
 
-    // Old surface saves can already have cleared W1 and be on the way back.
     const originalId = 'the-thirteenth-stroke';
     const returning = {...partway, questId:originalId, stepId:'return', stepIndex:steps.findIndex(step=>step.id==='return'), objectiveProgress:[0]};
     roster.save({...saved, location:{levelId:'alderwick',position:{x:29,y:42}},
@@ -84,6 +82,44 @@ test('a returning operative keeps gear and coast progress, starts W1 once and ca
     assert.deepEqual(migrated.location,GAME_CONTENT.newCharacter.startingLocation);
     assert.deepEqual(migrated.quests[id],returning);
     assert.equal(migrated.equipment.primary,'scrap-shock-baton');
+  } finally {
+    db.close();
+  }
+});
+
+test('an operative saved in a place that is gone wakes at arrival, and what the game no longer knows is set aside until it does', () => {
+  const db = openDatabase(':memory:');
+  try {
+    db.exec("INSERT INTO accounts VALUES ('old','returning','x',0)");
+    const roster = new CharacterRepository(db, GAME_CONTENT);
+    const record = createCharacterRecord({ ...createDefaultDraft(), name: 'Last Tide' }, { id: 'tide', accountId: 'old' }, GAME_CONTENT);
+    roster.insert({
+      ...record,
+      inventory: [{ itemId: 'harbour-token', quantity: 2 }, { itemId: 'scrap-metal', quantity: 3 }, ...record.inventory.slice(2)],
+      equipment: { primary: 'scrap-shock-baton', head: 'harbour-hat' },
+      storage: [{ itemId: 'harbour-token', quantity: 5 }, { itemId: 'meridian-scrip', quantity: 40 }],
+    });
+    const place = (districtId: string) => db.prepare("UPDATE breakwater_characters SET record = json_set(record, '$.location', json(?)) WHERE id = 'tide'").run(JSON.stringify({ districtId, position: { x: 12, y: 30 } }));
+    place('harbour-square');
+
+    const first = roster.findOwned('old', 'tide')!;
+    assert.deepEqual(first.location, GAME_CONTENT.newCharacter.startingLocation);
+    assert.deepEqual(first.equipment, { primary: 'scrap-shock-baton' });
+    assert.equal(countItem(first.inventory, 'scrap-metal'), 3);
+    assert.deepEqual(first.storage, [{ itemId: 'meridian-scrip', quantity: 40 }]);
+    const setAside = [{ itemId: 'harbour-token', quantity: 7 }, { itemId: 'harbour-hat', quantity: 1 }];
+    assert.deepEqual([...first.setAside ?? []].sort((a, b) => b.quantity - a.quantity), setAside);
+
+    roster.save(first);
+    const second = roster.findOwned('old', 'tide')!;
+    assert.deepEqual([...second.setAside ?? []].sort((a, b) => b.quantity - a.quantity), setAside);
+    assert.equal(countItem(second.inventory, 'scrap-metal'), 3);
+
+    const scrap = GAME_CONTENT.items.get('scrap-metal')!;
+    const items = new Map([...GAME_CONTENT.items, ['harbour-token', { ...scrap, id: 'harbour-token', name: 'Harbour Token' }]]);
+    const later = new CharacterRepository(db, { ...GAME_CONTENT, items }).findOwned('old', 'tide')!;
+    assert.deepEqual(later.setAside, [{ itemId: 'harbour-hat', quantity: 1 }]);
+    assert.equal(later.storage.find(({ itemId }) => itemId === 'harbour-token')?.quantity, 7);
   } finally {
     db.close();
   }

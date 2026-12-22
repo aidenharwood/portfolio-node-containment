@@ -11,7 +11,7 @@ export const CHARACTER_NAME_RULES = {
   minimumLength: 3,
   maximumLength: 18,
   pattern: /^[A-Za-z][A-Za-z' -]*[A-Za-z]$/,
-  reservedWords: ['admin', 'moderator', 'directorate', 'system', 'overseer', 'staff'],
+  reservedWords: ['admin', 'moderator', 'mcorp', 'system', 'overseer', 'staff'],
 } as const;
 
 export const normalizeCharacterName = (name: string): string => name.trim().replace(/\s+/g, ' ');
@@ -30,7 +30,7 @@ export function characterNameError(rawName: string): string | null {
   if (/['\- ]{2,}/.test(name)) return 'Names cannot contain consecutive punctuation or spaces.';
   const lowered = name.toLowerCase();
   if (CHARACTER_NAME_RULES.reservedWords.some((word) => lowered.includes(word))) {
-    return 'That name is reserved by the Directorate.';
+    return 'That name is reserved.';
   }
   return null;
 }

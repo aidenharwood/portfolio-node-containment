@@ -1,8 +1,8 @@
-import { FacilityRoute, hasStreetPlan } from '../state/facilityRoute.ts';
+import { FacilityRoute } from '../state/facilityRoute.ts';
 import { guidanceGoals, guidanceScene } from '../state/guidanceGoals.ts';
 import { facilityPoints, facilityTile, paintFacilityRoute } from './facilityMap.ts';
-import { MAP_AMBER, MAP_CYAN, MAP_TILES } from './mapPalette.ts';
-import { heightShade, shadeHex } from './heightShade.ts';
+import { MAP_AMBER, MAP_CYAN } from './mapPalette.ts';
+import { paintTiles } from './tilePainter.ts';
 import {
   FLOODLINE,
   innermostArea,
@@ -16,7 +16,9 @@ import {
   POINT_OF_INTEREST_KINDS,
   pointsOfInterest,
   stationAt,
-  TILE_KINDS,
+  storeyIndexOf,
+  storeyName,
+  streetLevelOf,
   TRAM_BOARDING_TICKS,
   tramBoardingRefusal,
   tramRideTicks,
@@ -35,12 +37,9 @@ import type { GuidanceTracking } from '../state/guidanceTracking.ts';
 import type { WorldState } from '../state/worldState.ts';
 import { h, replaceChildren } from '../ui/dom.ts';
 import { isCompactLayout } from '../ui/viewport.ts';
-import { districtLabels, regionLabels, type DistrictLabel, type RegionLabel } from './mapLabels.ts';
-import { readySceneRaster, sceneRasterFor } from '../render/far/farJobs.ts';
-import { rasterLayout } from '../render/far/sceneRaster.ts';
 import { drawPoiIcon, poiLegend } from './poiIcons.ts';
 
-const MAP_PADDING = 24;
+const MAP_PADDING = 14;
 const MOUSE_HIT_RADIUS = 14;
 const TOUCH_HIT_RADIUS = 24;
 const TAP_SLOP = 8;
@@ -50,6 +49,7 @@ const ZOOM_STEP = 1.4;
 const ICON_SIZE = 18;
 const RESOURCE_ICON_SIZE = 13;
 const ICON_LABEL_SCALE = 10;
+const STREET_BELOW = 0.32;
 
 type MapMode = 'map' | 'transit';
 
@@ -66,7 +66,7 @@ interface MapFrame {
 }
 
 interface MapView {
-  fitFacility: boolean;
+  fitted: boolean;
   scale: number;
   centreX: number;
   centreY: number;
@@ -81,10 +81,9 @@ interface PointerTrack {
 
 const SALVAGE_GUIDE = salvageGuide(GAME_CONTENT);
 
-const levelOrder = (a: ResolvedLevel, b: ResolvedLevel): number =>
-  (a.definition.kind === b.definition.kind ? 0 : a.definition.kind === 'floor' ? -1 : 1) || b.definition.depth - a.definition.depth;
+const levelOrder = (a: ResolvedLevel, b: ResolvedLevel): number => b.definition.depth - a.definition.depth;
 
-const levelDepthLabel = (level: ResolvedLevel): string => (level.definition.kind === 'pocket' ? 'Pocket' : `Level ${level.definition.depth}`);
+const levelDepthLabel = (level: ResolvedLevel): string => (level.definition.depth < 0 ? 'Underground' : 'Street');
 
 export class WorldMap {
   readonly facilityRoute = new FacilityRoute();
@@ -109,8 +108,7 @@ export class WorldMap {
   private lastPointerType = 'mouse';
   private paintQueued = false;
   private readonly levelPoints = new Map<LevelId, readonly PointOfInterest[]>();
-  private readonly levelLabels = new Map<LevelId, { readonly districts: readonly DistrictLabel[]; readonly regions: readonly RegionLabel[] }>();
-  private tileCache: { readonly key: string; readonly image: HTMLCanvasElement } | null = null;
+  private readonly tileImages = new Map<LevelId, HTMLCanvasElement>();
 
   constructor(connection: GameConnection, world: WorldState, questTracking: GuidanceTracking) {
     this.connection = connection;
@@ -160,7 +158,7 @@ export class WorldMap {
     this.open = true;
     this.mode = mode;
     this.openedAtStationId = stationId;
-    this.shownLevelId = this.world.zone?.definition.id ?? null;
+    this.shownLevelId = this.streetId;
     this.view = null;
     this.element.hidden = false;
     this.element.classList.toggle('transit', mode === 'transit');
@@ -185,8 +183,17 @@ export class WorldMap {
     return station && (this.knows(station.id) || station.id === this.openedAtStationId) ? station : undefined;
   }
 
+  private get streetId(): LevelId | null {
+    const zone = this.world.zone;
+    return zone ? streetLevelOf(zone.definition) : null;
+  }
+
+  private planeOf(level: ResolvedLevel): ResolvedLevel {
+    return this.streetId === level.id ? (this.world.zone?.definition ?? level) : level;
+  }
+
   private visibleLevels(): ResolvedLevel[] {
-    return [...GAME_CONTENT.levels.values()].sort(levelOrder);
+    return [...GAME_CONTENT.levels.values()].filter((level) => storeyIndexOf(level) === 0).sort(levelOrder);
   }
 
   private objectiveDistrictIds(): Set<DistrictId> {
@@ -203,7 +210,7 @@ export class WorldMap {
   }
 
   private shownLevel(): ResolvedLevel | undefined {
-    return this.visibleLevels().find((level) => level.id === this.shownLevelId) ?? this.world.zone?.definition;
+    return this.visibleLevels().find((level) => level.id === this.shownLevelId) ?? this.visibleLevels()[0];
   }
 
   private render(): void {
@@ -214,22 +221,23 @@ export class WorldMap {
     const objectives = this.objectiveDistrictIds();
     const boarding = this.boardingStation();
     const transit = this.mode === 'transit';
-    const facility = !transit && hasStreetPlan(shown.id) && this.world.zone?.definition.id === shown.id;
-    const hint = facility ? (isCompactLayout() ? 'Tap for directions · Pinch to zoom' : 'Click for directions · Scroll to zoom')
+    const local = !transit && this.streetId === shown.id;
+    const storey = storeyIndexOf(this.planeOf(shown));
+    const hint = local ? (isCompactLayout() ? 'Tap for directions · Pinch to zoom' : 'Click for directions · Scroll to zoom')
       : transit && boarding ? `On the platform at ${boarding.name}` : 'Drag to pan, pinch or scroll to zoom';
 
     replaceChildren(
       this.element,
       h('header', { className: 'world-map-bar' },
         h('div', { className: 'world-map-title' },
-          h('h3', {}, transit ? 'New Meridian Transit' : 'New Meridian'),
+          h('h3', {}, transit ? 'New Meridian Transit' : storey > 0 ? `New Meridian · ${storeyName(storey)}` : 'New Meridian'),
           h('p', { className: 'world-map-hint' }, hint),
         ),
         this.levelPicker(shown, objectives),
         h('button', { className: 'dialogue-close world-map-close', type: 'button', ariaLabel: 'Close map', onclick: () => this.hide() }, '×'),
       ),
       h('div', { className: 'world-map-body' },
-        h('div', { className: hasStreetPlan(shown.id) ? 'world-map-frame facility' : 'world-map-frame' },
+        h('div', { className: 'world-map-frame' },
           this.canvas,
           h('div', { className: 'world-map-zoom' },
             h('button', { type: 'button', ariaLabel: 'Zoom in', onclick: () => this.zoomBy(ZOOM_STEP) }, '+'),
@@ -240,7 +248,7 @@ export class WorldMap {
         ),
         transit ? this.destinationList(boarding) : null,
       ),
-      facility ? this.facilityBar(shown) : null,
+      local ? this.facilityBar(shown) : null,
     );
     this.queuePaint();
   }
@@ -253,7 +261,7 @@ export class WorldMap {
     if (!route) return h('div', { className: 'facility-key' },
       h('span', {}, 'Safe sector'), h('span', {}, 'Hostile sector'), h('span', {}, '◆ Objective'),
     );
-    const area = innermostArea(level.areas, route.at(-1)!);
+    const area = innermostArea(this.planeOf(level).areas, route.at(-1)!);
     const name = area?.id === 'intake' ? 'Intake' : area?.name ?? level.name;
     return h('div', { className: 'facility-key' },
       h('span', { role: 'status' }, `${name} · ${route.length - 1} ${route.length === 2 ? 'step' : 'steps'}`),
@@ -378,40 +386,28 @@ export class WorldMap {
   private fitScale(level: ResolvedLevel): number {
     const width = this.canvas.clientWidth;
     const height = this.canvas.clientHeight;
-    const padding = hasStreetPlan(level.id) ? 14 : MAP_PADDING;
-    return Math.max(0.5, Math.min((width - padding * 2) / level.scene.width, (height - padding * 2) / level.scene.height));
+    return Math.max(0.5, Math.min((width - MAP_PADDING * 2) / level.layout.width, (height - MAP_PADDING * 2) / level.layout.height));
   }
 
   private currentView(): MapView | null {
     const level = this.shownLevel();
     if (!level || this.canvas.clientWidth === 0) return null;
-    if (this.view) return this.view;
-    const fit = this.fitScale(level);
-    const self = this.world.selfEntity;
-    const onLevel = self && this.world.zone?.definition.id === level.id;
-    const scale = Math.min(MAX_SCALE, hasStreetPlan(level.id) ? fit : Math.max(fit, READABLE_SCALE));
-    const zoomed = scale > fit;
-    this.view = {
-      fitFacility: hasStreetPlan(level.id),
-      scale,
-      centreX: zoomed && onLevel ? self.to.x + 0.5 : level.scene.width / 2,
-      centreY: zoomed && onLevel ? self.to.y + 0.5 : level.scene.height / 2,
-    };
+    this.view ??= { fitted: true, scale: Math.min(MAX_SCALE, this.fitScale(level)), centreX: level.layout.width / 2, centreY: level.layout.height / 2 };
     return this.view;
   }
 
   private clampView(view: MapView, level: ResolvedLevel): void {
     const fit = this.fitScale(level);
-    if (view.fitFacility) {
+    if (view.fitted) {
       view.scale = Math.min(fit, MAX_SCALE);
-      view.centreX = level.scene.width / 2;
-      view.centreY = level.scene.height / 2;
+      view.centreX = level.layout.width / 2;
+      view.centreY = level.layout.height / 2;
       return;
     }
     view.scale = Math.min(MAX_SCALE, Math.max(fit, view.scale));
     const halfWidth = (this.canvas.clientWidth / 2 - MAP_PADDING) / view.scale;
     const halfHeight = (this.canvas.clientHeight / 2 - MAP_PADDING) / view.scale;
-    const { width, height } = level.scene;
+    const { width, height } = level.layout;
     view.centreX = width <= 2 * halfWidth ? width / 2 : Math.min(width - halfWidth, Math.max(halfWidth, view.centreX));
     view.centreY = height <= 2 * halfHeight ? height / 2 : Math.min(height - halfHeight, Math.max(halfHeight, view.centreY));
   }
@@ -432,7 +428,7 @@ export class WorldMap {
     const tileX = (anchorX - frame.offsetX) / frame.scale;
     const tileY = (anchorY - frame.offsetY) / frame.scale;
     view.scale *= factor;
-    view.fitFacility = hasStreetPlan(level.id) && view.scale <= this.fitScale(level);
+    view.fitted = view.scale <= this.fitScale(level);
     this.clampView(view, level);
     view.centreX = tileX - (anchorX - this.canvas.clientWidth / 2) / view.scale;
     view.centreY = tileY - (anchorY - this.canvas.clientHeight / 2) / view.scale;
@@ -444,14 +440,14 @@ export class WorldMap {
     const self = this.world.selfEntity;
     const zone = this.world.zone;
     if (!self || !zone) return;
-    if (this.shownLevelId !== zone.definition.id) {
-      this.shownLevelId = zone.definition.id;
+    if (this.shownLevelId !== this.streetId) {
+      this.shownLevelId = this.streetId;
       this.view = null;
       this.render();
     }
     const view = this.currentView();
     if (!view) return;
-    view.fitFacility = false;
+    view.fitted = false;
     view.scale = Math.max(view.scale, READABLE_SCALE * 1.6);
     view.centreX = self.to.x + 0.5;
     view.centreY = self.to.y + 0.5;
@@ -526,10 +522,9 @@ export class WorldMap {
       const zone = this.world.zone;
       const from = this.world.selfEntity?.to;
       const view = this.currentView();
-      if (!zone || !hasStreetPlan(zone.definition.id) || this.shownLevelId !== zone.definition.id || !view || !from) return;
+      if (!zone || this.shownLevelId !== this.streetId || !view || !from) return;
       const frame = this.frameOf(view);
-      // Sector labels sit on the boundary, often over a wall or a coolant channel.
-      const label = this.sectorLabels.find(hit => Math.abs(x - hit.x) <= hit.width / 2 && Math.abs(y - hit.y) <= (zone.definition.id === FLOODLINE ? 16 : 8));
+      const label = this.sectorLabels.find(hit => Math.abs(x - hit.x) <= hit.width / 2 && Math.abs(y - hit.y) <= (this.shownLevelId === FLOODLINE ? 16 : 8));
       this.facilityRoute.pin(zone, from, label?.centre ?? {
         x: Math.floor((x - frame.offsetX) / frame.scale),
         y: Math.floor((y - frame.offsetY) / frame.scale),
@@ -574,34 +569,35 @@ export class WorldMap {
     context.clearRect(0, 0, width, height);
 
     const frame = this.frameOf(view);
-    const objectives = hasStreetPlan(level.id) ? new Set<DistrictId>() : this.objectiveDistrictIds();
-    this.paintTiles(context, level, objectives, frame);
+    const plane = this.planeOf(level);
+    this.paintTiles(context, level, frame, plane === level ? 1 : STREET_BELOW);
+    if (plane !== level) this.paintTiles(context, plane, frame);
     this.paintGrid(context, frame);
-    this.paintObjectiveOutlines(context, level, objectives, frame);
     const transit = this.mode === 'transit';
-    this.paintPointsOfInterest(context, level, frame, transit);
-    if (hasStreetPlan(level.id) && this.world.self && !transit) {
-      const scene = guidanceScene(this.world, level);
+    this.paintPointsOfInterest(context, plane, frame, transit);
+    if (this.world.self && !transit) {
+      const scene = guidanceScene(this.world, plane);
       const { goals } = guidanceGoals(this.questTracking.target, this.world.self.quests, scene);
-      const local = level.id === this.world.zone?.definition.id;
+      const local = this.streetId === level.id;
       paintFacilityRoute(context, frame, goals, local ? this.facilityRoute.current(this.world.zone, this.world.selfEntity?.to) : null);
     }
-    if (level.id !== FLOODLINE) this.paintSettlementLabels(context, level, frame);
+    if (level.id !== FLOODLINE) this.paintAreaLabels(context, plane, frame);
     this.stationHits = transit ? this.paintNetwork(context, level, this.boardingStation(), frame) : [];
-    if (level.id === FLOODLINE && !transit) this.paintSettlementLabels(context, level, frame);
+    if (level.id === FLOODLINE && !transit) this.paintAreaLabels(context, plane, frame);
     this.paintSelf(context, level, frame);
   }
 
-  private paintTiles(context: CanvasRenderingContext2D, level: ResolvedLevel, objectives: ReadonlySet<DistrictId>, frame: MapFrame): void {
-    const image = this.tileImage(level, objectives);
-    const { scene } = level;
+  private paintTiles(context: CanvasRenderingContext2D, level: ResolvedLevel, frame: MapFrame, strength = 1): void {
+    const { width, height } = level.layout;
     const minX = Math.max(0, Math.floor(-frame.offsetX / frame.scale));
     const minY = Math.max(0, Math.floor(-frame.offsetY / frame.scale));
-    const maxX = Math.min(scene.width, Math.ceil((this.canvas.clientWidth - frame.offsetX) / frame.scale));
-    const maxY = Math.min(scene.height, Math.ceil((this.canvas.clientHeight - frame.offsetY) / frame.scale));
+    const maxX = Math.min(width, Math.ceil((this.canvas.clientWidth - frame.offsetX) / frame.scale));
+    const maxY = Math.min(height, Math.ceil((this.canvas.clientHeight - frame.offsetY) / frame.scale));
     if (maxX <= minX || maxY <= minY) return;
     context.imageSmoothingEnabled = false;
-    context.drawImage(image, minX, minY, maxX - minX, maxY - minY, frame.offsetX + minX * frame.scale, frame.offsetY + minY * frame.scale, (maxX - minX) * frame.scale, (maxY - minY) * frame.scale);
+    context.globalAlpha = strength;
+    context.drawImage(this.tileImage(level), minX, minY, maxX - minX, maxY - minY, frame.offsetX + minX * frame.scale, frame.offsetY + minY * frame.scale, (maxX - minX) * frame.scale, (maxY - minY) * frame.scale);
+    context.globalAlpha = 1;
   }
 
   private paintGrid(context: CanvasRenderingContext2D, frame: MapFrame): void {
@@ -613,120 +609,51 @@ export class WorldMap {
     for (let y = frame.offsetY % step; y < height; y += step) context.fillRect(0, Math.round(y), width, 1);
   }
 
-  private tileImage(level: ResolvedLevel, objectives: ReadonlySet<DistrictId>): HTMLCanvasElement {
-    const key = `${level.id}|${[...objectives].filter((id) => level.districts.some(({ districtId }) => districtId === id)).sort().join(',')}`;
-    if (this.tileCache?.key === key) return this.tileCache.image;
-    const raster = readySceneRaster(level);
-    if (!raster) void sceneRasterFor(level).catch(() => undefined);
-    const scene = raster ? { ...rasterLayout(raster), width: level.scene.width, height: level.scene.height } : level.scene;
-    const image = h('canvas', {});
-    image.width = scene.width;
-    image.height = scene.height;
+  private tileImage(level: ResolvedLevel): HTMLCanvasElement {
+    const known = this.tileImages.get(level.id);
+    if (known) return known;
+    const { layout } = level;
+    const { width, height } = layout;
+    const image = h('canvas', { width, height });
     const context = image.getContext('2d') as CanvasRenderingContext2D;
-    const pixels = context.createImageData(scene.width, scene.height);
-    const colors = new Map<string, readonly [number, number, number]>();
-    for (let y = 0; y < scene.height; y++) {
-      for (let x = 0; x < scene.width; x++) {
-        const kind = scene.tileAt({ x, y });
-        if (kind === 'void') continue;
-        const district = level.layout.districtAt({ x, y });
-        const target = district !== undefined && objectives.has(district);
-        const base = hasStreetPlan(level.id) ? facilityTile(level, { x, y }, kind)
-          : target && kind !== 'door' && kind !== 'track'
-            ? TILE_KINDS[kind].walkable ? '#65482b' : '#9e7b4d'
-            : MAP_TILES[kind];
-        const hex = shadeHex(base, heightShade(scene, x, y));
-        let rgb = colors.get(hex);
-        if (!rgb) {
-          const value = Number.parseInt(hex.slice(1), 16);
-          rgb = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
-          colors.set(hex, rgb);
-        }
-        const index = (y * scene.width + x) * 4;
-        pixels.data[index] = rgb[0];
-        pixels.data[index + 1] = rgb[1];
-        pixels.data[index + 2] = rgb[2];
-        pixels.data[index + 3] = 255;
-      }
-    }
+    const pixels = context.createImageData(width, height);
+    paintTiles(layout, pixels.data, (kind, point) => facilityTile(level, point, kind));
     context.putImageData(pixels, 0, 0);
-    if (hasStreetPlan(level.id)) {
-      // Draw machinery in plan view so the suggested detours make sense.
-      context.fillStyle = 'rgba(4, 11, 30, 0.54)';
-      for (const placement of level.objects) {
-        const object = GAME_CONTENT.worldObjects.get(placement.objectId);
-        if (!object?.blocksMovement) continue;
-        for (const { x, y } of objectFootprintTiles(object, placement)) context.fillRect(x, y, 1, 1);
-      }
+    context.fillStyle = 'rgba(4, 11, 30, 0.54)';
+    for (const placement of level.objects) {
+      const object = GAME_CONTENT.worldObjects.get(placement.objectId);
+      if (!object?.blocksMovement) continue;
+      for (const { x, y } of objectFootprintTiles(object, placement)) context.fillRect(x, y, 1, 1);
     }
-    this.tileCache = { key, image };
+    this.tileImages.set(level.id, image);
     return image;
   }
 
-  private labelsOf(level: ResolvedLevel): { readonly districts: readonly DistrictLabel[]; readonly regions: readonly RegionLabel[] } {
-    const cached = this.levelLabels.get(level.id);
-    if (cached) return cached;
-    const labels = { districts: districtLabels(level), regions: regionLabels(level, GAME_CONTENT) };
-    this.levelLabels.set(level.id, labels);
-    return labels;
-  }
-
-  private paintSettlementLabels(context: CanvasRenderingContext2D, level: ResolvedLevel, frame: MapFrame): void {
+  private paintAreaLabels(context: CanvasRenderingContext2D, level: ResolvedLevel, frame: MapFrame): void {
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.font = '700 16px "Rajdhani", sans-serif';
-    if (hasStreetPlan(level.id)) {
-      // A single district contains the entire site. Identify actual destinations
-      // on the floor plan, leaving enough space to see the icons below them.
-      this.sectorLabels = [];
-      const small = frame.scale < 3.6;
-      context.font = '700 ' + (small ? 10 : 12) + 'px "Rajdhani", sans-serif';
-      for (const { id, name, rect, safe } of level.areas) {
-        if (id === 'district' || id === 'spill' || id === 'sleep-floor' || id === 'reservoir') continue;
-        const text = id === 'boundary' ? 'W1 · AIRLOCK' : id === 'admissions' ? 'C4 · CLINIC' : name.toUpperCase();
-        const x = frame.offsetX + (rect.x + rect.width / 2) * frame.scale;
-        const offset = id === 'tram-terminal' ? -12 : frame.scale < READABLE_SCALE ? 0 : 2 * frame.scale;
-        const y = frame.offsetY + rect.y * frame.scale + offset;
-        const w = context.measureText(text).width + 8;
-        this.sectorLabels.push({ x, y, width: w, centre: {
-          x: rect.x + Math.floor(rect.width / 2), y: rect.y + Math.floor(rect.height / 2),
-        } });
-        context.fillStyle = 'rgba(5, 9, 23, 0.92)';
-        context.fillRect(x-w/2, y-7, w, 14);
-        context.fillStyle = safe ? MAP_CYAN : MAP_AMBER;
-        context.fillText(text, x, y+1);
-      }
-      return;
+    this.sectorLabels = [];
+    const small = frame.scale < 3.6;
+    context.font = `700 ${small ? 10 : 12}px "Rajdhani", sans-serif`;
+    for (const { id, name, rect, safe } of level.areas) {
+      if (id === 'district' || id === 'spill' || id === 'sleep-floor' || id === 'reservoir') continue;
+      const text = id === 'boundary' ? 'W1 · AIRLOCK' : id === 'admissions' ? 'C4 · CLINIC' : name.toUpperCase();
+      const x = frame.offsetX + (rect.x + rect.width / 2) * frame.scale;
+      const offset = id === 'tram-terminal' ? -12 : frame.scale < READABLE_SCALE ? 0 : 2 * frame.scale;
+      const y = frame.offsetY + rect.y * frame.scale + offset;
+      const width = context.measureText(text).width + 8;
+      this.sectorLabels.push({ x, y, width, centre: { x: rect.x + Math.floor(rect.width / 2), y: rect.y + Math.floor(rect.height / 2) } });
+      context.fillStyle = 'rgba(5, 9, 23, 0.92)';
+      context.fillRect(x - width / 2, y - 7, width, 14);
+      context.fillStyle = safe ? MAP_CYAN : MAP_AMBER;
+      context.fillText(text, x, y + 1);
     }
-    for (const { regionId, x, y } of this.labelsOf(level).regions) {
-      const name = (GAME_CONTENT.regions.get(regionId)?.name ?? regionId).toUpperCase();
-      const labelX = frame.offsetX + x * frame.scale;
-      const labelY = frame.offsetY + y * frame.scale;
-      const labelWidth = context.measureText(name).width + 16;
-      context.fillStyle = 'rgba(3, 8, 11, 0.8)';
-      context.fillRect(labelX - labelWidth / 2, labelY - 11, labelWidth, 22);
-      context.fillStyle = MAP_CYAN;
-      context.fillRect(labelX - labelWidth / 2, labelY - 11, 2, 22);
-      context.fillText(name, labelX, labelY + 1);
-    }
-  }
-
-  private paintObjectiveOutlines(context: CanvasRenderingContext2D, level: ResolvedLevel, objectives: ReadonlySet<DistrictId>, frame: MapFrame): void {
-    if (objectives.size === 0) return;
-    context.strokeStyle = MAP_AMBER;
-    context.lineWidth = 2;
-    context.setLineDash([5, 4]);
-    for (const { districtId, bounds: rect } of this.labelsOf(level).districts) {
-      if (!objectives.has(districtId)) continue;
-      context.strokeRect(frame.offsetX + rect.x * frame.scale, frame.offsetY + rect.y * frame.scale, rect.width * frame.scale, rect.height * frame.scale);
-    }
-    context.setLineDash([]);
   }
 
   private paintPointsOfInterest(context: CanvasRenderingContext2D, level: ResolvedLevel, frame: MapFrame, transit: boolean): void {
     const labelled = frame.scale >= ICON_LABEL_SCALE;
     const showResources = frame.scale >= READABLE_SCALE;
-    const overview = !showResources && hasStreetPlan(level.id);
+    const overview = !showResources;
     const icons: TilePoint[] = [];
     const alpha = transit ? 0.55 : 1;
     const widthLimit = this.canvas.clientWidth + ICON_SIZE;
@@ -736,7 +663,7 @@ export class WorldMap {
     context.textAlign = 'left';
     context.textBaseline = 'middle';
     const points = this.pointsOn(level);
-    const visible = hasStreetPlan(level.id) && this.world.self ? facilityPoints(level, this.world.self.quests, points) : points;
+    const visible = this.world.self ? facilityPoints(level, this.world.self.quests, points) : points;
     for (const point of visible) {
       if (transit && point.kind === 'tram') continue;
       if (point.kind === 'gathering' && !showResources) continue;
@@ -852,7 +779,7 @@ export class WorldMap {
 
   private paintSelf(context: CanvasRenderingContext2D, level: ResolvedLevel, frame: MapFrame): void {
     const self = this.world.selfEntity;
-    if (!self || this.world.zone?.definition.id !== level.id) return;
+    if (!self || this.streetId !== level.id) return;
     const position: TilePoint = self.to;
     const x = frame.offsetX + (position.x + 0.5) * frame.scale;
     const y = frame.offsetY + (position.y + 0.5) * frame.scale;

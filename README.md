@@ -1,14 +1,14 @@
 # Containment Online
 
-[New Meridian world plan and first playable district](NEW_MERIDIAN.md)
+[The plan for New Meridian](NEW_MERIDIAN.md)
 
-A browser-based, point-and-click sci-fi MMO about containment, set in and around New Meridian.
+A browser-based, point-and-click sci-fi MMO about containment, set in the rain-slick company city of New Meridian.
 
-**[Play New Meridian](https://containment.aidenharwood.uk/)**. It opens on the rain-slick streets of Floodline. Scan in at Block 12 to start *Unit Thirteen*. Someone in the water grid has your identity. Gear up at the night market, cross the canal and re-contain the breach inside MCorp’s Stillwater Works. The Night Express and riverbus connect to the Outer Reach, a precursor ring-habitat arc whose builders, the Quiet, left it full of sealed reliquaries.
+**[Play New Meridian](https://containment.aidenharwood.uk/)**. It opens on the rain-slick streets of Floodline. Scan in at Block 12 to start *Unit Thirteen*. Someone in the water grid has your identity. Gear up at the night market, cross the canal and re-contain the breach inside MCorp’s Stillwater Works. The Night Express runs to the Spill, where people rent out their sleep.
 
 The world is fully 3D with a freely orbiting camera. You click to walk, hover for bubbles, right-click for every option, and train skills that level from XP. You carry a 28-slot inventory and an eleven-slot loadout.
 
-[Earlier world screenshots and field models](docs/visuals/README.md)
+[How the city should look](docs/visuals/README.md)
 
 ## Quick start
 
@@ -42,25 +42,16 @@ Environment variables for the server: `GAME_SERVER_PORT` (default 7420), `DATABA
 - **Auth:** scrypt-hashed passwords. Session tokens are stored as SHA-256 hashes and expire after 14 days. Failed logins are throttled.
 - **Character creation:** cosmetic only. There are no classes or attributes, and everything is earned by training skills. A live 3D preview shows the character, and everything equipped appears on the body.
 - **Combat:** server-authoritative and tick-based. Melee beats ranged, ranged beats psionic, and psionic beats melee. Creatures have aggro and leash ranges, loot and respawns, and can be footprinted 2×2. Bosses run data-driven encounters with telegraphs, summons, hazards, phases and enrage. Anomalous specimens can be **contained** instead of killed once you have worn them down and trained enough Containment.
-- **Gathering and crafting:** gear and medicine are crafted from gathered stock. The refinery makes plating, the fabricator gear, the synthesiser medicine and the cooker food. Six gear ladders (scrap, ferro, plasteel, duralloy, sinter, vault-glass) follow the regions spinward, and each region's nodes and creatures supply the ladder you wear there.
-- **Economy and services:** every region has an outpost with a quartermaster, a storage locker, a contract board and an exchange mailbox. Lantern Quay holds the player exchange. Daily and weekly contracts pay scrip, XP and commendations.
+- **Gathering and crafting:** gear and medicine are crafted from gathered stock. The refinery makes plating, the fabricator gear, the synthesiser medicine and the cooker food. There are six gear ladders: scrap, ferro, plasteel, duralloy, sinter and vault-glass.
+- **Economy and services:** lockers, workbenches, traders, the contract terminal and the player exchange stand on the streets round Block 12. Daily and weekly contracts pay scrip, XP and commendations.
 - **Crowds:** levels overflow into layers, combat is single-way outside multi-combat areas, everyone who damages a creature gets credit, and respawns speed up when a layer is busy.
-- **The Outer Reach:** one open island of 1152 × 896 tiles in 138 land squares, with three facility levels below ground. The Quiet Massif rises in the middle with the Spindle on its summit, and the land has hills, terraces, plateaus, coasts, a river and lakes. Six regions run clockwise round the Massif, each sealed from its neighbours by Seam bulkheads with open gates, and tier rises with walking distance from Bellwater Lock:
-  - **Kestrel Reach** (tiers 1–2): Bellwater Lock, Lantern Quay, Reedbank and the flooded customs house beneath the lock.
-  - **Harrow Terraces** (3–5): Harrowgate and Site Orchard, SC-II, Strained.
-  - **Halcyon** (6–7): a neon arcology under the Aurelian Spire; Site Gallowglass, SC-III, Breached, and its undercity.
-  - **The Wreckfield** (8–9): Rustwater in the shadow of the crashed colony ship *Meridian*; Site Tallow, SC-IV, Overrun.
-  - **The Glass Steppe** (10–11): the pilgrim Choir and Site Vesper, SC-IV, Lost.
-  - **The Spindle** (12–13): on the Massif summit, reached from the Steppe. Last Post, and Site Null, SC-V, Inverted, with Null Below.
-- **Transit:** a maglev on drawn track. The Night Express joins the city to the coast, the Ring Line runs Lantern Quay, Harrowgate, Neon Row, Rustwater and the Choir, and the Spindle Funicular climbs from the Choir to Last Post. Each station is a terminal you find by walking into it, and bridges cross the track.
-- **Story:** six acts, and a side questline in every settlement.
-  - *The Undertow* follows the salvage crew from a jetty to a flooded archive. The licence trials teach combat, containment, trade, travel and crafting.
-  - *Strain*: Site Orchard's seed stock walks out of the vault. Put down the Orchard Keeper.
-  - *Breach*: dead screens, ad-wraiths, the Gallowglass undercity and Mr Brightly.
-  - *Overrun*: retake Site Tallow, find your own name on its casualty board, and face the Cohort.
-  - *Lost*: Site Vesper went quiet. Break the hymn and defeat the Precentor.
-  - *Inverted*: at Site Null the cells are on the outside. Face the Warden of Null, then choose to re-seal it or sign out of the Roster.
-- **Guidance:** one tracked quest draws a walking route, objective markers and a transit plan through the trams and lifts. The world map is fully charted.
+- **New Meridian:** one continuous street level, walked end to end.
+  - **Floodline:** Block 12, the night market, Rinse Row, Scrap Row and the Outfall, across two canal banks.
+  - **The Spill:** Pillow Court's rented bunks, the implant stalls of the Cut and the monitor dump.
+  - **Underground:** the W1 Stillwater Works and the C4 Sleep Clinic, each with its own containment rule.
+- **Transit:** the Night Express runs on drawn track between two walled stations, and the riverbus crosses the canal.
+- **Story:** *Unit Thirteen* opens the game: a scanner at Block 12 counts thirteen tenants where twelve live. *The Last Passenger*, *Lost in the Wash* and *The Long Blink* follow the people around it.
+- **Guidance:** one tracked quest draws a walking route, objective markers and a transit plan. The world map is fully charted.
 
 ## Repository layout
 
@@ -68,8 +59,8 @@ Environment variables for the server: `GAME_SERVER_PORT` (default 7420), `DATABA
 packages/
   shared/   Domain rules, content data and the network protocol. No I/O; both server and client import it.
   server/   Node game server: persistence, auth, world simulation, gameplay controllers.
-  client/   Vite + Three.js client: screens, voxel renderer, HUD.
-scripts/    Dev tooling
+  client/   Vite + Three.js client: screens, renderer, HUD.
+scripts/    Dev tooling and the city's map generator (scripts/meridian)
 ```
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md) for how the pieces fit, and [CONTRIBUTING.md](CONTRIBUTING.md) for conventions and recipes, such as adding an item, an NPC, a quest or a district.

@@ -3,7 +3,7 @@ import type { ContractLedger } from '../contracts/contractLedger.ts';
 import type { AccountId, CharacterId, DistrictId } from '../ids.ts';
 import type { FriendEntry } from '../social/friends.ts';
 import type { EquipmentState } from '../gear/equipment.ts';
-import type { InventoryState } from '../gear/inventory.ts';
+import type { InventoryState, ItemStack } from '../gear/inventory.ts';
 import type { StorageState } from '../gear/storage.ts';
 import type { QuestLog } from '../quests/questProgress.ts';
 import type { WorldLocation } from '../world/level.ts';
@@ -25,6 +25,7 @@ export interface CharacterRecord {
   readonly vitals: CharacterVitals;
   readonly inventory: InventoryState;
   readonly storage: StorageState;
+  readonly setAside?: readonly ItemStack[];
   readonly equipment: EquipmentState;
   readonly quests: QuestLog;
   readonly flags: readonly string[];

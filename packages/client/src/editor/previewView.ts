@@ -1,8 +1,6 @@
 import { CHUNK_SIZE, GAME_CONTENT, type TilePoint } from '@containment/shared';
 import { Group, Mesh, MeshBasicMaterial, MathUtils, PerspectiveCamera, Plane, PlaneGeometry, Raycaster, Scene, Vector2, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { landmarksFor } from '../render/far/farJobs.ts';
-import { FarView, farReachFor } from '../render/far/farView.ts';
 import { SceneLook } from '../render/sceneLook.ts';
 import { ActorLayer } from './actorLayer.ts';
 import { EditOverlay } from './editOverlay.ts';
@@ -10,7 +8,6 @@ import { actorsOf } from './actorSpecs.ts';
 import { createBlendedAmbience, sampleAmbience } from '../render/world/ambienceBlend.ts';
 import { LevelScene, type StreamReach } from '../render/world/levelScene.ts';
 import { groundAt, rayGround } from '../render/world/ground.ts';
-import { DEFAULT_SETTINGS } from '../state/gameSettings.ts';
 import type { ActiveZone } from '../state/worldState.ts';
 
 export interface CameraState {
@@ -29,11 +26,8 @@ const NOTHING: ReadonlySet<string> = new Set();
 const MAX_REACH = 8;
 const CLICK_SLOP_PX = 4;
 const GROUND = new Plane(new Vector3(0, 1, 0), 0);
-const VIEW_DISTANCE = farReachFor(DEFAULT_SETTINGS);
-const FAR_REACH: StreamReach = { build: 2, retain: 3 };
+const VIEW_DISTANCE = 1300;
 const STREAM_LEAD = 24;
-
-export const previewReach = (span: number, far: boolean): StreamReach => (far ? FAR_REACH : { build: span, retain: span });
 
 export function streamFocusOf(target: { readonly x: number; readonly z: number }, camera: { readonly x: number; readonly z: number }, lead = STREAM_LEAD): TilePoint {
   const dx = camera.x - target.x;
@@ -43,14 +37,12 @@ export function streamFocusOf(target: { readonly x: number; readonly z: number }
 }
 
 export const previewTarget = (zone: ActiveZone | null, focus: TilePoint): Vector3 => new Vector3(focus.x, zone ? groundAt(zone.layout, focus.x, focus.y) : 0, focus.y);
-const FAR_REBUILD_MS = 1500;
 
 export const settleRequested = (search: string): boolean => new URLSearchParams(search).get('settle') === '1';
 
 export interface SettleProgress {
   readonly view: string;
   readonly pendingChunks: number;
-  readonly farBuilt: boolean;
 }
 
 export class SettleWatch {
@@ -65,7 +57,7 @@ export class SettleWatch {
   check(progress: SettleProgress): boolean {
     this.moved = progress.view !== this.view;
     this.view = progress.view;
-    return !this.moved && progress.pendingChunks === 0 && progress.farBuilt;
+    return !this.moved && progress.pendingChunks === 0;
   }
 }
 
@@ -90,9 +82,6 @@ export class PreviewView {
   private readonly issueMaterial = new MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false });
   private level: LevelScene | null = null;
   private roofs = true;
-  private far: FarView | null = null;
-  private nextFar: FarView | null = null;
-  private farDue = 0;
   private zone: ActiveZone | null = null;
   private reach: StreamReach = { build: 1, retain: 2 };
   private listeners: ((state: CameraState) => void)[] = [];
@@ -109,7 +98,6 @@ export class PreviewView {
   private hidden: string | null = null;
   private readonly settle: SettleWatch | null = settleRequested(location.search) ? new SettleWatch() : null;
   private settled = false;
-  private readonly landmarked = new WeakSet<FarView>();
   private pumping = 0;
   private redrawDue = 0;
 
@@ -152,15 +140,9 @@ export class PreviewView {
     this.level = new LevelScene(zone, { editable: true, workers: this.settle !== null });
     this.level.showRoofs(this.roofs);
     this.scene.add(this.level.root);
-    this.far?.dispose();
-    this.nextFar?.dispose();
-    this.nextFar = null;
-    this.farDue = 0;
-    this.far = this.startFar(zone);
-    this.sceneLook.reachTo(this.far ? VIEW_DISTANCE : null);
     this.sceneLook.resetLights();
     const span = Math.min(MAX_REACH, Math.ceil(Math.max(zone.layout.width, zone.layout.height) / CHUNK_SIZE) + 1);
-    this.reach = previewReach(span, this.far !== null);
+    this.reach = { build: span, retain: span };
   }
 
   hideObject(instanceId: string | null): void {
@@ -188,21 +170,7 @@ export class PreviewView {
     this.overlay.ground = (x, y) => groundAt(zone.layout, x, y);
     this.actors.show(actorsOf(GAME_CONTENT, zone.definition), this.overlay.ground);
     level.patch(zone);
-    if (this.far) this.farDue = performance.now() + FAR_REBUILD_MS;
     return true;
-  }
-
-  private startFar(zone: ActiveZone): FarView | null {
-    if (!zone.definition.definition.land) return null;
-    const far = new FarView(zone.definition, zone.layout, VIEW_DISTANCE);
-    this.scene.add(far.root);
-    if (this.settle) {
-      const marked = (): void => {
-        this.landmarked.add(far);
-      };
-      void landmarksFor(zone.definition, zone.layout).then(marked, marked);
-    }
-    return far;
   }
 
   look(state: CameraState): void {
@@ -301,8 +269,6 @@ export class PreviewView {
     this.issueMaterial.dispose();
     this.overlay.dispose();
     this.level?.dispose();
-    this.far?.dispose();
-    this.nextFar?.dispose();
     this.sceneLook.dispose();
   }
 
@@ -394,34 +360,10 @@ export class PreviewView {
     }, 0);
   }
 
-  private farBuilt(): boolean {
-    if (this.farDue > 0 || this.nextFar) return false;
-    return !this.far || (this.far.ready && this.landmarked.has(this.far));
-  }
-
   private viewKey(): string {
     const { position } = this.camera;
     const { target } = this.controls;
     return `${[position.x, position.y, position.z, target.x, target.y, target.z].map((value) => value.toFixed(3)).join(',')} ${this.canvas.width}x${this.canvas.height}`;
-  }
-
-  private followFar(now: number, focus: Vector3): void {
-    const zone = this.zone;
-    const level = this.level;
-    if (!zone || !level) return;
-    if (this.farDue > 0 && now >= this.farDue) {
-      this.farDue = 0;
-      this.nextFar?.dispose();
-      this.nextFar = this.startFar(zone);
-    }
-    if (this.nextFar?.ready) {
-      this.far?.dispose();
-      this.far = this.nextFar;
-      this.nextFar = null;
-    }
-    const frame = { camera: this.camera.position, focus, ambience: this.ambience, drawn: level.drawnChunks, pixelRatio: this.sceneLook.renderer.getPixelRatio() };
-    this.far?.update(frame);
-    this.nextFar?.update(frame);
   }
 
   private resize(): void {
@@ -448,13 +390,12 @@ export class PreviewView {
     this.level.update(time, NOTHING, NOTHING, NOTHING, { open: NOTHING, self: null });
     this.actors.update(time);
     this.level.updateCutaway(this.camera.position, target);
-    this.followFar(now, target);
     const viewDistance = this.camera.position.distanceTo(target);
     this.sceneLook.followFocus(viewDistance);
     this.sceneLook.aimKeyLight(target, viewDistance);
     this.sceneLook.matchBloomToDistance(viewDistance);
     this.sceneLook.updateLights(this.level.lights, delta, time, target);
-    const settled = this.settle?.check({ view: this.viewKey(), pendingChunks: this.level.pendingChunks, farBuilt: this.farBuilt() }) ?? false;
+    const settled = this.settle?.check({ view: this.viewKey(), pendingChunks: this.level.pendingChunks }) ?? false;
     if (!this.settle || settled || this.settle.moved || now >= this.redrawDue) {
       this.sceneLook.render(this.camera, delta);
       this.redrawDue = now + SETTLE_REDRAW_MS;

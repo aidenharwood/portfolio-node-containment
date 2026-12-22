@@ -7,8 +7,8 @@ import { layWall } from './buildingWalls.ts';
 import { cityLook } from './cityGround.ts';
 import { layDoorway } from './doorFrames.ts';
 import { isEdge, layEdge, parapetStyleAt } from './edgePieces.ts';
-import { groundKindAt, hardLook, landAt, naturalColour, naturalOf, NATURAL_SLOT, GROUND_LAYERS } from './groundLooks.ts';
-import { dominantLand } from './landPalette.ts';
+import { layGlass } from './glassWalls.ts';
+import { groundKindAt, hardLook, naturalColour, naturalOf, NATURAL_SLOT, GROUND_LAYERS } from './groundLooks.ts';
 import type { Fitting, OwnedLayout } from './ownedLayout.ts';
 import { layRoof } from './roofMesh.ts';
 import { roofPlanOf } from './roofs.ts';
@@ -94,13 +94,12 @@ export function shellPlanOf(street: OwnedLayout): ShellPlan {
 
 function sheetingAt(plane: OwnedLayout, x: number, y: number): Sheeting {
   const kind = groundKindAt(plane, x, y);
-  const land = landAt(plane, x, y);
-  const natural = naturalOf(kind, dominantLand(land));
+  const natural = naturalOf(kind);
   if (natural) {
     const layer = GROUND_LAYERS[NATURAL_SLOT[natural]];
-    return { layer, colour: inkOn(naturalColour(natural, land, x, y, 0, 0), layer) };
+    return { layer, colour: inkOn(naturalColour(natural, x, y, 0, 0), layer) };
   }
-  const { layer, hex } = cityLook(plane, kind, x, y) ?? hardLook(kind, dominantLand(land), x, y);
+  const { layer, hex } = cityLook(plane, kind, x, y) ?? hardLook(kind, x, y);
   return { layer, colour: inkOn(hex, layer) };
 }
 
@@ -139,9 +138,10 @@ export function layShell(into: BatchSheet, street: OwnedLayout, storey: number, 
       const kind = plane.tileAt(point);
       if (kind === 'void' || !mine(point)) continue;
       const base = plane.heightAt(point) * STEP_HEIGHT;
-      const standing = isBuildingWall(kind) || kind === 'door';
+      const standing = isBuildingWall(kind) || kind === 'door' || kind === 'glass';
       if (isBuildingWall(kind)) layWall(into, plane, x, y, { outsideOnly: true, topmost: !covered(x, y) });
       else if (kind === 'door') layDoorway(into, plane, x, y, { outsideOnly: true });
+      else if (kind === 'glass') layGlass(into, plane, x, y, { outsideOnly: true });
       else if (isEdge(kind)) layEdge(into, plane, x, y);
       if (!standing && !plane.interiorAt?.(point) && (isEdge(kind) || TILE_KINDS[kind].walkable)) into.polygon(tilePolygon(x, base, y), UP, sheetingAt(plane, x, y));
       if (held(point)) continue;

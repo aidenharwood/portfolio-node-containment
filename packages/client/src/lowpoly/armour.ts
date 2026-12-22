@@ -126,7 +126,7 @@ export function formSwaps(look: Omit<FormLook, 'item'>): ColourSwaps {
 }
 
 export const FINISHES = {
-  directorate: { primary: '#eef1f2', secondary: '#33424e', glow: '#2fd0ff' },
+  mcorp: { primary: '#eef1f2', secondary: '#33424e', glow: '#2fd0ff' },
   neon: { primary: '#5b3f78', secondary: '#20222c', glow: '#ff288f' },
   blacksite: { primary: '#26292e', secondary: '#15171b', glow: '#ff2438' },
 } as const satisfies Readonly<Record<string, Omit<FormLook, 'item'>>>;

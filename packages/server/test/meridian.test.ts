@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findPath, samePoint, walkableTilesNear, type TilePoint, countItem, createDefaultDraft, GAME_CONTENT as content, STUDY_INTERACTION, usedObjectsOf } from '@containment/shared';
+import { findPath, samePoint, walkableTilesNear, type TilePoint, countItem, createDefaultDraft, GAME_CONTENT as content, STUDY_INTERACTION, tramStationFlag, usedObjectsOf } from '@containment/shared';
+import { OUTFALL_LANDING } from '../../shared/src/content/meridian/places.ts';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { createHarness, finishDialogue } from './support/testHarness.ts';
 
@@ -145,7 +146,7 @@ test('Unit Thirteen runs from an empty pack through W1 and unlocks the inspectio
   check('debrief');
   talk('dr-nia');
   assert.equal(quest().status,'completed');
-  assert.equal(player.record.quests['commons-rounds']?.stepId,'central');
+  assert.deepEqual(Object.values(player.record.quests).filter(({ status }) => status === 'active'),[]);
   use('service-line');
   assert.deepEqual(player.record.location.position,content.levels.get('floodline')!.layout.toLevelPoint('floodline',{x:71,y:21}));
   use('return-line');
@@ -176,15 +177,13 @@ test('Unit Thirteen runs from an empty pack through W1 and unlocks the inspectio
   talk('logistics-uma','Show me');
   assert.equal(player.shopSession?.shopId,'eel-express');
   use('ferry');
-  assert.equal(player.record.quests['commons-rounds']?.stepId,'mess');
-  assert.equal(player.levelId,'overworld');
-  use('tug-radio');
   assert.equal(player.levelId,'floodline');
+  assert.deepEqual(player.position,content.levels.get('floodline')!.layout.toLevelPoint('floodline',OUTFALL_LANDING));
 });
 
-test('the Night Express takes a new recruit to Lantern Quay and back across levels', () => {
+test('the Night Express takes a new recruit to the Spill and back once they have found its platform', () => {
   const home=content.tram.stations.get('floodline-station')!;
-  const quay=content.tram.stations.get('kestrel-commons-station')!;
+  const spill=content.tram.stations.get('spill-station')!;
   const h=createHarness({content,prepare:()=>({
     ...createCharacterRecord({...createDefaultDraft(),name:'Night Shift'},{id:'ride',accountId:'rider'},content),
     location:{levelId:home.levelId,position:home.platformPoint},
@@ -192,7 +191,11 @@ test('the Night Express takes a new recruit to Lantern Quay and back across leve
   const car=content.levels.get(home.levelId)!.objects.find(o=>o.instanceId.includes('floodline-car/2,0'))!;
   h.interactWithObject(car.instanceId);
   assert.equal(h.sink.last('tram.mapOpened')?.stationId,home.id);
-  for(const stop of [quay,home]) {
+  h.send({type:'tram.board',destinationStationId:spill.id});
+  const undiscovered=h.player.activity;
+  assert.equal(undiscovered,null);
+  h.player.update({flags:[...h.player.record.flags,tramStationFlag(spill.id)]});
+  for(const stop of [spill,home]) {
     h.send({type:'tram.board',destinationStationId:stop.id});
     assert.equal(h.player.activity?.kind,'tram');
     h.ticksUntil(()=>h.sink.last('tram.arrived')?.stationId===stop.id,40);

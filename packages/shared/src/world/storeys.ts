@@ -62,7 +62,6 @@ export function storeyOver(street: LevelDefinition, plan: StoreyPlan): LevelDefi
   return {
     id: storeyLevelId(street.id, plan.index),
     name: `${street.name} · ${storeyName(plan.index)}`,
-    kind: street.kind,
     depth: street.depth,
     storey: { above: street.id, index: plan.index },
     ...(street.capacity === undefined ? {} : { capacity: street.capacity }),

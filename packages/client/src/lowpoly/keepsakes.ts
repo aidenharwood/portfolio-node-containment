@@ -20,7 +20,7 @@ interface Drape {
   readonly hem: readonly number[];
   readonly tones: readonly GearTone[];
   readonly border: GearTone;
-  readonly emblem?: 'star' | 'bolt' | 'eye' | 'heart' | 'wedges' | 'trefoil' | 'directorate' | 'ring';
+  readonly emblem?: 'star' | 'bolt' | 'eye' | 'heart' | 'wedges' | 'trefoil' | 'mcorp' | 'ring';
   readonly eyes?: boolean;
   readonly spikes?: boolean;
 }
@@ -206,7 +206,7 @@ export const KEEPSAKES = {
   mantleWedges: { key: 'mastery mantle (wedges)', slot: 'back', hides: [], build: drape({ ...MANTLE, emblem: 'wedges' }) },
   mantleTrefoil: { key: 'mastery mantle (trefoil)', slot: 'back', hides: [], build: drape({ ...MANTLE, emblem: 'trefoil' }) },
   mantleRing: { key: 'mastery mantle (ring)', slot: 'back', hides: [], build: drape({ ...MANTLE, emblem: 'ring' }) },
-  standard: { key: 'cohort standard', slot: 'back', hides: [], build: drape({ hem: [96, 82, 76, 72, 76, 82, 96], tones: ['main', 'clothLight', 'main', 'main', 'clothLight', 'main'], border: 'clothLight', emblem: 'directorate' }) },
+  standard: { key: 'cohort standard', slot: 'back', hides: [], build: drape({ hem: [96, 82, 76, 72, 76, 82, 96], tones: ['main', 'clothLight', 'main', 'main', 'clothLight', 'main'], border: 'clothLight', emblem: 'mcorp' }) },
   shroud: { key: 'shroud', slot: 'back', hides: [], build: drape({ hem: [76, 64, 78, 58, 72, 62, 80, 66, 74], tones: ['main', 'deep', 'main', 'dark', 'dark', 'main', 'deep', 'main'], border: 'deep' }) },
   mothCloak: { key: 'moth cloak', slot: 'back', hides: [], build: drape({ hem: [92, 70, 62, 70, 84, 70, 62, 70, 92], tones: ['light', 'main', 'deep', 'main', 'main', 'deep', 'main', 'light'], border: 'edge', eyes: true }) },
   hideMantle: { key: 'hide mantle', slot: 'back', hides: [], build: drape({ hem: [112, 98, 106, 92, 104, 96, 114], tones: ['main', 'deep', 'clothLight', 'clothLight', 'deep', 'main'], border: 'dark', spikes: true }) },

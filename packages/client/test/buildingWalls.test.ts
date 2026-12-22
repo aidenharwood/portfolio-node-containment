@@ -112,23 +112,21 @@ test('a doorway in the shell of an upper storey is shut with a leaf', () => {
   for (const x of [6, 7]) assert.ok(cast.blocked([x + 0.2, 1.2, 8.4], [x + 0.2, 1.2, 5.6]).length > 0);
 });
 
-test('both sides of a wall agree on every window, through every building on the coast and in the city', () => {
-  for (const id of ['overworld', 'floodline', 'kestrel-b1']) {
-    const level = GAME_CONTENT.levels.get(id) as ResolvedLevel;
-    const layout = ownedLayoutOf(level, level.scene);
-    let windows = 0;
-    for (let y = 0; y < layout.height; y++) {
-      for (let x = 0; x < layout.width; x++) {
-        if (!isBuildingWall(layout.tileAt({ x, y }))) continue;
-        for (const [near, far] of [['south', 'north'], ['east', 'west']] as const) {
-          const [a, b] = [windowAt(layout, x, y, near), windowAt(layout, x, y, far)];
-          assert.equal(a === null, b === null, `${id} ${x},${y}`);
-          if (!a || !b) continue;
-          assert.deepEqual([a.left, a.right], [b.right, b.left], `${id} ${x},${y}`);
-          windows++;
-        }
+test('both sides of a wall agree on every window, through every building in the city', () => {
+  const level = GAME_CONTENT.levels.get('floodline') as ResolvedLevel;
+  const layout = ownedLayoutOf(level, level.layout);
+  let windows = 0;
+  for (let y = 0; y < layout.height; y++) {
+    for (let x = 0; x < layout.width; x++) {
+      if (!isBuildingWall(layout.tileAt({ x, y }))) continue;
+      for (const [near, far] of [['south', 'north'], ['east', 'west']] as const) {
+        const [a, b] = [windowAt(layout, x, y, near), windowAt(layout, x, y, far)];
+        assert.equal(a === null, b === null, `${x},${y}`);
+        if (!a || !b) continue;
+        assert.deepEqual([a.left, a.right], [b.right, b.left], `${x},${y}`);
+        windows++;
       }
     }
-    assert.ok(windows > (id === 'overworld' ? 1000 : 5), `${id} ${windows}`);
   }
+  assert.ok(windows > 5, String(windows));
 });

@@ -15,7 +15,7 @@ import { Cast, type Vec } from './support/rays.ts';
 const STOREY = STOREY_STEPS * STEP_HEIGHT;
 const content = storeyContent();
 const tower = content.levels.get('tower') as ResolvedLevel;
-const street = ownedLayoutOf(tower, tower.scene, content);
+const street = ownedLayoutOf(tower, tower.layout, content);
 const [ox, oy] = [4, 3];
 const local = (x: number, y: number): TilePoint => ({ x: ox + x, y: oy + y });
 const everywhere: TileRect = { x: 0, y: 0, width: street.width, height: street.height };

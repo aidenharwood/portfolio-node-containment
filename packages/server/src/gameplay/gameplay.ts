@@ -17,7 +17,6 @@ import type {
   WorldObjectId,
 } from '@containment/shared';
 import { CONTAIN_INTERACTION, type EntityCue, locate, restoreBoosts, STUDY_INTERACTION, visitedLevelFlag } from '@containment/shared';
-import { returnUnfinishedTrainee } from '../characters/traineePlacement.ts';
 import { Player, type MessageSink } from '../world/player.ts';
 import type { LevelInstance } from '../world/levelInstance.ts';
 import { World, type WorldHooks } from '../world/world.ts';
@@ -145,7 +144,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.gathering = new GatheringController(content, this.world, this.effects, this, options.gatheringRandom ?? options.random ?? Math.random);
     this.crafting = new CraftingController(content, this.effects, this);
     this.storage = new StorageController(content, this);
-    this.market = new MarketController(content, this.world, this, options.market ?? createMemoryMarketStore(), (characterId) => this.online.get(characterId));
+    this.market = new MarketController(content, this, options.market ?? createMemoryMarketStore(), (characterId) => this.online.get(characterId));
     this.trams = new TramController(content, this.world, this);
     this.research = new ResearchController(content, this.world, this.effects, this);
     this.combat = new CombatController(content, this.world, this.effects, this, options.combatRandom ?? options.random ?? Math.random);
@@ -166,7 +165,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
       this.leaveWorld(existing);
       existing.sink.detach('This operative was deployed from another connection.');
     }
-    const player = new Player(existing?.persistableRecord() ?? returnUnfinishedTrainee(record, this.content), sink);
+    const player = new Player(existing?.persistableRecord() ?? record, sink);
     player.boostTick = this.tickNumber;
     player.boosts = restoreBoosts(player.record.boosts, (itemId) => this.content.items.get(itemId)?.consumable?.boost, this.tickNumber);
     this.online.set(record.id, player);
@@ -176,8 +175,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.contracts.refresh(player, true);
     this.social.arrive(player);
     this.flush(player);
-    const realm = this.content.levels.has('floodline') ? 'New Meridian' : 'the Span';
-    player.send({ type: 'chat.message', channel: 'system', text: `Welcome to ${realm}, ${player.record.name}.` });
+    player.send({ type: 'chat.message', channel: 'system', text: `Welcome to New Meridian, ${player.record.name}.` });
     return player;
   }
 
@@ -538,9 +536,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
   }
 
   onLevelEntered(player: Player, levelId: LevelId): void {
-    const firstVisit = player.addFlag(visitedLevelFlag(levelId));
-    const level = this.content.levels.get(levelId);
-    if (firstVisit && level?.definition.kind === 'pocket') this.notify(player, 'info', `You have slipped into ${level.name}.`);
+    player.addFlag(visitedLevelFlag(levelId));
   }
 
   notify(player: Player, tone: NoticeTone, text: string): void {

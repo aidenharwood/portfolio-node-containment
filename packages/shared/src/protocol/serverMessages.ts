@@ -16,7 +16,7 @@ import type { ContractLedger } from '../contracts/contractLedger.ts';
 import type { FriendView } from '../social/friends.ts';
 import type { PartyView } from '../social/party.ts';
 import type { StatId } from '../gear/stats.ts';
-import type { CharacterId, DistrictId, EntityId, ItemId, LevelId, NpcId, TramStationId, WorldObjectId } from '../ids.ts';
+import type { CharacterId, EntityId, ItemId, LevelId, NpcId, TramStationId, WorldObjectId } from '../ids.ts';
 import type { ChunkKey } from '../world/chunks.ts';
 import type { QuestLog } from '../quests/questProgress.ts';
 import type { Facing, TilePoint } from '../world/geometry.ts';

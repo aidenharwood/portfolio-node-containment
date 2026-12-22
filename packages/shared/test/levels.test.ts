@@ -29,8 +29,6 @@ const room = (id: string, map: readonly string[], extras: Partial<DistrictDefini
   id,
   name: id,
   subtitle: '',
-  tier: 1,
-  region: 'meridian-core',
   map,
   ambience: AMBIENCE,
   areas: [],
@@ -66,7 +64,6 @@ function fixtureContent(levels: readonly LevelDefinition[], districts: readonly 
 const level = (districts: LevelDefinition['districts']): LevelDefinition => ({
   id: 'fixture',
   name: 'Fixture',
-  kind: 'floor',
   depth: 0,
   districts,
   connectors: [],

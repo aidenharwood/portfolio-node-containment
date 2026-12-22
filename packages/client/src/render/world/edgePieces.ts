@@ -4,7 +4,7 @@ import { noise3 } from '../voxel/palette.ts';
 import type { BatchSheet, StampPlace, Turn } from './batchSheet.ts';
 import { buildingSeedAt, toneOf } from './buildingWalls.ts';
 import type { Doorway } from './doorways.ts';
-import { besideKind, type OwnedLayout } from './ownedLayout.ts';
+import type { OwnedLayout } from './ownedLayout.ts';
 import { roofPlanOf } from './roofs.ts';
 import { stampOf } from './stamps.ts';
 import { OUTWARD, SIDES } from './wallFaces.ts';
@@ -28,7 +28,7 @@ export const isEdge = (kind: TileKindId): kind is 'fence' | 'barrier' => kind ==
 export function parapetStyleAt(layout: OwnedLayout, tx: number, ty: number): ParapetStyle {
   for (let plane: OwnedLayout | undefined = layout, style: ParapetStyle | null = null; ; plane = plane.beneath) {
     const building = plane && roofPlanOf(plane).buildingAt({ x: tx, y: ty });
-    if (building) style = building.material === 'wall' ? 'directorate' : building.material;
+    if (building) style = building.material === 'wall' ? 'corporate' : building.material;
     if (!plane?.beneath) return style ?? 'cladding';
   }
 }
@@ -61,7 +61,7 @@ function layBrink(into: BatchSheet, layout: OwnedLayout, kind: 'fence' | 'barrie
 }
 
 function layFence(into: BatchSheet, layout: OwnedLayout, tx: number, ty: number, at: StampPlace): void {
-  const kinds = ARMS.map(([, dx, dy]) => besideKind(layout, tx, ty, tx + dx, ty + dy));
+  const kinds = ARMS.map(([, dx, dy]) => layout.tileAt({ x: tx + dx, y: ty + dy }));
   const joins = kinds.map((kind) => kind === 'fence' || kind === 'door');
   if (joins.filter(Boolean).length === 1) {
     const across = (joins.indexOf(true) + 2) % 4;
@@ -74,7 +74,7 @@ function layFence(into: BatchSheet, layout: OwnedLayout, tx: number, ty: number,
 }
 
 function layBlock(into: BatchSheet, layout: OwnedLayout, tx: number, ty: number, at: StampPlace): void {
-  const open = SIDES.map((side) => besideKind(layout, tx, ty, tx + OUTWARD[side][0], ty + OUTWARD[side][1]) !== 'barrier') as [boolean, boolean, boolean, boolean];
+  const open = SIDES.map((side) => layout.tileAt({ x: tx + OUTWARD[side][0], y: ty + OUTWARD[side][1] }) !== 'barrier') as [boolean, boolean, boolean, boolean];
   into.stamp(stampOf(`block top ${open.join()}`, blockTop(open)), at);
   open.forEach((edge, index) => {
     if (!edge) return;

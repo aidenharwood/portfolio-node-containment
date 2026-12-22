@@ -48,17 +48,17 @@ test('the eye rises over ground that climbs toward it instead of sinking into th
   assert.ok(Math.abs(MathUtils.radToDeg(pitchOf(rig)) - 10) < 0.1);
 });
 
-test('the near plane follows the zoom for depth precision and the far plane the view distance', () => {
+test('the near plane follows the zoom for depth precision and the far plane stays put', () => {
   assert.equal(nearPlaneFor(3.5), 0.3);
   assert.ok(nearPlaneFor(30) > nearPlaneFor(11));
   assert.ok(nearPlaneFor(30) <= 0.9);
   const rig = new CameraRig();
   rig.follow(new Vector3());
   rig.zoom(100);
+  const far = rig.camera.far;
   settle(rig);
   assert.ok(Math.abs(rig.camera.near - nearPlaneFor(30)) < 0.01);
-  rig.setFar(1300);
-  assert.equal(rig.camera.far, 1300);
+  assert.equal(rig.camera.far, far);
 });
 
 test('portrait starts wider, keeps pinch zoom on resize and restores framing on reset', () => {

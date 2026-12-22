@@ -10,6 +10,7 @@ test('a creature attack projectile overrides the style fallback', () => {
   assert.equal(projectileOf('melee', null, 'pellets'), null);
 });
 
-test('the rustling flings scrap rather than spit', () => {
-  assert.equal(GAME_CONTENT.creatures.get('rustling')?.attack.projectile, 'pellets');
+test('the pipe mimic answers with a pulse and the drill sentry with darts', () => {
+  assert.equal(GAME_CONTENT.creatures.get('echo-decoy')?.attack.projectile, 'pulse');
+  assert.equal(GAME_CONTENT.creatures.get('drill-sentry')?.attack.projectile, 'dart');
 });

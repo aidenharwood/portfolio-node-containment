@@ -1,10 +1,9 @@
 import { furnish } from '../content/districts/furnish.ts';
 import { setPiece, type SetPiece } from '../content/districts/setPiece.ts';
-import { drawBlueprint, type Blueprint, type BlueprintBase } from './blueprint.ts';
+import { drawBlueprint, type Blueprint } from './blueprint.ts';
 import type { AreaDefinition, DistrictDefinition } from './district.ts';
 import { tileKey, type TilePoint } from './geometry.ts';
 import { LAYOUT_SOURCES } from '../content/districts/layouts/index.ts';
-import { cutSquare, LAND_GROUND_ROOM, type LandMap } from './landPlan.ts';
 import { resolvePosition } from './layoutPosition.ts';
 import { DISTRICT_LAYOUT_SCHEMA, type DistrictLayout, type LayoutPosition } from './layoutSchema.ts';
 import { describeIssue } from './schemaIssues.ts';
@@ -26,13 +25,9 @@ function checkGeometry(layout: DistrictLayout): void {
     throw new Error(`${id}: ${path}: ${reason}`);
   };
   const outside = (x: number, y: number): boolean => x < 0 || y < 0 || x >= size.width || y >= size.height;
-  const rooms = new Set<string>(layout.square ? [LAND_GROUND_ROOM] : []);
+  const rooms = new Set<string>();
   layout.steps.forEach((step, index) => {
     const path = `steps[${index}]`;
-    if (layout.square && step.kind === 'exit') fail(path, 'a land square takes its edges from the land; it has no exits');
-    if (layout.square && (step.kind === 'room' || step.kind === 'building') && step.id === LAND_GROUND_ROOM) {
-      fail(`${path}.id`, `room "${LAND_GROUND_ROOM}" is the land square's own ground`);
-    }
     const needRoom = (field: string, room: string): void => {
       if (!rooms.has(room)) fail(`${path}.${field}`, `room "${room}" is not drawn by an earlier step`);
     };
@@ -54,25 +49,11 @@ function checkGeometry(layout: DistrictLayout): void {
   });
 }
 
-function squareBase(layout: DistrictLayout, land: LandMap | undefined): BlueprintBase | undefined {
-  const { id, size, square } = layout;
-  if (!square) return undefined;
-  if (!land) throw new Error(`${id}: square: a land square needs the land plan`);
-  const { squareSize } = land.plan;
-  if (size.width !== squareSize || size.height !== squareSize) throw new Error(`${id}: size: a land square is ${squareSize}x${squareSize}`);
-  try {
-    return cutSquare(land, square, square.split ? layout.region : undefined);
-  } catch (error) {
-    throw new Error(`${id}: square: ${(error as Error).message}`);
-  }
-}
-
-function drawLayout(layout: DistrictLayout, land?: LandMap): Blueprint {
-  const base = squareBase(layout, land);
+function drawLayout(layout: DistrictLayout): Blueprint {
   checkGeometry(layout);
   let plan: Blueprint;
   try {
-    plan = drawBlueprint(layout.size, layout.steps, [], [], base);
+    plan = drawBlueprint(layout.size, layout.steps);
   } catch (error) {
     throw new Error(`${layout.id}: steps: ${(error as Error).message}`);
   }
@@ -86,36 +67,25 @@ function drawLayout(layout: DistrictLayout, land?: LandMap): Blueprint {
   const heights = layout.heights ?? [];
   if (layout.tiles.length === 0 && heights.length === 0) return plan;
   try {
-    return drawBlueprint(layout.size, layout.steps, layout.tiles, heights, base);
+    return drawBlueprint(layout.size, layout.steps, layout.tiles, heights);
   } catch (error) {
     throw new Error(`${layout.id}: ${(error as Error).message}`);
   }
 }
 
-interface AnchorCache {
-  readonly plain: Map<string, TilePoint>;
-  readonly lands: WeakMap<LandMap, Map<string, TilePoint>>;
-}
+const anchorCaches = new WeakMap<object, Map<string, TilePoint>>();
 
-const anchorCaches = new WeakMap<object, AnchorCache>();
-
-function anchorCache(land: LandMap | undefined, layouts: Readonly<Record<string, unknown>>): Map<string, TilePoint> {
-  let caches = anchorCaches.get(layouts);
-  if (!caches) {
-    caches = { plain: new Map(), lands: new WeakMap() };
-    anchorCaches.set(layouts, caches);
-  }
-  if (!land) return caches.plain;
-  const known = caches.lands.get(land);
+function anchorCache(layouts: Readonly<Record<string, unknown>>): Map<string, TilePoint> {
+  const known = anchorCaches.get(layouts);
   if (known) return known;
   const fresh = new Map<string, TilePoint>();
-  caches.lands.set(land, fresh);
+  anchorCaches.set(layouts, fresh);
   return fresh;
 }
 
-function foreignAnchor(districtId: string, name: string, path: string, land: LandMap | undefined, layouts: Readonly<Record<string, unknown>>): TilePoint {
+function foreignAnchor(districtId: string, name: string, path: string, layouts: Readonly<Record<string, unknown>>): TilePoint {
   const key = `${districtId}:${name}`;
-  const cache = anchorCache(land, layouts);
+  const cache = anchorCache(layouts);
   const known = cache.get(key);
   if (known) return known;
   const source = layouts[districtId];
@@ -123,20 +93,16 @@ function foreignAnchor(districtId: string, name: string, path: string, land: Lan
   const layout = parseLayout(source);
   const position = layout.anchors[name];
   if (!position) throw new Error(`${path}: district "${districtId}" has no anchor "${name}"`);
-  const point = resolvePosition(drawLayout(layout, land), position, path);
+  const point = resolvePosition(drawLayout(layout), position, path);
   cache.set(key, point);
   return point;
 }
 
-export function buildDistrict(source: unknown, land?: LandMap, layouts: Readonly<Record<string, unknown>> = LAYOUT_SOURCES): DistrictDefinition {
+export function buildDistrict(source: unknown, layouts: Readonly<Record<string, unknown>> = LAYOUT_SOURCES): DistrictDefinition {
   const layout = parseLayout(source);
   const id = layout.id;
-  const plan = drawLayout(layout, land);
-  const at = (position: LayoutPosition, path: string): TilePoint => {
-    const point = resolvePosition(plan, position, `${id}: ${path}`);
-    if (layout.square && plan.map[point.y]?.[point.x] === ' ') throw new Error(`${id}: ${path}: ${point.x},${point.y} is not this square's land`);
-    return point;
-  };
+  const plan = drawLayout(layout);
+  const at = (position: LayoutPosition, path: string): TilePoint => resolvePosition(plan, position, `${id}: ${path}`);
 
   const areas: AreaDefinition[] = layout.areas.map((area, index) => {
     const options = { ...(area.safe === undefined ? {} : { safe: area.safe }), ...(area.multiCombat === undefined ? {} : { multiCombat: area.multiCombat }) };
@@ -151,7 +117,7 @@ export function buildDistrict(source: unknown, land?: LandMap, layouts: Readonly
 
   const recoveryPosition = (recovery: NonNullable<DistrictLayout['recovery']>): TilePoint => {
     if ('at' in recovery) return at(recovery.at, 'recovery.at');
-    if (recovery.districtId !== id) return foreignAnchor(recovery.districtId, recovery.anchor, `${id}: recovery.anchor`, land, layouts);
+    if (recovery.districtId !== id) return foreignAnchor(recovery.districtId, recovery.anchor, `${id}: recovery.anchor`, layouts);
     const own = anchors[recovery.anchor];
     if (!own) throw new Error(`${id}: recovery.anchor: this district has no anchor "${recovery.anchor}"`);
     return own;
@@ -170,11 +136,7 @@ export function buildDistrict(source: unknown, land?: LandMap, layouts: Readonly
     id,
     name: layout.name,
     subtitle: layout.subtitle,
-    tier: layout.tier,
     ...(layout.condition === undefined ? {} : { condition: layout.condition }),
-    region: layout.region,
-    ...(layout.square === undefined ? {} : { square: layout.square }),
-    ...(layout.reachedOnlyByTram === undefined ? {} : { reachedOnlyByTram: layout.reachedOnlyByTram }),
     ...(layout.deadEnd === undefined ? {} : { deadEnd: layout.deadEnd }),
     ambience: layout.ambience,
     map: plan.map,
@@ -222,13 +184,6 @@ export function buildDistrict(source: unknown, land?: LandMap, layouts: Readonly
     ...(setPieces.length > 0 ? { setPieces } : {}),
     ...(layout.furnish.landmarks === undefined ? {} : { landmarks: layout.furnish.landmarks }),
   });
-}
-
-export function firstHollowOf(source: unknown): TilePoint {
-  const layout = parseLayout(source);
-  const hollow = layout.steps.find((step): step is Extract<typeof step, { kind: 'hollow' }> => step.kind === 'hollow');
-  if (!hollow) throw new Error(`${layout.id}: the layout has no hollow step`);
-  return { x: hollow.rect.x, y: hollow.rect.y };
 }
 
 export function anchorsOf<K extends string>(district: DistrictDefinition, keys: readonly K[]): Readonly<Record<K, TilePoint>> {

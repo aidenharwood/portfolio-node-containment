@@ -319,12 +319,12 @@ export const nightBooth = prop((b, moving) => {
 });
 
 export const meridianPier = prop((b, moving) => {
-  stall(b, { cladding: 'navy', trim: BLUE, roof: 'navy', neon: 'cyan', dim: 'dimCyan', sign: 'BUS', letters: 0.46, at: -0.42, width: 1.7, text: 'cold', tag: 'TUG 41' });
+  stall(b, { cladding: 'navy', trim: BLUE, roof: 'navy', neon: 'cyan', dim: 'dimCyan', sign: 'BUS', letters: 0.46, at: -0.42, width: 1.7, text: 'cold', tag: 'RIVER 9' });
   const window = bolted(b, south(-0.5, 1.56, 0.4), [0, 0], [1.5, 0.78], 0.1, 0.04, SOFT);
   patch(b, window, [0, 0], [1.34, 0.62], lit('dimCyan'), LIFT);
   for (const x of [-0.34, 0.34]) patch(b, window, [x, 0], [0.62, 0.56], pane('tint', 0.4), LIFT * 2);
   patch(b, window, [0, 0], [0.05, 0.62], of('graphiteDeep'), LIFT * 3);
-  script(b, slide(window, 0.34, 0.12), 'LOCK 9', { size: 0.11, lift: LIFT * 3 }, lit('amber'));
+  script(b, slide(window, 0.34, 0.12), 'EAST 9', { size: 0.11, lift: LIFT * 3 }, lit('amber'));
   const board = bolted(b, south(0.86, 1.56, 0.4), [0, 0], [0.86, 0.86], 0.12, 0.04, DARK);
   patch(b, board, [0, 0], [0.76, 0.76], of('glass'), LIFT);
   ribbon(b, board, [[-0.28, 0.24], [-0.1, 0.1], [0.1, 0.12], [0.16, -0.1], [0.28, -0.26]], 0.05, lit('cyan'), { lift: LIFT * 2 });

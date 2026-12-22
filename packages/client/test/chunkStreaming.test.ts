@@ -1,17 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chunkKey, chunkOf, type TileKindId, type TileLayout } from '@containment/shared';
-import { FIXTURE_CONTENT } from '@containment/shared/fixtures';
 import { Mesh } from 'three';
-import { zoneOfLevel } from '../src/editor/previewLevel.ts';
 import { buildChunkPlaceholder, tileTint } from '../src/render/world/chunkPlaceholder.ts';
 import { chunkRegion } from '../src/render/world/chunkView.ts';
 import { LevelScene, streamReachFor } from '../src/render/world/levelScene.ts';
 import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
+import { openField } from './support/fields.ts';
 
-const level = FIXTURE_CONTENT.levels.get('fx-wilds');
-assert.ok(level);
-const wilds = zoneOfLevel(FIXTURE_CONTENT, level);
+const { content, zone } = openField(128, 96);
 
 const withFrames = (run: () => void): void => {
   const frame = globalThis.requestAnimationFrame;
@@ -28,8 +25,8 @@ const withFrames = (run: () => void): void => {
 
 test('every chunk queued to build that is not built yet stands in as a placeholder, and loses it once built', () => {
   withFrames(() => {
-    const scene = new LevelScene(wilds, { content: FIXTURE_CONTENT });
-    const focus = { x: 48, y: 16 };
+    const scene = new LevelScene(zone, { content });
+    const focus = { x: 48, y: 48 };
     scene.stream(focus, 0, { build: 1, retain: 1 });
     scene.stream(focus, 0, { build: 1, retain: 1 });
     const centre = chunkKey(chunkOf(focus));
@@ -44,13 +41,13 @@ test('every chunk queued to build that is not built yet stands in as a placehold
 
 test('the scene counts the chunks in its build reach that are not built yet', () => {
   withFrames(() => {
-    const scene = new LevelScene(wilds, { content: FIXTURE_CONTENT });
+    const scene = new LevelScene(zone, { content });
     assert.equal(scene.pendingChunks, 0);
-    const focus = { x: 48, y: 16 };
+    const focus = { x: 48, y: 48 };
     const centre = chunkOf(focus);
     const inReach = (radius: number): number => {
       let count = 0;
-      for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) if (chunkRegion({ cx: centre.cx + dx, cy: centre.cy + dy }, wilds)) count++;
+      for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) if (chunkRegion({ cx: centre.cx + dx, cy: centre.cy + dy }, zone)) count++;
       return count;
     };
     assert.ok(inReach(1) > 1 && inReach(2) > inReach(1));
@@ -69,9 +66,9 @@ test('the scene counts the chunks in its build reach that are not built yet', ()
 
 test('walking east builds the chunk ahead before the one behind', () => {
   withFrames(() => {
-    const scene = new LevelScene(wilds, { content: FIXTURE_CONTENT });
-    for (let x = 36; x <= 48; x++) scene.stream({ x, y: 16 }, Infinity, { build: 0, retain: 1, ahead: 1 });
-    const centre = chunkOf({ x: 48, y: 16 });
+    const scene = new LevelScene(zone, { content });
+    for (let x = 36; x <= 48; x++) scene.stream({ x, y: 48 }, Infinity, { build: 0, retain: 1, ahead: 1 });
+    const centre = chunkOf({ x: 48, y: 48 });
     assert.ok(scene.builtChunks.includes(chunkKey({ cx: centre.cx + 1, cy: centre.cy })), scene.builtChunks.join(' '));
     assert.ok(!scene.builtChunks.includes(chunkKey({ cx: centre.cx - 1, cy: centre.cy + 1 })), scene.builtChunks.join(' '));
     scene.dispose();
@@ -81,18 +78,18 @@ test('walking east builds the chunk ahead before the one behind', () => {
 test('a chunk budget drops the least wanted chunks outside the build reach and never one inside it', () => {
   withFrames(() => {
     const walk = (keep?: number): string[] => {
-      const scene = new LevelScene(wilds, { content: FIXTURE_CONTENT });
-      scene.stream({ x: 16, y: 16 }, Infinity, { build: 1, retain: 2, keep });
-      scene.stream({ x: 80, y: 16 }, Infinity, { build: 1, retain: 2, keep });
+      const scene = new LevelScene(zone, { content });
+      scene.stream({ x: 16, y: 48 }, Infinity, { build: 1, retain: 2, keep });
+      scene.stream({ x: 80, y: 48 }, Infinity, { build: 1, retain: 2, keep });
       const built = [...scene.builtChunks].sort();
       scene.dispose();
       return built;
     };
-    const reach = [1, 2, 3].flatMap((cx) => [-1, 0, 1].map((cy) => chunkKey({ cx, cy })));
+    const reach = [1, 2, 3].flatMap((cx) => [0, 1, 2].map((cy) => chunkKey({ cx, cy })));
     const unbounded = walk();
     assert.equal(unbounded.length, 12, unbounded.join(' '));
     const budgeted = walk(10);
-    assert.deepEqual(budgeted, [...reach, chunkKey({ cx: 0, cy: 0 })].sort());
+    assert.deepEqual(budgeted, [...reach, chunkKey({ cx: 0, cy: 1 })].sort());
     assert.deepEqual(walk(4), [...reach].sort());
   });
 });
@@ -111,9 +108,9 @@ test('a scene that releases uploaded arrays rebuilds its chunks once the WebGL c
         if (object instanceof Mesh) for (const attribute of Object.values(object.geometry.attributes)) (attribute as { onUploadCallback(): void }).onUploadCallback();
       });
     };
-    const focus = { x: 48, y: 16 };
+    const focus = { x: 48, y: 48 };
     const reach = { build: 1, retain: 1 };
-    const released = new LevelScene(wilds, { content: FIXTURE_CONTENT, releaseArrays: true });
+    const released = new LevelScene(zone, { content, releaseArrays: true });
     released.stream(focus, Infinity, reach);
     const built = [...released.builtChunks].sort();
     upload(released);
@@ -125,7 +122,7 @@ test('a scene that releases uploaded arrays rebuilds its chunks once the WebGL c
     assert.ok(vertexArrays(released).every((length) => length > 0));
     released.dispose();
 
-    const kept = new LevelScene(wilds, { content: FIXTURE_CONTENT, releaseArrays: false });
+    const kept = new LevelScene(zone, { content, releaseArrays: false });
     kept.stream(focus, Infinity, reach);
     upload(kept);
     assert.ok(vertexArrays(kept).every((length) => length > 0));

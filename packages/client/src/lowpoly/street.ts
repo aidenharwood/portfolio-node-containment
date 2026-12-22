@@ -464,7 +464,7 @@ export const tower = built((b) => {
   script(b, board, 'MCORP', { size: 0.8, weight: 0.13, stacked: true, lift: LIFT }, lit('cold'));
   for (const [x, z] of [[2.2, 2.2], [-2.2, 2.2], [2.2, -2.2]] as const) barrel(b, [x, 1.0, z], [x, 10.5, z], [[0, 0.05, lit('pink')], [1, 0.05, lit('pink')]], { sides: 4 });
   slab(b, [-2.34, 10.4, -2.34], [2.34, 10.9, 2.34], 0.08, { front: of('graphite'), back: of('graphite'), side: of('graphite'), top: of('graphiteLight'), bottom: of('graphiteDeep'), edge: of('graphiteLight') });
-  mark(b, south(0.6, 10.65, 2.34), 'directorate', { size: 0.34, weight: 0.1, lift: LIFT }, lit('cyan'));
+  mark(b, south(0.6, 10.65, 2.34), 'mcorp', { size: 0.34, weight: 0.1, lift: LIFT }, lit('cyan'));
 });
 
 const SPAN = 8;

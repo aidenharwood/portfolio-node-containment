@@ -1,17 +1,17 @@
 import { isBuildingWall, type TileRect } from '@containment/shared';
 import type { Point } from '../../lowpoly/builder.ts';
 import { TEXTURE } from '../../lowpoly/surfaces.ts';
-import { chimney, gutter, lampString, ridge, ROOF_KIT, ROOF_TRIMS, signBoard, signWidth, solarArray, well, type RoofPiece } from '../../lowpoly/walls/rooftop.ts';
+import { chimney, gutter, ridge, ROOF_KIT, ROOF_TRIMS, signBoard, solarArray, well, type RoofPiece } from '../../lowpoly/walls/rooftop.ts';
 import { noise3 } from '../voxel/palette.ts';
 import type { BatchSheet, Sheeting, StampPlace, Turn } from './batchSheet.ts';
 import { FACE_OUT, SKINS, toneOf } from './buildingWalls.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import type { RoofBuilding } from './roofs.ts';
+import { signOf } from './signs.ts';
 import { stampOf } from './stamps.ts';
 import { inkOn } from './surfaceSheet.ts';
 import { OUTWARD, SIDES } from './wallFaces.ts';
 import { ROOF_HUES } from './wallPalette.ts';
-import { boardOf, type Frontage } from './wayfinding.ts';
 
 type FlatStyle = keyof typeof ROOF_KIT;
 type Spot = readonly [x: number, y: number];
@@ -25,10 +25,11 @@ const TILES_PER_KIT = 30;
 const CHIMNEYS = 0.7;
 const SOLAR_RUN = 3;
 const SOLAR = 0.45;
+const SIGN_OUT = 0.56;
 const UP: Point = [0, 1, 0];
 
 const DECKS: Readonly<Record<FlatStyle, Sheeting>> = {
-  directorate: { layer: TEXTURE.paintwork, colour: inkOn(ROOF_HUES.wall, TEXTURE.paintwork) },
+  corporate: { layer: TEXTURE.paintwork, colour: inkOn(ROOF_HUES.wall, TEXTURE.paintwork) },
   cladding: { layer: TEXTURE.sheeting, colour: inkOn(ROOF_HUES.cladding, TEXTURE.sheeting) },
   blockwork: { layer: TEXTURE.membrane, colour: inkOn(ROOF_HUES.blockwork, TEXTURE.membrane) },
 };
@@ -105,7 +106,7 @@ function skirts(roof: RoofLayer): void {
   const { building, into } = roof;
   for (const { x, y, top, kind } of building.walls) {
     if (kind === 'track' || top >= building.eaves || !roof.within(x, y)) continue;
-    const style = isBuildingWall(kind) ? (kind === 'wall' ? 'directorate' : kind) : building.material === 'wall' ? 'directorate' : building.material;
+    const style = isBuildingWall(kind) ? (kind === 'wall' ? 'corporate' : kind) : building.material === 'wall' ? 'corporate' : building.material;
     const sheeting: Sheeting = { layer: SKINS[style], colour: toneOf(style, building.id) };
     SIDES.forEach((side) => {
       const [dx, dy] = OUTWARD[side];
@@ -235,30 +236,12 @@ function pitchedRoof(roof: RoofLayer): void {
   if (roof.within(Math.round(x), Math.round(z)) && holds(along, across)) into.stamp(chimneyStamp, { x, y: rise(across + 1), z, turn: alongX ? 0 : 1, tone: brick.colour });
 }
 
-function signs(roof: RoofLayer, layout: OwnedLayout): void {
+function nameSign(roof: RoofLayer, layout: OwnedLayout): void {
   const { building, into } = roof;
-  if (!layout.wayfinding) return;
-  const done = new Set<Frontage>();
-  for (const { x, y, kind } of building.walls) {
-    if (kind !== 'door' || !roof.within(x, y)) continue;
-    const frontage = layout.wayfinding.get(y * layout.width + x);
-    if (!frontage || frontage.door !== y || frontage.center !== x || done.has(frontage)) continue;
-    done.add(frontage);
-    let [first, last] = [x, x];
-    while (layout.tileAt({ x: first - 1, y }) === 'door') first--;
-    while (layout.tileAt({ x: last + 1, y }) === 'door') last++;
-    const board = boardOf(frontage.sign);
-    const wide = signWidth(board);
-    const room = building.bounds.width - 0.6;
-    if (wide > room) continue;
-    const at: StampPlace = { x: (first + last) / 2, y: building.eaves + DECK, z: y, out: 0.56 };
-    into.stamp(stampOf(`sign ${board.text}`, signBoard(board)), at);
-    const reach = Math.floor((room - wide) * 2) / 4;
-    if (!board.cells || reach < 1) continue;
-    const lamps = stampOf(`lamps ${reach} ${board.accent}`, lampString(reach, board.accent));
-    into.stamp(lamps, { ...at, side: wide / 2, out: 0.46 });
-    into.stamp(lamps, { ...at, x: at.x - wide / 2, z: y + 0.46, out: 0, turn: 2 });
-  }
+  const sign = signOf(layout, building);
+  if (!sign || !roof.within(sign.door.x, sign.door.y)) return;
+  const { text, neon, turn, x, z } = sign;
+  into.stamp(stampOf(`sign ${neon} ${text}`, signBoard(text, neon)), { x, y: building.eaves + DECK, z, turn, out: SIGN_OUT });
 }
 
 export function layRoof(into: BatchSheet, layout: OwnedLayout, building: RoofBuilding, scope: RoofScope): void {
@@ -266,6 +249,6 @@ export function layRoof(into: BatchSheet, layout: OwnedLayout, building: RoofBui
   skirts(roof);
   const { material } = building;
   if (material === 'brick' && !roof.loaded) pitchedRoof(roof);
-  else flatRoof(roof, material === 'wall' ? 'directorate' : material === 'cladding' ? 'cladding' : 'blockwork');
-  signs(roof, layout);
+  else flatRoof(roof, material === 'wall' ? 'corporate' : material === 'cladding' ? 'cladding' : 'blockwork');
+  if (!roof.sealed) nameSign(roof, layout);
 }

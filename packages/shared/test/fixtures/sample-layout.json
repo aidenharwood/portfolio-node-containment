@@ -2,8 +2,6 @@
   "id": "sample-district",
   "name": "Sample District",
   "subtitle": "A test district",
-  "tier": 1,
-  "region": "test-region",
   "ambience": { "darkness": 0.3, "tint": "#101010", "fog": "#202020" },
   "size": { "width": 24, "height": 16 },
   "steps": [

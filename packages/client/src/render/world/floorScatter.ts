@@ -4,7 +4,7 @@ import { BufferAttribute, BufferGeometry } from 'three';
 import { darken, jitter, lighten, mix, noise3 } from '../voxel/palette.ts';
 import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
 import { decalBlocksScatter } from './floorDecals.ts';
-import { landPaletteOf, type LandPalette } from './landPalette.ts';
+import { LAND } from './landPalette.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import { rgbOf, scaled, type Rgb } from './surfaceSheet.ts';
 
@@ -25,36 +25,20 @@ type ScatterPiece = 'pebble' | 'stone' | 'grit' | 'flake' | 'bolt' | 'leaf' | 't
 
 const RUST = [0x6a3f24, 0x7f4c2a, 0x52301c, 0x8a5a36];
 
-function palettesOf(land: LandPalette): Partial<Record<TileKindId, ScatterPalette>> {
-  const stone = [land.rock, land.rockLight, land.rockDark, lighten(land.rock, 0.08), land.gravel];
-  const soil = [land.earth, land.dirt, land.earthDark, land.soil];
-  const tufts: readonly [number, number] = [lighten(land.grass, 0.04), lighten(land.grass, 0.08)];
-  const sprouts: readonly [number, number] = [lighten(land.soilRow, 0.06), lighten(land.soilRow, 0.12)];
-  const { leaves } = land;
-  return {
-    concrete: { density: 0.14, pebbles: stone, grit: [darken(land.concrete, 0.2), darken(land.concrete, 0.1)], pieces: ['pebble', 'stone', 'shard'], tufts, leaves },
-    rust: { density: 0.16, pebbles: RUST, grit: [0x3a2216, 0x5a3420], pieces: ['flake', 'bolt'], tufts, leaves },
-    soil:
-      land.soilStyle === 'basalt'
-        ? { density: 0.16, pebbles: [land.glassSheen, mix(land.glassSheen, land.glass, 0.5), land.rockLight], grit: [land.glass, land.rockDark], pieces: ['shard', 'shard', 'stone'], tufts, leaves }
-        : { density: 0.22, pebbles: soil, grit: [land.earthDark, land.earth], pieces: ['stone', 'leaf', 'tuft'], tufts: sprouts, leaves },
-    grass: { density: 0.34, pebbles: [tufts[0], land.grass, darken(land.grass, 0.08), land.grassDry], grit: [darken(land.grass, 0.18), darken(land.grass, 0.1)], pieces: ['tuft', 'tuft', 'leaf', 'stone'], tufts, leaves },
-    dirt: { density: 0.26, pebbles: [...soil, ...stone], grit: [land.earthDark, land.earth], pieces: ['pebble', 'stone', 'tuft'], tufts, leaves },
-    gravel: { density: 0.18, pebbles: stone, grit: [darken(land.gravel, 0.15), lighten(land.gravel, 0.06)], pieces: ['pebble', 'grit', 'stone'], tufts, leaves },
-    asphalt: { density: 0.06, pebbles: stone, grit: [darken(land.asphalt, 0.4), darken(land.asphalt, 0.2)], pieces: ['grit', 'shard'], tufts, leaves },
-  };
-}
+const STONE = [LAND.rock, LAND.rockLight, LAND.rockDark, lighten(LAND.rock, 0.08), LAND.gravel];
+const SOIL = [LAND.earth, LAND.dirt, LAND.earthDark, LAND.soil];
+const TUFTS: readonly [number, number] = [lighten(LAND.grass, 0.04), lighten(LAND.grass, 0.08)];
+const GREENS = { tufts: TUFTS, leaves: LAND.leaves } as const;
 
-const PALETTES = new Map<LandPalette, Partial<Record<TileKindId, ScatterPalette>>>();
-
-function scatterOf(land: LandPalette, kind: TileKindId): ScatterPalette | undefined {
-  let palettes = PALETTES.get(land);
-  if (!palettes) {
-    palettes = palettesOf(land);
-    PALETTES.set(land, palettes);
-  }
-  return palettes[kind];
-}
+const SCATTER: Partial<Record<TileKindId, ScatterPalette>> = {
+  concrete: { ...GREENS, density: 0.14, pebbles: STONE, grit: [darken(LAND.concrete, 0.2), darken(LAND.concrete, 0.1)], pieces: ['pebble', 'stone', 'shard'] },
+  rust: { ...GREENS, density: 0.16, pebbles: RUST, grit: [0x3a2216, 0x5a3420], pieces: ['flake', 'bolt'] },
+  soil: { ...GREENS, density: 0.22, pebbles: SOIL, grit: [LAND.earthDark, LAND.earth], pieces: ['stone', 'leaf', 'tuft'], tufts: [lighten(LAND.soilRow, 0.06), lighten(LAND.soilRow, 0.12)] },
+  grass: { ...GREENS, density: 0.34, pebbles: [TUFTS[0], LAND.grass, darken(LAND.grass, 0.08), LAND.grassDry], grit: [darken(LAND.grass, 0.18), darken(LAND.grass, 0.1)], pieces: ['tuft', 'tuft', 'leaf', 'stone'] },
+  dirt: { ...GREENS, density: 0.26, pebbles: [...SOIL, ...STONE], grit: [LAND.earthDark, LAND.earth], pieces: ['pebble', 'stone', 'tuft'] },
+  gravel: { ...GREENS, density: 0.18, pebbles: STONE, grit: [darken(LAND.gravel, 0.15), lighten(LAND.gravel, 0.06)], pieces: ['pebble', 'grit', 'stone'] },
+  asphalt: { ...GREENS, density: 0.06, pebbles: STONE, grit: [darken(LAND.asphalt, 0.4), darken(LAND.asphalt, 0.2)], pieces: ['grit', 'shard'] },
+};
 
 const DECAL_PIECES: Partial<Record<FloorDecalKind, readonly ScatterPiece[]>> = {
   moss: ['leaf', 'tuft'],
@@ -201,13 +185,13 @@ function layPiece(mesh: LitterMesh, piece: ScatterPiece, x: number, y: number, z
 const SPILL = 0.4;
 const SIDES: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-function spillFrom(layout: TileLayout, tx: number, ty: number, own: TileKindId, land: LandPalette): { readonly palette: ScatterPalette; readonly dx: number; readonly dy: number } | null {
+function spillFrom(layout: TileLayout, tx: number, ty: number, own: TileKindId): { readonly palette: ScatterPalette; readonly dx: number; readonly dy: number } | null {
   const roll = noise3(tx, ty, 2, 96);
   if (roll > SPILL) return null;
   const [dx, dy] = SIDES[Math.floor(noise3(tx, ty, 3, 96) * SIDES.length) % SIDES.length] as readonly [number, number];
   const kind = layout.tileAt({ x: tx + dx, y: ty + dy });
-  const palette = kind === own ? undefined : scatterOf(land, kind);
-  return palette && scatterOf(land, own) ? { palette, dx, dy } : null;
+  const palette = kind === own ? undefined : SCATTER[kind];
+  return palette && SCATTER[own] ? { palette, dx, dy } : null;
 }
 
 const NONE: VoxelMeshes = { solid: null, emissive: null, glass: null };
@@ -231,16 +215,14 @@ export function buildFloorScatter(layout: OwnedLayout, region: TileRect, isOccup
   for (let ty = region.y; ty < region.y + region.height; ty++) {
     for (let tx = region.x; tx < region.x + region.width; tx++) {
       const kind = layout.tileAt({ x: tx, y: ty });
-      const land = landPaletteOf(layout.regionAt?.({ x: tx, y: ty }));
-      const palette = scatterOf(land, kind);
+      const palette = SCATTER[kind];
       const cells = decals?.get(tileKey({ x: tx, y: ty }));
-      if (layout.wayfinding?.has(ty * layout.width + tx)) continue;
       if (!palette || isOccupied({ x: tx, y: ty }) || decalBlocksScatter(cells)) continue;
       if (NATURAL.has(kind)) layReeds(mesh, layout, tx, ty, palette);
       const pieces = piecesFor(palette, cells);
       if (noise3(tx, ty, 0, 91) > palette.density) continue;
       const count = 1 + Math.floor(noise3(tx, ty, 1, 92) * 2);
-      const spill = spillFrom(layout, tx, ty, kind, land);
+      const spill = spillFrom(layout, tx, ty, kind);
       const reach = 1 - EDGE_MARGIN * 2;
       for (let index = 0; index < count; index++) {
         const seed = tx * 131 + ty * 71 + index * 17;

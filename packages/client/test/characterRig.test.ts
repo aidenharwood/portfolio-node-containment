@@ -161,3 +161,7 @@ test('a rig keeps its height and frees its look when it is disposed', () => {
 test('every operative and local can be dressed', () => {
   for (const { appearance, gear } of GAME_CONTENT.npcs.values()) new CharacterRig(appearance, gear).dispose();
 });
+
+test('every person in the city has a uniform', () => {
+  for (const npc of GAME_CONTENT.npcs.values()) assert.ok(npc.appearance.uniform, npc.name);
+});

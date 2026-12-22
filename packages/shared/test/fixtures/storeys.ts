@@ -17,8 +17,6 @@ const district = (id: string, map: readonly string[], stairsId: string, extras: 
   id,
   name: id,
   subtitle: '',
-  tier: 1,
-  region: 'meridian-core',
   map,
   ambience: { darkness: 0.4, tint: '#000000', fog: '#000000' },
   areas: [],
@@ -64,7 +62,6 @@ const ROOF = [
 const street: LevelDefinition = {
   id: 'tower',
   name: 'Tower Street',
-  kind: 'floor',
   depth: 0,
   districts: [{ districtId: 'tower-street', origin: { x: 4, y: 3 } }],
   connectors: [],

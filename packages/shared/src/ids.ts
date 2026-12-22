@@ -10,7 +10,6 @@ export type DistrictId = string;
 export type AreaId = string;
 export type InstanceId = string;
 export type LevelId = string;
-export type RegionId = string;
 export type ConnectorId = string;
 export type TramStationId = string;
 export type TramLineId = string;

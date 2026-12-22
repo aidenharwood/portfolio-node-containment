@@ -2,13 +2,12 @@ import {
   findContentIssues,
   GAME_CONTENT,
   issuesFromMessages,
-  landOrigin,
   LAYOUT_CHOICES,
   MAX_TERRAIN_HEIGHT,
   LAYOUT_SOURCES,
+  type DistrictDefinition,
   type DistrictId,
   type GameContent,
-  type LandMap,
   type LevelId,
   type PlanIssue,
   type ResolvedLevel,
@@ -17,23 +16,22 @@ import {
 } from '@containment/shared';
 import type { Object3D } from 'three';
 import type { ActiveZone } from '../state/worldState.ts';
-import { contentWith, type EditedDistrict } from './contentWith.ts';
+import { contentWith } from './contentWith.ts';
 import { EditorDocument } from './document.ts';
 import { EditController, type PaletteEntry } from './editController.ts';
 import { addEntry, type HeightMode } from './edits.ts';
-import { boundsOf, hitsAt, landHitsAt, landPointsOf, landStepBounds } from './hitTest.ts';
+import { boundsOf, hitsAt } from './hitTest.ts';
 import { footprintOf, modelOf } from './itemModels.ts';
 import { districtAtLevelTile, levelIssues, levelPlan, originOf, tileImageOf } from './levelView.ts';
-import { LandPalette, landBrushHint, Palette, paletteEntries } from './palette.ts';
+import { Palette, paletteEntries } from './palette.ts';
 import { PlanCanvas, planDrawList, type PlanShape } from './planCanvas.ts';
-import { landLevel, previewZone, zoneOfLevel } from './previewLevel.ts';
+import { previewZone, zoneOfLevel } from './previewLevel.ts';
 import { PreviewView, type EditPointer } from './previewView.ts';
 import { PropertiesPanel } from './propertiesPanel.ts';
-import { saveDistrict, saveLand } from './saveClient.ts';
+import { saveDistrict } from './saveClient.ts';
 import { PLAN_LAYERS, readViewState, writeViewState, type PlanLayer, type ViewState } from './viewState.ts';
 
 const LEVEL_PREFIX = 'level:';
-const LAND_PREFIX = 'land:';
 const ORIGIN: TilePoint = { x: 0, y: 0 };
 
 const element = <K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Record<string, string> = {}, text?: string): HTMLElementTagNameMap[K] => {
@@ -54,26 +52,23 @@ export interface ViewerServices {
   refreshChecks(): void;
 }
 
-const scopeOf = (view: ViewState): string => view.level ?? (view.land === undefined ? view.district : LAND_PREFIX + view.land);
+const scopeOf = (view: ViewState): string => view.level ?? view.district;
 
 function start(root: HTMLElement, services: ViewerServices): void {
   const { base, document: editorDocument } = services;
   const known = new Set([...base.districts.keys()].sort());
   const levels = new Set([...base.levels.keys()]);
-  const lands = new Set([...base.lands.keys()].sort());
-  let state: ViewState = readViewState(location.search, known, levels, lands);
+  let state: ViewState = readViewState(location.search, known, levels);
   let editing = false;
 
   const bar = element('header', { class: 'bar' });
-  const title = element('h1', {}, 'Region editor');
-  const scopeSelect = element('select', { 'aria-label': 'District, level or land' });
+  const title = element('h1', {}, 'Map editor');
+  const scopeSelect = element('select', { 'aria-label': 'District or level' });
   const levelGroup = element('optgroup', { label: 'Levels' });
   for (const id of levels) levelGroup.append(element('option', { value: `${LEVEL_PREFIX}${id}` }, base.levels.get(id)?.name ?? id));
   const districtGroup = element('optgroup', { label: 'Districts' });
   for (const id of known) districtGroup.append(element('option', { value: id }, base.districts.get(id)?.name ?? id));
-  const landGroup = element('optgroup', { label: 'Land' });
-  for (const id of lands) landGroup.append(element('option', { value: LAND_PREFIX + id }, id));
-  scopeSelect.append(levelGroup, districtGroup, landGroup);
+  scopeSelect.append(levelGroup, districtGroup);
   const roomSelect = element('select', { 'aria-label': 'Room' });
   const viewButtons = (['split', '2d', '3d'] as const).map((mode) => {
     const button = element('button', { type: 'button', 'data-view': mode }, mode === 'split' ? 'Split' : mode.toUpperCase());
@@ -104,9 +99,8 @@ function start(root: HTMLElement, services: ViewerServices): void {
     paint: { label: 'Paint', key: 'B', tip: 'Drag across the plan to paint floor tiles' },
     erase: { label: 'Erase', key: 'E', tip: 'Drag across the plan to remove painted tiles' },
     height: { label: 'Height', key: 'H', tip: 'Drag across the plan to raise, lower or level the ground' },
-    land: { label: 'Land', key: 'L', tip: 'Draw land plan steps: click points for polygons and lines, drag for rectangles' },
   } as const;
-  const toolButtons = (['select', 'paint', 'erase', 'height', 'land'] as const).map((tool) => {
+  const toolButtons = (['select', 'paint', 'erase', 'height'] as const).map((tool) => {
     const info = TOOL_INFO[tool];
     const button = element('button', { type: 'button', 'data-tool': tool, title: `${info.tip} (${info.key})` });
     button.append(info.label, element('kbd', {}, info.key));
@@ -165,7 +159,7 @@ function start(root: HTMLElement, services: ViewerServices): void {
     return section;
   };
   helpBody.append(
-    element('h2', {}, 'Using the region editor'),
+    element('h2', {}, 'Using the map editor'),
     element('p', {}, 'Pick a level or district at the top and press Edit map. Drag things from the catalogue on the right straight into the 3D view. Click something in 3D to select it, drag it to move it, and use the buttons that float above it to rotate, copy or remove it. Rooms and floor paint are edited on the 2D plan. Save writes your changes to the layout files.'),
     helpSection('In the 3D view', [
       ['Drag a thing', 'Move it'],
@@ -178,8 +172,7 @@ function start(root: HTMLElement, services: ViewerServices): void {
       ['V', 'Select and move'],
       ['B', 'Paint floor tiles'],
       ['E', 'Erase painted tiles'],
-      ['H', 'Raise, lower or level the ground; a drop of two steps becomes cliff'],
-      ['L', 'Draw land, in a land or a level with land'],
+      ['H', 'Raise, lower or level the ground; a drop of two steps gets a parapet'],
       ['/', 'Search things to add'],
     ]),
     helpSection('Selection', [
@@ -190,13 +183,6 @@ function start(root: HTMLElement, services: ViewerServices): void {
       ['Delete', 'Remove'],
       ['Esc', 'Deselect or stop placing'],
       ['Shift+click', 'Keep placing the same thing'],
-    ]),
-    helpSection('Land', [
-      ['Click, Enter', 'Add polygon or line points, then finish (or double-click)'],
-      ['Drag', 'Draw a rectangle, round or octagon shape, a ramp or a gate'],
-      ['Drag a point', 'Move one point of the selected step'],
-      ['Alt+click', 'Add a point on the nearest edge of the selected step'],
-      ['Delete', 'Remove the selected point or step'],
     ]),
     helpSection('General', [
       ['Ctrl+Z', 'Undo'],
@@ -257,13 +243,7 @@ function start(root: HTMLElement, services: ViewerServices): void {
       if (!entry) showPlacement(null, null);
     },
   );
-  const landPalette = new LandPalette(base, controller.landBrush, (brush) => {
-    controller.landBrush = brush;
-    controller.landDraft = null;
-    refreshEditing();
-  });
-  controller.landBrush = landPalette.current();
-  side.append(palette.root, landPalette.root, properties.root);
+  side.append(palette.root, properties.root);
 
   const previewControls = element('div', { class: 'preview-controls' });
   const gameAngle = element('button', { type: 'button' }, 'Game angle');
@@ -311,20 +291,12 @@ function start(root: HTMLElement, services: ViewerServices): void {
   let whole: GameContent | null = null;
   let pointerOrigin: TilePoint = ORIGIN;
 
-  const inLand = (): boolean => state.level === undefined && state.land !== undefined;
-  const inLevel = (): boolean => state.level !== undefined || inLand();
+  const inLevel = (): boolean => state.level !== undefined;
   const wholeNow = (): GameContent => {
     whole ??= services.wholeContent();
     return whole;
   };
-  let landShown: { readonly land: LandMap; readonly level: ResolvedLevel } | null = null;
-  const landLevelNow = (id: string): ResolvedLevel | undefined => {
-    const land = wholeNow().lands.get(id);
-    if (!land) return undefined;
-    if (landShown?.land !== land) landShown = { land, level: landLevel(land, id) };
-    return landShown.level;
-  };
-  const levelNow = (): ResolvedLevel | undefined => (state.level ? wholeNow().levels.get(state.level) : state.land ? landLevelNow(state.land) : undefined);
+  const levelNow = (): ResolvedLevel | undefined => (state.level ? wholeNow().levels.get(state.level) : undefined);
   const districtNow = () => content.districts.get(state.district);
   const editOrigin = (): TilePoint => {
     const level = levelNow();
@@ -366,35 +338,8 @@ function start(root: HTMLElement, services: ViewerServices): void {
     return found ? { districtId: found.districtId, local: found.local } : null;
   };
   const modifiersOf = (event?: { shiftKey: boolean; ctrlKey: boolean; metaKey?: boolean; altKey?: boolean }) => ({ shift: event?.shiftKey ?? false, ctrl: (event?.ctrlKey ?? false) || (event?.metaKey ?? false), alt: event?.altKey ?? false });
-  const landShift = (): TilePoint => {
-    const landPlan = controller.landPlan();
-    const offset = landPlan ? landOrigin(landPlan) : ORIGIN;
-    return { x: -offset.x, y: -offset.y };
-  };
-  const toPlan = (tile: TilePoint): TilePoint => {
-    const shift = landShift();
-    return { x: tile.x - shift.x, y: tile.y - shift.y };
-  };
-  const landSelected = (): boolean => controller.selection?.kind === 'landStep' || controller.selection?.kind === 'landVertex';
-  const editDown = (tile: TilePoint, modifiers: { shift: boolean; ctrl: boolean; alt?: boolean }): boolean => {
-    if (controller.tool === 'land' || (controller.tool === 'select' && controller.onlyLand)) {
-      pointerOrigin = landShift();
-      controller.pointerDown(toPlan(tile), modifiers);
-      return true;
-    }
+  const editDown = (tile: TilePoint, modifiers: { shift: boolean; ctrl: boolean }): boolean => {
     const found = localOf(tile);
-    const landPlan = controller.tool === 'select' && state.layers.includes('land') ? controller.landPlan() : null;
-    const selection = controller.selection;
-    const onSelectedLand =
-      landPlan !== null &&
-      selection !== null &&
-      (selection.kind === 'landStep' || selection.kind === 'landVertex') &&
-      (modifiers.alt === true || landHitsAt(landPlan, toPlan(tile)).some((hit) => hit.kind === 'landVertex' && hit.index === selection.index));
-    if (landPlan && (onSelectedLand || !found)) {
-      pointerOrigin = landShift();
-      controller.selectLand(toPlan(tile), modifiers);
-      return true;
-    }
     if (!found) return false;
     const level = levelNow();
     if (level) controller.setDistrict(found.districtId);
@@ -407,9 +352,6 @@ function start(root: HTMLElement, services: ViewerServices): void {
   plan.onPointer('down', (tile, event) => void editDown(tile, modifiersOf(event)));
   plan.onPointer('move', editMove);
   plan.onPointer('up', editUp);
-  plan.onDoubleClick(() => {
-    if (editing && controller.landDraft) controller.key('Enter', {});
-  });
 
   let hoverGhost: { readonly box: { x: number; y: number; width: number; height: number }; readonly ok: boolean; readonly entry: PaletteEntry } | null = null;
   let placeProblem = '';
@@ -443,7 +385,7 @@ function start(root: HTMLElement, services: ViewerServices): void {
   preview3d.setEditPointer(null);
   const editPointer3d: EditPointer = {
     down: (tile, event) => {
-      if (controller.tool === 'paint' || controller.tool === 'erase' || controller.tool === 'height' || controller.tool === 'land' || controller.onlyLand) return editDown(tile, modifiersOf(event));
+      if (controller.tool === 'paint' || controller.tool === 'erase' || controller.tool === 'height') return editDown(tile, modifiersOf(event));
       if (controller.tool !== 'select') return false;
       const found = localOf(tile);
       if (!found) return false;
@@ -592,10 +534,7 @@ function start(root: HTMLElement, services: ViewerServices): void {
     for (const button of toolButtons) {
       const tool = button.dataset.tool;
       button.setAttribute('aria-pressed', String(controller.tool === tool));
-      button.hidden = tool === 'land' ? controller.land === null : inLand() && tool !== 'select';
     }
-    palette.root.hidden = inLand() || controller.tool === 'land';
-    landPalette.root.hidden = controller.tool !== 'land';
     views.dataset.tool = controller.tool;
     brushLabel.hidden = controller.tool !== 'paint';
     heightLabel.hidden = controller.tool !== 'height';
@@ -604,7 +543,7 @@ function start(root: HTMLElement, services: ViewerServices): void {
     undo.disabled = !editorDocument.canUndo();
     redo.disabled = !editorDocument.canRedo();
     const districtName = (id: DistrictId): string => base.districts.get(id)?.name ?? id;
-    const unsaved = [...editorDocument.dirtyLands().map((id) => 'land ' + id), ...editorDocument.dirtyIds().map(districtName)];
+    const unsaved = editorDocument.dirtyIds().map(districtName);
     dirty.textContent = unsaved.length === 0 ? 'All changes saved' : `Unsaved changes in ${unsaved.join(', ')}`;
     dirty.dataset.unsaved = String(unsaved.length > 0);
     editToggle.dataset.unsaved = String(unsaved.length > 0);
@@ -616,10 +555,7 @@ function start(root: HTMLElement, services: ViewerServices): void {
       if (controller.tool === 'add' && controller.pending) return `Click the plan to place ${controller.pending.name ?? controller.pending.label}. Shift+click to place more; Esc to stop.`;
       if (controller.tool === 'paint') return `Drag across the plan to paint ${brush.value}. Ctrl+Z undoes a whole stroke.`;
       if (controller.tool === 'erase') return 'Drag across the plan to remove painted tiles.';
-      if (controller.tool === 'height') return 'Drag across the plan to change the ground. Walkable ground two steps above its neighbour becomes cliff. Ctrl+Z undoes a whole stroke.';
-      if (controller.tool === 'land') return landBrushHint(controller.landBrush) + (controller.landDraft ? ' ' + controller.landDraft.length + ' point' + (controller.landDraft.length === 1 ? '' : 's') + ' so far.' : '');
-      if (landSelected()) return 'Drag the step or one of its points to reshape it. Alt+click adds a point, Delete removes the point or step, arrow keys nudge it.';
-      if (controller.onlyLand) return 'Click land on the plan to select a step, or press L to draw a new one.';
+      if (controller.tool === 'height') return 'Drag across the plan to change the ground. Ground two steps above its neighbour gets a parapet. Ctrl+Z undoes a whole stroke.';
       const where = inLevel() ? ` Editing ${districtName(controller.district)}; clicks pick the district under the pointer.` : '';
       if (controller.selection) return `Drag or use the arrow keys to move it. R rotates, Ctrl+D duplicates, Delete removes, Esc deselects.${where}`;
       return `Click anything on the plan to select it, or pick something to add from the panel on the right.${where}`;
@@ -628,20 +564,8 @@ function start(root: HTMLElement, services: ViewerServices): void {
     banner.dataset.kind = problem ? 'error' : notice ? 'ok' : '';
     const layout = editorDocument.layout(controller.district);
     const district = editorDocument.district(controller.district);
-    const landPlan = controller.landPlan();
-    const landWork = controller.tool === 'land' || landSelected();
-    const origin = landWork ? landShift() : editOrigin();
-    const selected = controller.selection;
-    const landStep = landPlan && selected && (selected.kind === 'landStep' || selected.kind === 'landVertex') ? landPlan.steps[selected.index] : undefined;
-    const landBox = landStep && selected ? (selected.kind === 'landVertex' ? { ...(landPointsOf(landStep)?.points[selected.vertex] ?? { x: 0, y: 0 }), width: 1, height: 1 } : landStepBounds(landStep)) : null;
-    const local = editing && selected ? (landBox ?? boundsOf(layout, district, selected)) : null;
-    const draftPoints = controller.landDraft;
-    const brushLine = controller.landBrush.step === 'line';
-    const selectedPoints = landStep ? landPointsOf(landStep) : null;
-    const pathOf = (points: readonly TilePoint[], line: boolean) => points.map((point) => ({ x: point.x + origin.x + (line ? 0.5 : 0), y: point.y + origin.y + (line ? 0.5 : 0) }));
-    const path = editing && draftPoints ? { points: pathOf(draftPoints, brushLine), closed: false } : editing && selectedPoints ? { points: pathOf(selectedPoints.points, selectedPoints.kind === 'line'), closed: selectedPoints.kind === 'polygon' } : null;
-    plan.showPath(path?.points ?? null, path?.closed);
-    preview3d.overlay.showPath(path?.points ?? null, path?.closed);
+    const origin = editOrigin();
+    const local = editing && controller.selection ? boundsOf(layout, district, controller.selection) : null;
     const shift = <T extends { x: number; y: number }>(box: T | null): T | null => (box ? { ...box, x: box.x + origin.x, y: box.y + origin.y } : null);
     plan.showSelection(shift(local), shift(controller.ghost));
     preview3d.setEditPointer(editing ? editPointer3d : null);
@@ -659,17 +583,17 @@ function start(root: HTMLElement, services: ViewerServices): void {
       banner.textContent = placeProblem ? `Can't place ${name} here: ${placeProblem.replace(/^Cannot place there: /, '')}` : catalogueDrag ? `Drop to place ${name}.` : `Click to place ${name}. Shift+click to place more; Esc to stop.`;
       banner.dataset.kind = placeProblem ? 'error' : '';
     }
-    properties.render(layout, landPlan);
+    properties.render(layout);
   };
 
   let shownScope = '';
   let shownLayers = '';
   let shownRoom: string | undefined;
 
-  function update(change: Partial<ViewState>, drop: readonly ('level' | 'land')[] = []): void {
+  function update(change: Partial<ViewState>, leaveLevel = false): void {
     const before = scopeOf(state);
-    const { level, land, ...rest } = { ...state, ...change };
-    state = { ...rest, ...(level === undefined || drop.includes('level') ? {} : { level }), ...(land === undefined || drop.includes('land') ? {} : { land }) };
+    const { level, ...rest } = { ...state, ...change };
+    state = { ...rest, ...(level === undefined || leaveLevel ? {} : { level }) };
     if (scopeOf(state) !== before) {
       const { room: _room, focus: _focus, ...rest } = state;
       state = rest;
@@ -681,9 +605,7 @@ function start(root: HTMLElement, services: ViewerServices): void {
   function render(): void {
     history.replaceState(null, '', writeViewState(state));
     const level = levelNow();
-    const landId = state.level ? level?.definition.land?.plan.id : state.land;
-    controller.setLand(landId !== undefined && lands.has(landId) ? landId : null, inLand());
-    scopeSelect.value = state.level ? LEVEL_PREFIX + state.level : state.land ? LAND_PREFIX + state.land : state.district;
+    scopeSelect.value = state.level ? LEVEL_PREFIX + state.level : state.district;
     const district = districtNow();
     roomSelect.hidden = Boolean(level);
     roomSelect.replaceChildren(element('option', { value: '' }, 'Whole district'), ...Object.keys(district?.rooms ?? {}).map((room) => element('option', { value: room }, room)));
@@ -725,10 +647,10 @@ function start(root: HTMLElement, services: ViewerServices): void {
   }
 
   let planQueued = 0;
-  editorDocument.onChange((change) => {
+  editorDocument.onChange((changed) => {
     content = services.liveContent();
     whole = null;
-    if (!inLevel() && (change.kind === 'land' || change.id !== state.district)) {
+    if (!inLevel() && changed !== state.district) {
       refreshEditing();
       return;
     }
@@ -758,23 +680,12 @@ function start(root: HTMLElement, services: ViewerServices): void {
   };
 
   const saveAll = async (): Promise<void> => {
-    const landIds = editorDocument.dirtyLands();
     const ids = editorDocument.dirtyIds();
-    if (ids.length === 0 && landIds.length === 0) return;
-    banner.textContent = `Saving ${[...landIds, ...ids].join(', ')}…`;
+    if (ids.length === 0) return;
+    banner.textContent = `Saving ${ids.join(', ')}…`;
     let failure = '';
     const saved: string[] = [];
-    for (const id of landIds) {
-      const landPlan = editorDocument.landPlan(id);
-      const outcome = await saveLand(id, landPlan);
-      if (!outcome.ok) {
-        failure = `Could not save land ${id}: ${outcome.error}`;
-        break;
-      }
-      editorDocument.markLandSaved(id, landPlan);
-      saved.push(id);
-    }
-    for (const id of failure ? [] : ids) {
+    for (const id of ids) {
       const layout = editorDocument.layout(id);
       const outcome = await saveDistrict(id, layout);
       if (!outcome.ok) {
@@ -825,14 +736,13 @@ function start(root: HTMLElement, services: ViewerServices): void {
     if (controller.key(event.key, { ctrl: event.ctrlKey || event.metaKey, shift: event.shiftKey })) event.preventDefault();
   });
   window.addEventListener('beforeunload', (event) => {
-    if (editorDocument.dirtyIds().length > 0 || editorDocument.dirtyLands().length > 0) event.preventDefault();
+    if (editorDocument.dirtyIds().length > 0) event.preventDefault();
   });
 
   scopeSelect.addEventListener('change', () => {
     const value = scopeSelect.value;
-    if (value.startsWith(LEVEL_PREFIX)) update({ level: value.slice(LEVEL_PREFIX.length) as LevelId }, ['land']);
-    else if (value.startsWith(LAND_PREFIX)) update({ land: value.slice(LAND_PREFIX.length) }, ['level']);
-    else update({ district: value }, ['level', 'land']);
+    if (value.startsWith(LEVEL_PREFIX)) update({ level: value.slice(LEVEL_PREFIX.length) as LevelId });
+    else update({ district: value }, true);
   });
   roomSelect.addEventListener('change', () => {
     const room = roomSelect.value;
@@ -852,20 +762,17 @@ function start(root: HTMLElement, services: ViewerServices): void {
 export function startViewer(root: HTMLElement): void {
   const editorDocument = new EditorDocument(LAYOUT_SOURCES);
   const touched = new Set<DistrictId>();
-  editorDocument.onChange((change) => {
-    if (change.kind === 'district') touched.add(change.id);
-  });
-  const edits = (): Map<DistrictId, EditedDistrict> => new Map([...touched].map((id) => [id, { district: editorDocument.district(id), layout: editorDocument.layout(id) }]));
+  editorDocument.onChange((id) => touched.add(id));
+  const edits = (): Map<DistrictId, DistrictDefinition> => new Map([...touched].map((id) => [id, editorDocument.district(id)]));
   let messages: readonly string[] = findContentIssues(GAME_CONTENT);
   const services: ViewerServices = {
     base: GAME_CONTENT,
     document: editorDocument,
-    liveContent: () =>
-      touched.size === 0 ? GAME_CONTENT : { ...GAME_CONTENT, districts: new Map([...GAME_CONTENT.districts, ...[...touched].map((id) => [id, editorDocument.district(id)] as const)]) },
-    wholeContent: () => contentWith(GAME_CONTENT, edits(), undefined, undefined, editorDocument.editedLands()),
+    liveContent: () => (touched.size === 0 ? GAME_CONTENT : { ...GAME_CONTENT, districts: new Map([...GAME_CONTENT.districts, ...edits()]) }),
+    wholeContent: () => contentWith(GAME_CONTENT, edits()),
     messages: () => messages,
     refreshChecks: () => {
-      messages = findContentIssues(contentWith(GAME_CONTENT, edits(), undefined, undefined, editorDocument.editedLands()));
+      messages = findContentIssues(contentWith(GAME_CONTENT, edits()));
     },
   };
   start(root, services);

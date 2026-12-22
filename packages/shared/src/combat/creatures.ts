@@ -6,33 +6,7 @@ import type { CombatStyle, ProjectileKind } from './weapons.ts';
 
 export type CreatureId = string;
 
-export type CreatureModel =
-  | 'needleTurret'
-  | 'staticVeil'
-  | 'riotFrame'
-  | 'redaction'
-  | 'monitor'
-  | 'canalRat'
-  | 'pigeon'
-  | 'strayDog'
-  | 'trainingDrone'
-  | 'crateWisp'
-  | 'gutterMite'
-  | 'siltEel'
-  | 'scrapCrawler'
-  | 'rustling'
-  | 'lineMimic'
-  | 'scrapMagpie'
-  | 'lamplighter'
-  | 'mothLantern'
-  | 'glassHound'
-  | 'hullKnocker'
-  | 'tideWraith'
-  | 'redTwin'
-  | 'cellBreaker'
-  | 'cordonStalker'
-  | 'vaultEcho'
-  | 'warden';
+export type CreatureModel = 'needleTurret' | 'staticVeil' | 'riotFrame' | 'redaction' | 'monitor' | 'trainingDrone' | 'scrapCrawler' | 'scrapMagpie';
 
 export interface LootEntry {
   readonly itemId: ItemId;

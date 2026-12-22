@@ -1,12 +1,11 @@
 import type { CreatureId } from '../combat/creatures.ts';
-import type { AreaId, InstanceId, NpcId, WorldObjectId, DistrictId, RegionId } from '../ids.ts';
+import type { AreaId, InstanceId, NpcId, WorldObjectId, DistrictId } from '../ids.ts';
 import { tileKey, type Facing, type TilePoint, type TileRect } from './geometry.ts';
 import type { Condition } from '../content/conditions.ts';
 import type { DressingTheme, PrefabRole } from '../content/prefabs/types.ts';
 import type { AssemblyPlacement } from './assemblies.ts';
 import type { FloorDecal } from './decals.ts';
 import { decodeHeight, type DistrictExit } from './blueprint.ts';
-import type { LandSquare } from './landPlan.ts';
 import type { WorldObjectDefinition } from './entities.ts';
 import type { WeatherKind } from './weather.ts';
 import { objectFootprintTiles } from './footprint.ts';
@@ -44,7 +43,6 @@ export interface ObjectPlacement {
   readonly objectId: WorldObjectId;
   readonly position: TilePoint;
   readonly facing?: Facing;
-  readonly datum?: number;
 }
 
 export interface CreaturePlacement {
@@ -81,11 +79,7 @@ export interface DistrictDefinition {
   readonly id: DistrictId;
   readonly name: string;
   readonly subtitle: string;
-  readonly tier: number;
   readonly condition?: Condition;
-  readonly region: RegionId;
-  readonly square?: LandSquare;
-  readonly reachedOnlyByTram?: boolean;
   readonly deadEnd?: boolean;
   readonly rooms?: Readonly<Record<string, TileRect>>;
   readonly exits?: Readonly<Record<string, DistrictExit>>;

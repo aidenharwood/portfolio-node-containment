@@ -369,7 +369,7 @@ async function main(): Promise<void> {
     }
   };
   moveActors(STILL_TIME);
-  await sceneLook.prepare(scene, scene, camera);
+  sceneLook.warm(scene, scene, camera);
   let last = performance.now();
   let frames = 0;
   const projected = new Vector3();

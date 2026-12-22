@@ -3,10 +3,9 @@ import {
   cancelOrder,
   collectOrder,
   isSettled,
-  isRegionHub,
-  marketDistrictOf,
   marketQuotes,
   matchOrder,
+  mergeStacks,
   placeOrder,
   withCurrentItem,
   type CharacterId,
@@ -18,7 +17,6 @@ import {
   type MarketOrderRequest,
 } from '@containment/shared';
 import type { Player } from '../world/player.ts';
-import type { World } from '../world/world.ts';
 import type { EffectHost } from './effectRunner.ts';
 
 export interface MarketStore {
@@ -31,7 +29,6 @@ export const createMemoryMarketStore = (): MarketStore => ({ load: () => [], sav
 
 export class MarketController {
   private readonly content: GameContent;
-  private readonly world: World;
   private readonly host: EffectHost;
   private readonly store: MarketStore;
   private readonly onlinePlayer: (characterId: CharacterId) => Player | undefined;
@@ -41,13 +38,11 @@ export class MarketController {
 
   constructor(
     content: GameContent,
-    world: World,
     host: EffectHost,
     store: MarketStore,
     onlinePlayer: (characterId: CharacterId) => Player | undefined,
   ) {
     this.content = content;
-    this.world = world;
     this.host = host;
     this.store = store;
     this.onlinePlayer = onlinePlayer;
@@ -60,15 +55,6 @@ export class MarketController {
   }
 
   open(player: Player, access: MarketAccess): void {
-    const district = this.world.districtOf(player);
-    if (access === 'trade' && district !== marketDistrictOf(this.content)) {
-      this.host.notify(player, 'warning', 'The exchange is only reachable from the main hub.');
-      return;
-    }
-    if (access === 'collect' && !isRegionHub(this.content.regions, district)) {
-      this.host.notify(player, 'warning', 'The exchange mailbox only connects from a regional outpost.');
-      return;
-    }
     this.browsing.set(player, access);
     player.send({ type: 'market.opened', access });
     this.sendState(player);
@@ -149,7 +135,15 @@ export class MarketController {
     this.sendState(player);
   }
 
-  private collectInto(player: Player, order: MarketOrder): void {
+  private withoutUnknownItems(player: Player, order: MarketOrder): MarketOrder {
+    if (order.uncollectedItems === 0 || this.content.items.has(order.itemId)) return order;
+    player.update({ setAside: mergeStacks([...(player.record.setAside ?? []), { itemId: order.itemId, quantity: order.uncollectedItems }]) });
+    return { ...order, uncollectedItems: 0 };
+  }
+
+  private collectInto(player: Player, waiting: MarketOrder): void {
+    const order = this.withoutUnknownItems(player, waiting);
+    if (order !== waiting) this.put(order);
     const collected = collectOrder(player.record.inventory, this.content.items, order);
     if (!collected.ok) {
       if (order.uncollectedItems > 0 || order.uncollectedScrip > 0) this.host.notify(player, 'warning', collected.error);
