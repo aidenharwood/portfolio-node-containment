@@ -36,7 +36,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
       onComplete: [{ type: 'notify', text: '12 UNITS  //  13 TENANTS. Welcome home, Unit 13. You hear your own voice answer from a storm drain.' }],
     },
     talk('vale', 'dr-nia', 'Tell Dr Nia', 'Tell Dr Nia about Unit 13.', 'She stands just west of the scanner. Open Map beside the minimap to plan a route.', [issue('meridian-scrip', 30)]),
-    talk('kit', 'tech-bo', 'Draw kit from Bo', 'Meet Bo at the RIG sign east of the scanner.', 'Follow the route. Keep four pack slots free. Bo buys scrap and sells replacements.', [
+    talk('kit', 'tech-bo', 'Draw kit from Bo', 'Meet Bo in his Rig Lab, the first door east of the scanner.', 'Follow the route inside. Keep four pack slots free. Bo buys scrap and sells replacements.', [
       issue('scrap-shock-baton'),
       issue('scrap-coil-pistol'),
       issue('scrap-psi-focus'),
@@ -53,7 +53,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
     },
     {
       id: 'gather',
-      journal: 'Work a wreck and a trace east of Bo. Pick greens from the hydroponic trays north of RIG.',
+      journal: 'Work a wreck and a trace on Scrap Row, east of the Rig Lab. Pick greens from the trays in the yard behind it.',
       fieldNote: 'Gather twice for metal and greens. Salvage, Research and Biochemistry improve as you work. Depleted resources refill.',
       objectives: [
         { type: 'gather', itemId: 'scrap-metal', count: 2, label: 'Salvage scrap metal' },
@@ -63,7 +63,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
     },
     {
       id: 'refine',
-      journal: 'Refine two scrap metal into a plate at the refinery beside Bo.',
+      journal: 'Refine two scrap metal into a plate at the refinery in the Rig Lab.',
       fieldNote: 'Choose scrap plating. Stay until the bar fills. Check an item’s Sources to find materials.',
       objectives: [{ type: 'craft', itemId: 'scrap-plating', count: 1, label: 'Refine scrap plating' }],
     },
@@ -78,7 +78,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
     },
     {
       id: 'synthesise',
-      journal: 'Mix a greens poultice at the synthesiser.',
+      journal: 'Mix a greens poultice at the synthesiser in the Rig Lab.',
       fieldNote: 'Combine two greens and one trace dust. Keep the poultice for a quick heal during combat.',
       objectives: [{ type: 'craft', itemId: 'greens-poultice', count: 1, label: 'Synthesise a greens poultice' }],
     },
@@ -114,8 +114,8 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
     },
     {
       id: 'descend',
-      journal: 'Cross the canal. Follow the east bank north to the MCorp airlock and descend into W1.',
-      fieldNote: 'Both bridges lead to W1. The lift in the intake always takes you back outside.',
+      journal: 'Cross the canal. Go into the W1 Headhouse at the north end of the east bank and take the inspection lift down.',
+      fieldNote: 'Both bridges lead there. The lift stands past the turnstiles. The one in the intake always takes you back outside.',
       objectives: [{ type: 'interactWith', objectId: 'w1-airlock', label: 'Descend into Stillwater Works' }],
     },
     {
@@ -210,7 +210,7 @@ export const UNIT_THIRTEEN_DIALOGUES: readonly DialogueDefinition[] = [
         ],
       },
       payer: say('Six people. MCorp sent five memory wipes. I told them I’d take mine after lunch.', 'plan'),
-      plan: say('It lives in the grid under W1. I need a live sample before MCorp purges the block. Draw kit from Bo at RIG, make gloves and pack a meal. Thirty scrip should cover it.'),
+      plan: say('It lives in the grid under W1. I need a live sample before MCorp purges the block. Draw kit from Bo at the Rig Lab, make gloves and pack a meal. Thirty scrip should cover it.'),
       last: say('That’s your retina on the ID. Look at the issue date. You signed this lease a year before you woke up.', 'roof'),
       roof: say('Unit 13 is real. Top of Block 12, above the weld. Its light came on the night you arrived, and nobody has ever seen you leave.', 'key'),
       key: say('I’ve unlocked the inspection line beside the scanner. It runs straight to W1. Keep that ID. This city thinks you already live here.'),

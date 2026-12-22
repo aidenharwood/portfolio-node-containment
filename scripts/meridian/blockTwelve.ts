@@ -121,10 +121,10 @@ export const BLOCK_TWELVE: BuildingPlan = {
     {
       plan: [
         'BBBBBBB#######',
-        'BggG.G.#.dc.b#',
+        'BggG.G.#.dc.*#',
         'Bp.....#.....#',
         'B..hhh.#..2.i#',
-        'BP.....D.....#',
+        'BP.....D....I#',
         'B......#.....#',
         'BSSS...#...%<#',
         'BSSS...#$..<<#',
@@ -137,9 +137,9 @@ export const BLOCK_TWELVE: BuildingPlan = {
       ],
       rooms: {
         1: { id: 'roof', floor: 'concrete', theme: 'garden', also: ['street', 'home'], name: 'Block 12 · Roof', hostile: true, arena: true },
-        2: { id: 'unit-13', floor: 'boards', theme: 'home', also: ['office'], name: 'Unit 13', hostile: true, light: ['#ff4f7a', 0.9, 5] },
+        2: { id: 'unit-13', floor: 'boards', theme: 'home', also: ['office'], name: 'Unit 13', light: ['#ff4f7a', 0.9, 5] },
       },
-      extras: { '!': { enemy: 'signal-jay' }, '&': { enemy: 'lift-knocker' }, '%': { object: 'b12-weld', stance: 'free', facing: 'west' }, $: 'b12-lease' },
+      extras: { '!': { enemy: 'signal-jay' }, '&': { enemy: 'lift-knocker' }, '%': { object: 'b12-weld', stance: 'free', facing: 'west' }, $: 'b12-lease', '*': 'b12-bed' },
     },
   ],
 };

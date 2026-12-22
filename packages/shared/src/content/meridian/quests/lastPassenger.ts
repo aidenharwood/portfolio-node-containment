@@ -33,7 +33,7 @@ export const PASSENGER_QUEST: QuestDefinition = {
     {
       id: 'tape',
       journal: 'Ask Jin for the platform recording at the W1 checkpoint.',
-      fieldNote: 'Cross the north bridge and look for the guard east of the airlock. You can stay outside.',
+      fieldNote: 'Cross the north bridge and look for the guard outside the W1 Headhouse. You can stay outside too.',
       objectives: [{ type: 'talkTo', npcId: 'watch-jin', label: 'Get the recording' }],
     },
     {

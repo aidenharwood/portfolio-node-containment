@@ -17,11 +17,15 @@ export const CLINIC_DOOR: TilePoint = { x: 47, y: 20 };
 export const ADMISSIONS: TilePoint = { x: 23, y: 38 };
 export const RINSE_ROW_LANDING: TilePoint = { x: 25, y: 70 };
 export const OUTFALL_LANDING: TilePoint = { x: 61, y: 63 };
+export const UNIT_THIRTEEN_ROOM: TilePoint = { x: 23, y: 29 };
+export const BLOCK_TWELVE_LOBBY: TilePoint = { x: 20, y: 35 };
 
 export const UNIT_THIRTEEN = 'the-thirteenth-stroke';
 export const LAST_PASSENGER = 'the-last-passenger';
 export const LOST_IN_THE_WASH = 'lost-in-the-wash';
 export const LONG_BLINK = 'the-long-blink';
+export const ABOVE_THE_WELD = 'above-the-weld';
+export const GOING_DOWN = 'going-down';
 
 export const WAKE_SIGNAL = 'c4:awake';
 

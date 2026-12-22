@@ -10,7 +10,7 @@ export const BLINK_QUEST: QuestDefinition = {
   offeredBy:'sleeper-nell', offerRequires:[UNIT_THIRTEEN],
   summary:'MCorp buys eight hours of sleep for a week’s rent. Nell sold hers on Monday. It’s been Monday ever since.',
   steps:[
-    {id:'check-in',journal:'Enter C4 under the SLEEP sign and read the register in Admissions.',
+    {id:'check-in',journal:'Go into the C4 Sleep Clinic, take the lift down and read the register in Admissions.',
       fieldNote:'The clinic is at the west end of Floodline’s north bridge. The emergency lift stays open.',
       objectives:[{type:'interactWith',objectId:'c4-register',label:'Find Nell’s last waking memory'}]},
     {id:'circuit',journal:'Carry Nell’s memory through Pulse (west), Voice (north), then Sight (east).',
@@ -33,7 +33,7 @@ export const BLINK_DIALOGUES: DialogueDefinition[] = [
     offer:{requires:[UNIT_THIRTEEN],accept:'I’ll take the night shift.',
       text:'I sold Monday night to pay the rent. Now every time I blink, a pea hits my window. Same pea, same Monday. Could you check my file in Admissions? Bed eight.'},
     chat:'You’re on water duty? Clear W1 first. I’ll be here on Monday. I’m always here on Monday.',
-    notes:[{stepId:'check-in',text:'Lift under the eye, then the Admissions register on your left. Please tell me what happens after the pea.'}],
+    notes:[{stepId:'check-in',text:'Through the front doors, lift at the back, then the Admissions register on your left. Please tell me what happens after the pea.'}],
     waiting:'Kez has raised his arm. I could tell you exactly where that pea will hit.',
     report:{stepId:'home', text:'“It bounced.” That’s all? Oh, thank goodness. It’s Tuesday. I’ll open the maintenance lift for you. MED’s got the night supply back too.'},
     done:'I woke up before Kez this morning. You should have seen his face when the pea hit his window.',

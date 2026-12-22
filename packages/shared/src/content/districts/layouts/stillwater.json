@@ -457,7 +457,7 @@
     { "id": "stillwater-red-trace-13-24", "object": "red-trace", "at": { "x": 13, "y": 24 } },
     { "id": "stillwater-red-trace-37-25", "object": "red-trace", "at": { "x": 37, "y": 25 } },
     { "id": "stillwater-red-trace-46-19", "object": "red-trace", "at": { "x": 46, "y": 19 } },
-    { "id": "stillwater-w1-exit-24-40", "object": "w1-exit", "at": { "x": 24, "y": 40 } },
+    { "id": "stillwater-w1-exit-24-40", "object": "w1-exit", "at": { "x": 24, "y": 40 }, "facing": "north" },
     { "id": "stillwater-w1-locker-32-35", "object": "w1-locker", "at": { "x": 32, "y": 35 } }
   ],
   "assemblies": [],
