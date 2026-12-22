@@ -64,6 +64,10 @@ const KINDS: Readonly<Record<string, TileKindId>> = {
   P: 'paving',
   g: 'grass',
   f: 'fence',
+  B: 'barrier',
+  R: 'rock',
+  X: 'cliff',
+  Y: 'trees',
   ':': 'gravel',
 };
 

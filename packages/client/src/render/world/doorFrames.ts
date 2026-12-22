@@ -3,6 +3,7 @@ import { DOOR_LOOKS, header, jamb, leaf, soffit, threshold } from '../../lowpoly
 import type { BatchSheet, Turn } from './batchSheet.ts';
 import { buildingSeedAt, FACE_OUT, styleOf, toneOf, wallTray, type WallOptions } from './buildingWalls.ts';
 import { doorwayAt, type Doorway, type DoorwayStyle } from './doorways.ts';
+import { layGate } from './edgePieces.ts';
 import { besideKind, type OwnedLayout } from './ownedLayout.ts';
 import { stampOf } from './stamps.ts';
 import { exposureAt, OUTWARD, SIDES } from './wallFaces.ts';
@@ -22,9 +23,12 @@ const soffitStamp = stampOf('door soffit', soffit);
 const thresholdStamp = stampOf('door threshold', threshold);
 const leafStamp = stampOf('door leaf', leaf);
 
-export function layDoorway(into: BatchSheet, layout: OwnedLayout, tx: number, ty: number, { outsideOnly = false }: WallOptions = {}): boolean {
+export function layDoorway(into: BatchSheet, layout: OwnedLayout, tx: number, ty: number, { outsideOnly = false }: WallOptions = {}): void {
   const door = doorwayIn(layout, tx, ty);
-  if (!isBuiltDoorway(door)) return false;
+  if (!isBuiltDoorway(door)) {
+    layGate(into, layout, door, tx, ty);
+    return;
+  }
   const material = MATERIAL_OF[door.style];
   const at = { x: tx, y: layout.heightAt({ x: tx, y: ty }) * STEP_HEIGHT, z: ty };
   const seed = buildingSeedAt(layout, tx, ty);
@@ -44,5 +48,4 @@ export function layDoorway(into: BatchSheet, layout: OwnedLayout, tx: number, ty
     if (door.along === 0) into.stamp(stampOf(`door jamb ${style}`, jamb(look)), { ...place, side: START[turn] * 0.5 });
     if (door.along === door.width - 1) into.stamp(stampOf(`door jamb ${style}`, jamb(look)), { ...place, side: START[turn] * -0.5 });
   }
-  return true;
 }

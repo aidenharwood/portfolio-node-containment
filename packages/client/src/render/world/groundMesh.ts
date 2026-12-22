@@ -28,7 +28,7 @@ const ALONG: Readonly<Record<Side, readonly [number, number]>> = { north: [1, 0]
 const FAN: readonly (readonly [number, number])[] = [[-1, -1], [-1, 0], [-1, 1], [0, 1], [1, 1], [1, 0], [1, -1], [0, -1]];
 
 const isWall = (kind: TileKindId): boolean => TILE_KINDS[kind].structure === 'wall';
-const isBlock = (kind: TileKindId): boolean => isWall(kind) && kind !== 'fence' && kind !== 'trees';
+const isBlock = (kind: TileKindId, aloft = false): boolean => isWall(kind) && kind !== 'fence' && kind !== 'trees' && !(aloft && kind === 'barrier');
 
 interface Joint {
   readonly colour: Rgb;
@@ -124,7 +124,7 @@ export class GroundBuilder {
     for (let ty = Math.floor(py / 2); ty <= Math.ceil(py / 2); ty++) {
       for (let tx = Math.floor(px / 2); tx <= Math.ceil(px / 2); tx++) {
         const kind = this.layout.tileAt({ x: tx, y: ty });
-        if (isBlock(kind)) return GRIME;
+        if (isBlock(kind, this.layout.aloft)) return GRIME;
         if (kind === 'trees') shade = SHADED_BY_TREES;
       }
     }
@@ -190,7 +190,7 @@ export class GroundBuilder {
 
   private tile(tx: number, ty: number): void {
     const kind = this.layout.tileAt({ x: tx, y: ty });
-    if (kind === 'void') return;
+    if (kind === 'void' || this.layout.opensAt?.({ x: tx, y: ty })) return;
     if (isLiquid(kind)) this.bed(tx, ty, kind);
     else if (this.naturalAt(tx, ty)) this.natural(tx, ty);
     else if (kind === 'track') this.ballast(tx, ty);
@@ -257,8 +257,8 @@ export class GroundBuilder {
     const { layer, hex, turned } = this.lookAt(tx, ty);
     const ink = inkOn(hex, layer);
     const y = this.levelOf(tx, ty);
-    const walled = (dx: number, dy: number): boolean => isBlock(besideKind(this.layout, tx, ty, tx + dx, ty + dy));
-    const hidden = isBlock(this.layout.tileAt({ x: tx, y: ty }));
+    const walled = (dx: number, dy: number): boolean => isBlock(besideKind(this.layout, tx, ty, tx + dx, ty + dy), this.layout.aloft);
+    const hidden = isBlock(this.layout.tileAt({ x: tx, y: ty }), this.layout.aloft);
     const [west, east, north, south] = hidden ? [false, false, false, false] : [walled(-1, 0), walled(1, 0), walled(0, -1), walled(0, 1)];
     const cuts = (low: boolean, high: boolean): number[] => [-0.5, ...(low ? [-0.5 + GRIME_REACH] : []), ...(high ? [0.5 - GRIME_REACH] : []), 0.5];
     const xs = cuts(west, east);
@@ -300,6 +300,7 @@ export class GroundBuilder {
 
   private skirt(tx: number, ty: number, side: Side): void {
     const [ox, oy] = OUTWARD[side];
+    if (this.layout.aloft && this.layout.tileAt({ x: tx + ox, y: ty + oy }) === 'void') return;
     const kind = this.layout.tileAt({ x: tx, y: ty });
     if (isLiquid(kind) && isLiquid(this.layout.tileAt({ x: tx + ox, y: ty + oy })) && this.levelOf(tx, ty) <= this.levelOf(tx + ox, ty + oy)) return;
     const own = this.edgeOf(tx, ty, side);

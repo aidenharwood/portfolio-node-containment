@@ -1,26 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { TileKindId, TilePoint } from '@containment/shared';
+import type { TileKindId } from '@containment/shared';
 import { doorwayAt, pickDoorwayStyle, type Doorway, type TileReader } from '../src/render/world/doorways.ts';
-import { buildTileVolume } from '../src/render/world/levelVoxels.ts';
-import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
-import { FLOOR_LAYERS, TILE_RESOLUTION, WALL_LAYERS } from '../src/render/world/worldScale.ts';
-import { VOXEL_EMISSIVE } from '../src/render/voxel/voxelKinds.ts';
-
-const R = TILE_RESOLUTION;
-const FLOOR = 1;
 
 const readerOf =
   (rows: readonly (readonly TileKindId[])[]): TileReader =>
   (x, y) =>
     rows[y]?.[x] ?? 'void';
-
-const layoutOf = (rows: readonly (readonly TileKindId[])[]): OwnedLayout => ({
-  width: rows[0]?.length ?? 0,
-  height: rows.length,
-  tileAt: ({ x, y }) => rows[y]?.[x] ?? 'void',
-  heightAt: () => 0,
-});
 
 const transpose = (rows: readonly (readonly TileKindId[])[]): TileKindId[][] => rows[0]!.map((_, x) => rows.map((row) => row[x]!));
 
@@ -73,46 +59,6 @@ test('a doorway through a thick wall counts its depth across both rows', () => {
   assert.equal(back.along, 1);
 });
 
-const colorAt = (layout: OwnedLayout, tile: TilePoint, lx: number, vy: number, lz: number): { color: number; kind: number } => {
-  const volume = buildTileVolume(layout, { x: tile.x, y: tile.y, width: 1, height: 1 });
-  return { color: volume.colorAt(tile.x * R + lx, vy, tile.y * R + lz), kind: volume.kindAt(tile.x * R + lx, vy, tile.y * R + lz) };
-};
-
-const close = (a: number, b: number): boolean => [16, 8, 0].every((shift) => Math.abs(((a >> shift) & 255) - ((b >> shift) & 255)) <= 28);
-
-const sameTurned = (wall: TileKindId, along: OwnedLayout, across: OwnedLayout, tile: TilePoint, keep: (lx: number, vy: number, lz: number) => boolean): void => {
-  const a = buildTileVolume(along, { x: tile.x, y: tile.y, width: 1, height: 1 });
-  const b = buildTileVolume(across, { x: tile.y, y: tile.x, width: 1, height: 1 });
-  for (let vy = 0; vy < FLOOR_LAYERS + WALL_LAYERS; vy++) {
-    for (let lz = 0; lz < R; lz++) {
-      for (let lx = 0; lx < R; lx++) {
-        if (!keep(lx, vy, lz)) continue;
-        const ax = tile.x * R + lx;
-        const az = tile.y * R + lz;
-        const bx = tile.y * R + lz;
-        const bz = tile.x * R + lx;
-        const where = `${wall} tile ${tile.x},${tile.y} at ${lx},${vy},${lz}`;
-        assert.equal(a.kindAt(ax, vy, az), b.kindAt(bx, vy, bz), `kind of ${where}`);
-        assert.ok(close(a.colorAt(ax, vy, az), b.colorAt(bx, vy, bz)), `colour of ${where}`);
-      }
-    }
-  }
-};
-
-for (const wall of ['rock', 'fence', 'barrier'] as const) {
-  test(`a ${wall} doorway turned a quarter is drawn turned with it, header and jambs`, () => {
-    const rows = doorIn(wall, 'asphalt', 'asphalt');
-    const along = layoutOf(rows);
-    const across = layoutOf(transpose(rows));
-    for (const x of [1, 2]) sameTurned(wall, along, across, { x, y: 1 }, () => true);
-    if (wall === 'fence') return;
-    for (const [x, face] of [[0, R - 1], [3, 0]] as const) {
-      const [from, to] = wall === 'barrier' ? [R / 2 - 2, R / 2 + 1] : [1, R - 2];
-      sameTurned(wall, along, across, { x, y: 1 }, (lx, vy, lz) => lx === face && lz >= from && lz <= to && vy >= FLOOR_LAYERS && vy < FLOOR_LAYERS + 13);
-    }
-  });
-}
-
 test('a doorway of any width is one run, with no limit on how far it reaches', () => {
   const width = 40;
   const rows: TileKindId[][] = [
@@ -125,24 +71,3 @@ test('a doorway of any width is one run, with no limit on how far it reaches', (
   assert.equal(last.along, width - 1);
   assert.equal(last.style, 'bulkhead');
 });
-
-for (const edge of ['rock', 'cliff', 'trees', 'fence', 'barrier'] as const) {
-  test(`a doorway through ${edge} is framed on the ${edge} beside it`, () => {
-    const rows = doorIn(edge, 'asphalt', 'asphalt');
-    const open = rows.map((row) => row.map((kind) => (kind === 'door' ? 'asphalt' : kind)));
-    for (const [x, face] of [[0, R - 1], [3, 0]] as const) {
-      const framed = buildTileVolume(layoutOf(rows), { x, y: 1, width: 1, height: 1 });
-      const plain = buildTileVolume(layoutOf(open), { x, y: 1, width: 1, height: 1 });
-      let lit = false;
-      let differs = false;
-      for (let h = 0; h < WALL_LAYERS; h++) {
-        for (let lz = 0; lz < R; lz++) {
-          const at = [x * R + face, FLOOR_LAYERS + h, R + lz] as const;
-          if (framed.kindAt(...at) === VOXEL_EMISSIVE) lit = true;
-          if (framed.colorAt(...at) !== plain.colorAt(...at) || framed.kindAt(...at) !== plain.kindAt(...at)) differs = true;
-        }
-      }
-      assert.ok(lit && differs, `${edge} beside the doorway at ${x}`);
-    }
-  });
-}

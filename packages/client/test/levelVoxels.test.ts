@@ -42,7 +42,7 @@ const besideEast = (kind: TileKindId, east: TileKindId, eastOwned: boolean): Own
     (point) => eastOwned || point.x < 2,
   );
 
-for (const kind of ['fence', 'brick', 'barrier', 'rock'] as const) {
+for (const kind of ['trees', 'rock'] as const) {
   test(`a ${kind} tile beside land water no district owns is drawn as it was beside void`, () => {
     const centre = { x: 1, y: 1 };
     assert.equal(tileVoxels(besideEast(kind, 'water', false), centre), tileVoxels(besideEast(kind, 'void', false), centre));

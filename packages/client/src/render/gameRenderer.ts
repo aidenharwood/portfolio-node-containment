@@ -1,7 +1,10 @@
 import { DEFAULT_SETTINGS, particleDensityFor, weatherDensityFor, type GameSettings } from '../state/gameSettings.ts';
-import { GAME_CONTENT, WEAPON_KIND_INFO, type EntityId, type Facing, type ItemId, type NpcQuestMarker, type TilePoint, type WorldObjectDefinition } from '@containment/shared';
+import {
+  GAME_CONTENT, sharesStack, storeyIndexOf, streetLevelOf, WEAPON_KIND_INFO,
+  type EntityId, type Facing, type ItemId, type NpcQuestMarker, type ResolvedLevel, type TilePoint, type WorldObjectDefinition,
+} from '@containment/shared';
 import { Color, CylinderGeometry, Group, MathUtils, Plane, Raycaster, Scene, Vector2, Vector3, MeshBasicMaterial, Mesh, OctahedronGeometry, type Object3D } from 'three';
-import type { ClientEntity, CombatHitEvent, WorldEffectEvent, WorldState } from '../state/worldState.ts';
+import type { ActiveZone, ClientEntity, CombatHitEvent, WorldEffectEvent, WorldState } from '../state/worldState.ts';
 import { CameraRig } from './cameraRig.ts';
 import { FarView, farReachFor } from './far/farView.ts';
 import { CharacterRig } from './actors/characterRig.ts';
@@ -26,6 +29,7 @@ import { createShaderWarmup } from './world/shaderWarmup.ts';
 import { chunkMesherPool } from './world/chunkMesher.ts';
 import { WeatherLayer } from './world/weatherLayer.ts';
 import { SkyMask } from './world/skyMask.ts';
+import { STREET_PLANE } from './world/storeyCut.ts';
 import { buildEnclosingRock, cutRockAlong, isEnclosedLevel, type EnclosingRock } from './world/enclosingRock.ts';
 import { setFieldSkyMask } from './voxel/fieldLights.ts';
 import { objectModelOrigin, type ObjectView } from './world/chunkView.ts';
@@ -126,6 +130,11 @@ const animationProgress = (startedAt: number, duration: number, now: number): nu
 
 const FACING_YAW: Readonly<Record<Facing, number>> = { south: 0, north: Math.PI, east: Math.PI / 2, west: -Math.PI / 2 };
 
+interface StoreyScene {
+  readonly scene: LevelScene;
+  readonly storey: number;
+}
+
 export class GameRenderer {
   readonly cameraRig = new CameraRig();
   private readonly canvas: HTMLCanvasElement;
@@ -139,7 +148,10 @@ export class GameRenderer {
   private readonly beacons: Group[] = [];
   private readonly raycaster = new Raycaster();
   private readonly groundPlane = new Plane(new Vector3(0, 1, 0), 0);
-  private zone: LevelScene | null = null;
+  private street: LevelScene | null = null;
+  private upper: StoreyScene | null = null;
+  private leaving: StoreyScene | null = null;
+  private level: ResolvedLevel | null = null;
   private far: FarView | null = null;
   private rock: EnclosingRock | null = null;
   private arrival = Infinity;
@@ -164,7 +176,9 @@ export class GameRenderer {
   private readonly shaderWarmup = createShaderWarmup();
   private warmed = false;
   private lastFrame = performance.now();
-  private readonly onContextRestored = (): void => this.zone?.rebuildAfterContextRestored();
+  private readonly onContextRestored = (): void => {
+    for (const scene of this.scenes) scene.rebuildAfterContextRestored();
+  };
 
   constructor(canvas: HTMLCanvasElement, world: WorldState) {
     this.canvas = canvas;
@@ -216,14 +230,69 @@ export class GameRenderer {
   }
 
   get loading(): boolean {
-    return this.zone?.loading ?? false;
+    return this.street?.loading ?? false;
+  }
+
+  private get zone(): LevelScene | null {
+    return this.upper?.scene ?? this.street;
+  }
+
+  private get scenes(): LevelScene[] {
+    return [this.street, this.upper?.scene].filter((scene) => scene != null);
+  }
+
+  private drop(storey: StoreyScene | null): void {
+    if (!storey) return;
+    this.scene.remove(storey.scene.root);
+    storey.scene.dispose();
+  }
+
+  private climbTo(active: ActiveZone): void {
+    this.level = active.definition;
+    this.ambienceTile = null;
+    const storey = storeyIndexOf(active.definition);
+    const from = this.upper;
+    if (storey === 0) {
+      this.drop(this.leaving);
+      this.drop(from);
+      this.upper = this.leaving = null;
+      return;
+    }
+    if (this.leaving) this.drop(from);
+    else this.leaving = from;
+    const scene = new LevelScene(active);
+    scene.root.visible = false;
+    this.scene.add(scene.root);
+    this.upper = { scene, storey };
+  }
+
+  private settleStorey(): void {
+    const { upper, leaving } = this;
+    const arrived = !upper || upper.scene.centreDrawn;
+    if (upper) upper.scene.root.visible = arrived;
+    if (arrived && leaving) {
+      this.drop(leaving);
+      this.leaving = null;
+    }
+    const shown = arrived ? upper : leaving;
+    this.street?.standBeneath(shown ? { storey: shown.storey, draws: (chunk) => shown.scene.hasDrawn(chunk) } : STREET_PLANE);
   }
 
   rebuildZone(): void {
-    if (this.zone) {
-      this.scene.remove(this.zone.root);
-      this.zone.dispose();
+    const active = this.world.zone;
+    if (active && this.street && this.level && sharesStack(active.definition, this.level) && active.definition !== this.level) {
+      this.climbTo(active);
+      return;
     }
+    this.drop(this.leaving);
+    this.drop(this.upper);
+    this.upper = this.leaving = null;
+    if (this.street) {
+      this.scene.remove(this.street.root);
+      this.street.dispose();
+      this.street = null;
+    }
+    this.level = active?.definition ?? null;
     this.far?.dispose();
     this.far = null;
     this.rock?.dispose();
@@ -231,16 +300,18 @@ export class GameRenderer {
     this.arrival = 0;
     for (const view of this.entities.values()) this.dropRig(view);
     this.entities.clear();
-    const active = this.world.zone;
     if (!active) return;
-    this.zone = new LevelScene(active);
-    this.scene.add(this.zone.root);
-    if (active.definition.definition.land) {
-      this.far = new FarView(active.definition, active.layout, this.farReach, (root) => this.look.prepare(root, this.scene, this.cameraRig.camera));
+    const street = GAME_CONTENT.levels.get(streetLevelOf(active.definition)) ?? active.definition;
+    const streetLayout = street === active.definition ? active.layout : street.scene;
+    this.street = new LevelScene({ definition: street, layout: streetLayout });
+    this.scene.add(this.street.root);
+    if (street !== active.definition) this.climbTo(active);
+    if (street.definition.land) {
+      this.far = new FarView(street, streetLayout, this.farReach, (root) => this.look.prepare(root, this.scene, this.cameraRig.camera));
       this.scene.add(this.far.root);
     }
-    if (isEnclosedLevel(active.definition)) {
-      this.rock = buildEnclosingRock(active.definition);
+    if (isEnclosedLevel(street)) {
+      this.rock = buildEnclosingRock(street);
       this.scene.add(this.rock.mesh);
     }
     this.look.reachTo(this.far ? this.farReach : null);
@@ -250,7 +321,7 @@ export class GameRenderer {
     this.cameraRig.frameSiteIntake(active.definition.definition.id === 'floodline');
     this.cameraRig.follow(new Vector3(start.x, 0.8 + this.groundOf(start.x, start.y), start.y));
     this.cameraRig.snapToFocus();
-    this.zone.stream(start);
+    for (const scene of this.scenes) scene.stream(start);
     this.ambienceTile = null;
     this.followAmbience(new Vector3(start.x, 0, start.y), 0, true);
     if (this.warmed) return;
@@ -262,7 +333,8 @@ export class GameRenderer {
     const delta = Math.min(0.1, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
     const time = now / 1000;
-    if (!this.zone) {
+    const { street, zone } = this;
+    if (!street || !zone) {
       this.look.renderPlain(this.scene, this.cameraRig.camera);
       return;
     }
@@ -288,21 +360,26 @@ export class GameRenderer {
     this.cameraRig.update(delta, this.rock ? this.eyeGroundOfTile : this.groundOfTile);
 
     const focus = this.cameraRig.focusPoint;
-    this.zone.stream({ x: focus.x, y: focus.z });
+    for (const scene of this.scenes) scene.stream({ x: focus.x, y: focus.z });
+    this.settleStorey();
     if (this.deploying) {
-      this.arrival = this.zone.loading ? this.arrival + delta : ARRIVAL_HOLD;
+      this.arrival = street.loading ? this.arrival + delta : ARRIVAL_HOLD;
       if (this.deploying) return;
     }
     this.followAmbience(focus, delta, false);
-    this.far?.update({ camera: this.cameraRig.camera.position, focus, ambience: this.ambience, drawn: this.zone.drawnChunks, pixelRatio: this.look.renderer.getPixelRatio(), lightEdge: this.look.lightEdge });
+    this.far?.update({ camera: this.cameraRig.camera.position, focus, ambience: this.ambience, drawn: street.drawnChunks, pixelRatio: this.look.renderer.getPixelRatio(), lightEdge: this.look.lightEdge });
     const viewDistance = this.cameraRig.camera.position.distanceTo(focus);
     this.look.followFocus(viewDistance);
     this.look.aimKeyLight(focus, viewDistance);
     this.look.matchBloomToDistance(viewDistance);
-    this.zone.update(time, overlay.objectiveObjectIds, this.world.depletedObjects, this.world.usedObjects, { open: this.world.openDoors, self: this.world.selfEntity?.to ?? null }, this.world.self);
-    this.zone.updateCutaway(this.cameraRig.camera.position, focus, this.world.selfEntity?.to ?? null);
+    const standing = this.world.selfEntity?.to ?? null;
+    for (const scene of this.scenes) {
+      scene.update(time, overlay.objectiveObjectIds, this.world.depletedObjects, this.world.usedObjects, { open: this.world.openDoors, self: scene === zone ? standing : null }, this.world.self);
+      scene.updateCutaway(this.cameraRig.camera.position, focus, standing);
+    }
     if (this.rock) cutRockAlong(this.cameraRig.camera.position, focus);
-    this.look.updateLights(this.zone.lights, delta, time, focus);
+    const lights = this.scenes.flatMap((scene) => scene.lights);
+    this.look.updateLights(lights, delta, time, focus);
     if (this.skyMask.follow(this.world.zone?.definition, focus.x, focus.z)) setFieldSkyMask(this.skyMask.texture, this.skyMask.originX, this.skyMask.originZ);
     this.weather.update({
       delta,
@@ -312,7 +389,7 @@ export class GameRenderer {
       ambience: this.ambience,
       enabled: this.weatherDensity > 0,
       density: this.weatherDensity,
-      sources: this.zone.lights,
+      sources: lights,
       pixelRatio: this.look.renderer.getPixelRatio(),
       viewportHeight: this.look.renderer.domElement.height,
       ground: focus.y - FOCUS_HEIGHT,
@@ -426,7 +503,8 @@ export class GameRenderer {
     this.stopEffectListener();
     this.projectiles.dispose();
     this.particles.dispose();
-    this.zone?.dispose();
+    for (const scene of this.scenes) scene.dispose();
+    this.leaving?.scene.dispose();
     this.far?.dispose();
     this.look.dispose();
   }

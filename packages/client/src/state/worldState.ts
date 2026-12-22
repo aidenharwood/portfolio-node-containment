@@ -87,6 +87,8 @@ export interface ActiveZone {
   readonly grid: WalkabilityGrid;
 }
 
+export type DrawnZone = Pick<ActiveZone, 'definition' | 'layout'>;
+
 type WorldEvent = 'zoneChanged' | 'selfChanged' | 'vitalsChanged';
 
 export interface CombatHitEvent {

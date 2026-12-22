@@ -57,7 +57,7 @@ const isOutdoors = (kind: TileKindId): boolean => TILE_KINDS[kind].structure ===
 
 export function groundKindAt(layout: OwnedLayout, x: number, y: number): TileKindId {
   const kind = layout.tileAt({ x, y });
-  if (kind === 'fence') {
+  if (kind === 'fence' || (kind === 'barrier' && layout.aloft)) {
     const beside = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const;
     for (const [dx, dy] of beside) {
       const other = besideKind(layout, x, y, x + dx, y + dy);

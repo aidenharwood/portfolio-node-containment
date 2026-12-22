@@ -2,14 +2,14 @@ import {
   CHUNK_SIZE, GAME_CONTENT, type GameContent, type ChunkCoord, type Facing, type InstanceId, type ObjectPlacement, type TilePoint, type TileRect, type WorldObjectDefinition,
 } from '@containment/shared';
 import { BoxGeometry, DataTexture, Group, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, Quaternion, RGBAFormat, RingGeometry, SRGBColorSpace, UnsignedByteType, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
-import type { ActiveZone } from '../../state/worldState.ts';
+import type { DrawnZone } from '../../state/worldState.ts';
 import { hex } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE } from '../voxel/voxelKinds.ts';
 import { VoxelModel } from '../voxel/voxelModel.ts';
 import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
 import { receiveFieldLights } from '../voxel/fieldLights.ts';
 import { createVoxelObject } from '../voxel/voxelMaterials.ts';
-import { FadeBatch, type TopMaterials } from './fadeBatch.ts';
+import { FadeBatch, type BatchParts, type TopMaterials } from './fadeBatch.ts';
 import { createFootprintShadows, type Footprint } from './footprintShadows.ts';
 import { FACING_STEP, type FillLight, type SconceSpot } from './wallLights.ts';
 import { LiquidSurface, STILLWATER_WATER, WATER_PALETTE } from './liquidSurface.ts';
@@ -48,6 +48,15 @@ export interface RoofView {
   readonly batch: FadeBatch;
   readonly index: number;
   faded: boolean;
+  hidden: boolean;
+}
+
+export interface ShellView {
+  readonly group: number;
+  readonly storey: number;
+  readonly box: PieceBox;
+  readonly batch: FadeBatch;
+  readonly index: number;
   hidden: boolean;
 }
 
@@ -99,7 +108,7 @@ export const createTopMaterial = (map: DataTexture, faded: boolean): MeshLambert
 
 export { objectModelOrigin } from './chunkObjects.ts';
 
-export function chunkRegion(chunk: ChunkCoord, zone: ActiveZone): TileRect | null {
+export function chunkRegion(chunk: ChunkCoord, zone: DrawnZone): TileRect | null {
   const { bounds } = zone.layout;
   const x = Math.max(chunk.cx * CHUNK_SIZE, bounds.x);
   const y = Math.max(chunk.cy * CHUNK_SIZE, bounds.y);
@@ -127,6 +136,7 @@ export class ChunkView {
   readonly walls: WallPiece[] = [];
   readonly fixtures: WallPiece[] = [];
   readonly roofs: RoofView[] = [];
+  readonly shells: ShellView[] = [];
   readonly objects: ObjectView[] = [];
   readonly lights: LightSource[] = [];
   private coolant: LiquidSurface | null = null;
@@ -150,9 +160,9 @@ export class ChunkView {
   private readonly separateObjects: boolean;
   private readonly objectLights = new Map<InstanceId, LightSource[]>();
   private readonly footprints: Footprint[] = [];
-  private readonly layout: ActiveZone['layout'];
+  private readonly layout: DrawnZone['layout'];
 
-  constructor(zone: ActiveZone, region: TileRect, contents: ChunkContents, ringMaterial: Material, options: { readonly separateObjects?: boolean; readonly content?: GameContent; readonly requestStructure?: (region: TileRect) => StructureJob; readonly requestObjects?: (region: TileRect) => ObjectsJob; readonly releaseArrays?: boolean } = {}) {
+  constructor(zone: DrawnZone, region: TileRect, contents: ChunkContents, ringMaterial: Material, options: { readonly separateObjects?: boolean; readonly content?: GameContent; readonly requestStructure?: (region: TileRect) => StructureJob; readonly requestObjects?: (region: TileRect) => ObjectsJob; readonly releaseArrays?: boolean } = {}) {
     this.content = options.content ?? GAME_CONTENT;
     this.layout = zone.layout;
     this.ringMaterial = ringMaterial;
@@ -256,8 +266,8 @@ export class ChunkView {
     });
   }
 
-  private planStructure(zone: ActiveZone, region: TileRect, objects: readonly IndexedPlacement[], request: ((region: TileRect) => StructureJob) | undefined): void {
-    const layout = ownedLayoutOf(zone.definition, zone.layout);
+  private planStructure(zone: DrawnZone, region: TileRect, objects: readonly IndexedPlacement[], request: ((region: TileRect) => StructureJob) | undefined): void {
+    const layout = ownedLayoutOf(zone.definition, zone.layout, this.content);
     const decals = decalsForLevel(zone.definition);
     this.steps.push(() => this.addLitter(this.received?.scatter ?? scatterMeshes(layout, region, occupiedTiles(objects, this.content), decals)));
     const local = (): void => {
@@ -285,6 +295,7 @@ export class ChunkView {
     this.steps.push(() => this.addFloors());
     bandsOf(region).forEach((_, band) => this.steps.push(() => this.addWallBand(band)));
     this.steps.push(() => this.addRoofs());
+    this.steps.push(() => this.addShells());
     this.steps.push(() => {
       this.structure = null;
       this.coolant = LiquidSurface.build(layout, 'coolant', region);
@@ -321,14 +332,26 @@ export class ChunkView {
     if (buildings && buildings.parts.count > 0) this.addBatch('buildings', buildings.tiles, new FadeBatch(buildings.parts, WALL_BATCH), this.walls);
   }
 
+  private addPieces(name: string, parts: BatchParts): FadeBatch {
+    const batch = new FadeBatch(parts, WALL_BATCH);
+    batch.root.name = name;
+    this.root.add(batch.root);
+    this.batches.push(batch);
+    return batch;
+  }
+
   private addRoofs(): void {
     const roofs = this.structure?.roofs;
     if (!roofs || roofs.parts.count === 0) return;
-    const batch = new FadeBatch(roofs.parts, WALL_BATCH);
-    batch.root.name = 'roofs';
-    this.root.add(batch.root);
-    this.batches.push(batch);
-    roofs.pieces.forEach((piece, index) => this.roofs.push({ building: piece.building, box: piece.box, batch, index, faded: false, hidden: false }));
+    const batch = this.addPieces('roofs', roofs.parts);
+    roofs.pieces.forEach(({ building, box }, index) => this.roofs.push({ building, box, batch, index, faded: false, hidden: false }));
+  }
+
+  private addShells(): void {
+    const shells = this.structure?.shells;
+    if (!shells || shells.parts.count === 0) return;
+    const batch = this.addPieces('shells', shells.parts);
+    shells.pieces.forEach(({ group, storey, box }, index) => this.shells.push({ group, storey, box, batch, index, hidden: false }));
   }
 
   private topTexture(texels: TopTexels): DataTexture {

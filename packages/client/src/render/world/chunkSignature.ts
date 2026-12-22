@@ -1,5 +1,5 @@
 import { chunkKeyOf, tileKey, type ChunkCoord, type ObjectPlacement } from '@containment/shared';
-import type { ActiveZone } from '../../state/worldState.ts';
+import type { DrawnZone } from '../../state/worldState.ts';
 import { chunkRegion } from './chunkView.ts';
 import { decalsForLevel } from './floorDecals.ts';
 import type { WallLighting } from './wallLights.ts';
@@ -14,7 +14,7 @@ export interface ChunkSignature {
 
 export const EMPTY_SIGNATURE: ChunkSignature = { tiles: '', objects: new Map(), settle: '' };
 
-export function chunkSignature(zone: ActiveZone, coord: ChunkCoord, lighting: WallLighting): ChunkSignature {
+export function chunkSignature(zone: DrawnZone, coord: ChunkCoord, lighting: WallLighting): ChunkSignature {
   const region = chunkRegion(coord, zone);
   if (!region) return EMPTY_SIGNATURE;
   const key = chunkKeyOf({ x: region.x, y: region.y });
