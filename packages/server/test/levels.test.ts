@@ -52,7 +52,7 @@ describe('stored locations', () => {
     const created = createCharacterRecord({ ...createDefaultDraft(), name: 'Stored Operative' }, { id: 'character-9', accountId: 'account-9' }, CONTENT);
     const record = { ...created, location: at('fx-field', localInRoom('fx-field', 'safehouse')) };
     repository.insert(record);
-    const row = database.prepare('SELECT record FROM characters WHERE id = ?').get('character-9') as { record: string };
+    const row = database.prepare('SELECT record FROM breakwater_characters WHERE id = ?').get('character-9') as { record: string };
     assert.deepEqual(JSON.parse(row.record).location, { districtId: 'fx-field', position: localInRoom('fx-field', 'safehouse') });
     assert.deepEqual(repository.findOwned('account-9', 'character-9')?.location, record.location);
   });

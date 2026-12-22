@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GAME_CONTENT, questOfferConditions } from '../src/index.ts';
-import { SPAN_NPCS } from '../src/content/span/people.ts';
+import { COAST_RESIDENT_IDS } from '../src/content/span/people.ts';
 
 const QUESTS = [...GAME_CONTENT.quests.values()];
 
@@ -58,7 +58,7 @@ test('each ending of End of File opens its own epilogue', () => {
   }
 });
 
-test('every resident of the Span and every wild creature of the first release has a part in some quest', () => {
+test('every coast resident and every wild creature of the first release has a part in some quest', () => {
   const named = new Set<string>();
   for (const quest of QUESTS) {
     if (quest.offeredBy) named.add(quest.offeredBy);
@@ -70,7 +70,7 @@ test('every resident of the Span and every wild creature of the first release ha
       }
     }
   }
-  for (const npc of SPAN_NPCS) assert.ok(named.has(npc.id), `${npc.id} has no quest`);
+  for (const id of COAST_RESIDENT_IDS) assert.ok(named.has(id), `${id} has no quest`);
   for (const creature of ['lawn-rat', 'courtyard-gull', 'feral-hound', 'crop-magpie', 'alley-crawler', 'rustling', 'prism-hound', 'glass-stalker', 'cell-breaker']) assert.ok(named.has(creature), `${creature} is in no quest`);
 });
 

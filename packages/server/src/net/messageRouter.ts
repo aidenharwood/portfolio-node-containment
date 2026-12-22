@@ -1,4 +1,3 @@
-import type { Kitefall } from '../kitefall.ts';
 import type { ClientMessage, ClientMessageOf, Result } from '@containment/shared';
 import type { AuthService, IssuedSession } from '../auth/authService.ts';
 import type { CharacterService } from '../characters/characterService.ts';
@@ -53,10 +52,7 @@ export class MessageRouter {
   private readonly characters: CharacterService;
   private readonly gameplay: Gameplay;
 
-  private readonly kite?: Kitefall;
-
-  constructor(auth: AuthService, characters: CharacterService, gameplay: Gameplay, kite?: Kitefall) {
-    this.kite = kite;
+  constructor(auth: AuthService, characters: CharacterService, gameplay: Gameplay) {
     this.auth = auth;
     this.characters = characters;
     this.gameplay = gameplay;
@@ -69,12 +65,6 @@ export class MessageRouter {
     }
 
     switch (message.type) {
-      case 'kite.open':
-      case 'kite.act':
-        if (session.account && !session.player && this.kite) {
-          session.send({ type: 'kite.state', flier: this.kite.handle(session.account.accountId, message) });
-        }
-        return;
       case 'auth.register':
         return this.completeAuthentication(session, await this.guardAnonymous(session, () => this.auth.register(message.username, message.password)));
       case 'auth.login':

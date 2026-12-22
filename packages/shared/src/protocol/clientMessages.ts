@@ -1,4 +1,3 @@
-import { flightActions } from '../kitefall.ts';
 import { z } from 'zod';
 import { AUGMENTS, BODY_TYPES, FACE_MARKS, HAIR_STYLES, PHYSIQUES } from '../character/appearance.ts';
 import { PRONOUN_SET_IDS } from '../character/pronouns.ts';
@@ -40,8 +39,6 @@ const credentialsSchema = z.object({
 });
 
 export const clientMessageSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('kite.open'), name: z.string().trim().regex(/^[a-zA-Z]{2,16}$/).optional(), colour: z.number().int().min(0).max(3).optional() }),
-  z.object({ type: z.literal('kite.act'), action: z.enum(flightActions), x: z.number().int().min(0).max(2000).optional() }),
   z.object({ type: z.literal('auth.register'), ...credentialsSchema.shape }),
   z.object({ type: z.literal('auth.login'), ...credentialsSchema.shape }),
   z.object({ type: z.literal('auth.resume'), token: z.string().min(16).max(256) }),

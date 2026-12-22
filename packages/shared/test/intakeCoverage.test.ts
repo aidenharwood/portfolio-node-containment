@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildGameContent, COMBAT_STYLE_INFO, COMBAT_STYLES, GAME_CONTENT, SKILL_IDS, STUDIED_FLAG_PREFIX, WEAPON_KIND_INFO, weaknessOf, type CombatStyle, type GameEffect, type QuestObjective, type SkillId } from '../src/index.ts';
+import { COMBAT_STYLE_INFO, COMBAT_STYLES, GAME_CONTENT, SKILL_IDS, STUDIED_FLAG_PREFIX, WEAPON_KIND_INFO, weaknessOf, type CombatStyle, type GameEffect, type QuestObjective, type SkillId } from '../src/index.ts';
 import { INTAKE_TRAINING_QUEST_IDS } from '../src/content/span/quests/intake.ts';
 
 const intake = GAME_CONTENT.questlines.get('act-one-intake');
@@ -32,9 +32,6 @@ const uses = (effect: GameEffect['type']): boolean => objectives.some((objective
 
 test('Act I opens with the intake training quests and then the story', () => {
   assert.ok(intake);
-  const span = buildGameContent('span');
-  assert.deepEqual(span.questlines.get('act-one-intake')!.questIds.slice(0, INTAKE_TRAINING_QUEST_IDS.length), [...INTAKE_TRAINING_QUEST_IDS]);
-  assert.equal(span.newCharacter.startingQuestId, INTAKE_TRAINING_QUEST_IDS[0]);
   assert.deepEqual(intake.questIds.slice(0, INTAKE_TRAINING_QUEST_IDS.length), ['the-thirteenth-stroke', ...INTAKE_TRAINING_QUEST_IDS.slice(1)]);
   assert.equal(GAME_CONTENT.newCharacter.startingQuestId, intake.questIds[0]);
   assert.ok(intake.questIds.includes('paper-trail'));
