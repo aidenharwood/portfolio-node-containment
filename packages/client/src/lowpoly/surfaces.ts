@@ -1,7 +1,7 @@
 import { colourOf } from './colour.ts';
 import type { TextureDefinition } from './textures.ts';
 
-export const TEXTURE = { concrete: 0, asphalt: 1, enamel: 2, corrugated: 3, pavers: 4, tread: 5, grating: 6, tiles: 7, rubble: 8, water: 9, stripes: 10, grass: 11, earth: 12, gravel: 13, furrows: 14, basalt: 15, deck: 16, weave: 17, terrazzo: 18, planks: 19, corrosion: 20, slabs: 21, brick: 22, blocks: 23, rock: 24, shingles: 25, plaster: 26, membrane: 27, road: 28, flags: 29, glaze: 30, mesh: 31 } as const;
+export const TEXTURE = { concrete: 0, asphalt: 1, enamel: 2, corrugated: 3, pavers: 4, tread: 5, grating: 6, tiles: 7, rubble: 8, water: 9, stripes: 10, grass: 11, earth: 12, gravel: 13, furrows: 14, basalt: 15, deck: 16, weave: 17, terrazzo: 18, planks: 19, corrosion: 20, slabs: 21, brick: 22, blocks: 23, rock: 24, shingles: 25, plaster: 26, membrane: 27, road: 28, flags: 29, glaze: 30, mesh: 31, paintwork: 32, sheeting: 33, storey: 34 } as const;
 
 export const SURFACE_MEAN = 0.4;
 
@@ -40,4 +40,7 @@ export const SURFACES: readonly TextureDefinition[] = [
   { id: TEXTURE.flags, name: 'paving flags', pattern: 'pavers', seed: 19, keys: keys('#4c4e56', '#9a9ca6', '#f0f2f8'), tilesPerRepeat: 2, mean: SURFACE_MEAN },
   { id: TEXTURE.glaze, name: 'glazed tiles', pattern: 'tiles', seed: 29, keys: keys('#50545a', '#c6cace', '#ffffff'), tilesPerRepeat: 1, mean: SURFACE_MEAN },
   { id: TEXTURE.mesh, name: 'deck grating', pattern: 'grating', seed: 23, keys: keys('#1c1e22', '#8c9096', '#ffffff'), tilesPerRepeat: 1, mean: SURFACE_MEAN },
+  { id: TEXTURE.paintwork, name: 'painted panel', pattern: 'paintwork', seed: 139, keys: keys('#4a4e54', '#c2c7cb', '#ffffff'), tilesPerRepeat: 2, mean: SURFACE_MEAN },
+  { id: TEXTURE.sheeting, name: 'ribbed sheeting', pattern: 'sheeting', seed: 149, keys: keys('#22262c', '#9299a2', '#ffffff'), tilesPerRepeat: 1, mean: SURFACE_MEAN },
+  { id: TEXTURE.storey, name: 'tower storey', pattern: 'storey', seed: 151, keys: keys('#0c0f16', '#8a8f98', '#ffffff'), tilesPerRepeat: 3, mean: SURFACE_MEAN },
 ];

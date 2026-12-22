@@ -8,6 +8,7 @@ const LEVELLING_PASSES = 3;
 export const TEXTURE_PATTERNS = [
   'concrete', 'asphalt', 'enamel', 'corrugated', 'pavers', 'tread', 'grating', 'tiles', 'rubble', 'water', 'stripes',
   'grass', 'earth', 'gravel', 'furrows', 'basalt', 'deck', 'weave', 'terrazzo', 'planks', 'corrosion', 'slabs', 'brick', 'blocks', 'rock', 'shingles', 'plaster', 'membrane',
+  'paintwork', 'sheeting', 'storey',
 ] as const;
 export type TexturePattern = (typeof TEXTURE_PATTERNS)[number];
 
@@ -334,6 +335,39 @@ function sample(pattern: TexturePattern, u: number, v: number, seed: number): Sa
       const body = fbm(u, v, 3, 5, seed);
       const run = noise(u, v, 18, 2, seed + 4);
       return [0.68 + (body - 0.5) * 0.5 - Math.max(0, run - 0.74) * 0.5, 0.7 + (body - 0.5) * 0.3];
+    }
+    case 'paintwork': {
+      const streak = noise(u, v, 26, 3, seed);
+      const grime = fbm(u, v, 3, 4, seed + 4);
+      const chip = smooth(clamp01((noise(u, v, 20, 20, seed + 8) - 0.86) * 9));
+      const wear = 0.74 + (noise(u, v, 40, 40, seed + 2) - 0.5) * 0.05 - Math.max(0, streak - 0.62) * 0.42 - Math.max(0, grime - 0.53) * 0.6;
+      return [wear - chip * 0.26, 0.7 - chip * 0.3];
+    }
+    case 'sheeting': {
+      const along = fract(u * 8);
+      const slope = along < 0.16 ? along / 0.16 : along < 0.54 ? 1 : along < 0.7 ? 1 - (along - 0.54) / 0.16 : 0;
+      const lap = fract(v * 2);
+      if (lap < 0.03) return [0.1 + slope * 0.1, 0.1];
+      const bolt = Math.hypot((along - 0.35) * 0.5, lap - 0.09) < 0.034;
+      const run = noise(u, v, 24, 2, seed + 6);
+      const grime = fbm(u, v, 3, 4, seed);
+      return [0.34 + slope * 0.34 + (bolt ? 0.3 : 0) - Math.max(0, run - 0.68) * 0.7 - Math.max(0, grime - 0.54) * 0.7, bolt ? 1 : 0.2 + slope * 0.6];
+    }
+    case 'storey': {
+      const across = fract(u * 6);
+      const stain = fbm(u, v, 3, 4, seed);
+      const grit = (noise(u, v, 44, 44, seed + 8) - 0.5) * 0.08;
+      const [head, foot, ledge] = [6 / 24, 17 / 24, 19 / 24];
+      if (v >= head && v < foot) {
+        if (across < 0.25) return [0.42 + grit, 0.62];
+        const inner = Math.min((across - 0.25) / 6, (1 - across) / 6, v - head, foot - v);
+        if (inner < 0.011) return [0.04, 0.3];
+        return [0.1 + clamp01(1 - Math.abs(across * 0.4 + v * 1.4 - 0.98) * 6) * 0.14, 0.22];
+      }
+      if (v >= foot && v < ledge) return [v > ledge - 0.03 ? 0.14 : 0.86 + grit, v > ledge - 0.03 ? 0.2 : 1];
+      const joint = v < 0.016 || fract(u * 2) < 0.012;
+      const drip = noise(u, v, 20, 2, seed + 5) * smooth(clamp01((v - ledge) * 5));
+      return [joint ? 0.2 : 0.62 + grit - Math.max(0, stain - 0.5) * 0.8 - drip * 0.16, joint ? 0.3 : 0.72];
     }
     case 'membrane': {
       const body = fbm(u, v, 8, 4, seed);
