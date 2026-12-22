@@ -1,6 +1,6 @@
 import type { Point } from '../builder.ts';
-import { barrel, disc, panelAt, patch, plate, ribbon, stencil, symbol } from '../hardware.ts';
-import { card, clear, creature, crisp, cube, gem, knock, limb, loft, shine, tint, wave, type Act } from './kit.ts';
+import { barrel, panelAt, patch, plate, stencil } from '../hardware.ts';
+import { creature, crisp, gem, knock, limb, loft, shine, tint, wave, type Act } from './kit.ts';
 
 type BirdJoint = 'body' | 'neck' | 'head' | 'beak' | 'tail' | 'wingL' | 'wingR' | 'legL' | 'legR' | 'footL' | 'footR';
 
@@ -39,70 +39,6 @@ function flutter(act: Act<BirdJoint>, startle: number): void {
   act.turn('legL', tuck + pace * 0.3 * wave(hop)).turn('legR', tuck + pace * 0.3 * wave(hop + 0.1));
   act.turn('footL', -tuck * 0.4).turn('footR', -tuck * 0.4);
 }
-
-const GULL = {
-  back: tint('#8b939d'),
-  coat: tint('#c3c8cb'),
-  breast: tint('#e2e4e0'),
-  head: tint('#d5d9da'),
-  throat: tint('#5f5b86'),
-  throatLight: tint('#5b8f86'),
-  wing: tint('#77818c'),
-  wingLight: tint('#a2abb3'),
-  tip: tint('#2b3036'),
-  beak: tint('#e4b53c'),
-  beakTip: tint('#c04a35'),
-  leg: tint('#d77a63'),
-  legDeep: tint('#a95644'),
-  ring: tint('#e2832e'),
-  eye: tint('#1b1714'),
-  band: shine('#4ff2c0'),
-  cuff: tint('#3a434c'),
-};
-
-const pigeon = creature<BirdJoint>({
-  height: 0.5,
-  reach: 0.7,
-  bones: BIRD_BONES,
-  build: (b, on, joint) => {
-    loft(b, [
-      { at: [0, 28, -25], wide: 5, up: 4, joint: joint('body') },
-      { at: [0, 28, -14], wide: 11, up: 9, down: 9, joint: joint('body') },
-      { at: [0, 28, 0], wide: 14, up: 12, down: 13, joint: joint('body') },
-      { at: [0, 31, 11], wide: 12, up: 11, down: 13, joint: joint('body') },
-      { at: [0, 37, 17], wide: 8, up: 7, down: 9, joint: joint('neck'), facing: [0, 0.7, 0.7] },
-      { at: [0, 45, 18], wide: 6.2, up: 6, down: 6, joint: joint('neck'), facing: [0, 1, 0.3] },
-      { at: [0, 51, 18], wide: 6, up: 5, down: 5, joint: joint('head'), facing: [0, 1, 0.1] },
-    ], { paint: (band, sector) => (band < 3 ? [GULL.back, GULL.coat, GULL.coat, GULL.breast][sector]! : band === 3 ? [GULL.throat, GULL.throat, GULL.throatLight, GULL.breast][sector]! : [GULL.throatLight, GULL.head, GULL.head, GULL.breast][sector]!) });
-    on('head', () => {
-      loft(b, [{ at: [0, 53, 10], wide: 4, up: 4 }, { at: [0, 54, 15], wide: 7, up: 7, down: 6 }, { at: [0, 53, 22], wide: 6.5, up: 6.5, down: 5 }, { at: [0, 51.5, 27], wide: 3.4, up: 3.4, down: 3 }], { paint: GULL.head, start: GULL.head });
-      loft(b, [{ at: [0, 51.6, 26], wide: 3, up: 3, down: 1.4 }, { at: [0, 51.4, 33], wide: 2, up: 2.4, down: 1 }, { at: [0, 49.6, 38], wide: 0.7, up: 0.8, down: 1.4 }], { paint: (band) => (band ? GULL.beakTip : GULL.beak), sides: 6 });
-      b.mirror(() => {
-        const eye = panelAt([6.3, 55, 20.5], [1, 0.1, 0.45]);
-        disc(b, eye, 3, 7, GULL.ring, 0.5);
-        disc(b, eye, 1.6, 6, GULL.eye, 0.9);
-      });
-    });
-    on('beak', () => loft(b, [{ at: [0, 49.8, 25], wide: 2.4, up: 0.8, down: 1.4 }, { at: [0, 49, 34], wide: 1, up: 0.6, down: 0.8 }], { paint: GULL.beak, sides: 6, end: GULL.beakTip }));
-    on('tail', () => plate(b, { outline: [[-6, 29, -21], [6, 29, -21], [9, 26, -42], [0, 26, -45], [-9, 26, -42]], lift: [0, 2, 0], bevel: 0.6 }, { face: GULL.back, side: GULL.tip, bevel: GULL.back }));
-    b.mirror((side) => {
-      on(side === 1 ? 'wingL' : 'wingR', () => {
-        plate(b, { outline: [[12, 38, 10], [12, 41, -4], [10, 37, -20], [9, 29, -24], [12, 24, -8], [13, 27, 8]], lift: [2.6, 0.4, 0], bevel: 1 }, { face: GULL.wingLight, side: GULL.wing, bevel: GULL.wing });
-        plate(b, { outline: [[11.5, 34, -8], [9.5, 36, -20], [6, 30, -38], [7, 27, -34], [10.5, 26, -14]], lift: [2, 0.4, 0], bevel: 0.6 }, { face: GULL.tip, side: GULL.tip, bevel: GULL.wing });
-      });
-      on(side === 1 ? 'legL' : 'legR', () => {
-        limb(b, [[6, 20, 0], [6, 13, 0]], [4.4, 2.6], GULL.breast, { sides: 5 });
-        limb(b, [[6, 13, 0], [6, 2, 1]], [1.2, 1.2], GULL.leg, { sides: 4 });
-        if (side === 1) barrel(b, [6, 6, 0.7], [6, 10, 0.4], [[0, 2, GULL.cuff], [0.35, 2.1, GULL.band], [0.65, 2, GULL.cuff], [1, 2, GULL.cuff]], { sides: 6, start: GULL.cuff, end: GULL.cuff, flat: true });
-      });
-      on(side === 1 ? 'footL' : 'footR', () => {
-        for (const spread of [-0.5, 0, 0.5]) limb(b, [[6, 1.4, 0], [6 + Math.sin(spread) * 9, 0.7, Math.cos(spread) * 9]], [1.2, 0.8], GULL.leg, { sides: 3 });
-        limb(b, [[6, 1.4, 0], [6, 0.7, -5]], [1, 0.6], GULL.legDeep, { sides: 3 });
-      });
-    });
-  },
-  act: (act) => flutter(act, 0.75),
-});
 
 const JAY = {
   body: tint('#1f262e'),
@@ -172,95 +108,5 @@ export const scrapMagpie = creature<BirdJoint>({
     });
   },
   act: (act) => flutter(act, 0.95),
-});
-
-const MOTH = {
-  frame: tint('#24202e'),
-  frameLight: tint('#453d58'),
-  frameDeep: tint('#120f19'),
-  fur: tint('#5b4a78'),
-  furLight: tint('#8a74ab'),
-  tube: shine('#ff3a9d'),
-  tubePale: shine('#ff9fd0'),
-  edge: shine('#37dcff'),
-  pane: clear('#8a58d8', 0.62),
-  paneDeep: clear('#4b2c8c', 0.7),
-  wire: tint('#1a1a20'),
-};
-
-const mothLantern = creature({
-  height: 0.8,
-  reach: 1.1,
-  airborne: true,
-  accent: 0xef298c,
-  muzzle: ['head', [0, 84, 34]],
-  bones: {
-    body: [null, [0, 82, 0]],
-    head: ['body', [0, 86, 17]],
-    feelerL: ['head', [3, 92, 24]],
-    feelerR: ['head', [-3, 92, 24]],
-    tail: ['body', [0, 80, -14]],
-    foreL: ['body', [9, 88, 7]],
-    foreR: ['body', [-9, 88, 7]],
-    hindL: ['body', [8, 86, -8]],
-    hindR: ['body', [-8, 86, -8]],
-    legs: ['body', [0, 74, 4]],
-  },
-  build: (b, on) => {
-    on('body', () => {
-      loft(b, [{ at: [0, 82, -15], wide: 8, up: 7, down: 7 }, { at: [0, 83, 0], wide: 12, up: 10, down: 10 }, { at: [0, 84, 15], wide: 9, up: 8, down: 8 }], { sides: 8, paint: (_, sector) => crisp([MOTH.furLight, MOTH.fur, MOTH.frameLight, MOTH.frame][sector]!), start: MOTH.frame, end: MOTH.frame });
-      cube(b, [0, 94.5, 0], [30, 5, 26], 1.5, { front: MOTH.frame, back: MOTH.frame, side: MOTH.frame, top: MOTH.frameDeep, bottom: MOTH.frameDeep, edge: MOTH.frameLight });
-      const sign = panelAt([0, 97, 0], [0, 1, 0], [0, 0, -1]);
-      ribbon(b, sign, [[-13, -11], [13, -11], [13, 11], [-13, 11]], 1.6, MOTH.tube, { closed: true, lift: 0.4 });
-      symbol(b, sign, 'eye', { cell: 2, lift: 0.5 }, MOTH.tubePale);
-    });
-    on('head', () => {
-      loft(b, [{ at: [0, 86, 14], wide: 7, up: 7 }, { at: [0, 86, 22], wide: 8.5, up: 8, down: 7 }, { at: [0, 85, 28], wide: 5, up: 5 }], { sides: 8, paint: (_, sector) => crisp(sector < 2 ? MOTH.furLight : MOTH.fur), end: MOTH.frameDeep });
-      b.mirror(() => gem(b, [6.4, 87, 25], [3.4, 4, 3.4], MOTH.edge));
-    });
-    b.mirror((side) => {
-      on(side === 1 ? 'feelerL' : 'feelerR', () => {
-        limb(b, [[3, 92, 24], [10, 101, 36], [18, 104, 46]], [0.9, 0.7, 0.4], MOTH.edge, { sides: 3 });
-        for (const share of [0.35, 0.6, 0.85]) limb(b, [[3 + 15 * share, 92 + 14 * share, 24 + 22 * share], [9 + 15 * share, 92 + 13 * share, 22 + 20 * share]], [0.6, 0.3], MOTH.edge, { sides: 3 });
-      });
-      on(side === 1 ? 'foreL' : 'foreR', () => {
-        const wing: readonly Point[] = [[8, 88, 9], [30, 93, 24], [54, 97, 26], [50, 94, 4], [28, 89, -4], [9, 87, 0]];
-        card(b, wing, [0, 1, 0], MOTH.pane, MOTH.paneDeep);
-        limb(b, [[8, 88, 9], [30, 93, 24], [54, 97, 26], [50, 94, 4]], [1.7, 1.4, 1.4, 1], MOTH.edge, { sides: 4 });
-        limb(b, [[9, 88, 4], [30, 92, 12], [52, 95.5, 16]], [1, 0.8, 0.6], MOTH.frame, { sides: 3 });
-        const spot = panelAt([36, 93.4, 11], [-0.15, 1, -0.05], [0, 0, 1]);
-        disc(b, spot, 6, 8, MOTH.tube, 0.8);
-        disc(b, spot, 3, 8, MOTH.frameDeep, 1.2);
-      });
-      on(side === 1 ? 'hindL' : 'hindR', () => {
-        const wing: readonly Point[] = [[7, 86, -4], [30, 88, -7], [42, 88, -24], [30, 86, -40], [14, 85, -24]];
-        card(b, wing, [0, 1, 0], MOTH.pane, MOTH.paneDeep);
-        limb(b, [[30, 88, -7], [42, 88, -24], [30, 86, -40], [14, 85, -24]], [1.1, 1.3, 1.2, 0.8], MOTH.tube, { sides: 4 });
-      });
-    });
-    on('tail', () => {
-      barrel(b, [0, 81, -13], [0, 74, -44], [[0, 7, MOTH.frame], [0.12, 7, MOTH.tube], [0.3, 8, MOTH.frame], [0.38, 7.4, MOTH.tubePale], [0.56, 6.6, MOTH.frame], [0.64, 6, MOTH.tube], [0.82, 4.6, MOTH.frame], [1, 1.5, MOTH.frame]], { sides: 8 });
-      limb(b, [[0, 74, -43], [2, 66, -50], [-1, 58, -47], [1, 52, -52]], [0.8, 0.7, 0.6, 0.4], MOTH.wire, { sides: 3 });
-    });
-    on('legs', () => b.mirror(() => {
-      for (const z of [10, 2, -6]) limb(b, [[4, 76, z], [10, 68, z + 3], [7, 61, z]], [0.9, 0.7, 0.4], MOTH.wire, { sides: 3 });
-    }));
-  },
-  act: (act) => {
-    const { pace, time, strike, hurt, dying } = act;
-    knock(act, 'body', { lunge: 16, rise: 8, recoil: 14, sink: 66, roll: 1.1, pitch: 0.5 });
-    act.shift('body', 5 * Math.sin(time * 1.1) * (1 - dying), (6 * Math.sin(time * 2.3) + 2.4 * Math.sin(time * 7)) * (1 - dying), 0);
-    act.turn('body', 0.12 + 0.2 * pace - 0.55 * Math.max(0, strike), 0.1 * Math.sin(time * 0.8), 0.1 * Math.sin(time * 1.1));
-    const beat = Math.sin(time * (17 + pace * 5));
-    const open = 0.12 + 0.62 * beat * (1 - dying) + 0.5 * Math.max(0, -strike * 4) - dying * 0.9;
-    act.turn('foreL', 0, 0, open).turn('foreR', 0, 0, -open);
-    const lag = 0.05 + 0.5 * Math.sin(time * (17 + pace * 5) - 0.7) * (1 - dying) - dying * 0.9;
-    act.turn('hindL', 0, 0, lag).turn('hindR', 0, 0, -lag);
-    act.turn('tail', -0.1 + 0.12 * Math.sin(time * 2.3 + 1) - 0.7 * Math.max(0, strike), 0.12 * Math.sin(time * 1.3));
-    act.turn('head', 0.1 * Math.sin(time * 1.9) + 0.3 * strike, 0.2 * Math.sin(time * 0.7));
-    const quiver = 0.12 * Math.sin(time * 6);
-    act.turn('feelerL', quiver - hurt * 0.6, 0, 0.1).turn('feelerR', quiver - hurt * 0.6, 0, -0.1);
-    act.turn('legs', 0.2 + 0.15 * Math.sin(time * 2.3 + 0.5) + pace * 0.4);
-  },
 });
 
