@@ -57,6 +57,17 @@ Ground rises in whole steps, from step 0 (sea level, and every level below groun
 - **Buildings stand level.** Every interior tile of a `building` step has one height. **Checked.**
 - **Seams match.** Across a seam between districts, walkable ground that touches differs by at most one step (`findTerrainSeamIssues`). **Checked.**
 
+### Player scale
+
+**Buildings are built to the player, never as models of buildings.** A character stands 1.8 tiles tall, and the tallest one in the tallest helmet 2.15. `PLAYER_SCALE` (`packages/shared/src/world/playerScale.ts`) holds that and every size that follows from it, and the renderer, the props and the checks all read it from there. The rule covers every building: the ones you walk into, the ones that stand in the street as one object, and the towers in the distance.
+
+- **Doorways clear everyone.** An opening is at least 2.25 tiles high and 0.8 wide, so nobody walks through a lintel. **Checked** (`playerScale.test.ts` measures the dressed characters and the drawn doors).
+- **A storey is a storey.** Floor to floor is at least 2.75 tiles, in a tower as in a hut. A taller building has more storeys, never smaller ones, and it never claims more floors than it shows. **Checked.**
+- **Rooms hold people.** A `building` step is at least 4 tiles across inside, or its map is refused. **Checked.**
+- **Never scale a building down.** An object whose model draws a building is listed in `BUILDING_MODELS` with the way a person gets in: a door, a ladder, or a counter they stand at. Its `modelScale` is never below 1 and it stands on at least 2 tiles each way (`findPlayerScaleIssues`). **Checked.**
+- **Everything a hand or an eye meets follows.** Window sills sit about waist high and window heads level with the doors, railings stand a tile high, ladder rungs are a step apart, and a shape seen through a window is as big as the player.
+- **A landmark nobody goes into is not a building.** Clocks, bells, masts, stacks and tanks may be any size, but they never get rows of windows or a little door.
+
 ### Furnishing
 
 `findFurnishingIssues` (`content/furnishingIntegrity.ts`) runs inside `findContentIssues`. Fix what it reports by moving a piece the least distance; never by editing a blueprint.

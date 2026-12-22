@@ -1,6 +1,7 @@
 import type { Object3D } from 'three';
 import { ModelBuilder, type Point } from '../builder.ts';
 import type { ModelData } from '../model.ts';
+import { measuresOf, type Measures } from './scale.ts';
 
 export type PropMotion = (part: Object3D, time: number, seed: number, used?: boolean) => void;
 
@@ -13,6 +14,7 @@ export interface PropPart {
 export interface Prop {
   readonly base: ModelData;
   readonly parts: readonly PropPart[];
+  readonly measures: Measures;
 }
 
 export type PropDesign = (variant: number) => Prop;
@@ -34,7 +36,7 @@ export const prop = (build: (b: ModelBuilder, moving: Moving, variant: number) =
       },
     });
   }, variant);
-  return { base: base.build(), parts };
+  return { base: base.build(), parts, measures: measuresOf(base) };
 };
 
 export type Axis = 'x' | 'y' | 'z';

@@ -5,7 +5,8 @@ import { mark, script } from '../signage.ts';
 import { roller } from '../street.ts';
 import { carcass, parapet, windowOf } from './housing.ts';
 import { blink, diceOf, prop, spin, type PropDesign } from './kit.ts';
-import { aerial, beacon, payPad, plate, readout, roofUnit, stack, steam, tank } from './parts.ts';
+import { aerial, beacon, occupant, payPad, plate, readout, roofUnit, stack, steam, tank } from './parts.ts';
+import { doorway, storeys } from './scale.ts';
 
 function shopfront(b: ModelBuilder, [x0, x1]: Pair, y: number, z: number, tall: number, { trim, sign, size, neon, edge, look = DARK, at = 0, weight = size * 0.17 }: { readonly trim: Neon; readonly sign: string; readonly size: number; readonly neon: Neon; readonly edge: Neon; readonly look?: Finish; readonly at?: number; readonly weight?: number }): Panel {
   const [wide, middle] = [x1 - x0, (x0 + x1) / 2];
@@ -37,10 +38,10 @@ export const medBay = prop((b, moving, variant) => {
   const face = south(0, 0, front);
   bolted(b, face, [0, 0.17], [5.76, 0.34], 0.14, 0.04, DARK);
   patch(b, face, [0, 0.44], [5.5, 0.08], of('hazard'), LIFT);
-  const bay = bolted(b, face, [-1.2, 1.4], [2.5, 2.4], 0.2, 0.07, SOFT);
-  patch(b, bay, [0, -0.06], [2.14, 2.12], of('graphiteDeep'), LIFT);
-  roller(b, slide(bay, 0, 0.36, LIFT), [2.1, 1.28], 'enamelDeep');
-  patch(b, bay, [0, -0.7], [2.1, 0.76], lit('dimGreen'), LIFT * 2);
+  const bay = bolted(b, face, [-1.2, 1.36], [2.5, 2.56], 0.2, 0.07, SOFT);
+  patch(b, bay, [0, -0.06], doorway(b, 2.14, 2.32), of('graphiteDeep'), LIFT);
+  roller(b, slide(bay, 0, 0.46, LIFT), [2.1, 1.28], 'enamelDeep');
+  patch(b, bay, [0, -0.7], [2.1, 1.0], lit('dimGreen'), LIFT * 2);
   for (const x of [-0.62, 0.1, 0.72]) decal(b, bay, [[x - 0.13, -1.06], [x + 0.13, -1.06], [x + 0.1, -0.74], [x + 0.16, -0.36], [x - 0.12, -0.36], [x - 0.09, -0.74]], of('graphiteDeep'), LIFT * 3);
   cross(b, slide(bay, 0, 0.36), [0, 0], 0.7, lit('green'), LIFT * 4);
   hatchTape(b, slide(bay, 0, -0.34), [0, 0], [2.1, 0.12]);
@@ -68,8 +69,8 @@ export const medBay = prop((b, moving, variant) => {
     run(b, [[way * (right + 0.08), 0.3, -1.5], [way * (right + 0.08), 3.3, -1.5]], 0.07, way > 0 ? 'crimson' : 'steel', 'graphiteLight');
   }
   const rear = north(0, 0, back);
-  const service = bolted(b, rear, [1.5, 1.2], [1.2, 2.2], 0.06, 0.03, GREY);
-  script(b, slide(service, 0, 0.4), 'RETURNS', { size: 0.16, lift: LIFT }, of('ink'));
+  const service = bolted(b, rear, [1.5, 1.27], [1.2, 2.5], 0.06, 0.03, GREY);
+  script(b, slide(service, 0, 0.5), 'RETURNS', { size: 0.16, lift: LIFT }, of('ink'));
   for (const x of [-1.6, -0.3]) cooler(b, slide(rear, x, 1.7), [1.1, 0.8], 0.18);
   louvres(b, rear, [-0.95, 2.8], [2.6, 0.5], 4, of('enamelDark'), LIFT);
   parapet(b, [-right - 0.05, back - 0.05], [right + 0.05, front + 0.05], top, 0.24);
@@ -90,8 +91,8 @@ export const rigShop = prop((b, moving, variant) => {
   carcass(b, [-right, 0, back], [right, top, front], 0.1, skin('corrugated', 'rustLight', 1), 'rustDeep');
   const face = south(0, 0, front);
   bolted(b, face, [0, 0.17], [5.76, 0.34], 0.14, 0.04, DARK);
-  const bay = bolted(b, face, [-0.5, 1.26], [3.3, 2.34], 0.22, 0.07, SOFT);
-  patch(b, bay, [0, -0.04], [2.94, 2.1], of('graphiteDeep'), LIFT);
+  const bay = bolted(b, face, [-0.5, 1.26], [3.3, 2.48], 0.22, 0.07, SOFT);
+  patch(b, bay, [0, -0.02], doorway(b, 2.94, 2.3), of('graphiteDeep'), LIFT);
   patch(b, bay, [0, -0.36], [2.9, 1.44], lit('dimWarm'), LIFT * 2);
   roller(b, slide(bay, 0, 0.72, LIFT * 2), [2.94, 0.6], 'steelLight');
   for (const [x, wide, tall] of [[-1.1, 0.42, 0.9], [1.12, 0.4, 0.7]] as const) patch(b, bay, [x, -1.06 + tall / 2], [wide, tall], of('graphiteDeep'), LIFT * 3);
@@ -208,31 +209,37 @@ export const filterTower = prop((b, moving) => {
 export const uplinkTower = prop((b, moving, variant) => {
   const dice = diceOf(variant * 13 + 1);
   slab(b, [-2.46, 0, -2.46], [2.46, 0.3, 2.46], 0.08, { front: of('graphite'), back: of('graphite'), side: of('graphite'), top: skin('concrete', 'enamelDark', 1), edge: of('graphiteLight') });
-  carcass(b, [-2.0, 0.3, -2.0], [2.0, 10.4, 2.0], 0.16, skin('concrete', 'blue', 0.5), 'blueDeep');
+  const levels = storeys(b, 3.3, 2.8, 3);
+  const top = levels.at(-1)! + 2.9;
+  const roof = top + 0.46;
+  carcass(b, [-2.0, 0.3, -2.0], [2.0, top, 2.0], 0.16, skin('concrete', 'blue', 0.5), 'blueDeep');
   for (const [x, z] of [[-2.06, -2.06], [2.06, -2.06], [2.06, 2.06], [-2.06, 2.06]] as const) {
-    cuboid(b, [x, 0.3, z], [0.5, 10.5, 0.5], 0.08, DARK);
-    for (const y of [3.0, 5.6, 8.2]) cuboid(b, [x, y, z], [0.6, 0.24, 0.6], 0.04, STEEL);
+    cuboid(b, [x, 0.3, z], [0.5, top + 0.1, 0.5], 0.08, DARK);
+    for (const y of levels) cuboid(b, [x, y - 0.12, z], [0.6, 0.24, 0.6], 0.04, STEEL);
   }
   const sides = [south(0, 0, 2.0), east(2.0, 0, 0), north(0, 0, -2.0), west(-2.0, 0, 0)];
   sides.forEach((panel, side) => {
     const front = side === 0;
-    for (let level = 0; level < 10; level++) {
-      const y = 1.5 + level * 0.88;
-      const [x, wide] = front ? [0.72, 1.9] : [0, 3.3];
-      patch(b, panel, [x, y], [wide, 0.42], of('glass'), LIFT);
-      const panes = front ? 3 : 5;
+    for (const y of levels) {
+      const [x, wide, panes] = front ? [0.72, 1.9, 2] : [0, 3.3, 3];
+      const [sill, tall] = [y + 0.85, 1.4];
+      const ribbonAt = slide(panel, x, sill + tall / 2);
+      patch(b, ribbonAt, [0, 0], [wide, tall], of('glass'), LIFT);
       for (let window = 0; window < panes; window++) {
-        const glow = dice(0, 1);
-        if (glow < 0.55) patch(b, panel, [x + (window - (panes - 1) / 2) * (wide / panes), y], [wide / panes - 0.1, 0.3], lit(glow < 0.3 ? 'dimCyan' : glow < 0.45 ? 'dimWarm' : 'cyan'), LIFT * 2);
+        const [at, glow, scene] = [(window - (panes - 1) / 2) * (wide / panes), dice(0, 1), dice(0, 1)];
+        if (glow < 0.62) patch(b, ribbonAt, [at, 0], [wide / panes - 0.1, tall - 0.12], lit(glow < 0.34 ? 'dimCyan' : glow < 0.5 ? 'dimWarm' : 'cyan'), LIFT * 2);
+        if (glow < 0.62 && scene < 0.35) occupant(b, ribbonAt, at + dice(-0.16, 0.16), -tall / 2 + 0.06, LIFT * 3);
+        else if (scene < 0.7) for (let slat = 0; slat < 4; slat++) patch(b, ribbonAt, [at, tall / 2 - 0.12 - slat * 0.13], [wide / panes - 0.1, 0.05], of('graphiteDeep'), LIFT * 3);
       }
-      patch(b, panel, [x, y + 0.36], [wide, 0.07], of('blueDeep'), LIFT);
+      bolted(b, panel, [x, sill - 0.1], [wide + 0.1, 0.14], 0.1, 0.03, DARK);
+      if (!front) louvres(b, panel, [0, y + 0.32], [1.6, 0.36], 3, of('graphiteDeep'), LIFT);
     }
-    if (!front) glint(b, slide(panel, side === 1 ? 1.62 : -1.62, 5.4), [0, 0], [0.09, 8.6], 'green');
+    if (!front) glint(b, slide(panel, side === 1 ? 1.7 : -1.7, (top + 0.6) / 2), [0, 0], [0.09, top - 2], 'green');
   });
-  const board = bolted(b, south(-1.02, 5.7, 2.0), [0, 0], [1.24, 7.3], 0.34, 0.07, DARK);
-  outlined(b, board, [0, 0], [1.08, 7.1], 0.12, 0.05, lit('cyan'));
+  const board = bolted(b, south(-1.02, 7.2, 2.0), [0, 0], [1.24, 8.0], 0.34, 0.07, DARK);
+  outlined(b, board, [0, 0], [1.08, 7.8], 0.12, 0.05, lit('cyan'));
   script(b, board, 'MCORP', { size: 0.92, weight: 0.15, stacked: true, lift: LIFT }, lit('cold'));
-  const notice = bolted(b, south(0.4, 1.36, 2.0), [0, 0], [2.7, 1.2], 0.26, 0.06, DARK);
+  const notice = bolted(b, south(0.2, 1.8, 2.0), [0, 0], [2.9, 1.3], 0.26, 0.06, DARK);
   patch(b, notice, [0, 0], [2.5, 1.0], lit('night'), LIFT);
   script(b, slide(notice, -0.56, 0.33), 'ALERTS', { size: 0.2, lift: LIFT * 2 }, lit('amber'));
   for (let line = 0; line < 4; line++) {
@@ -240,22 +247,23 @@ export const uplinkTower = prop((b, moving, variant) => {
     patch(b, notice, [0.1 - (line % 2) * 0.12, 0.08 - line * 0.16], [2.0 - (line % 2) * 0.24, 0.1], of('graphiteDeep'), LIFT * 2);
     patch(b, notice, [1.12 - (line % 2) * 0.24, 0.08 - line * 0.16], [0.08, 0.1], lit('cold'), LIFT * 2);
   }
-  slab(b, [-2.4, 10.3, -2.4], [2.4, 10.86, 2.4], 0.1, { front: of('graphite'), back: of('graphite'), side: of('graphite'), top: of('graphiteLight'), bottom: of('graphiteDeep'), edge: of('graphiteLight') });
-  for (const panel of [south(0, 10.58, 2.4), east(2.4, 10.58, 0), north(0, 10.58, -2.4), west(-2.4, 10.58, 0)]) glint(b, panel, [0, 0], [4.4, 0.08], 'cyan');
-  for (const [x, z, yaw] of [[-1.7, 1.9, 0], [1.7, 1.9, 0], [1.9, -1.7, Math.PI / 2], [-1.9, -1.7, -Math.PI / 2]] as const) b.at({ x, y: 11.16, z, yaw }, () => {
+  slab(b, [-2.4, top - 0.1, -2.4], [2.4, roof, 2.4], 0.1, { front: of('graphite'), back: of('graphite'), side: of('graphite'), top: of('graphiteLight'), bottom: of('graphiteDeep'), edge: of('graphiteLight') });
+  for (const panel of [south(0, top + 0.18, 2.4), east(2.4, top + 0.18, 0), north(0, top + 0.18, -2.4), west(-2.4, top + 0.18, 0)]) glint(b, panel, [0, 0], [4.4, 0.08], 'cyan');
+  for (const [x, z, yaw] of [[-1.7, 1.9, 0], [1.7, 1.9, 0], [1.9, -1.7, Math.PI / 2], [-1.9, -1.7, -Math.PI / 2]] as const) b.at({ x, y: roof + 0.3, z, yaw }, () => {
     cuboid(b, [0, -0.32, -0.12], [0.2, 0.34, 0.2], 0.02, STEEL);
     hull(b, [ringAt(0, 0, 0, 0.12), ringAt(0, 0, 0, 0.3)].map((ring, index) => ring.map(([rx, , rz]): Point => [rx, rz, index === 0 ? -0.14 : 0.36])), byFacing(AMBER), [of('graphite'), of('graphiteDeep')]);
   });
-  cuboid(b, [0, 10.86, 0], [1.5, 0.7, 1.5], 0.1, SOFT);
-  hull(b, [ringAt(0, 11.56, 0, 0.5), ringAt(0, 12.3, 0, 0.3)], byFacing(DARK), [null, of('graphiteLight')]);
-  aerial(b, [0, 12.3, 0], 2.2, 'red', 4);
-  aerial(b, [1.6, 10.86, -0.4], 1.4, 'red', 2);
-  roofUnit(b, [-1.5, 10.86, -0.4], [0.9, 0.5, 1.0]);
-  run(b, [[2.24, 0.3, 1.0], [2.24, 10.2, 1.0]], 0.1, 'steel', 'graphiteLight');
-  run(b, [[2.24, 0.3, 0.76], [2.24, 10.2, 0.76]], 0.06, 'hazard', 'graphiteLight');
-  const door = bolted(b, north(0, 1.4, -2.0), [0, 0], [1.4, 2.2], 0.1, 0.05, GREY);
+  cuboid(b, [0, roof, 0], [1.5, 0.7, 1.5], 0.1, SOFT);
+  hull(b, [ringAt(0, roof + 0.7, 0, 0.5), ringAt(0, roof + 1.44, 0, 0.3)], byFacing(DARK), [null, of('graphiteLight')]);
+  aerial(b, [0, roof + 1.44, 0], 2.2, 'red', 4);
+  aerial(b, [1.6, roof, -0.4], 1.4, 'red', 2);
+  roofUnit(b, [-1.5, roof, -0.4], [0.9, 0.5, 1.0]);
+  run(b, [[2.24, 0.3, 1.0], [2.24, top - 0.2, 1.0]], 0.1, 'steel', 'graphiteLight');
+  run(b, [[2.24, 0.3, 0.76], [2.24, top - 0.2, 0.76]], 0.06, 'hazard', 'graphiteLight');
+  const door = bolted(b, north(0, 1.6, -2.0), [0, 0], [1.6, 2.6], 0.1, 0.05, GREY);
+  outlined(b, door, [0, -0.08], doorway(b, 1.4, 2.36), 0, 0.03, of('graphiteDeep'));
   mark(b, slide(door, 0, 0.5), 'directorate', { size: 0.4, weight: 0.09, lift: LIFT }, lit('cyan'));
-  moving([1.0, 12.0, 0.9], (part, time, seed) => {
+  moving([1.0, roof + 1.14, 0.9], (part, time, seed) => {
     part.rotation.y = Math.sin(time * 0.24 + seed) * 1.1;
   }, (part) => {
     cuboid(part, [0, -1.14, 0], [0.24, 0.9, 0.24], 0.04, STEEL);
@@ -283,7 +291,7 @@ export const meridianWorks = prop((b, moving) => {
   slab(b, [-1.8, 0.2, front - 0.02], [1.8, 3.1, front + 0.2], 0.04, { front: skin('corrugated', 'steel', 0.6), side: of('graphite') });
   const gate = south(0, 1.66, front + 0.2);
   for (const side of [-1, 1]) {
-    const leaf = bolted(b, gate, [side * 0.87, 0], [1.66, 2.7], 0.1, 0.05, GREY);
+    const leaf = bolted(b, gate, [side * 0.87, 0], doorway(b, 1.66, 2.7), 0.1, 0.05, GREY);
     louvres(b, leaf, [0, 0.96], [1.2, 0.42], 4, of('graphiteDeep'), LIFT);
     hatchTape(b, leaf, [0, -1.12], [1.5, 0.28]);
     for (const y of [-0.62, 0.52]) bolted(b, leaf, [side * 0.5, y], [0.34, 0.26], 0.1, 0.03, STEEL);
@@ -357,7 +365,7 @@ export const sleepClinic = prop((b, moving, variant) => {
     }
   }
   const porch = bolted(b, face, [0, 1.66], [2.6, 2.9], 0.44, 0.1, DARK);
-  patch(b, porch, [0, -0.2], [2.1, 2.3], lit('dimViolet'), LIFT);
+  patch(b, porch, [0, -0.2], doorway(b, 2.1, 2.3), lit('dimViolet'), LIFT);
   for (const side of [-1, 1]) {
     patch(b, porch, [side * 0.54, -0.2], [0.98, 2.24], pane('tint', 0.32), LIFT * 3);
     outlined(b, porch, [side * 0.54, -0.2], [1.0, 2.24], 0, 0.06, of('enamel'), LIFT * 4);
@@ -411,13 +419,13 @@ export const sleepClinic = prop((b, moving, variant) => {
 });
 
 export const coinWash = prop((b, moving) => {
-  const [right, back, front, top] = [2.36, -1.36, 0.94, 2.4];
+  const [right, back, front, top] = [2.36, -1.36, 0.94, 2.96];
   slab(b, [-2.46, 0, -1.46], [2.46, 0.16, 1.4], 0.05, { front: of('graphite'), back: of('graphite'), side: of('graphite'), top: skin('tiles', 'enamelDeep', 0.8), edge: of('graphiteLight') });
   hatchTape(b, south(0, 0.09, 1.4), [0, 0], [4.6, 0.12]);
   carcass(b, [-right, 0.16, back], [right, top, front], 0.08, skin('enamel', 'teal', 0.8), 'tealDeep');
   const face = south(0, 0, front);
-  const machines = bolted(b, face, [-0.5, 1.24], [3.6, 2.06], 0.16, 0.05, ENAMEL);
-  const drums: readonly { readonly at: Pair; readonly radius: number }[] = [{ at: [-0.86, -0.06], radius: 0.8 }, { at: [0.92, -0.16], radius: 0.62 }];
+  const machines = bolted(b, face, [-1.04, 1.44], [2.5, 2.46], 0.16, 0.05, ENAMEL);
+  const drums: readonly { readonly at: Pair; readonly radius: number }[] = [{ at: [-0.4, -0.06], radius: 0.8 }, { at: [0.84, -0.5], radius: 0.38 }];
   for (const { at: [x, y], radius } of drums) {
     const door = slide(machines, x, y);
     disc(b, door, radius, 16, of('graphiteDeep'), LIFT);
@@ -426,36 +434,44 @@ export const coinWash = prop((b, moving) => {
     cuboid(b, [door.centre[0] + radius * 0.98, door.centre[1] - 0.12, door.centre[2] + 0.08], [0.14, 0.24, 0.16], 0.02, DARK);
     for (let light = 0; light < 3; light++) glint(b, slide(machines, x - 0.24 + light * 0.18, y + radius + 0.12), [0, 0], [0.1, 0.05], light === 1 ? 'pink' : 'cyan');
   }
+  const frame = bolted(b, face, [0.84, 1.42], [1.14, 2.54], 0.16, 0.05, DARK);
+  const [wide, tall] = doorway(b, 0.94, 2.3);
+  const entry = slide(frame, 0, -0.06);
+  patch(b, entry, [0, 0], [wide, tall], lit('dimCyan'), LIFT);
+  occupant(b, entry, 0.1, -0.24);
+  for (const y of [-0.28, 0.92]) patch(b, entry, [0, y], [wide, 0.07], of('graphite'), LIFT * 3);
+  patch(b, entry, [-0.34, -0.1], [0.05, 0.6], of('steelLight'), LIFT * 3);
+  glint(b, frame, [0, 1.17], [0.9, 0.05], 'pink');
   const panel = bolted(b, face, [1.88, 1.4], [0.78, 1.7], 0.16, 0.05, DARK);
   screen(b, slide(panel, 0, 0.5), [0.56, 0.42], 'cyan', 5);
   for (let key = 0; key < 3; key++) patch(b, panel, [0, 0.12 - key * 0.13], [0.5, 0.07], lit(key === 1 ? 'pink' : 'dimCyan'), LIFT);
   const coin = bolted(b, panel, [0, -0.44], [0.4, 0.34], 0.06, 0.02, AMBER);
   patch(b, coin, [0, 0.03], [0.04, 0.2], of('graphiteDeep'), LIFT);
-  slab(b, [-2.5, 2.34, front - 0.1], [2.5, 2.5, front + 0.62], 0.04, { front: of('rose'), side: of('rose'), back: of('graphite'), top: of('rose'), bottom: of('graphiteDeep'), edge: of('rose') });
-  glint(b, south(0, 2.42, front + 0.62), [0, 0], [4.9, 0.09], 'pink');
-  patch(b, under(0, 2.34, front + 0.36), [0, 0], [4.2, 0.14], lit('cold'), LIFT);
-  for (const x of [-2.3, 2.3]) pipe(b, [[x, 1.96, front + 0.02], [x, 2.36, front + 0.54]], { radius: 0.03, sides: 4, paint: of('steelLight') });
-  const board = bolted(b, south(0.1, 3.02, front - 0.06), [0, 0], [3.4, 0.98], 0.26, 0.06, DARK);
+  slab(b, [-2.5, 2.76, front - 0.1], [2.5, 2.92, front + 0.62], 0.04, { front: of('rose'), side: of('rose'), back: of('graphite'), top: of('rose'), bottom: of('graphiteDeep'), edge: of('rose') });
+  glint(b, south(0, 2.84, front + 0.62), [0, 0], [4.9, 0.09], 'pink');
+  patch(b, under(0, 2.76, front + 0.36), [0, 0], [4.2, 0.14], lit('cold'), LIFT);
+  for (const x of [-2.3, 2.3]) pipe(b, [[x, 2.38, front + 0.02], [x, 2.78, front + 0.54]], { radius: 0.03, sides: 4, paint: of('steelLight') });
+  const board = bolted(b, south(0.1, 3.5, front - 0.06), [0, 0], [3.4, 0.98], 0.26, 0.06, DARK);
   plate(b, board, [0, 0], [3.24, 0.82], 0.1, of('glass'));
   outlined(b, board, [0, 0], [3.2, 0.78], 0.1, 0.04, lit('pink'), LIFT * 2);
   script(b, board, 'WASH', { size: 0.58, weight: 0.1, lift: LIFT * 2 }, lit('cold'));
-  for (const x of [-1.2, 1.4]) cuboid(b, [x, 2.4, front - 0.2], [0.12, 0.7, 0.12], 0.02, STEEL);
+  for (const x of [-1.2, 1.4]) cuboid(b, [x, top, front - 0.2], [0.12, 0.7, 0.12], 0.02, STEEL);
   for (const way of [1, -1] as const) {
     const wall = way === 1 ? east(right, 0, -0.2) : west(-right, 0, -0.2);
     louvres(b, wall, [way * -0.4, 1.5], [1.0, 0.9], 6, of('tealDeep'), LIFT);
     script(b, slide(wall, way * 0.56, 1.5), 'LICE', { size: 0.2, lift: LIFT }, of('ink'));
     ribbon(b, slide(wall, way * 0.56, 1.5), [[-0.36, -0.22], [0.36, 0.22]], 0.05, of('crimson'), { lift: LIFT * 2 });
-    glint(b, slide(wall, 0, 2.18), [0, 0], [2.0, 0.05], 'pink');
+    glint(b, slide(wall, 0, 2.7), [0, 0], [2.0, 0.05], 'pink');
   }
   const rear = north(0, 0, back);
-  const hatch = bolted(b, rear, [1.4, 1.2], [1.0, 1.9], 0.05, 0.03, GREY);
+  const hatch = bolted(b, rear, [1.4, 1.42], [1.1, 2.5], 0.05, 0.03, GREY);
   louvres(b, hatch, [0, -0.4], [0.6, 0.4], 4, of('graphiteDeep'), LIFT);
-  for (const x of [-1.6, -0.9, -0.2]) run(b, [[x, 0.2, back - 0.06], [x, 2.2, back - 0.06]], 0.09, x < -1 ? 'steel' : 'rose', 'graphiteLight');
+  for (const x of [-1.6, -0.9, -0.2]) run(b, [[x, 0.2, back - 0.06], [x, top - 0.2, back - 0.06]], 0.09, x < -1 ? 'steel' : 'rose', 'graphiteLight');
   parapet(b, [-right - 0.04, back - 0.04], [right + 0.04, front], top, 0.16, 'tealDeep');
   stack(b, [-1.9, top, -0.8], 0.17, 0.9);
   stack(b, [2.0, top, -0.9], 0.17, 0.7);
   roofUnit(b, [0.4, top, -0.7], [1.3, 0.4, 0.8], TEAL);
-  const coat = slide(machines, -0.86, -0.02, 0.05);
+  const coat = slide(machines, -0.4, -0.02, 0.05);
   drums.forEach(({ at: [x, y], radius }, index) => {
     moving([machines.centre[0] + x, machines.centre[1] + y, machines.centre[2] + 0.03], spin(index === 0 ? -2.2 : 2.7, 'z'), (part) => {
       const load: readonly (readonly [Hue, number, number])[] = [['rose', 0.2, 0.32], ['hazard', 1.7, 0.26], ['cream', 2.9, 0.3], ['tealLight', 4.1, 0.24], ['plumLight', 5.2, 0.28]];

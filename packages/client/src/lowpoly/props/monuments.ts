@@ -3,12 +3,13 @@ import type { ModelBuilder, Paint, Point } from '../builder.ts';
 import type { Row } from '../frame.ts';
 import { barrel, byFacing, curve, decal, disc, hoop, hull, panelAt, patch, pipe, ribbon, slab, slabLook, type Finish, type Outline, type Panel, type Turning } from '../hardware.ts';
 import {
-  AMBER, BLUE, bolted, cable, chevronRow, CRIMSON, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, OBSIDIAN, of, pane, PLUM, ringAt, run, RUST, screen, slide, SOFT, south, STEEL, STONE, TEAL, west, type Hue, type Neon, type Pair,
+  AMBER, BLUE, bolted, cable, chevronRow, CRIMSON, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, OBSIDIAN, of, pane, PLUM, ringAt, run, RUST, screen, slide, SOFT, south, STEEL, STONE, TEAL, under, west, type Hue, type Neon, type Pair,
 } from '../scenery.ts';
 import { fitted, mark, script } from '../signage.ts';
 import { lump, rock, spike } from './growth.ts';
 import { blink, both, diceOf, flicker, pick, prop, rise, slide as drift, spin, sway, uponUse, type Moving, type PropDesign, type PropMotion } from './kit.ts';
-import { aerial, beacon, lattice, plate } from './parts.ts';
+import { aerial, beacon, lattice, occupant, plate } from './parts.ts';
+import { doorway, storeys } from './scale.ts';
 import { facing, SIDES } from './sites.ts';
 
 const SHARD: Finish = { face: of('shard'), top: of('shardLight'), under: of('shardDeep'), side: of('shardDeep') };
@@ -491,43 +492,64 @@ interface SpireLook {
   readonly dark: Hue;
   readonly dim: number;
   readonly neon: Neon;
-  readonly rise?: number;
+  readonly floors: Pair;
   readonly lived?: number;
   readonly sign: (b: ModelBuilder, panel: Panel) => void;
 }
 
-const spire = ({ wall, trim, glass, dark, dim, neon, rise: lift = 1, lived = 3, sign }: SpireLook): PropDesign => prop((b, moving) => {
+const DIMMED: Partial<Record<Neon, Neon>> = { amber: 'dimWarm', warm: 'dimWarm', cyan: 'dimCyan', green: 'dimGreen', violet: 'dimViolet', pink: 'dimPink' };
+
+const spire = ({ wall, trim, glass, dark, dim, neon, floors: [low, high], lived = Infinity, sign }: SpireLook): PropDesign => prop((b, moving) => {
   const dice = diceOf(dim * 100 + 3);
   plinth(b, 1.48, 0.16);
-  const tiers = [[1.3, 0.16, 4.6 * lift], [1.02, 4.6 * lift, 8 * lift], [0.68, 8 * lift, 10.4 * lift]] as const;
-  const crown = 10.4 * lift;
-  for (const [index, [half, from, to]] of tiers.entries()) {
+  const levels = storeys(b, 0.16, 2.9, 1 + low + high);
+  const [waist, neck] = [0.16 + 2.9 * (1 + low), 0.16 + 2.9 * (1 + low + high)];
+  const crown = neck + 2;
+  for (const [half, from, to] of [[1.3, 0.16, waist], [1.02, waist, neck], [0.68, neck, crown]] as const) {
     hull(b, [ringAt(0, from, 0, half, 0.16), ringAt(0, to, 0, half, 0.16)], byFacing(wall), [null, wall.top]);
-    hull(b, [ringAt(0, to - 0.16, 0, half + 0.05, 0.18), ringAt(0, to + 0.06, 0, half + 0.05, 0.18)], byFacing(trim), [trim.under, trim.top]);
-    const [floors, wide] = [Math.floor((to - from - 0.5) / 0.44), (half - 0.22) * 2];
-    for (const side of SIDES) {
-      const face = facing(side, 0, half);
-      for (let level = 0; level < floors; level++) {
-        const y = from + 0.42 + level * 0.44 + (index === 0 ? 0.5 : 0);
-        if (y > to - 0.36) continue;
-        const [cut, roll, other] = [dice(-0.3, 0.3) * wide, dice(0, 1), dice(0, 1)];
-        const pane0 = (bright: boolean): Paint => (index < lived && bright ? lit(glass) : of(dark));
-        patch(b, face, [-wide / 4 + cut / 2, y], [wide / 2 + cut, 0.24], pane0(roll > dim), LIFT);
-        patch(b, face, [wide / 4 + cut / 2, y], [wide / 2 - cut, 0.24], pane0(other > dim), LIFT);
-      }
-      for (const x of [-1, -0.34, 0.34, 1]) patch(b, face, [x * (wide / 2 + 0.02), (from + to) / 2], [0.06, to - from - 0.4], wall.side, LIFT * 2);
-    }
+    hull(b, [ringAt(0, to - 0.2, 0, half + 0.05, 0.18), ringAt(0, to + 0.06, 0, half + 0.05, 0.18)], byFacing(trim), [trim.under, trim.top]);
   }
-  const lobby = south(0, 0.62, 1.3);
-  patch(b, lobby, [0, 0], [1.0, 0.76], lit('warm'), LIFT * 3);
-  for (const x of [-0.25, 0, 0.25]) patch(b, lobby, [x, 0], [0.04, 0.76], of('graphite'), LIFT * 4);
-  slab(b, [-0.7, 1.04, 1.28], [0.7, 1.14, 1.62], 0, slabLook(trim));
-  for (const panel of [south(0, crown - 1.2, 0.68), north(0, crown - 1.2, -0.68)]) {
+  levels.forEach((level, floorAt) => {
+    const half = floorAt <= low ? 1.3 : 1.02;
+    const wide = (half - 0.2) * 2;
+    SIDES.forEach((side, index) => {
+      const face = facing(side, 0, half);
+      if (floorAt === 0) {
+        if (index === 0) return;
+        patch(b, face, [0, 1.7], [wide, 0.9], of('glass'), LIFT);
+        louvresLine(b, bolted(b, face, [0, 0.72], [0.9, 0.86], 0.05, 0.02, DARK));
+      } else for (const way of [-1, 1]) {
+        const [awake, scene, pane0] = [floorAt < lived && dice(0, 1) > dim, dice(0, 1), slide(face, (way * wide) / 4, level + 1.5)];
+        const [across, tall] = [wide / 2 - 0.08, 1.5];
+        patch(b, pane0, [0, 0], [across, tall], awake ? lit(dice(0, 1) < 0.25 ? glass : (DIMMED[glass] ?? glass)) : of(dark), LIFT);
+        if (awake && scene < 0.3) occupant(b, pane0, dice(-0.14, 0.14), -tall / 2);
+        else if (scene < 0.62) for (let slat = 0; slat < 5; slat++) patch(b, pane0, [0, tall / 2 - 0.06 - slat * 0.13], [across, 0.05], of('graphiteDeep'), LIFT * 2);
+        patch(b, pane0, [0, -0.36], [across, 0.045], wall.side, LIFT * 3);
+      }
+      for (const x of [-1, 0, 1]) patch(b, face, [x * (wide / 2 + 0.02), level + 1.45], [0.09, 2.6], wall.side, LIFT * 4);
+      if (floorAt > 0) bolted(b, face, [0, level + 0.04], [wide + 0.1, 0.2], 0.05, 0.02, trim);
+    });
+  });
+  const lobby = south(0, 0.16, 1.3);
+  const [wide, tall] = doorway(b, 1.7, 2.34);
+  patch(b, lobby, [0, tall / 2], [wide, tall], lit('dimWarm'), LIFT * 5);
+  glint(b, lobby, [0, tall - 0.06], [wide, 0.1], 'warm', LIFT * 6);
+  for (const x of [-0.85, -0.42, 0, 0.42, 0.85]) patch(b, lobby, [x, tall / 2], [0.06, tall], of('graphite'), LIFT * 6);
+  patch(b, lobby, [0, 1.96], [wide, 0.05], of('graphite'), LIFT * 6);
+  for (const x of [-0.07, 0.07]) patch(b, lobby, [x, 1.05], [0.035, 0.5], of('steelLight'), LIFT * 7);
+  occupant(b, slide(lobby, 0.63, 0), 0, 0.62, LIFT * 6);
+  slab(b, [-1.0, 2.6, 1.26], [1.0, 2.74, 1.62], 0.02, slabLook(trim));
+  patch(b, under(0, 2.6, 1.46), [0, 0], [1.7, 0.1], lit('cold'), LIFT);
+  for (const panel of [south(0, crown - 1.0, 0.68), north(0, crown - 1.0, -0.68)]) {
     plate(b, panel, [0, 0], [1.04, 1.04], 0.12, of('glass'), LIFT * 3);
     sign(b, slide(panel, 0, 0, LIFT * 4));
   }
   hull(b, [ringAt(0, crown, 0, 0.5), ringAt(0, crown + 0.5, 0, 0.32)], byFacing(DARK), [null, of('graphiteLight')]);
   aerial(b, [0, crown + 0.5, 0], 1.3, neon, 3);
+  patch(b, facing(SIDES[2], waist / 2 + 0.1, 1.3), [0, 0], [0.3, waist - 0.7], of('graphiteDeep'), LIFT * 5);
+  moving([0, waist - 0.8, -1.3], (part, time, seed) => {
+    part.position.y -= (((time * 0.07 + seed * 0.31) % 1) + 1) % 1 * (waist - 1.5);
+  }, (part) => patch(part, north(0, 0, 0), [0, 0], [0.22, 0.6], lit(glass), LIFT * 6));
   moving([0, crown + 1.8, 0], blink(1.4), (part) => beacon(part, [0, 0, 0], 'red', 0.08));
 });
 
@@ -631,11 +653,13 @@ const grainSilo = prop((b, moving, variant) => {
   barrel(b, [0, 0.16, 0], [0, 5.2, 0], turnings, { sides: 14, flat: true });
   for (let band = 1; band < 8; band++) barrel(b, [0, 0.16 + band * 0.63 - 0.03, 0], [0, 0.16 + band * 0.63 + 0.03, 0], [[0, 1.23, of('steel')], [1, 1.23, of('steel')]], { sides: 14, start: of('graphiteLight'), end: of('steelLight'), flat: true });
   barrel(b, [0, 5.2, 0], [0, 6.1, 0], [[0, 1.28, of('steel')], [0.08, 1.28, of('steel')], [0.5, 0.9, of('steelLight')], [0.9, 0.34, of('steelLight')], [1, 0.3, of('graphiteLight')]], { sides: 14, start: of('graphite'), end: of('graphite'), flat: true });
-  const board = bolted(b, south(0, 3.0, 1.18), [0, 0], [1.36, 0.8], 0.1, 0.04, DARK);
+  const board = bolted(b, south(0, 3.4, 1.18), [0, 0], [1.36, 0.8], 0.1, 0.04, DARK);
   script(b, board, variant % 2 ? 'QUOTA' : 'CO-OP', { y: 0.1, size: 0.3, weight: 0.065, lift: LIFT }, of(variant % 2 ? 'hazard' : 'leafLight'));
   patch(b, board, [0, -0.24], [1.1, 0.06], of('ink'), LIFT);
-  const hatch = bolted(b, south(0, 0.8, 1.16), [0, 0], [0.6, 0.9], 0.1, 0.04, STEEL);
-  louvresLine(b, hatch);
+  const hatch = bolted(b, south(-0.1, 1.42, 1.12), [0, 0], [1.1, 2.5], 0.2, 0.04, DARK);
+  const leaf = bolted(b, hatch, [0, -0.06], doorway(b, 0.92, 2.3), 0.03, 0.02, STEEL);
+  louvresLine(b, slide(leaf, 0, 0.6));
+  patch(b, leaf, [0.32, -0.1], [0.06, 0.3], of('hazard'), LIFT);
   ladder(b, 1.2, 0.2, 5.3, 0.86);
   run(b, [[-1.3, 0.2, -0.3], [-1.3, 6.2, -0.3], [-0.2, 6.5, -0.06], [0, 6.1, 0]], 0.11, 'steelLight', 'graphiteLight');
   cuboid(b, [-1.2, 0.16, -0.3], [0.44, 0.7, 0.5], 0.03, AMBER);
@@ -677,29 +701,40 @@ const lampHead = (moving: Moving, y: number, neon: Neon, rate = 0.8): void => mo
 const lighthouse = prop((b, moving, variant) => {
   plinth(b, 1.46, 0.18);
   const ring = (y: number, half: number): Row => ringAt(0, y, 0, half, half * 0.5);
-  const at = (y: number): number => 0.92 - (y / 6.6) * 0.36;
-  hull(b, [ring(0.18, 1.06), ring(0.6, 0.98)], byFacing(DARK), [null, of('graphiteLight')]);
-  const levels = [0.6, 1.5, 1.9, 3.4, 3.8, 5.3, 5.7, 6.6];
+  const [gallery, floorAt] = [6.3, storeys(b, 0.2, 3, 2)[1]!];
+  const at = (y: number): number => 1.02 - (y / gallery) * 0.34;
+  hull(b, [ring(0.18, 1.16), ring(0.5, 1.08)], byFacing(DARK), [null, of('graphiteLight')]);
+  const levels = [0.5, 2.8, 3.24, 4.7, 5.14, gallery];
   hull(b, levels.map((y) => ring(y, at(y))), (out, band) => (band % 2 ? of('hazard') : of(out[0] > 0.5 ? 'enamelLight' : out[0] < -0.5 ? 'enamelDeep' : 'enamel')));
-  const door = bolted(b, south(0, 0.86, at(0.8)), [0, 0], [0.5, 1.0], 0.12, 0.04, SOFT);
-  patch(b, door, [0, 0.22], [0.26, 0.2], lit('dimWarm'), LIFT);
-  mark(b, south(0, 2.66, at(2.66) + 0.02), 'directorate', { size: 0.42, weight: 0.09, lift: LIFT }, of('graphite'));
-  for (const y of [1.7, 3.6, 4.6]) for (const panel of [south(0, y, at(y)), north(0, y, -at(y))]) glint(b, panel, [0, 0], [0.13, 0.3], 'warm', 0.03);
-  hull(b, [ring(6.5, 0.6), ring(6.68, 0.98), ring(6.8, 0.98)], byFacing(DARK), [null, of('graphiteLight')]);
+  const porch = bolted(b, south(0, 1.46, 0.8), [0, 0], [1.14, 2.56], 0.38, 0.05, DARK);
+  const door = bolted(b, porch, [0, -0.06], doorway(b, 0.92, 2.3), 0.03, 0.02, SOFT);
+  patch(b, door, [0, 0.62], [0.5, 0.5], lit('dimWarm'), LIFT);
+  patch(b, door, [0.32, -0.1], [0.06, 0.3], of('hazard'), LIFT);
+  mark(b, south(0, 5.72, at(5.72) + 0.03), 'directorate', { size: 0.5, weight: 0.1, lift: LIFT }, of('graphite'));
+  for (const side of SIDES) {
+    const sill = floorAt + 0.72;
+    const frame = bolted(b, facing(side, sill, at(sill + 0.5) - 0.02), [0, 0], [0.56, 1.0], 0.12, 0.03, DARK);
+    patch(b, frame, [0, 0], [0.42, 0.86], lit('warm'), LIFT);
+    patch(b, frame, [0, 0.05], [0.42, 0.05], of('graphite'), LIFT * 2);
+  }
+  hull(b, [ring(gallery - 0.12, 0.7), ring(gallery + 0.08, 1.28), ring(gallery + 0.22, 1.28)], byFacing(DARK), [null, of('graphiteLight')]);
+  const deck = gallery + 0.22;
   for (let post = 0; post < 8; post++) {
     const angle = (post / 8) * Math.PI * 2 + 0.39;
-    slab(b, [Math.cos(angle) * 0.92 - 0.02, 6.8, Math.sin(angle) * 0.92 - 0.02], [Math.cos(angle) * 0.92 + 0.02, 7.14, Math.sin(angle) * 0.92 + 0.02], 0, of('hazard'));
+    slab(b, [Math.cos(angle) * 1.2 - 0.02, deck, Math.sin(angle) * 1.2 - 0.02], [Math.cos(angle) * 1.2 + 0.02, deck + 0.95, Math.sin(angle) * 1.2 + 0.02], 0, of('hazard'));
   }
-  hoop(b, floor(0, 7.12, 0), [0.88, 0.94], 0.04, 12, { face: of('hazard'), outer: of('hazardDeep'), inner: of('hazardDeep') });
-  hull(b, [ring(6.8, 0.36), ring(6.98, 0.3)], byFacing(STEEL), [null, of('steelLight')]);
-  lampHead(moving, 6.98, 'cold', variant % 2 ? 0.7 : -0.7);
-  for (let post = 0; post < 4; post++) {
-    const angle = (post / 4) * Math.PI * 2 + 0.785;
-    slab(b, [Math.cos(angle) * 0.46 - 0.025, 6.8, Math.sin(angle) * 0.46 - 0.025], [Math.cos(angle) * 0.46 + 0.025, 7.62, Math.sin(angle) * 0.46 + 0.025], 0, of('graphite'));
+  for (const y of [deck + 0.5, deck + 0.95]) hoop(b, floor(0, y, 0), [1.17, 1.23], 0.04, 12, { face: of('hazard'), outer: of('hazardDeep'), inner: of('hazardDeep') });
+  hull(b, [ring(deck, 0.7), ring(deck + 0.5, 0.7)], byFacing(STEEL), [null, of('steelLight')]);
+  hull(b, [ring(deck + 0.5, 0.64), ring(deck + 2.2, 0.64)], () => pane('tint', 0.22));
+  cuboid(b, [0, deck + 0.5, 0], [0.3, 0.6, 0.3], 0.03, SOFT);
+  lampHead(moving, deck + 1.1, 'cold', variant % 2 ? 0.7 : -0.7);
+  for (let post = 0; post < 8; post++) {
+    const angle = (post / 8) * Math.PI * 2 + 0.39;
+    slab(b, [Math.cos(angle) * 0.68 - 0.03, deck + 0.46, Math.sin(angle) * 0.68 - 0.03], [Math.cos(angle) * 0.68 + 0.03, deck + 2.24, Math.sin(angle) * 0.68 + 0.03], 0, of('graphite'));
   }
-  hull(b, [ring(7.6, 0.62), ring(7.7, 0.62), ring(8.06, 0.16)], byFacing(AMBER), [of('graphiteDeep'), of('steel')]);
-  pipe(b, [[0, 8.0, 0], [0, 8.5, 0]], { radius: 0.03, sides: 4, paint: of('steelLight') });
-  moving([0, 8.46, 0], blink(2), (part) => beacon(part, [0, 0, 0], 'red', 0.05));
+  hull(b, [ring(deck + 2.2, 0.84), ring(deck + 2.32, 0.84), ring(deck + 2.8, 0.2)], byFacing(AMBER), [of('graphiteDeep'), of('steel')]);
+  pipe(b, [[0, deck + 2.74, 0], [0, deck + 3.3, 0]], { radius: 0.03, sides: 4, paint: of('steelLight') });
+  moving([0, deck + 3.26, 0], blink(2), (part) => beacon(part, [0, 0, 0], 'red', 0.05));
 });
 
 const pilgrimBeacon = prop((b, moving, variant) => {
@@ -744,18 +779,18 @@ const scavengerLight = prop((b, moving, variant) => {
   }
   slab(b, [-0.86, 5.4, -0.86], [0.86, 5.52, 0.86], 0, slabLook(DARK));
   for (const side of SIDES) {
-    slab(b, [side[0] * 0.8 - (side[0] ? 0.02 : 0.8), 5.86, side[1] * 0.8 - (side[1] ? 0.02 : 0.8)], [side[0] * 0.8 + (side[0] ? 0.02 : 0.8), 5.91, side[1] * 0.8 + (side[1] ? 0.02 : 0.8)], 0, of('ochre'));
-    slab(b, [side[0] * 0.8 + side[1] * 0.8 - 0.025, 5.52, side[1] * 0.8 - side[0] * 0.8 - 0.025], [side[0] * 0.8 + side[1] * 0.8 + 0.025, 5.9, side[1] * 0.8 - side[0] * 0.8 + 0.025], 0, of('ochre'));
+    slab(b, [side[0] * 0.8 - (side[0] ? 0.02 : 0.8), 6.42, side[1] * 0.8 - (side[1] ? 0.02 : 0.8)], [side[0] * 0.8 + (side[0] ? 0.02 : 0.8), 6.47, side[1] * 0.8 + (side[1] ? 0.02 : 0.8)], 0, of('ochre'));
+    slab(b, [side[0] * 0.8 + side[1] * 0.8 - 0.025, 5.52, side[1] * 0.8 - side[0] * 0.8 - 0.025], [side[0] * 0.8 + side[1] * 0.8 + 0.025, 6.46, side[1] * 0.8 - side[0] * 0.8 + 0.025], 0, of('ochre'));
   }
-  slab(b, [-0.12, 5.52, -0.12], [0.12, 6.1, 0.12], 0, slabLook(STEEL));
-  moving([0, 6.1, 0], spin(0.5), (part) => {
+  slab(b, [-0.12, 5.52, -0.12], [0.12, 6.7, 0.12], 0, slabLook(STEEL));
+  moving([0, 6.7, 0], spin(0.5), (part) => {
     slab(part, [-0.6, 0, -0.1], [0.6, 0.12, 0.1], 0, slabLook(RUST));
     for (const [x, tilt, neon] of [[-0.42, 0.2, 'warm'], [0, 0.05, 'amber'], [0.42, 0.24, 'warm']] as const) part.at({ x, y: 0.34, pitch: tilt }, () => barrel(part, [0, 0, -0.2], [0, 0, 0.2], [[0, 0.1, of('graphite')], [0.6, 0.19, of('steel')], [1, 0.22, of('steelLight')]], { sides: 9, start: of('graphiteDeep'), end: lit(neon) }));
     const beam = pane('straw', 0.1);
     hull(part, [0.24, 3].map((z, index): Row => ringAt(0, 0, 0, index ? 0.7 : 0.18).map(([x, , v]): Point => [x, 0.34 + v - (index ? 0.3 : 0), z])), () => beam);
   });
-  pipe(b, [[-0.6, 5.5, -0.6], [-0.6, 7.2, -0.6]], { radius: [0.04, 0.02], sides: 4, paint: of('ochre') });
-  moving([-0.6, 7.0, -0.6], sway('y', 0.3, 1.6), (part) => {
+  pipe(b, [[-0.6, 5.5, -0.6], [-0.6, 7.9, -0.6]], { radius: [0.04, 0.02], sides: 4, paint: of('ochre') });
+  moving([-0.6, 7.7, -0.6], sway('y', 0.3, 1.6), (part) => {
     for (const way of [1, -1] as const) decal(part, panelAt([0, 0, 0], [0, 0, way]), ([[0, 0.16], [0, -0.2], [0.5, -0.1], [0.36, 0.0], [0.5, 0.12]] as const).map(([x, y]): Pair => [x * way, y]), of(way > 0 ? 'scarlet' : 'scarletDeep'), 0);
   });
 });
@@ -882,10 +917,10 @@ const brokenPylon = prop((b, moving) => {
 
 export const MONUMENTS = {
   clockTower, tideGauge, headframe, shipFunnel, tideBell, chimney, furnaceStack, nullChimney, magnetCrane, beachedHull, meridianBow, lifeboatHull, gantryCrane, glassLens, windpump, splitGearbox,
-  directorateSpire: spire({ wall: ENAMEL, trim: AMBER, glass: 'warm', dark: 'glass', dim: 0.08, neon: 'red', sign: emblem('cyan') }),
-  aurelianSpire: spire({ wall: PLUM, trim: GILT, glass: 'amber', dark: 'plumDeep', dim: 0.12, neon: 'amber', rise: 1.4, sign: letters('AC', 'pink') }),
-  dataSpire: spire({ wall: DARK, trim: STEEL, glass: 'cyan', dark: 'glass', dim: 0.34, neon: 'cyan', rise: 1.12, sign: letters('DATA', 'cyan') }),
-  heightsSpire: spire({ wall: STEEL, trim: CRIMSON, glass: 'dimWarm', dark: 'glass', dim: 0.4, neon: 'red', lived: 1, sign: letters('LET', 'dimWarm') }),
+  directorateSpire: spire({ wall: ENAMEL, trim: AMBER, glass: 'warm', dark: 'glass', dim: 0.08, neon: 'red', floors: [2, 1], sign: emblem('cyan') }),
+  aurelianSpire: spire({ wall: PLUM, trim: GILT, glass: 'amber', dark: 'plumDeep', dim: 0.12, neon: 'amber', floors: [2, 2], sign: letters('AC', 'pink') }),
+  dataSpire: spire({ wall: DARK, trim: STEEL, glass: 'cyan', dark: 'glass', dim: 0.34, neon: 'cyan', floors: [2, 1], sign: letters('DATA', 'cyan') }),
+  heightsSpire: spire({ wall: STEEL, trim: CRIMSON, glass: 'dimWarm', dark: 'glass', dim: 0.4, neon: 'red', floors: [1, 1], lived: 2, sign: letters('LET', 'dimWarm') }),
   bellTower, bellRope, glassBell,
   coolingTower: coolingStack({ face: 'enamel', bright: 'enamelLight', bands: [of('scarlet'), of('ink')], lip: of('scarletDeep'), mist: 'ink' }),
   coolantTower: coolingStack({ face: 'obsidian', bright: 'obsidianLight', bands: [of('shard'), of('shardLight')], lip: lit('cyan'), mist: 'tint' }),
