@@ -2,7 +2,7 @@ import type { ModelBuilder, Point } from '../builder.ts';
 import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, symbol, type Finish, type Outline, type Panel } from '../hardware.ts';
 import { AMBER, bolted, cable, chevronRow, CRIMSON, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, screen, skin, slide, SOFT, south, STEEL, TEAL, turnedProfile, west, type Hue, type Neon } from '../scenery.ts';
 import { mark, script } from '../signage.ts';
-import { blink, both, flicker, prop, pump, sway, unlessUsed, uponUse, type PropDesign } from './kit.ts';
+import { blink, both, flicker, onceUsed, prop, pump, sway, unlessUsed, windUp, type PropDesign } from './kit.ts';
 import { aerial, beacon, lampPost, paper, plate, readout } from './parts.ts';
 
 export const signalLamp = prop((b) => {
@@ -399,18 +399,14 @@ export const meridianValve = prop((b, moving) => {
   run(b, [[0.13, 0.4, -0.18], [0.34, 0.4, -0.18], [0.34, 0.1, -0.18]], 0.05, 'hazard');
   script(b, east(0.36, 1.38, -0.1), 'MC', { size: 0.1, lift: LIFT }, of('ink'));
   decal(b, floor(0.12, 0.145, 0.16), [[-0.2, -0.05], [0.1, -0.07], [0.22, 0.02], [0.02, 0.07]], lit('dimCyan'), LIFT);
-  moving([0, 0.68, 0.16], uponUse(1.1, (part, share) => {
-    part.rotation.z = -share * share * (3 - 2 * share) * Math.PI * 1.5;
-  }), (part) => {
+  moving([0, 0.68, 0.16], windUp('z', -Math.PI * 1.5, 1.1), (part) => {
     const wheel = south(0, 0, 0);
     hoop(part, wheel, [0.3, 0.38], 0.07, 12, { face: of('crimson'), outer: of('crimson'), inner: of('crimson'), back: of('crimson') });
     for (let spoke = 0; spoke < 3; spoke++) part.at({ roll: (spoke / 3) * Math.PI }, () => slab(part, [-0.32, -0.035, 0.01], [0.32, 0.035, 0.06], 0.01, of('crimson')));
     barrel(part, [0, 0, 0], [0, 0, 0.11], [[0, 0.08, of('hazard')], [1, 0.06, of('hazard')]], { sides: 6, end: of('hazard') });
   });
   moving([0, 1.38, 0.05], unlessUsed(blink(4)), (part) => patch(part, south(0, 0, 0), [0, 0], [0.5, 0.18], lit('red'), LIFT));
-  moving([0, 1.38, 0.05], (part, _time, _seed, used) => {
-    part.visible = Boolean(used);
-  }, (part) => {
+  moving([0, 1.38, 0.05], onceUsed(), (part) => {
     patch(part, south(0, 0, 0), [0, 0], [0.5, 0.18], lit('green'), LIFT);
     script(part, south(0, 0, 0), 'SHUT', { size: 0.11, lift: LIFT * 2 }, of('graphiteDeep'));
   });

@@ -1,5 +1,5 @@
 import { EQUIPMENT_SLOTS, type EquipmentSlot } from '@containment/shared';
-import { ByteReader, ByteWriter } from './bytes.ts';
+import { ByteReader, ByteWriter } from '../cache/bytes.ts';
 import { UNITS_PER_TILE } from './model.ts';
 
 export const CONFIG_GROUNDS = 0;

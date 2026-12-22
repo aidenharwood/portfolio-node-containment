@@ -1,4 +1,6 @@
 import type { CharacterSummary } from '@containment/shared';
+import { cacheOpen } from './cache/library.ts';
+import { loadCache } from './cache/loading.ts';
 import type { GameConnection } from './net/gameConnection.ts';
 import { OperativeStage } from './render/stage/operativeStage.ts';
 import { createCreatorScreen } from './screens/creatorScreen.ts';
@@ -45,6 +47,7 @@ export class App implements AppNavigator {
 
   async start(): Promise<void> {
     this.listen();
+    loadCache().catch(() => undefined);
     this.mount('connecting', statusScreen('Establishing secure uplink…'));
     try {
       await this.connection.connect();
@@ -66,11 +69,24 @@ export class App implements AppNavigator {
   }
 
   showRoster(): void {
-    this.mount('roster', createRosterScreen(this, this.roster, this.maxCharacters));
+    this.onceLoaded(() => this.mount('roster', createRosterScreen(this, this.roster, this.maxCharacters)));
   }
 
   showCreator(): void {
-    this.mount('creator', createCreatorScreen(this, this.roster.length > 0));
+    this.onceLoaded(() => this.mount('creator', createCreatorScreen(this, this.roster.length > 0)));
+  }
+
+  private onceLoaded(show: () => void): void {
+    if (cacheOpen()) {
+      show();
+      return;
+    }
+    this.mount('connecting', statusScreen('Loading New Meridian…'));
+    const waiting = this.screen;
+    loadCache().then(
+      () => this.screen === waiting && show(),
+      () => this.screen === waiting && this.mount('connecting', statusScreen('New Meridian could not be loaded. Check your connection.', true)),
+    );
   }
 
   logout(): void {

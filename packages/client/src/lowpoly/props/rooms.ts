@@ -7,7 +7,7 @@ import {
 } from '../scenery.ts';
 import { fitted, mark, script } from '../signage.ts';
 import { crown, OAK, trunk } from './growth.ts';
-import { blink, both, diceOf, pick, prop, rise, slide as drift, spin, sway, type Dice, type PropDesign } from './kit.ts';
+import { blink, both, diceOf, drift, pick, prop, rise, spin, sway, type Dice, type PropDesign } from './kit.ts';
 import { beacon, paper, plate, readout, stack } from './parts.ts';
 
 const WALL = -0.5;

@@ -1,6 +1,6 @@
 import { hoop, slab, slabLook } from '../hardware.ts';
 import { DARK, floor, LIFT, lit, pane } from '../scenery.ts';
-import { both, prop, slide as drift, spin, type PropDesign } from './kit.ts';
+import { both, drift, prop, spin, type PropDesign } from './kit.ts';
 
 const placeholder = prop((b, moving) => {
   slab(b, [-0.4, 0, -0.4], [0.4, 0.12, 0.4], 0.02, slabLook(DARK));

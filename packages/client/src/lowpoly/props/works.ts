@@ -4,7 +4,7 @@ import { AMBER, bolted, cable, cooler, cross, cuboid, DARK, east, ENAMEL, floor,
 import { mark, script } from '../signage.ts';
 import { roller } from '../street.ts';
 import { carcass, parapet, windowOf } from './housing.ts';
-import { blink, diceOf, prop, spin, type PropDesign } from './kit.ts';
+import { blink, both, diceOf, drift, prop, spin, sway, throb, wink, type PropDesign } from './kit.ts';
 import { aerial, beacon, occupant, payPad, plate, readout, roofUnit, stack, steam, tank } from './parts.ts';
 import { doorway, storeys } from './scale.ts';
 
@@ -80,9 +80,7 @@ export const medBay = prop((b, moving, variant) => {
   for (const x of [1.75, 2.3]) tank(b, [x, top, -1.2], 0.24, 0.96, 'crimson', 'enamel');
   aerial(b, [2.3, top, 0.4], 1.5, 'red', 2);
   moving([-1.2, 2.86, front + 0.36], blink(2.6), (part) => beacon(part, [0, 0, 0], 'red', 0.08));
-  moving([1.45 - 0.78 + 0.02, 1.68, front + 0.12], (part, time, seed) => {
-    part.scale.setScalar(1 + Math.max(0, Math.sin(time * 5 + seed)) * 0.16);
-  }, (part) => decal(part, south(0, 0, 0), HEART, lit('pink'), LIFT * 4));
+  moving([1.45 - 0.78 + 0.02, 1.68, front + 0.12], throb(0.16, 5), (part) => decal(part, south(0, 0, 0), HEART, lit('pink'), LIFT * 4));
 });
 
 export const rigShop = prop((b, moving, variant) => {
@@ -138,12 +136,12 @@ export const rigShop = prop((b, moving, variant) => {
   hull(b, [ringAt(shoulder[0], top + 0.56, shoulder[2], 0.18), ringAt(shoulder[0] - 0.12, top + 1.5, shoulder[2] + 0.1, 0.14)], byFacing(AMBER));
   barrel(b, [shoulder[0] - 0.12, top + 1.52, shoulder[2] - 0.12], [shoulder[0] - 0.12, top + 1.52, shoulder[2] + 0.34], [[0, 0.22, of('graphiteLight')], [1, 0.22, of('graphiteLight')]], { sides: 8, start: of('graphite'), end: of('steel') });
   glint(b, south(shoulder[0] - 0.12, top + 1.52, shoulder[2] + 0.34), [0, 0], [0.18, 0.06], 'cyan');
-  moving([shoulder[0] - 0.12, top + 1.52, shoulder[2] + 0.12], (part, time, seed) => {
-    part.rotation.z = 0.3 + Math.sin(time * 0.7 + seed) * 0.22;
-  }, (part) => {
-    hull(part, [ringAt(0, 0.12, 0, 0.13), ringAt(0, 0.8, 0, 0.1)], byFacing(AMBER), [null, of('graphite')]);
-    barrel(part, [0, 0.78, 0], [0, 0.94, 0], [[0, 0.15, of('graphiteLight')], [1, 0.12, of('graphite')]], { sides: 8, end: of('graphite') });
-    for (const [x, z, lean] of [[-0.09, 0.06, 0.3], [0, 0.1, 0.0], [0.09, 0.06, -0.3], [0.13, -0.05, -0.8]] as const) pipe(part, [[x, 0.92, z], [x - lean * 0.16, 1.1, z + 0.06], [x - lean * 0.04, 1.26, z + 0.02]], { radius: [0.04, 0.036, 0.022], sides: 4, paint: of('steelLight'), caps: of('steelLight') });
+  moving([shoulder[0] - 0.12, top + 1.52, shoulder[2] + 0.12], sway('z', 0.22, 0.7), (part) => {
+    part.at({ roll: 0.3 }, () => {
+      hull(part, [ringAt(0, 0.12, 0, 0.13), ringAt(0, 0.8, 0, 0.1)], byFacing(AMBER), [null, of('graphite')]);
+      barrel(part, [0, 0.78, 0], [0, 0.94, 0], [[0, 0.15, of('graphiteLight')], [1, 0.12, of('graphite')]], { sides: 8, end: of('graphite') });
+      for (const [x, z, lean] of [[-0.09, 0.06, 0.3], [0, 0.1, 0.0], [0.09, 0.06, -0.3], [0.13, -0.05, -0.8]] as const) pipe(part, [[x, 0.92, z], [x - lean * 0.16, 1.1, z + 0.06], [x - lean * 0.04, 1.26, z + 0.02]], { radius: [0.04, 0.036, 0.022], sides: 4, paint: of('steelLight'), caps: of('steelLight') });
+    });
   });
   moving([1.2, 0.98, front + 0.24], blink(13, 0, 0.6), (part) => {
     for (const [x, y] of [[-1.7, -0.02], [-1.62, 0.06], [-1.76, 0.1]] as const) decal(part, south(x, y, 0), [[-0.05, 0], [0, -0.02], [0.05, 0], [0, 0.02]], lit('cold'), 0);
@@ -263,9 +261,7 @@ export const uplinkTower = prop((b, moving, variant) => {
   const door = bolted(b, north(0, 1.6, -2.0), [0, 0], [1.6, 2.6], 0.1, 0.05, GREY);
   outlined(b, door, [0, -0.08], doorway(b, 1.4, 2.36), 0, 0.03, of('graphiteDeep'));
   mark(b, slide(door, 0, 0.5), 'mcorp', { size: 0.4, weight: 0.09, lift: LIFT }, lit('cyan'));
-  moving([1.0, roof + 1.14, 0.9], (part, time, seed) => {
-    part.rotation.y = Math.sin(time * 0.24 + seed) * 1.1;
-  }, (part) => {
+  moving([1.0, roof + 1.14, 0.9], sway('y', 1.1, 0.24), (part) => {
     cuboid(part, [0, -1.14, 0], [0.24, 0.9, 0.24], 0.04, STEEL);
     const dish = panelAt([0, 0.0, 0.12], [0, 0.42, 1]);
     hoop(part, dish, [0, 0.72], 0.1, 12, { face: of('enamelLight'), outer: of('enamelDeep'), back: of('enamelDark') });
@@ -326,9 +322,7 @@ export const meridianWorks = prop((b, moving) => {
   run(b, [[-0.3, top + 0.4, -0.9], [-0.9, top + 0.4, -1.8], [-2.4, top + 0.4, -1.9], [-2.4, top, -1.9]], 0.12, 'steel', 'hazard');
   for (const side of [-1, 1] as const) {
     cuboid(b, [side * 2.5, 4.7, front + 0.1], [0.84, 0.2, 0.84], 0.05, DARK);
-    moving([side * 2.5, 5.16, front + 0.1], (part, time, seed) => {
-      part.rotation.y = Math.sin(time * 0.5 + seed + side) * 0.7;
-    }, (part) => {
+    moving([side * 2.5, 5.16, front + 0.1], sway('y', 0.7, 0.5, side), (part) => {
       barrel(part, [0, -0.28, 0], [0, -0.06, 0], [[0, 0.3, of('steel')], [1, 0.26, of('steelLight')]], { sides: 8 });
       cuboid(part, [0, -0.08, 0], [0.6, 0.46, 0.66], 0.08, ENAMEL);
       cuboid(part, [side * 0.38, -0.02, -0.02], [0.18, 0.3, 0.44], 0.03, DARK);
@@ -409,9 +403,7 @@ export const sleepClinic = prop((b, moving, variant) => {
   roofUnit(b, [2.7, roof, -0.7], [1.5, 0.6, 1.2], ENAMEL);
   for (const side of [-1, 1]) run(b, [[side * 1.94, roof + 0.3, -0.7], [side * 1.6, roof + 0.3, -0.7]], 0.12, 'steel');
   aerial(b, [3.3, roof, -1.8], 1.4, 'red', 2);
-  moving([0, roof + 1.66, 0.44], (part, time, seed) => {
-    part.position.x += Math.sin(time * 0.45 + seed) * 0.52 + Math.sin(time * 1.31) * 0.05;
-  }, (part) => {
+  moving([0, roof + 1.66, 0.44], both(drift('x', 0.52, 0.45), drift('x', 0.05, 1.31)), (part) => {
     disc(part, south(0, 0, 0), 0.42, 14, lit('pink'), 0);
     disc(part, south(0, 0, 0), 0.24, 10, of('graphiteDeep'), LIFT);
     disc(part, south(0.09, 0.1, 0), 0.075, 6, lit('cold'), LIFT * 2);
@@ -482,9 +474,7 @@ export const coinWash = prop((b, moving) => {
       for (let fin = 0; fin < 3; fin++) part.at({ roll: (fin / 3) * Math.PI * 2 }, () => slab(part, [radius * 0.68, -0.03, 0], [radius * 0.84, 0.03, 0.05], 0, of('steel')));
     });
   });
-  moving([coat.centre[0], coat.centre[1], coat.centre[2]], (part, time, seed) => {
-    part.position.y += Math.sin(time * 0.9 + seed) * 0.03;
-  }, (part) => {
+  moving([coat.centre[0], coat.centre[1], coat.centre[2]], drift('y', 0.03, 0.9), (part) => {
     const shape: Outline = [[-0.2, -0.42], [0.2, -0.42], [0.18, 0.1], [0.34, -0.12], [0.42, -0.04], [0.22, 0.32], [0.08, 0.38], [-0.08, 0.38], [-0.22, 0.32], [-0.42, -0.04], [-0.34, -0.12], [-0.18, 0.1]];
     const front0 = south(0, 0, 0);
     decal(part, front0, [[-0.2, -0.42], [0.2, -0.42], [0.18, 0.1], [0.2, 0.32], [0.08, 0.38], [-0.08, 0.38], [-0.2, 0.32], [-0.18, 0.1]], of('navy'), 0);
@@ -527,19 +517,13 @@ export const rationScanner = prop((b, moving) => {
   script(b, south(0, 0.6, 0.75), 'BLOCK 12', { size: 0.11, lift: LIFT }, lit('amber'));
   for (const x of [-0.7, 0.7]) beacon(b, [x, 3.0, -0.2], 'red', 0.07);
   cable(b, [-0.7, 3.0, -0.4], [0.7, 3.0, -0.4], -0.14, 0.03);
-  moving([0, 1.84, -0.2], (part, time, seed) => {
-    part.position.x += Math.sin(time * 0.7 + seed) * 0.17;
-    part.position.y += Math.sin(time * 0.43 + seed * 2) * 0.06;
-    part.scale.y = Math.sin(time * 0.9 + seed) > 0.985 ? 0.12 : 1;
-  }, (part) => {
+  moving([0, 1.84, -0.2], both(drift('x', 0.17, 0.7), drift('y', 0.06, 0.43), wink(0.9, 0.985, 0.12)), (part) => {
     disc(part, south(0, 0, 0), 0.34, 14, lit('red'), 0);
     disc(part, south(0, 0, 0), 0.2, 12, of('graphiteDeep'), LIFT * 2);
     disc(part, south(0, 0, 0), 0.08, 8, lit('cold'), LIFT * 3);
     disc(part, south(-0.13, 0.14, 0), 0.05, 6, lit('cold'), LIFT * 3);
   });
-  moving([0, 1.36, 0.3], (part, time, seed) => {
-    part.position.y += Math.sin(time * 1.2 + seed) * 0.62;
-  }, (part) => {
+  moving([0, 1.36, 0.3], drift('y', 0.62, 1.2), (part) => {
     glint(part, south(0, 0, 0), [0, 0], [1.72, 0.04], 'red', 0);
     glint(part, north(0, 0, 0), [0, 0], [1.72, 0.04], 'red', 0);
   });

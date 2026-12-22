@@ -2,7 +2,7 @@ import type { ModelBuilder, Point } from '../builder.ts';
 import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, type Finish } from '../hardware.ts';
 import { AMBER, bolted, BLUE, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, of, outlined, pane, ringAt, run, screen, skin, slide, SOFT, south, STEEL, under, west, type Hue, type Neon } from '../scenery.ts';
 import { script, mark } from '../signage.ts';
-import { blink, both, flicker, onceUsed, prop, slide as drift, spin, sway, type PropDesign, type PropMotion } from './kit.ts';
+import { blink, both, drift, flicker, glideIn, heartbeat, onceUsed, press, prop, spin, sway, type PropDesign } from './kit.ts';
 import { aerial, beacon, readout } from './parts.ts';
 import { doorway } from './scale.ts';
 
@@ -30,9 +30,7 @@ export const stillwaterPress = prop((b, moving) => {
   slab(b, [-0.12, 0.95, -0.08], [0.12, 1.0, 0.1], 0.015, { front: of('hazard'), side: of('hazard'), top: of('hazard') });
   run(b, [[0.42, 1.0, -0.3], [0.48, 1.3, -0.34], [0.42, 1.66, -0.32]], 0.03, 'hazard');
   readout(b, panelAt([-0.36, 1.12, 0.12], [0, 0.4, 1]), [0, 0], [0.16, 0.16], 'cyan', 4);
-  moving([0, 1.3, -0.02], both((part, time) => {
-    part.position.y -= Math.max(0, Math.sin(time * 1.6)) ** 6 * 0.2;
-  }), (part) => {
+  moving([0, 1.3, -0.02], press('y', -0.2, 1.6), (part) => {
     cuboid(part, [0, 0.0, -0.12], [0.14, 0.4, 0.14], 0.01, STEEL);
     cuboid(part, [0, -0.1, 0], [0.42, 0.14, 0.38], 0.03, AMBER);
     glint(part, south(0, -0.03, 0.19), [0, 0], [0.24, 0.03], 'cyan');
@@ -56,17 +54,11 @@ export const stillwaterSynth = prop((b, moving) => {
   for (const x of [0.28, 0.36]) barrel(b, [x, 0.88, 0.2], [x, 1.02, 0.2], [[0, 0.026, pane('tint', 0.5)], [1, 0.026, pane('tint', 0.5)]], { sides: 6, end: of('crimson') });
   const pad = panelAt([-0.3, 0.98, 0.16], [0, 0.6, 1]);
   readout(b, pad, [0, 0], [0.18, 0.14], 'green', 2);
-  moving([0, 1.2, 0.17], slideDown(0.3), (part) => {
+  moving([0, 1.2, 0.17], press('y', -0.135, 1.2), (part) => {
     barrel(part, [0, 0.06, 0], [0, -0.04, 0], [[0, 0.026, of('steelLight')], [0.7, 0.026, of('steelLight')], [1, 0.006, of('steelLight')]], { sides: 6, start: of('enamel') });
     glint(part, south(0, 0.03, 0.026), [0, 0], [0.03, 0.05], 'green');
   });
 });
-
-function slideDown(reach: number): PropMotion {
-  return (part, time, seed) => {
-    part.position.y -= (Math.max(0, Math.sin(time * 1.2 + seed)) ** 2) * reach * 0.45;
-  };
-}
 
 function oven(b: ModelBuilder, look: Finish, neon: Neon, dim: Neon): void {
   moulded(b, chamfered([0, 1.16], [0.9, 0.56], 0.1), -0.38, 0.3, 0.04, look);
@@ -247,10 +239,7 @@ export const stillwaterPylon = prop((b, moving) => {
   hull(b, [ringAt(0, 2.56, 0, 0.22), ringAt(0, 2.66, 0, 0.22), ringAt(0, 2.74, 0, 0.1)], byFacing(SOFT), [of('graphiteDeep'), of('steel')]);
   run(b, [[0.18, 0.4, -0.18], [0.32, 0.6, -0.24], [0.32, 1.5, -0.24], [0.18, 1.7, -0.16]], 0.04, 'hazard', 'graphiteLight');
   aerial(b, [0, 2.72, 0], 0.7, 'red', 1);
-  moving([0, 1.9, 0.29], (part, time, seed) => {
-    const beat = (time * 1.15 + seed) % 1;
-    part.rotation.z = 0.5 - 0.7 * Math.exp(-((beat - 0.12) ** 2) * 160) - 0.35 * Math.exp(-((beat - 0.34) ** 2) * 160);
-  }, (part) => {
+  moving([0, 1.9, 0.29], heartbeat(1.15), (part) => {
     decal(part, south(0, 0, 0), [[-0.018, -0.03], [0.018, -0.03], [0.006, 0.16], [-0.006, 0.16]], of('crimson'), 0.004);
     disc(part, south(0, 0, 0), 0.032, 6, of('graphiteDeep'), LIFT * 2);
   });
@@ -308,18 +297,6 @@ export const stillwaterStrip = prop((b) => {
   for (const x of [-0.4, 0.4]) cuboid(b, [x, 0.28, 0], [0.08, 0.16, 0.52], 0.02, DARK);
 });
 
-function maglock(side: 1 | -1): PropMotion {
-  return (part, time, _seed, used) => {
-    part.visible = Boolean(used);
-    if (!used) {
-      part.userData.closing = time;
-      return;
-    }
-    const remaining = Math.max(0, 1 - (time - Number(part.userData.closing ?? -Infinity)) / 0.65);
-    part.position.x += side * 1.28 * remaining * remaining;
-  };
-}
-
 export const stillwaterVault = prop((b, moving) => {
   slab(b, [-2.4, 0, -1.8], [2.4, 0.18, 1.86], 0.05, { ...DECK, top: skin('tread', 'enamelDeep', 1) });
   hatchTape(b, floor(0, 0.18, 1.66), [0, 0], [3.0, 0.2]);
@@ -368,7 +345,7 @@ export const stillwaterVault = prop((b, moving) => {
     disc(part, south(0, 0, 0.12), 0.4, 12, lit('pink'), 0.02);
     disc(part, south(0, 0, 0.12), 0.2, 10, of('graphiteDeep'), 0.04);
   });
-  for (const side of [-1, 1] as const) moving([0, 1.84, 1.5], maglock(side), (part) => {
+  for (const side of [-1, 1] as const) moving([0, 1.84, 1.5], onceUsed(glideIn('x', side * 1.28, 0.65)), (part) => {
     const half = side === 1 ? [0.0, 1.44] : [-1.44, 0.0];
     slab(part, [half[0]!, -0.42, -0.08], [half[1]!, 0.42, 0.1], 0.03, { front: of('graphite'), back: of('graphite'), side: of('graphiteLight'), top: of('graphiteLight'), bottom: of('graphiteDeep') });
     const face = south(side * 0.72, 0, 0.1);

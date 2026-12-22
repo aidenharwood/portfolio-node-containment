@@ -1,8 +1,8 @@
 import type { BufferAttribute, BufferGeometry } from 'three';
 import { BufferAttribute as Attribute } from 'three';
+import { library } from '../../cache/library.ts';
 import { ModelBuilder } from '../../lowpoly/builder.ts';
 import { bakeStandingShade, meshModel, type MeshPart, type ModelMesh } from '../../lowpoly/meshing.ts';
-import type { ModelData } from '../../lowpoly/model.ts';
 import { SURFACES } from '../../lowpoly/surfaces.ts';
 import { weld } from '../../lowpoly/weld.ts';
 
@@ -100,9 +100,9 @@ export const stampOf = (key: string, build: StampBuild): Stamp =>
 
 const LAYERS = ['solid', 'glow', 'glass'] as const;
 
-export const stampOfModel = (key: string, model: ModelData): Stamp =>
-  kept(key, () => {
-    const mesh = meshModel(model);
+export const stampOfModel = (id: number): Stamp =>
+  kept(`model ${id}`, () => {
+    const mesh = meshModel(library().model(id));
     for (const layer of LAYERS) {
       const geometry = mesh[layer]?.geometry;
       geometry?.setAttribute('notes', new Attribute(new Float32Array(geometry.getAttribute('position').count * 2), 2));

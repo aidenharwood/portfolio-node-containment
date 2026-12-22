@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color } from 'three';
-import { ByteReader, ByteWriter, readRuns, writeRuns } from './bytes.ts';
+import { ByteReader, ByteWriter, readRuns, writeRuns } from '../cache/bytes.ts';
 import { linearOf } from './colour.ts';
 import type { SurfaceDefinition } from './config.ts';
 import { NO_TEXTURE, UNITS_PER_TILE } from './model.ts';

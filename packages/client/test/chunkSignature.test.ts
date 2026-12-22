@@ -9,6 +9,7 @@ import { chunkSignature, objectChanges } from '../src/render/world/chunkSignatur
 import { LevelScene } from '../src/render/world/levelScene.ts';
 import { planWallLighting } from '../src/render/world/wallLights.ts';
 import type { ActiveZone } from '../src/state/worldState.ts';
+import './support/cache.ts';
 
 const zone = previewZone(GAME_CONTENT, 'fx-field');
 const lighting = planWallLighting(zone);

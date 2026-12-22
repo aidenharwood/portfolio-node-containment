@@ -1,10 +1,10 @@
 import { assemblyInstanceOf, type InstanceId, type ObjectPlacement, type WorldObjectDefinition, type WorldObjectModel } from '@containment/shared';
 import type { BufferGeometry } from 'three';
+import { library } from '../../cache/library.ts';
+import type { Glow, PropLook } from '../../cache/records.ts';
 import { bakeStandingShade, meshModel, type MeshPart } from '../../lowpoly/meshing.ts';
 import type { ModelData } from '../../lowpoly/model.ts';
-import { PROPS } from '../../lowpoly/props/index.ts';
-import type { PropMotion } from '../../lowpoly/props/kit.ts';
-import { propGlow, propHeight, type PropGlow } from '../../lowpoly/props/outline.ts';
+import type { Part } from '../../lowpoly/partMotion.ts';
 import { weld } from '../../lowpoly/weld.ts';
 import type { MeshLayers } from '../surface/meshLayers.ts';
 
@@ -16,7 +16,7 @@ export interface Footing {
 export interface ObjectFacts {
   readonly height: number;
   readonly footing: Footing | null;
-  readonly glow: PropGlow | null;
+  readonly glow: Glow | null;
   readonly animatedParts: number;
 }
 
@@ -29,8 +29,6 @@ export interface MeshedObject {
   readonly facts: ObjectFacts;
   readonly meshes: ObjectMeshes;
 }
-
-export type ObjectAnimation = PropMotion;
 
 const MODEL_VARIANTS = 8;
 const FOOTING_HEIGHT = 0.25;
@@ -74,19 +72,13 @@ function footingOf({ solid }: MeshLayers): Footing | null {
   return min[0] < max[0] && min[1] < max[1] ? { min, max } : null;
 }
 
-interface DrawnObject extends MeshedObject {
-  readonly animations: readonly ObjectAnimation[];
-}
+export const lookOf = (model: WorldObjectModel, variant: number): PropLook => library().prop(model, variant);
 
-export function meshObject(model: WorldObjectModel, variant: number): DrawnObject {
-  const built = PROPS[model](variant);
-  const { base, parts } = built;
-  const meshes: ObjectMeshes = { base: propMeshes(base), animated: parts.map((part) => propMeshes(part.model)) };
-  return {
-    facts: { height: propHeight(built), footing: footingOf(meshes.base), glow: propGlow(built), animatedParts: parts.length },
-    meshes,
-    animations: parts.map((part) => part.animate),
-  };
+export function meshObject(model: WorldObjectModel, variant: number): MeshedObject {
+  const { base, parts, height, glow } = lookOf(model, variant);
+  const drawn = (id: number): MeshLayers => propMeshes(library().model(id));
+  const meshes: ObjectMeshes = { base: drawn(base), animated: parts.map((part) => drawn(part.model)) };
+  return { facts: { height, footing: footingOf(meshes.base), glow, animatedParts: parts.length }, meshes };
 }
 
 const LAYERS = ['solid', 'emissive', 'glass'] as const;
@@ -94,7 +86,6 @@ const LAYERS = ['solid', 'emissive', 'glass'] as const;
 export class ObjectLibrary {
   private readonly facts = new Map<string, ObjectFacts>();
   private readonly meshes = new Map<string, ObjectMeshes>();
-  private readonly animations = new Map<string, readonly ObjectAnimation[]>();
   private readonly shared = new WeakSet<BufferGeometry>();
 
   factsOf(model: WorldObjectModel, variant: number): ObjectFacts {
@@ -105,13 +96,8 @@ export class ObjectLibrary {
     return this.meshes.get(objectKey(model, variant)) ?? this.build(model, variant).meshes;
   }
 
-  animationsOf(model: WorldObjectModel, variant: number): readonly ObjectAnimation[] {
-    const key = objectKey(model, variant);
-    const known = this.animations.get(key);
-    if (known) return known;
-    const animations = PROPS[model](variant).parts.map((part) => part.animate);
-    this.animations.set(key, animations);
-    return animations;
+  partsOf(model: WorldObjectModel, variant: number): readonly Part[] {
+    return lookOf(model, variant).parts;
   }
 
   receive(key: string, facts: ObjectFacts, meshes: ObjectMeshes | null): void {
@@ -141,7 +127,6 @@ export class ObjectLibrary {
     const key = objectKey(model, variant);
     const built = meshObject(model, variant);
     this.facts.set(key, built.facts);
-    this.animations.set(key, built.animations);
     this.keep(key, built.meshes);
     return built;
   }

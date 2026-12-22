@@ -2,7 +2,7 @@ import type { ModelBuilder, Point } from '../builder.ts';
 import { barrel, panelAt, patch, slab } from '../hardware.ts';
 import { chevronRow, cuboid, DARK, glint, lit, of, pane, slide, south, STEEL, type Hue, type Pair } from '../scenery.ts';
 import { script } from '../signage.ts';
-import { prop, type PropDesign } from './kit.ts';
+import { blink, buzz, prop, type PropDesign } from './kit.ts';
 
 type Band = 'under' | 'skirt' | 'body' | 'stripe' | 'waist' | 'window' | 'cant' | 'shoulder' | 'roof';
 
@@ -99,9 +99,7 @@ export const tramDoor = prop((b, moving) => {
   }
   slab(b, [-0.42, 1.38, 0.34], [0.42, 1.48, 0.47], 0.01, { front: of('graphite'), side: of('graphite'), top: of('graphiteLight'), bottom: of('graphiteDeep') });
   barrel(b, [0.08, 0.35, -0.12], [0.08, 1.58, -0.12], [[0, 0.018, of('hazard')], [1, 0.018, of('hazard')]], { sides: 5 });
-  moving([0, 1.43, 0.47], (part, time, seed) => {
-    part.visible = Math.sin(time * 0.8 + seed) > -0.6;
-  }, (part) => glint(part, south(0, 0, 0), [0, 0], [0.66, 0.05], 'amber'));
+  moving([0, 1.43, 0.47], blink(0.8, 0, -0.6), (part) => glint(part, south(0, 0, 0), [0, 0], [0.66, 0.05], 'amber'));
 });
 
 const NOSE: readonly Station[] = [{ x: -0.5, out: 0.66, high: 0.5 }, { x: -0.44, out: 0.8, high: 0.68 }, { x: -0.28, out: 0.94, high: 0.9 }, { x: -0.08, out: 1, high: 1 }];
@@ -131,15 +129,11 @@ const nose = (way: 1 | -1): PropDesign => prop((b, moving) => {
   chevronRow(b, slide(face, ...front(-0.24, 0.245), 0.05), [0, 0], 4, [0.12, 0.09], of('hazard'));
   slab(b, [Math.min(0.1 * way, 0.46 * way), 1.62, -0.5], [Math.max(0.1 * way, 0.46 * way), 1.74, -0.06], 0.02, { front: of('enamelDark'), side: of('enamelDark'), top: of('enamelDeep') });
   cuboid(b, [-0.1 * way, 1.66, -0.42], [0.08, 0.12, 0.08], 0.01, DARK);
-  moving([0, 0, 0], (part, time, seed) => {
-    part.visible = Math.sin(time * 0.6 + seed) > -0.97;
-  }, (part) => {
+  moving([0, 0, 0], blink(0.6, 0, -0.97), (part) => {
     glint(part, slide(face, ...front(-0.02, 0.345)), [0, 0], [0.14, 0.05], 'warm', 0.012);
     glint(part, panelAt([-0.4 * way, 0.42, 0.33], [-way * 0.7, 0, 1]), [0, 0], [0.09, 0.05], 'warm', 0.02);
   });
-  moving([0, 0, 0], (part, time, seed) => {
-    part.visible = Math.sin(time * 4 + seed) > -0.9 || Math.sin(time * 0.3) > 0;
-  }, (part) => {
+  moving([0, 0, 0], buzz(0.8), (part) => {
     const board = panelAt([-0.2 * way, 1.54, -0.24], [-way, 0.5, 0], [0, 0, way]);
     patch(part, board, [0, 0], [0.5, 0.11], of('glass'), 0.05);
     script(part, board, way === 1 ? 'W1' : 'C0', { size: 0.075, lift: 0.06 }, lit('amber'));

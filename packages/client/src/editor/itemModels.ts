@@ -3,6 +3,7 @@ import { Group, type Object3D } from 'three';
 import { CharacterRig } from '../render/actors/characterRig.ts';
 import { CreatureRig } from '../render/actors/creatureRig.ts';
 import type { EntityRig } from '../render/actors/entityRig.ts';
+import { playPart } from '../lowpoly/partMotion.ts';
 import { layeredObject } from '../render/surface/materials.ts';
 import { OBJECT_MATERIALS } from '../render/world/objectMaterials.ts';
 import { OBJECT_LIBRARY } from '../render/world/objectMeshes.ts';
@@ -22,13 +23,13 @@ export interface ItemFootprint {
 
 const objectGroup = (definition: WorldObjectDefinition, facing: Facing = 'south'): Group => {
   const { base, animated } = OBJECT_LIBRARY.meshesOf(definition.model, 0);
-  const animations = OBJECT_LIBRARY.animationsOf(definition.model, 0);
+  const parts = OBJECT_LIBRARY.partsOf(definition.model, 0);
   const group = new Group();
   group.add(layeredObject(base, { materials: OBJECT_MATERIALS }));
-  animated.forEach((meshes, index) => {
-    const part = layeredObject(meshes, { castShadow: false, materials: OBJECT_MATERIALS });
-    animations[index]?.(part, 0, 0);
-    group.add(part);
+  parts.forEach((part, index) => {
+    const shape = layeredObject(animated[index]!, { castShadow: false, materials: OBJECT_MATERIALS });
+    playPart(part, shape, 0, 0);
+    group.add(shape);
   });
   group.scale.setScalar(definition.modelScale ?? 1);
   group.rotation.y = FACING_YAW[facing];

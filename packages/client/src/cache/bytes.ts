@@ -1,3 +1,7 @@
+const FLOAT = new DataView(new ArrayBuffer(4));
+const UTF8 = new TextEncoder();
+const READABLE = new TextDecoder();
+
 export class ByteWriter {
   private bytes = new Uint8Array(256);
   private length = 0;
@@ -33,6 +37,17 @@ export class ByteWriter {
 
   signed(value: number): void {
     this.varint(value < 0 ? -value * 2 - 1 : value * 2);
+  }
+
+  f32(value: number): void {
+    FLOAT.setFloat32(0, value);
+    this.u32(FLOAT.getUint32(0));
+  }
+
+  text(value: string): void {
+    const bytes = UTF8.encode(value);
+    this.varint(bytes.length);
+    this.append(bytes);
   }
 
   append(bytes: Uint8Array): void {
@@ -99,6 +114,15 @@ export class ByteReader {
   signed(): number {
     const value = this.varint();
     return value % 2 === 0 ? value / 2 : -(value + 1) / 2;
+  }
+
+  f32(): number {
+    FLOAT.setUint32(0, this.u32());
+    return FLOAT.getFloat32(0);
+  }
+
+  text(): string {
+    return READABLE.decode(this.take(this.varint()));
   }
 
   take(length: number): Uint8Array {

@@ -6,7 +6,7 @@ import {
 } from '../scenery.ts';
 import { fitted, mark, script } from '../signage.ts';
 import { lump } from './growth.ts';
-import { blink, both, diceOf, prop, slide as drift, spin, sway, type PropDesign } from './kit.ts';
+import { blink, both, diceOf, drift, prop, spin, sway, type PropDesign } from './kit.ts';
 import { beacon, lattice, occupant, plate } from './parts.ts';
 import { doorway, storeys } from './scale.ts';
 

@@ -2,7 +2,7 @@ import type { ModelBuilder, Point } from '../builder.ts';
 import { barrel, byFacing, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, symbol, type Finish, type Outline } from '../hardware.ts';
 import { AMBER, BLUE, bolted, cable, chevronRow, cooler, CRIMSON, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, north, of, outlined, pane, PLUM, ringAt, run, RUST, screen, skin, slide, SOFT, south, STEEL, TEAL, under, west, type Hue, type Neon, type Pair } from '../scenery.ts';
 import { mark, script } from '../signage.ts';
-import { blink, prop, slide as drift, type Moving, type PropDesign } from './kit.ts';
+import { blink, both, drift, prop, pump, type Moving, type PropDesign } from './kit.ts';
 import { aerial, beacon, paper, payPad, plate, stack, steam } from './parts.ts';
 
 interface StallLook {
@@ -200,10 +200,7 @@ export const patchBooth = prop((b, moving) => {
   ribbon(b, south(-0.5, 0.52, 0.58), [[-0.62, 0.0], [-0.46, 0.14], [-0.3, -0.14], [-0.14, 0.14], [0.02, -0.14], [0.18, 0.14], [0.34, -0.14], [0.5, 0.0]], 0.035, lit('green'), { lift: LIFT * 2 });
   cooler(b, west(-1.4, 1.36, -0.3), [0.76, 0.52], 0.26, TEAL);
   payPad(b, east(1.42, 1.3, 0.0), [0, 0]);
-  moving([-0.42, COUNTER + 0.56, 0.4], (part, time, seed) => {
-    part.position.y -= Math.abs(Math.sin(time * 9 + seed)) * 0.16;
-    part.position.x += Math.sin(time * 0.6 + seed) * 0.02;
-  }, (part) => {
+  moving([-0.42, COUNTER + 0.56, 0.4], both(pump('y', -0.16, 9), drift('x', 0.02, 0.6)), (part) => {
     cuboid(part, [0, -0.1, 0], [0.09, 0.16, 0.09], 0.01, STEEL);
     barrel(part, [0, -0.1, 0], [0, -0.3, 0], [[0, 0.02, of('ink')], [0.7, 0.014, of('ink')], [1, 0.002, of('ink')]], { sides: 5, start: of('steelLight') });
   });

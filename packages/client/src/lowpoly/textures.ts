@@ -1,4 +1,4 @@
-import { ByteReader, ByteWriter } from './bytes.ts';
+import { ByteReader, ByteWriter } from '../cache/bytes.ts';
 import { colourOf, srgbBytesOf } from './colour.ts';
 
 export const TEXTURE_SIZE = 128;

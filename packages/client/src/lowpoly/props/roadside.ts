@@ -6,7 +6,7 @@ import {
 } from '../scenery.ts';
 import { fitted, mark, script, scriptWidth, type ScriptOptions } from '../signage.ts';
 import { crown, lump, OAK } from './growth.ts';
-import { blink, both, buzz, diceOf, flicker, pick, prop, rise, slide as drift, sway, turns, type Moving, type PropDesign, type PropMotion } from './kit.ts';
+import { blink, both, buzz, diceOf, drift, flicker, pick, prop, rise, sway, turns, type Moving, type PropDesign } from './kit.ts';
 import { beacon, lampPost, paper, payPad, plate, readout, steam } from './parts.ts';
 import { bike, vend } from './streetside.ts';
 
@@ -372,7 +372,7 @@ const holoBillboard = prop((b, moving) => {
   }
   for (const x of [-0.57, 0.57]) slab(b, [x - 0.03, 1.09, -0.05], [x + 0.03, 2.56, 0.05], 0, slabLook(SOFT));
   for (const panel of [south(0, 1.825, 0), north(0, 1.825, 0)]) patch(b, panel, [0, 0], [1.06, 1.46], pane('blue', 0.5), LIFT);
-  const shows = (from: number): PropMotion => both(turns(0.13, from), drift('y', 0.015, 1.4));
+  const shows = (from: number) => both(turns(0.13, from), drift('y', 0.015, 1.4));
   moving([0, 1.825, 0], shows(0), (part) => {
     for (const panel of [south(0, 0, 0.02), north(0, 0, -0.02)]) {
       mark(part, slide(panel, 0, 0.2), 'mcorp', { size: 0.5, weight: 0.1, lift: 0 }, lit('cyan'));

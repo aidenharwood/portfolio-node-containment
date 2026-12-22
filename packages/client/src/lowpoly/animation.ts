@@ -1,5 +1,5 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
-import { ByteReader, ByteWriter } from './bytes.ts';
+import { ByteReader, ByteWriter } from '../cache/bytes.ts';
 import { UNITS_PER_TILE } from './model.ts';
 
 export const ANGLE_STEPS = 4096;

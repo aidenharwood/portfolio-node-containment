@@ -1,4 +1,4 @@
-import { ByteReader, ByteWriter, packCrumbs, packNibbles, readRuns, unpackCrumbs, unpackNibbles, writeRuns } from './bytes.ts';
+import { ByteReader, ByteWriter, packCrumbs, packNibbles, readRuns, unpackCrumbs, unpackNibbles, writeRuns } from '../cache/bytes.ts';
 import { NO_TEXTURE, OPAQUE, OWN_MAPPING, faceCountOf, vertexCountOf, type ModelData } from './model.ts';
 
 const MAGIC = [0x4c, 0x50] as const;

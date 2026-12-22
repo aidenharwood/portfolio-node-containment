@@ -1,6 +1,5 @@
 import { isBuildingWall, TILE_KINDS, type TilePoint, type TileRect } from '@containment/shared';
 import type { Point } from '../../lowpoly/builder.ts';
-import { PROPS } from '../../lowpoly/props/index.ts';
 import { slabEdge } from '../../lowpoly/walls/edges.ts';
 import type { BatchSheet, Sheeting, Turn } from './batchSheet.ts';
 import { layWall } from './buildingWalls.ts';
@@ -12,6 +11,7 @@ import { groundKindAt, hardLook, naturalColour, naturalOf, NATURAL_SLOT, GROUND_
 import type { Fitting, OwnedLayout } from './ownedLayout.ts';
 import { layRoof } from './roofMesh.ts';
 import { roofPlanOf } from './roofs.ts';
+import { lookOf } from './objectMeshes.ts';
 import { stampOf, stampOfModel, type Stamp } from './stamps.ts';
 import { inkOn } from './surfaceSheet.ts';
 import { OUTWARD, SIDES } from './wallFaces.ts';
@@ -116,8 +116,8 @@ function fittedParts({ model, variant }: Fitting): readonly FittedPart[] {
   const key = `fitting ${model} ${variant}`;
   const known = FITTED.get(key);
   if (known) return known;
-  const { base, parts } = PROPS[model](variant);
-  const fitted: FittedPart[] = [{ stamp: stampOfModel(key, base), at: [0, 0, 0] }, ...parts.map((part, index) => ({ stamp: stampOfModel(`${key} ${index}`, part.model), at: part.at }))];
+  const { base, parts } = lookOf(model, variant);
+  const fitted: FittedPart[] = [{ stamp: stampOfModel(base), at: [0, 0, 0] }, ...parts.map((part) => ({ stamp: stampOfModel(part.model), at: part.at }))];
   FITTED.set(key, fitted);
   return fitted;
 }

@@ -1,6 +1,8 @@
+import { loadCache } from '../cache/loading.ts';
+
 async function boot(root: HTMLElement): Promise<void> {
   try {
-    const { startViewer } = await import('./viewer.ts');
+    const [{ startViewer }] = await Promise.all([import('./viewer.ts'), loadCache()]);
     startViewer(root);
   } catch (error) {
     const report = document.createElement('pre');

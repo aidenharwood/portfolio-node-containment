@@ -2,7 +2,7 @@ import type { ModelBuilder, Point } from '../builder.ts';
 import { barrel, byFacing, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, type Outline, type Panel } from '../hardware.ts';
 import { bolted, cable, cooler, cross, cuboid, DARK, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, north, of, pane, ringAt, run, screen, skin, slide, SOFT, south, STEEL, turnedProfile, under, type Neon, type Pair } from '../scenery.ts';
 import { script } from '../signage.ts';
-import { blink, onceUsed, prop, slide as drift, still, unlessUsed, type PropDesign } from './kit.ts';
+import { blink, breathe, drift, onceUsed, prop, still, unlessUsed, type PropDesign } from './kit.ts';
 import { beacon, paper, plate } from './parts.ts';
 import { doorway } from './scale.ts';
 
@@ -30,9 +30,7 @@ export const wardPod = prop((b, moving, variant) => {
   barrel(b, [0.36, 0.82, -0.46], [0.18, 0.82, -0.46], [[0, 0.05, of('graphite')], [1, 0.05, of('graphite')]], { sides: 6, start: lit('violet'), end: lit('violet') });
   moving([0, 1.355, -0.6], unlessUsed(still), (part) => patch(part, under(0, 0, 0), [0, 0], [1.2, 0.3], lit('violet'), LIFT));
   moving([0, 1.43, -0.32], unlessUsed(still), (part) => glint(part, south(0, 0, 0), [0, 0], [1.2, 0.05], 'violet'));
-  moving([0, 0.65, 0.2], (part, time, seed, used) => {
-    part.scale.y = used ? 0.35 : 1 + Math.sin(time * 1.3 + seed) * 0.34;
-  }, (part) => {
+  moving([0, 0.65, 0.2], breathe('y', 0.34, 1.3, 0.35), (part) => {
     const sheet = (z: number, half: number, tall: number): Point[] => [[-half, 0, z], [half, 0, z], [half * 0.84, tall * 0.62, z], [half * 0.4, tall, z], [-half * 0.4, tall, z], [-half * 0.84, tall * 0.62, z]];
     hull(part, [sheet(-0.5, 0.5, 0.1), sheet(-0.34, 0.52, 0.2), sheet(0.0, 0.54, 0.24), sheet(0.36, 0.5, 0.17), sheet(0.62, 0.46, 0.13), sheet(0.66, 0.44, 0.03)], byFacing({ face: of('enamelDeep'), top: of('enamelLight'), under: of('enamelDeep'), side: of('enamelDeep') }), [of('enamel'), of('enamel')]);
   });

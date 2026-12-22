@@ -15,7 +15,7 @@ import { decalsForLevel } from './floorDecals.ts';
 import { BEAM_GEOMETRY, createLightBeam } from './lightBeams.ts';
 import { DecorMerger, OBJECT_FACING_YAW, objectGround, objectModelOrigin, occupiedTiles, scatterMeshes, type ChunkObjects, type IndexedPlacement } from './chunkObjects.ts';
 import { GROUND_MATERIALS, OBJECT_MATERIALS, WALL_BATCH } from './objectMaterials.ts';
-import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectAnimation, type ObjectFacts } from './objectMeshes.ts';
+import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectFacts } from './objectMeshes.ts';
 import { freezeMatrices } from './frozenMatrices.ts';
 import { releaseArraysOnUpload } from './releasedArrays.ts';
 import { groundAt } from './ground.ts';
@@ -24,6 +24,7 @@ import { BatchSheet, type PieceBox, type Turn } from './batchSheet.ts';
 import type { ObjectsJob, StructureJob } from './chunkMesher.ts';
 import { SIDES, type Side } from './wallFaces.ts';
 import { stampOf } from './stamps.ts';
+import type { Part } from '../../lowpoly/partMotion.ts';
 import { LAMP_HEIGHT, wallLamp } from '../../lowpoly/walls/lamp.ts';
 import { FACE_OUT } from './buildingWalls.ts';
 
@@ -69,7 +70,7 @@ export interface ObjectView {
   readonly objectiveRing: Mesh;
   readonly height: number;
   readonly ground: number;
-  readonly animated: readonly { readonly part: Object3D; readonly animate: ObjectAnimation }[];
+  readonly animated: readonly { readonly shape: Object3D; readonly part: Part }[];
   readonly seed: number;
 }
 
@@ -382,17 +383,16 @@ export class ChunkView {
     }
 
     const parts = OBJECT_LIBRARY.meshesOf(model, variant);
-    const animations = facts.animatedParts > 0 ? OBJECT_LIBRARY.animationsOf(model, variant) : [];
+    const moving = OBJECT_LIBRARY.partsOf(model, variant);
     const group = new Group();
     group.position.set(origin.x, ground, origin.z);
     group.scale.setScalar(scale);
     group.rotation.y = OBJECT_FACING_YAW[placement.facing ?? 'south'];
     group.add(layeredObject(parts.base, { materials: OBJECT_MATERIALS }));
-    const animated = parts.animated.flatMap((meshes, at) => {
-      const part = layeredObject(meshes, { castShadow: false, materials: OBJECT_MATERIALS });
-      group.add(part);
-      const animate = animations[at];
-      return animate ? [{ part, animate }] : [];
+    const animated = moving.map((part, index) => {
+      const shape = layeredObject(parts.animated[index]!, { castShadow: false, materials: OBJECT_MATERIALS });
+      group.add(shape);
+      return { shape, part };
     });
     group.userData.pick = { kind: 'object', instanceId: placement.instanceId };
     const height = facts.height * scale;

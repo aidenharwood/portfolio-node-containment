@@ -12,11 +12,16 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.json': 'application/json',
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
+  '.cache': 'application/octet-stream',
 };
+
+const KEEP = 'public, max-age=31536000, immutable';
+const RECHECK = 'no-cache';
 
 export function createStaticFileHandler(rootDirectory: string) {
   const root = normalize(rootDirectory);
   const indexPath = join(root, 'index.html');
+  const hashed = join(root, 'assets') + sep;
 
   return (request: IncomingMessage, response: ServerResponse): void => {
     if (!existsSync(indexPath)) {
@@ -32,6 +37,7 @@ export function createStaticFileHandler(rootDirectory: string) {
 
     response.writeHead(200, {
       'content-type': CONTENT_TYPES[extname(filePath)] ?? 'application/octet-stream',
+      'cache-control': filePath.startsWith(hashed) ? KEEP : RECHECK,
       'x-content-type-options': 'nosniff',
     });
     response.end(readFileSync(filePath));

@@ -1,4 +1,4 @@
-import { ByteReader, ByteWriter, crc32, nameHash } from './bytes.ts';
+import { ByteReader, ByteWriter, crc32, nameHash } from '../cache/bytes.ts';
 
 const MAGIC = [0x43, 0x50, 0x41, 0x4b] as const;
 const VERSION = 1;
