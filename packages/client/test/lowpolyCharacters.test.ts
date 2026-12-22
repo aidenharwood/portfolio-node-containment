@@ -220,7 +220,7 @@ test('worn gear hides the body kits it covers', async () => {
   const wardrobe = await content();
   const slots = (id: number) => outfitOf(wardrobe, appearanceOf(id)).kits.map((kit) => kit.slot);
   assert.deepEqual(slots(APPEARANCE.bulwarkPlasteel), []);
-  assert.deepEqual(slots(APPEARANCE.skirmisherFerro), ['jaw', 'head']);
+  assert.deepEqual(slots(APPEARANCE.skirmisherFerro), ['head']);
   assert.deepEqual(slots(APPEARANCE.adeptDuralloy), ['head']);
   assert.deepEqual(slots(APPEARANCE.courier), ['head', 'hair', 'jaw', 'torso', 'arms', 'hands', 'legs', 'feet']);
   assert.equal(outfitOf(wardrobe, appearanceOf(APPEARANCE.courier)).gear.length, 0);
@@ -235,7 +235,7 @@ test('a composed character wears its appearance colours instead of the placehold
     const swaps = [...appearance.colours, ...gear.flatMap((piece) => piece.recolour ?? [])];
     const targets = new Set(swaps.map(([, to]) => to));
     for (const [from] of swaps) if (!targets.has(from)) assert.ok(!colours.has(from), `${appearance.name} still shows placeholder ${from}`);
-    assert.ok(faceCountOf(model) <= (gear.length > 0 ? 2600 : 1300), `${appearance.name} stays within the character budget`);
+    assert.ok(faceCountOf(model) <= (gear.length > 0 ? 3100 : 1300), `${appearance.name} stays within the character budget`);
   }
 });
 

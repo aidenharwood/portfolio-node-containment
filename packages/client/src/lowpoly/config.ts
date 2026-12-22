@@ -38,7 +38,7 @@ export interface ObjectDefinition {
   readonly recolour?: ColourSwaps;
   readonly retexture?: ColourSwaps;
   readonly scale?: number;
-  readonly light?: ObjectLight;
+  readonly lights?: readonly ObjectLight[];
 }
 
 export interface KitDefinition {
@@ -107,7 +107,7 @@ export function decodeSurfaces(bytes: Uint8Array): SurfaceDefinition[] {
 const OBJECT_RECOLOUR = 1;
 const OBJECT_RETEXTURE = 2;
 const OBJECT_SCALE = 4;
-const OBJECT_LIGHT = 8;
+const OBJECT_LIGHTS = 8;
 const OBJECT_APPEARANCE = 16;
 
 function writePairs(writer: ByteWriter, pairs: ColourSwaps, wide: boolean): void {
@@ -127,6 +127,20 @@ function readPairs(reader: ByteReader, wide: boolean): [number, number][] {
   return Array.from({ length: reader.byte() }, (): [number, number] => (wide ? [reader.u16(), reader.u16()] : [reader.varint() - 1, reader.varint() - 1]));
 }
 
+function writeLight(writer: ByteWriter, light: ObjectLight): void {
+  writer.u32(light.colour);
+  writer.varint(Math.round(light.intensity * INTENSITY_STEPS));
+  writer.varint(Math.round(light.radius * RADIUS_STEPS));
+  for (const axis of light.offset) writer.signed(Math.round(axis * UNITS_PER_TILE));
+  writer.byte(light.flicker ? 1 : 0);
+}
+
+function readLight(reader: ByteReader): ObjectLight {
+  const light = { colour: reader.u32(), intensity: reader.varint() / INTENSITY_STEPS, radius: reader.varint() / RADIUS_STEPS };
+  const offset = [reader.signed() / UNITS_PER_TILE, reader.signed() / UNITS_PER_TILE, reader.signed() / UNITS_PER_TILE] as const;
+  return { ...light, offset, ...(reader.byte() === 1 ? { flicker: true } : {}) };
+}
+
 export function encodeObjects(objects: readonly ObjectDefinition[]): Uint8Array {
   const writer = new ByteWriter();
   writer.varint(objects.length);
@@ -134,18 +148,14 @@ export function encodeObjects(objects: readonly ObjectDefinition[]): Uint8Array 
     writer.varint(object.id);
     writeName(writer, object.name);
     writer.varint((object.model ?? -1) + 1);
-    const flags = (object.recolour?.length ? OBJECT_RECOLOUR : 0) | (object.retexture?.length ? OBJECT_RETEXTURE : 0) | (object.scale !== undefined && object.scale !== 1 ? OBJECT_SCALE : 0) | (object.light ? OBJECT_LIGHT : 0) | (object.appearance !== undefined ? OBJECT_APPEARANCE : 0);
+    const flags = (object.recolour?.length ? OBJECT_RECOLOUR : 0) | (object.retexture?.length ? OBJECT_RETEXTURE : 0) | (object.scale !== undefined && object.scale !== 1 ? OBJECT_SCALE : 0) | (object.lights?.length ? OBJECT_LIGHTS : 0) | (object.appearance !== undefined ? OBJECT_APPEARANCE : 0);
     writer.byte(flags);
     if (flags & OBJECT_RECOLOUR) writePairs(writer, object.recolour!, true);
     if (flags & OBJECT_RETEXTURE) writePairs(writer, object.retexture!, false);
     if (flags & OBJECT_SCALE) writer.varint(Math.round(object.scale! * SCALE_STEPS));
-    if (flags & OBJECT_LIGHT) {
-      const light = object.light!;
-      writer.u32(light.colour);
-      writer.varint(Math.round(light.intensity * INTENSITY_STEPS));
-      writer.varint(Math.round(light.radius * RADIUS_STEPS));
-      for (const axis of light.offset) writer.signed(Math.round(axis * UNITS_PER_TILE));
-      writer.byte(light.flicker ? 1 : 0);
+    if (flags & OBJECT_LIGHTS) {
+      writer.byte(object.lights!.length);
+      for (const light of object.lights!) writeLight(writer, light);
     }
     if (flags & OBJECT_APPEARANCE) writer.varint(object.appearance!);
   }
@@ -162,17 +172,9 @@ export function decodeObjects(bytes: Uint8Array): ObjectDefinition[] {
     const recolour = flags & OBJECT_RECOLOUR ? readPairs(reader, true) : undefined;
     const retexture = flags & OBJECT_RETEXTURE ? readPairs(reader, false) : undefined;
     const scale = flags & OBJECT_SCALE ? reader.varint() / SCALE_STEPS : undefined;
-    const light = flags & OBJECT_LIGHT
-      ? {
-          colour: reader.u32(),
-          intensity: reader.varint() / INTENSITY_STEPS,
-          radius: reader.varint() / RADIUS_STEPS,
-          offset: [reader.signed() / UNITS_PER_TILE, reader.signed() / UNITS_PER_TILE, reader.signed() / UNITS_PER_TILE] as const,
-          ...(reader.byte() === 1 ? { flicker: true } : {}),
-        }
-      : undefined;
+    const lights = flags & OBJECT_LIGHTS ? Array.from({ length: reader.byte() }, () => readLight(reader)) : undefined;
     const appearance = flags & OBJECT_APPEARANCE ? reader.varint() : undefined;
-    return { id, name, ...(model >= 0 ? { model } : {}), ...(appearance !== undefined ? { appearance } : {}), ...(recolour ? { recolour } : {}), ...(retexture ? { retexture } : {}), ...(scale !== undefined ? { scale } : {}), ...(light ? { light } : {}) };
+    return { id, name, ...(model >= 0 ? { model } : {}), ...(appearance !== undefined ? { appearance } : {}), ...(recolour ? { recolour } : {}), ...(retexture ? { retexture } : {}), ...(scale !== undefined ? { scale } : {}), ...(lights ? { lights } : {}) };
   });
   return finished(reader, objects);
 }

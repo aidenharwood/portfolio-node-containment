@@ -19,6 +19,14 @@ export const FIXED_COLOUR = {
   steel: colourOf('#5c646c'),
   steelLight: colourOf('#868e96'),
   strap: colourOf('#3e3428'),
+  graphite: colourOf('#2b3036'),
+  graphiteLight: colourOf('#414951'),
+  graphiteDeep: colourOf('#16191d'),
+  glass: colourOf('#0b1016'),
+  sheen: colourOf('#33475a'),
+  ink: colourOf('#dfe4e6'),
+  hazard: colourOf('#e08a12'),
+  signal: colourOf('#ff2d3c'),
 } as const;
 
 const COLOUR = { ...GEAR_COLOUR, ...FIXED_COLOUR } as const;
@@ -26,7 +34,7 @@ const COLOUR = { ...GEAR_COLOUR, ...FIXED_COLOUR } as const;
 export type GearTone = keyof typeof COLOUR;
 export type Shade = GearTone | null | readonly (GearTone | null)[];
 
-export const gearPaint = (tone: GearTone, extra: Omit<Paint, 'colour'> = {}): Paint => ({ colour: COLOUR[tone], ...(tone === 'glow' ? { glow: true } : {}), ...extra });
+export const gearPaint = (tone: GearTone, extra: Omit<Paint, 'colour'> = {}): Paint => ({ colour: COLOUR[tone], ...(tone === 'glow' || tone === 'signal' ? { glow: true } : {}), ...extra });
 
 export interface Loop {
   readonly row: Row;
@@ -39,6 +47,7 @@ export const loop = (row: Row, shade: Shade = null, group?: number | readonly nu
 export interface ShellOptions {
   readonly closed?: boolean;
   readonly lining?: GearTone;
+  readonly flat?: boolean;
 }
 
 export function shell(b: ModelBuilder, loops: readonly Loop[], options: ShellOptions = {}): void {
@@ -55,7 +64,7 @@ export function shell(b: ModelBuilder, loops: readonly Loop[], options: ShellOpt
     paint: (band, column) => {
       const { shade } = loops[band]!;
       const tone = shade === null || typeof shade === 'string' ? shade : (shade[column] ?? null);
-      return tone === null ? null : gearPaint(tone);
+      return tone === null ? null : gearPaint(tone, options.flat ? { flat: true } : {});
     },
   });
   b.newSurface();

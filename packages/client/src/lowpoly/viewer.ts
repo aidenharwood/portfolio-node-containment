@@ -1,55 +1,62 @@
 import { Color, Group, MathUtils, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Vector3, type BufferGeometry, type Matrix4 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SceneLook } from '../render/sceneLook.ts';
+import { setFieldSkyMask } from '../render/voxel/fieldLights.ts';
 import { createBlendedAmbience, type BlendedAmbience } from '../render/world/ambienceBlend.ts';
 import type { LightSource } from '../render/world/chunkView.ts';
+import { WeatherLayer } from '../render/world/weatherLayer.ts';
 import { h } from '../ui/dom.ts';
 import { posesByGroup, sampleAnimation, type Animation, type Skeleton } from './animation.ts';
 import { APPEARANCE } from './cast.ts';
 import { outfitOf } from './compose.ts';
-import { loadPack, objectModel, packSamples, TERRAIN_CHARACTERS, TERRAIN_LINEUP, TERRAIN_PLAZA, type LoadedContent } from './content.ts';
+import { loadPack, objectModel, packSamples, TERRAIN_BAY, TERRAIN_CHARACTERS, TERRAIN_LINEUP, TERRAIN_STREET, type LoadedContent } from './content.ts';
 import type { ObjectDefinition } from './config.ts';
 import { buildTextureLibrary, createLowpolyMaterials, type LowpolyMaterials, type TextureLibrary } from './materials.ts';
 import { bakeFormShade, meshModel, poseMesh, type ModelMesh } from './meshing.ts';
 import { faceCountOf, type ModelData } from './model.ts';
 import { INDEX_ANIMATIONS, INDEX_CONFIG, INDEX_MODELS, INDEX_SKELETONS, INDEX_TERRAIN, INDEX_TEXTURES } from './pack.ts';
-import { CHARACTER_ROW, characterObject, WALKER } from './samples.ts';
+import { CHARACTER_ROW, PATROL, STREET_ROOFS } from './places.ts';
+import { characterObject } from './samples.ts';
+import { createCanopy } from './canopy.ts';
 import { heightAt, meshTerrain, type TerrainObject, type TerrainSquare } from './terrain.ts';
 import { encodeTexture, paintSprite, spriteRgba, TEXTURE_SIZE } from './textures.ts';
 
-type View = 'scene' | 'lineup' | 'characters' | 'textures';
+type View = 'street' | 'bay' | 'lineup' | 'characters' | 'textures';
 type Mood = 'night' | 'dusk' | 'day';
 
-const VIEWS: readonly View[] = ['scene', 'lineup', 'characters', 'textures'];
+const VIEWS: readonly View[] = ['street', 'bay', 'lineup', 'characters', 'textures'];
 const params = new URLSearchParams(location.search);
-const view: View = VIEWS.find((entry) => entry === params.get('view')) ?? 'scene';
+const view: View = VIEWS.find((entry) => entry === params.get('view')) ?? 'street';
 const mood: Mood = params.get('mood') === 'day' ? 'day' : params.get('mood') === 'dusk' ? 'dusk' : 'night';
 const textured = params.get('textures') !== '0';
 const wire = params.get('wire') === '1';
 const still = params.get('still') === '1';
 const hdOn = params.get('hd') !== '0';
 const walking = params.get('anim') === 'walk';
+const raining = view === 'street' && params.get('rain') !== '0';
 
 const MOODS: Readonly<Record<Mood, { darkness: number; tint: string; fog: string; sky: string; haze: number }>> = {
   night: { darkness: 0.5, tint: '#4a3a6e', fog: '#3a2c5c', sky: '#4a2e66', haze: 1.2 },
   dusk: { darkness: 0.39, tint: '#987594', fog: '#9b7079', sky: '#ffad73', haze: 0.9 },
   day: { darkness: 0.18, tint: '#dfe8f0', fog: '#b8c6d4', sky: '#9ab8d4', haze: 1 },
 };
+const INDOORS = { darkness: 0.46, tint: '#5f7288', fog: '#0a0e14', sky: '#0a0e14', haze: 0.6 };
 
 const CAMERAS: Readonly<Record<Exclude<View, 'textures'>, { focus: readonly [number, number, number]; yaw: number; pitch: number; distance: number }>> = {
-  scene: { focus: [14.5, 0.4, 13.5], yaw: 38, pitch: 34, distance: 19 },
+  street: { focus: [17, 1.2, 10.5], yaw: 34, pitch: 30, distance: 20 },
+  bay: { focus: [11.6, 1.2, 9.6], yaw: 32, pitch: 32, distance: 18.5 },
   lineup: { focus: [7.6, 1.0, 11.2], yaw: 0, pitch: 22, distance: 12.2 },
   characters: { focus: [CHARACTER_ROW.centre, 0.95, CHARACTER_ROW.z], yaw: 0, pitch: 8, distance: 10.4 },
 };
 
-const TERRAINS: Readonly<Record<Exclude<View, 'textures'>, number>> = { scene: TERRAIN_PLAZA, lineup: TERRAIN_LINEUP, characters: TERRAIN_CHARACTERS };
+const TERRAINS: Readonly<Record<Exclude<View, 'textures'>, number>> = { street: TERRAIN_STREET, bay: TERRAIN_BAY, lineup: TERRAIN_LINEUP, characters: TERRAIN_CHARACTERS };
 const INDEX_NAMES: Readonly<Record<number, string>> = { [INDEX_MODELS]: 'models', [INDEX_TEXTURES]: 'textures', [INDEX_TERRAIN]: 'terrain', [INDEX_CONFIG]: 'config', [INDEX_SKELETONS]: 'skeletons', [INDEX_ANIMATIONS]: 'animations' };
 const STILL_TIME = Number(params.get('t') ?? 1.35);
 
 const kilobytes = (bytes: number): string => (bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`);
 
 function ambienceFor(choice: Mood): BlendedAmbience {
-  const preset = MOODS[choice];
+  const preset = view === 'bay' && choice === 'night' ? INDOORS : MOODS[choice];
   const ambience = createBlendedAmbience();
   ambience.darkness = preset.darkness;
   ambience.daylight = 1;
@@ -58,6 +65,7 @@ function ambienceFor(choice: Mood): BlendedAmbience {
   ambience.tint.set(preset.tint);
   ambience.fog.set(preset.fog);
   ambience.sky.set(preset.sky);
+  if (raining) ambience.weather.rain = 1;
   return ambience;
 }
 
@@ -139,13 +147,13 @@ function build(content: LoadedContent, library: TextureLibrary, materials: Lowpo
     holder.updateMatrixWorld(true);
     root.add(holder);
     triangles += made.mesh.triangles;
-    if (object.light) {
-      const position = new Vector3(...object.light.offset).applyMatrix4(holder.matrixWorld);
-      lights.push({ position, color: object.light.colour, intensity: object.light.intensity, radius: object.light.radius, flicker: object.light.flicker ?? false, seed: index * 17 + 3 });
+    for (const light of object.lights ?? []) {
+      const position = new Vector3(...light.offset).applyMatrix4(holder.matrixWorld);
+      lights.push({ position, color: light.colour, intensity: light.intensity, radius: light.radius, flicker: light.flicker ?? false, seed: index * 17 + 3 });
     }
     let detail = '';
     if (appearance) {
-      const walker = view === 'scene' && placement.id === characterObject(APPEARANCE.courier);
+      const walker = view === 'street' && placement.id === characterObject(APPEARANCE.courier);
       const animation = content.animations.get(walker || walking ? appearance.walk : appearance.idle);
       const skeleton = animation ? content.skeletons.get(animation.skeleton) : undefined;
       const stance = content.animations.get(appearance.idle);
@@ -177,11 +185,14 @@ function poseActor(actor: Actor, seconds: number): void {
 }
 
 function walk(actor: Actor, square: TerrainSquare, time: number): void {
-  const angle = (time * WALKER.speed) / WALKER.radius;
-  const x = WALKER.centre[0] + Math.cos(angle) * WALKER.radius;
-  const z = WALKER.centre[1] + Math.sin(angle) * WALKER.radius;
+  const reach = Math.hypot(PATROL.to[0] - PATROL.from[0], PATROL.to[1] - PATROL.from[1]);
+  const lap = ((time * PATROL.speed) / reach) % 2;
+  const share = lap < 1 ? lap : 2 - lap;
+  const x = MathUtils.lerp(PATROL.from[0], PATROL.to[0], share);
+  const z = MathUtils.lerp(PATROL.from[1], PATROL.to[1], share);
+  const way = lap < 1 ? 1 : -1;
   actor.root.position.set(x, heightAt(square, x, z), z);
-  actor.root.rotation.y = -angle;
+  actor.root.rotation.y = Math.atan2((PATROL.to[0] - PATROL.from[0]) * way, (PATROL.to[1] - PATROL.from[1]) * way);
 }
 
 function statsPanel(content: LoadedContent, bytes: Uint8Array, scene: Built | null, extra: readonly HTMLElement[], flow = false): HTMLElement {
@@ -226,7 +237,8 @@ function controlsBar(sceneLook: SceneLook | null): HTMLElement {
   return h(
     'nav',
     { className: 'bar' },
-    link('Scene', { view: null }, view === 'scene'),
+    link('Street', { view: null }, view === 'street'),
+    link('Bay', { view: 'bay' }, view === 'bay'),
     link('Lineup', { view: 'lineup' }, view === 'lineup'),
     link('Characters', { view: 'characters' }, view === 'characters'),
     link('Textures', { view: 'textures' }, view === 'textures'),
@@ -295,14 +307,19 @@ async function main(): Promise<void> {
   const labelLayer = h('div', { className: 'labels' });
   app.append(canvas, labelLayer);
   const sceneLook = new SceneLook(canvas, scene, camera);
-  const built = build(content, library, materials, square, view !== 'scene');
+  const built = build(content, library, materials, square, view === 'lineup' || view === 'characters');
   scene.add(built.root);
   for (const label of built.labels) labelLayer.append(label.element);
   const extras: HTMLElement[] = [h('p', { className: 'muted' }, `packed, loaded and decoded in ${loadedIn.toFixed(0)} ms`)];
   app.append(controlsBar(sceneLook));
   if (params.get('panel') !== '0') app.append(statsPanel(content, bytes, built, extras));
   sceneLook.setBevel(false);
-  sceneLook.applyAmbience(ambienceFor(mood));
+  const ambience = ambienceFor(mood);
+  const canopy = createCanopy(raining ? STREET_ROOFS : null);
+  setFieldSkyMask(canopy.texture, canopy.originX, canopy.originZ);
+  const weather = new WeatherLayer(canopy);
+  scene.add(weather.root);
+  sceneLook.applyAmbience(ambience);
   sceneLook.setHd(hdOn);
   const preset = CAMERAS[view];
   const yaw = MathUtils.degToRad(Number(params.get('yaw') ?? preset.yaw));
@@ -349,6 +366,7 @@ async function main(): Promise<void> {
     sceneLook.aimKeyLight(controls.target, span);
     sceneLook.matchBloomToDistance(span);
     sceneLook.updateLights(built.lights, delta, time, controls.target);
+    weather.update({ delta, time, focus: controls.target, camera: camera.position, ambience, enabled: raining, density: 1, sources: built.lights, pixelRatio: sceneLook.renderer.getPixelRatio(), viewportHeight: canvas.height, ground: 0 });
     sceneLook.render(camera, delta);
     for (const label of built.labels) {
       projected.copy(label.at).project(camera);

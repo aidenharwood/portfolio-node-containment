@@ -29,14 +29,16 @@ import {
 import { decodeModel, encodeModel } from './codec.ts';
 import { recolour, retexture, type ModelData } from './model.ts';
 import { INDEX_ANIMATIONS, INDEX_CONFIG, INDEX_MODELS, INDEX_SKELETONS, INDEX_TERRAIN, INDEX_TEXTURES, Pack, PackWriter } from './pack.ts';
-import { characterTerrain, lineupTerrain, SAMPLE_GROUNDS, SAMPLE_MODELS, SAMPLE_OBJECTS, SAMPLE_OVERLAYS, SAMPLE_TEXTURES, sampleTerrain } from './samples.ts';
+import { bayTerrain, characterTerrain, lineupTerrain, streetTerrain } from './places.ts';
+import { SAMPLE_GROUNDS, SAMPLE_MODELS, SAMPLE_OBJECTS, SAMPLE_OVERLAYS, SAMPLE_TEXTURES } from './samples.ts';
 import { ANIMATION_SAMPLES, HUMANOID, SKELETON_HUMANOID } from './stance.ts';
 import { decodeTerrain, encodeTerrain, type TerrainSquare } from './terrain.ts';
 import { decodeTexture, encodeTexture, type TextureDefinition } from './textures.ts';
 
-export const TERRAIN_PLAZA = 0;
+export const TERRAIN_STREET = 0;
 export const TERRAIN_LINEUP = 1;
 export const TERRAIN_CHARACTERS = 2;
+export const TERRAIN_BAY = 3;
 
 export interface LoadedModel {
   readonly id: number;
@@ -71,9 +73,10 @@ export function packSamples(): Promise<Uint8Array> {
   writer.add(INDEX_CONFIG, CONFIG_KITS, 'kits', encodeKits(KIT_DEFINITIONS));
   writer.add(INDEX_CONFIG, CONFIG_GEAR, 'gear', encodeGear(GEAR_DEFINITIONS));
   writer.add(INDEX_CONFIG, CONFIG_APPEARANCES, 'appearances', encodeAppearances(APPEARANCES));
-  writer.add(INDEX_TERRAIN, TERRAIN_PLAZA, 'plaza', encodeTerrain(sampleTerrain()));
+  writer.add(INDEX_TERRAIN, TERRAIN_STREET, 'street', encodeTerrain(streetTerrain()));
   writer.add(INDEX_TERRAIN, TERRAIN_LINEUP, 'lineup', encodeTerrain(lineupTerrain()));
   writer.add(INDEX_TERRAIN, TERRAIN_CHARACTERS, 'characters', encodeTerrain(characterTerrain()));
+  writer.add(INDEX_TERRAIN, TERRAIN_BAY, 'bay', encodeTerrain(bayTerrain()));
   writer.add(INDEX_SKELETONS, SKELETON_HUMANOID, 'humanoid', encodeSkeleton(HUMANOID));
   for (const animation of ANIMATION_SAMPLES) writer.add(INDEX_ANIMATIONS, animation.id, animation.name, encodeAnimation(animation.build()));
   return writer.build();

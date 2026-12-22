@@ -27,7 +27,7 @@ export const GEAR_PIECES: readonly GearPiece[] = [
   { key: 'bulwark mag-boots', motif: 'bulwark', slot: 'feet', hides: ['feet'], build: bulwark.magBoots },
   { key: 'bulwark barrier', motif: 'bulwark', slot: 'back', hides: [], build: bulwark.barrier },
   { key: 'power hammer', motif: 'bulwark', slot: 'primary', weapon: 'maul', hides: [], build: bulwark.powerHammer },
-  { key: 'skirmisher hood', motif: 'skirmisher', slot: 'head', hides: ['hair'], build: skirmisher.hood },
+  { key: 'skirmisher hood', motif: 'skirmisher', slot: 'head', hides: ['hair', 'jaw'], build: skirmisher.hood },
   { key: 'skirmisher jacket', motif: 'skirmisher', slot: 'torso', hides: ['torso', 'arms'], build: skirmisher.jacket },
   { key: 'skirmisher gloves', motif: 'skirmisher', slot: 'hands', hides: ['hands'], build: skirmisher.gloves },
   { key: 'skirmisher fatigues', motif: 'skirmisher', slot: 'legs', hides: ['legs'], build: skirmisher.fatigues },
@@ -88,23 +88,23 @@ export function pieceLook(piece: GearPiece, form: GearForm): FormLook {
 
 const strength = (lightness: number): number => 1 - Math.abs(2 * lightness - 1);
 
-function worn(hex: string, floor: number, span: number): number {
+function painted(hex: string, floor: number, span: number): number {
   const colour = colourOf(hex);
   const [saturation, lightness] = [saturationOf(colour), lightnessOf(colour)];
   const target = floor + span * lightness;
-  return packColour(hueOf(colour), 0.88 * Math.min(saturation, (saturation * strength(lightness)) / strength(target)), target);
+  return packColour(hueOf(colour), 0.9 * Math.min(saturation, (saturation * strength(lightness)) / strength(target)), target);
 }
 
 export function formSwaps(look: FormLook): ColourSwaps {
-  const main = worn(look.primary, 0.09, 0.42);
-  const cloth = worn(look.secondary, 0.08, 0.4);
+  const main = painted(look.primary, 0.14, 0.64);
+  const cloth = painted(look.secondary, 0.09, 0.2);
   return [
-    [GEAR_COLOUR.edge, shade(main, 0.15)],
-    [GEAR_COLOUR.light, shade(main, 0.05)],
+    [GEAR_COLOUR.edge, shade(main, 0.13)],
+    [GEAR_COLOUR.light, shade(main, 0.07)],
     [GEAR_COLOUR.main, main],
-    [GEAR_COLOUR.deep, shade(main, -0.07)],
-    [GEAR_COLOUR.dark, shade(main, -0.14)],
-    [GEAR_COLOUR.clothLight, shade(cloth, 0.06)],
+    [GEAR_COLOUR.deep, shade(main, -0.1)],
+    [GEAR_COLOUR.dark, shade(main, -0.2)],
+    [GEAR_COLOUR.clothLight, shade(cloth, 0.05)],
     [GEAR_COLOUR.cloth, cloth],
     [GEAR_COLOUR.clothDeep, shade(cloth, -0.05)],
     [GEAR_COLOUR.glow, colourOf(look.glow)],

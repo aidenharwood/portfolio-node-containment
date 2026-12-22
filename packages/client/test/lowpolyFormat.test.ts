@@ -12,7 +12,8 @@ import { decodeAppearances, decodeGear, decodeKits, decodeObjects, decodeSurface
 import { meshModel, PRIORITY_LIFT } from '../src/lowpoly/meshing.ts';
 import { faceCountOf, FACE_FLAT, FACE_GLOW, UNITS_PER_TILE, vertexCountOf, type ModelData } from '../src/lowpoly/model.ts';
 import { changedGroups, Pack, PackWriter } from '../src/lowpoly/pack.ts';
-import { SAMPLE_GROUNDS, SAMPLE_OBJECTS, SAMPLE_TEXTURES, sampleTerrain } from '../src/lowpoly/samples.ts';
+import { streetTerrain } from '../src/lowpoly/places.ts';
+import { SAMPLE_GROUNDS, SAMPLE_OBJECTS, SAMPLE_TEXTURES } from '../src/lowpoly/samples.ts';
 import { ANIMATION_SAMPLES, HUMANOID } from '../src/lowpoly/stance.ts';
 import { decodeTerrain, encodeTerrain, shapeForCorners } from '../src/lowpoly/terrain.ts';
 import { decodeTexture, encodeTexture } from '../src/lowpoly/textures.ts';
@@ -139,7 +140,7 @@ test('a pack serves each group, refuses a corrupted one and names what changed',
 });
 
 test('a terrain square comes back from its bytes with its objects in reading order', () => {
-  const square = sampleTerrain();
+  const square = streetTerrain();
   const back = decodeTerrain(encodeTerrain(square));
   assert.equal(back.size, square.size);
   assert.deepEqual([...back.heights], [...square.heights]);
