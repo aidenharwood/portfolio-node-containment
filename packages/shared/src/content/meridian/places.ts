@@ -34,7 +34,7 @@ export const RELAYS = [
 const stop = (x: number, y: number, waitTicks = 1): NpcStop => ({ x, y, waitTicks });
 
 export const FLOODLINE_ROUTES = {
-  'runner-pip': [stop(18, 48, 22), stop(12, 48), stop(11, 57), stop(9, 62, 24), stop(15, 68, 18), stop(22, 67), stop(22, 55), stop(20, 49)],
+  'runner-pip': [stop(18, 47, 22), stop(11, 47), stop(11, 57), stop(11, 64, 24), stop(15, 68, 18), stop(22, 67), stop(24, 55), stop(24, 47)],
   'porter-gus': [stop(15, 21, 28), stop(21, 21), stop(27, 17, 18), stop(27, 21), stop(18, 20, 16)],
   'reader-inez': [stop(65, 29, 18), stop(70, 32), stop(74, 40, 24), stop(70, 43), stop(64, 41, 14), stop(62, 32)],
 } satisfies Record<string, NpcStop[]>;
@@ -62,13 +62,13 @@ export const NEW_MERIDIAN: LevelDefinition = {
   connectors: [],
 };
 
-const BLOCK_TWELVE_LANDING: TilePoint = { x: 18, y: 31 };
-const HIGHEST = 4;
+const RELAY_LANDING: TilePoint = { x: 7, y: 31 };
+const HIGHEST = 6;
 
 export const FLOODLINE_STOREYS: readonly StoreyPlan[] = Array.from({ length: HIGHEST }, (_, floor) => {
   const index = floor + 1;
   const districtId = storeyLevelId(FLOODLINE, index);
-  return { index, districts: { [FLOODLINE]: districtId }, spawn: { districtId, position: BLOCK_TWELVE_LANDING } };
+  return { index, districts: { [FLOODLINE]: districtId }, spawn: { districtId, position: RELAY_LANDING } };
 });
 
 export const MERIDIAN_LEVELS: readonly LevelDefinition[] = [NEW_MERIDIAN, ...FLOODLINE_STOREYS.map((plan) => storeyOver(NEW_MERIDIAN, plan)), site(CLINIC, 'C4 · Sleep Clinic', ADMISSIONS), site(WORKS, 'W1 · Stillwater Works', INTAKE)];

@@ -9,7 +9,7 @@ New Meridian is the only world. It is one street level, the storeys that stand o
 | Level | Holds | Depth |
 | ----- | ----- | ----- |
 | `floodline` | The Spill (x 0–63) and Floodline (x 64–159), side by side | street |
-| `floodline-2` to `floodline-5` | Block 12: two floors of flats, the floor MCorp emptied, and the roof with Unit 13 | storeys |
+| `floodline-2` to `floodline-7` | The upper floors and roofs of Block 12, the MCorp Relay and their neighbours | storeys |
 | `stillwater` | The W1 Stillwater Works | underground |
 | `c4-sleep` | The C4 Sleep Clinic | underground |
 
@@ -47,7 +47,7 @@ A tower, block, clinic or works that rises over the street is a real place, not 
 - **No floor ends in thin air.** Close every edge with a wall, a `barrier` parapet or a `fence` railing. **Checked.**
 - **The city stays in view.** From a roof or a balcony the street is still there below, and from the street the lit floors are still there above. People on another storey are out of sight and out of reach.
 - **Every floor is for something.** Give each storey its own purpose, people or danger, and make the top the best part. Harder creatures and better stock belong higher up.
-- **Draw it as a plan.** `scripts/meridian/building.ts` raises a `StoreyPlan`: rows of tiles for one floor, with its rooms, furniture, people and creatures in the building's own coordinates. The ground floor goes onto the street, every other floor onto its storey. `blockTwelve.ts` is the example to follow.
+- **Draw it as a picture.** A `BuildingPlan` (`scripts/meridian/building.ts`) is one picture per floor: `#` walls, `D` doors, `W` glass, `S` stairs, `L` a lift, `H` a ladder, a letter for each piece of furniture (`furniture.ts`) and a digit in each room that says what the room is. The generator works out room sizes, which way furniture faces and which way each flight goes. The ground floor goes onto the street, every other floor onto its storey. `blockTwelve.ts` is the example to follow.
 - **Only small things stay solid.** A stall, booth, kiosk or hut may be one object you walk up to. Anything with a second floor is built from walls and rooms.
 
 ## Player scale
@@ -109,7 +109,7 @@ The rest is judgement:
 ## People, creatures and services
 
 - **Safe ground is for people.** People, lockers, shops, contract terminals and platforms stand in `safe` areas. Creatures and gathering spots do not. **Checked.**
-- **Creature density stays between 3 and 14** per thousand walkable hostile tiles in a district that has any. **Checked.**
+- **Creature density stays between 3 and 14** per thousand walkable hostile tiles in a district that has any. A storey may go up to 50, because walls and stairs keep its fights apart. **Checked.**
 - **Bodies fit.** A creature's whole footprint stands on free floor in one room outside safe areas, and no two homes overlap. Bosses stand in a `multiCombat` area. **Checked.**
 - **New characters arrive somewhere complete:** the arrival district has a storage locker, an exchange terminal and a shopkeeper on safe ground. **Checked.**
 - **Everything made can be sourced.** Each recipe's ingredients come from a gathering spot or a creature somewhere in the city. **Checked.**

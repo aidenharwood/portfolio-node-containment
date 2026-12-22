@@ -80,8 +80,6 @@ export type WorldObjectModel =
   | 'tenement'
   | 'filterTower'
   | 'uplinkTower'
-  | 'rigShop'
-  | 'medBay'
   | 'eelBar'
   | 'cupBar'
   | 'boltBar'
@@ -102,7 +100,6 @@ export type WorldObjectModel =
   | 'loopBooth'
   | 'nightBooth'
   | 'sleepClinic'
-  | 'coinWash'
   | 'patchBooth'
   | 'dryingRack'
   | 'callBox'
@@ -195,7 +192,17 @@ export type WorldObjectModel =
   | 'violetTrace'
   | 'redTrace'
   | 'lockGear'
-  | 'cultureBench';
+  | 'cultureBench'
+  | 'serverRack'
+  | 'uplinkMast'
+  | 'waterTank'
+  | 'traumaDesk'
+  | 'rigCounter'
+  | 'bigDrum'
+  | 'capsuleBunk'
+  | 'turnstile'
+  | 'boiler'
+  | 'pigeonLoft';
 
 export interface ObjectInteraction {
   readonly verb: string;

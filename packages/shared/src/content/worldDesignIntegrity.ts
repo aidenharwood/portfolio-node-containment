@@ -12,6 +12,7 @@ import { findPlayerScaleIssues } from './playerScaleIntegrity.ts';
 export const MIN_EXIT_WIDTH = 9;
 export const MIN_CREATURES_PER_THOUSAND_TILES = 3;
 export const MAX_CREATURES_PER_THOUSAND_TILES = 14;
+export const MAX_CREATURES_PER_THOUSAND_STOREY_TILES = 50;
 export const MAX_PLATFORM_DISTANCE_FROM_TRACK = 6;
 
 type Report = (problem: string) => void;
@@ -42,7 +43,7 @@ function findExitIssues(district: DistrictDefinition, level: ResolvedLevel, repo
   }
 }
 
-function findDensityIssues(district: DistrictDefinition, layout: TileLayout, report: Report): void {
+function findDensityIssues(district: DistrictDefinition, layout: TileLayout, most: number, report: Report): void {
   const creatures = district.creatures ?? [];
   if (creatures.length === 0) return;
   let hostileTiles = 0;
@@ -52,9 +53,9 @@ function findDensityIssues(district: DistrictDefinition, layout: TileLayout, rep
     }
   }
   const density = (creatures.length * 1000) / Math.max(1, hostileTiles);
-  if (density < MIN_CREATURES_PER_THOUSAND_TILES || density > MAX_CREATURES_PER_THOUSAND_TILES) {
+  if (density < MIN_CREATURES_PER_THOUSAND_TILES || density > most) {
     report(
-      `has ${creatures.length} creatures on ${hostileTiles} hostile tiles (${density.toFixed(1)} per thousand); keep it between ${MIN_CREATURES_PER_THOUSAND_TILES} and ${MAX_CREATURES_PER_THOUSAND_TILES}`,
+      `has ${creatures.length} creatures on ${hostileTiles} hostile tiles (${density.toFixed(1)} per thousand); keep it between ${MIN_CREATURES_PER_THOUSAND_TILES} and ${most}`,
     );
   }
 }
@@ -202,7 +203,7 @@ export function findWorldDesignIssues(content: GameContent): string[] {
       const layout = parseTileLayout(district.map, district.heights);
       findPlacementIssues(district, layout, report);
       findExitIssues(district, level, report);
-      findDensityIssues(district, layout, report);
+      findDensityIssues(district, layout, level.definition.storey ? MAX_CREATURES_PER_THOUSAND_STOREY_TILES : MAX_CREATURES_PER_THOUSAND_TILES, report);
       findTrackIssues(content, district, layout, report);
     }
     if (rebuilt.size === 0) continue;

@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createDefaultDraft, findPath, frontTileOf, GAME_CONTENT as content, innermostArea, samePoint, walkableTilesNear, type TilePoint } from '@containment/shared';
+import { createDefaultDraft, findPath, frontTileOf, GAME_CONTENT as content, innermostArea, rectContains, samePoint, walkableTilesNear, type TilePoint, type TileRect } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { createHarness, finishDialogue } from './support/testHarness.ts';
+
+const BLOCK: TileRect = { x: 78, y: 25, width: 14, height: 17 };
+
+const inBlock = <T extends { readonly position: TilePoint }>(placed: readonly T[]): T[] => placed.filter(({ position }) => rectContains(BLOCK, position));
 
 function visitor() {
   const h = createHarness({ content, prepare: () => createCharacterRecord({ ...createDefaultDraft(), name: 'Block Visitor' }, { id: 'visitor', accountId: 'visitor' }, content) });
@@ -80,14 +84,14 @@ test('the lift runs between the lobby and Level 4, and the weld keeps it from th
   climb('lift-1-of-4', rides(1).indexOf('Ride to level 4'), 'floodline-4');
   climb('lift-4-of-4', rides(4).indexOf('Ride to level 1'), 'floodline');
   assert.equal(player.levelId, 'floodline');
-  assert.equal(content.levels.get('floodline-5')!.objects.some(({ objectId }) => objectId.startsWith('lift-')), false);
+  assert.equal(inBlock(content.levels.get('floodline-5')!.objects).some(({ objectId }) => objectId.startsWith('lift-')), false);
 });
 
 test('the lived-in floors of Block 12 are safe, and what has moved in keeps to Level 4 and the roof', () => {
   for (const [floor, safe] of [[2, true], [3, true], [4, false], [5, false]] as const) {
     const level = content.levels.get(`floodline-${floor}`)!;
-    assert.ok(level.areas.every((each) => each.safe === safe), `Level ${floor}`);
-    assert.equal(level.creatures.length > 0, !safe, `Level ${floor}`);
-    assert.equal(level.npcs.length > 0, safe, `Level ${floor}`);
+    assert.ok(level.areas.filter(({ id }) => id.startsWith('b12-')).every((each) => each.safe === safe), `Level ${floor}`);
+    assert.equal(inBlock(level.creatures).length > 0, !safe, `Level ${floor}`);
+    assert.equal(inBlock(level.npcs).length > 0, safe, `Level ${floor}`);
   }
 });
