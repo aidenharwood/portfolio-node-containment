@@ -51,21 +51,21 @@
   ],
   "tiles": [],
   "areas": [
-    { "room": "relay-71", "name": "MCorp Relay · Roof", "safe": false }
+    { "room": "relay-71", "name": "MCorp Relay · Roof", "safe": false, "multiCombat": true }
   ],
   "anchors": {},
   "recovery": { "districtId": "floodline", "anchor": "start" },
   "objects": [
     { "id": "floodline-7-stairs-down-4-31", "object": "stairs-down", "at": { "x": 4, "y": 31 }, "facing": "east" },
-    { "id": "floodline-7-roof-mast-6-27", "object": "roof-mast", "at": { "x": 6, "y": 27 } },
-    { "id": "floodline-7-water-tank-5-34", "object": "water-tank", "at": { "x": 5, "y": 34 } },
-    { "id": "floodline-7-utility-pole-5-37", "object": "utility-pole", "at": { "x": 5, "y": 37 } },
-    { "id": "floodline-7-burn-barrel-8-37", "object": "burn-barrel", "at": { "x": 8, "y": 37 } }
+    { "id": "floodline-7-roof-mast-5-26", "object": "roof-mast", "at": { "x": 5, "y": 26 } },
+    { "id": "floodline-7-utility-pole-8-26", "object": "utility-pole", "at": { "x": 8, "y": 26 } },
+    { "id": "floodline-7-burn-barrel-4-38", "object": "burn-barrel", "at": { "x": 4, "y": 38 } },
+    { "id": "floodline-7-burn-barrel-9-38", "object": "burn-barrel", "at": { "x": 9, "y": 38 } }
   ],
   "assemblies": [],
   "npcs": [],
   "creatures": [
-    { "id": "floodline-7-patch-jay-7-33", "creature": "patch-jay", "at": { "x": 7, "y": 33 } }
+    { "id": "floodline-7-the-landlord-6-35", "creature": "the-landlord", "at": { "x": 6, "y": 35 } }
   ],
   "lights": [],
   "decals": [],

@@ -649,7 +649,7 @@
     { "id": "floodline-3-boiler-85-14", "object": "boiler", "at": { "x": 85, "y": 14 } },
     { "id": "floodline-3-barricade-89-15", "object": "barricade", "at": { "x": 89, "y": 15 } },
     { "id": "floodline-3-crate-stack-88-16", "object": "crate-stack", "at": { "x": 88, "y": 16 } },
-    { "id": "floodline-3-cable-drum-91-16", "object": "cable-drum", "at": { "x": 91, "y": 16 } },
+    { "id": "floodline-3-crusher-housing-91-16", "object": "crusher-housing", "at": { "x": 91, "y": 16 } },
     { "id": "floodline-3-stairs-63-26", "object": "stairs", "at": { "x": 63, "y": 26 }, "facing": "south" },
     { "id": "floodline-3-pot-plant-66-26", "object": "pot-plant", "at": { "x": 66, "y": 26 } },
     { "id": "floodline-3-shelving-63-31", "object": "shelving", "at": { "x": 63, "y": 31 }, "facing": "east" },
@@ -690,13 +690,21 @@
     { "id": "tenant-mae", "npc": "tenant-mae", "at": { "x": 82, "y": 34 } }
   ],
   "creatures": [
-    { "id": "floodline-3-training-drone-6-27", "creature": "training-drone", "at": { "x": 6, "y": 27 } },
-    { "id": "floodline-3-training-drone-8-36", "creature": "training-drone", "at": { "x": 8, "y": 36 } },
-    { "id": "floodline-3-wire-crawler-42-15", "creature": "wire-crawler", "at": { "x": 42, "y": 15 } },
+    { "id": "floodline-3-signal-jay-6-27", "creature": "signal-jay", "at": { "x": 6, "y": 27 } },
+    { "id": "floodline-3-signal-jay-8-29", "creature": "signal-jay", "at": { "x": 8, "y": 29 } },
+    { "id": "floodline-3-signal-jay-8-36", "creature": "signal-jay", "at": { "x": 8, "y": 36 } },
+    { "id": "floodline-3-stray-hound-43-12", "creature": "stray-hound", "at": { "x": 43, "y": 12 } },
+    { "id": "floodline-3-stray-hound-42-15", "creature": "stray-hound", "at": { "x": 42, "y": 15 } },
+    { "id": "floodline-3-stray-hound-42-17", "creature": "stray-hound", "at": { "x": 42, "y": 17 } },
+    { "id": "floodline-3-patch-jay-75-11", "creature": "patch-jay", "at": { "x": 75, "y": 11 } },
     { "id": "floodline-3-patch-jay-72-14", "creature": "patch-jay", "at": { "x": 72, "y": 14 } },
-    { "id": "floodline-3-training-drone-57-12", "creature": "training-drone", "at": { "x": 57, "y": 12 } },
-    { "id": "floodline-3-wire-crawler-86-12", "creature": "wire-crawler", "at": { "x": 86, "y": 12 } },
-    { "id": "floodline-3-patch-jay-83-65", "creature": "patch-jay", "at": { "x": 83, "y": 65 } }
+    { "id": "floodline-3-repo-hound-57-12", "creature": "repo-hound", "at": { "x": 57, "y": 12 } },
+    { "id": "floodline-3-repo-hound-55-15", "creature": "repo-hound", "at": { "x": 55, "y": 15 } },
+    { "id": "floodline-3-repo-hound-59-15", "creature": "repo-hound", "at": { "x": 59, "y": 15 } },
+    { "id": "floodline-3-steam-wraith-86-12", "creature": "steam-wraith", "at": { "x": 86, "y": 12 } },
+    { "id": "floodline-3-steam-wraith-89-14", "creature": "steam-wraith", "at": { "x": 89, "y": 14 } },
+    { "id": "floodline-3-steam-wraith-87-16", "creature": "steam-wraith", "at": { "x": 87, "y": 16 } },
+    { "id": "floodline-3-signal-jay-83-65", "creature": "signal-jay", "at": { "x": 83, "y": 65 } }
   ],
   "lights": [
     { "at": { "x": 20, "y": 31 }, "radius": 6, "color": "#bfe9ff", "intensity": 0.8 },

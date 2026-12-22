@@ -73,7 +73,9 @@
   "assemblies": [],
   "npcs": [],
   "creatures": [
-    { "id": "floodline-6-drill-sentry-7-35", "creature": "drill-sentry", "at": { "x": 7, "y": 35 } }
+    { "id": "floodline-6-carrier-wave-7-27", "creature": "carrier-wave", "at": { "x": 7, "y": 27 } },
+    { "id": "floodline-6-carrier-wave-7-35", "creature": "carrier-wave", "at": { "x": 7, "y": 35 } },
+    { "id": "floodline-6-carrier-wave-5-38", "creature": "carrier-wave", "at": { "x": 5, "y": 38 } }
   ],
   "lights": [
     { "at": { "x": 6, "y": 32 }, "radius": 6, "color": "#ff3d5a", "intensity": 0.7 }

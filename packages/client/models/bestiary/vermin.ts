@@ -2,30 +2,30 @@ import type { Point } from '../../src/lowpoly/model.ts';
 import { barrel, decal, panelAt, patch, plate, stencil, type Outline } from '../kit/hardware.ts';
 import { creature, crisp, cube, each, ease, gem, knock, limb, shine, spike, strideAt, tint, wave, type Act } from './kit.ts';
 
-const CRAWL_LEGS = ['l1', 'l2', 'l3', 'r1', 'r2', 'r3'] as const;
+export const CRAWL_LEGS = ['l1', 'l2', 'l3', 'r1', 'r2', 'r3'] as const;
 type CrawlLeg = (typeof CRAWL_LEGS)[number];
 type CrawlShin = `${CrawlLeg}Shin`;
 const CRAWL_SHINS = CRAWL_LEGS.map((name) => `${name}Shin` as const);
 const sideOf = (name: string): 1 | -1 => (name.startsWith('l') ? 1 : -1);
 const rankOf = (name: string): number => Number(name[1]) - 1;
 
-interface CrawlLimb {
+export interface CrawlLimb {
   readonly hip: readonly [number, number, readonly [number, number, number]];
   readonly knee: readonly [number, number, readonly [number, number, number]];
   readonly foot: readonly [number, readonly [number, number, number]];
 }
 
-const crawlPoints = ({ hip, knee, foot }: CrawlLimb, name: string): readonly [Point, Point, Point] => {
+export const crawlPoints = ({ hip, knee, foot }: CrawlLimb, name: string): readonly [Point, Point, Point] => {
   const [side, rank] = [sideOf(name), rankOf(name)];
   return [[side * hip[0], hip[1], hip[2][rank]!], [side * knee[0], knee[1], knee[2][rank]!], [side * foot[0], 0, foot[1][rank]!]];
 };
 
-const crawlBones = (limbs: CrawlLimb): Record<CrawlLeg, readonly ['body', Point]> & Record<CrawlShin, readonly [CrawlLeg, Point]> => ({
+export const crawlBones = (limbs: CrawlLimb): Record<CrawlLeg, readonly ['body', Point]> & Record<CrawlShin, readonly [CrawlLeg, Point]> => ({
   ...each(CRAWL_LEGS, (name) => ['body', crawlPoints(limbs, name)[0]] as const),
   ...each(CRAWL_SHINS, (name) => [name.slice(0, 2) as CrawlLeg, crawlPoints(limbs, name)[1]] as const),
 });
 
-function crawl<K extends string>(act: Act<K | CrawlLeg | CrawlShin>, cycle: number, sweep: number, lift: number): void {
+export function crawl<K extends string>(act: Act<K | CrawlLeg | CrawlShin>, cycle: number, sweep: number, lift: number): void {
   for (const name of CRAWL_LEGS) {
     const [side, rank] = [sideOf(name), rankOf(name)];
     const phase = cycle + (((rank + (side === 1 ? 0 : 1)) % 2) * 0.5 + rank * 0.06);

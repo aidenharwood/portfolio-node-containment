@@ -15,7 +15,7 @@ const TURN_SLACK = 0.014;
 const SHIFT_SLACK = 0.3 / UNITS_PER_TILE;
 const CLOSING_SECONDS = 1.5;
 const LASTS = { strike: 0.9, hurt: 0.35, death: 0.9 } as const;
-const SAMPLES = { idle: 360, walk: 72, strike: 60, hurt: 24, death: 48 } as const;
+const SAMPLES = { idle: 360, walk: 72, strike: 120, hurt: 24, death: 48 } as const;
 
 const euler = new Euler(0, 0, 0, 'YXZ');
 const [first, second] = [new Quaternion(), new Quaternion()];

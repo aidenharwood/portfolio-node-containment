@@ -16,6 +16,7 @@ export interface RoomPlan {
   readonly hostile?: boolean;
   readonly light?: Lamp;
   readonly whole?: boolean;
+  readonly arena?: boolean;
 }
 
 export type Extra = string | Piece | { readonly person: string } | { readonly enemy: string };
@@ -151,7 +152,7 @@ export function raise(plan: Drawing, building: BuildingPlan, index: number): voi
   const owned = new Set<string>();
 
   for (const { char, x, y } of floor.tiles()) if (STRUCTURE.has(char)) plan.paint(left + x, top + y, 1, 1, char === WALL ? wall : char);
-  for (const [mark, { id = `${index + 1}${mark}`, light, name: title, hostile, whole, ...room }] of Object.entries(rooms)) {
+  for (const [mark, { id = `${index + 1}${mark}`, light, name: title, hostile, whole, arena, ...room }] of Object.entries(rooms)) {
     const start = floor.spotOf(mark);
     if (!start) throw new Error(`${name}: room ${mark} is not on the plan`);
     const tiles = floor.region(start);
@@ -162,7 +163,7 @@ export function raise(plan: Drawing, building: BuildingPlan, index: number): voi
     }
     const own = boundsOf(tiles);
     const bounds = whole ? boundsOf([...floor.tiles()].filter((tile) => floor.isFloor(tile))) : own;
-    plan.room(`${building.id}-${id}`, { ...bounds, x: left + bounds.x, y: top + bounds.y }, { ...room, ...(title ? { name: title, safe: !hostile } : {}) });
+    plan.room(`${building.id}-${id}`, { ...bounds, x: left + bounds.x, y: top + bounds.y }, { ...room, ...(title ? { name: title, safe: !hostile, ...(arena ? { multiCombat: true } : {}) } : {}) });
     if (light) plan.light(left + own.x + Math.floor((own.width - 1) / 2), top + own.y + Math.floor((own.height - 1) / 2), ...light);
   }
 

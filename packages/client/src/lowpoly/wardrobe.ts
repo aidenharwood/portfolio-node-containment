@@ -107,17 +107,10 @@ const ONE_OFFS: Readonly<Record<string, string>> = {
   'refining-mastery-mantle': 'mantleBolt',
   'research-mastery-mantle': 'mantleStar',
   'salvage-mastery-mantle': 'mantleWedges',
-  'cohort-colours': 'standard',
   'moth-wing-cloak': 'mothCloak',
-  'thornhide-mantle': 'hideMantle',
   'wraith-shroud': 'shroud',
-  'brightly-grin': 'grinMask',
-  'twin-mask': 'twinMask',
-  'prism-lens': 'visor',
   'feather-cap': 'cap',
-  'drill-masters-cap': 'cap',
   'ratcatchers-gloves': 'skirmisher gloves',
-  'thornback-hide': 'skirmisher fatigues',
 };
 
 const SHAPES: Readonly<Record<string, string>> = { cape: 'shroud', visor: 'loupe', datapad: 'wristPad', lantern: 'lantern', collar: 'collar', key: 'keyring', badge: 'badge' };

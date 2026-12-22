@@ -54,7 +54,8 @@
   "assemblies": [],
   "npcs": [],
   "creatures": [
-    { "id": "the-spill-5-patch-jay-51-31", "creature": "patch-jay", "at": { "x": 51, "y": 31 } }
+    { "id": "the-spill-5-signal-jay-51-31", "creature": "signal-jay", "at": { "x": 51, "y": 31 } },
+    { "id": "the-spill-5-signal-jay-52-33", "creature": "signal-jay", "at": { "x": 52, "y": 33 } }
   ],
   "lights": [],
   "decals": [],

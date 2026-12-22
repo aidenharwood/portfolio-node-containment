@@ -17,6 +17,7 @@ export interface RoomOptions {
   readonly also?: readonly DressingTheme[];
   readonly name?: string;
   readonly safe?: boolean;
+  readonly multiCombat?: boolean;
 }
 
 export type Finish = Pick<DistrictLayout, 'name' | 'subtitle' | 'ambience' | 'anchors'> & Partial<Pick<DistrictLayout, 'assemblies'>>;
@@ -80,10 +81,10 @@ export function drawing(id: string, width: number, height: number, { aloft = fal
       areas.push({ room, name, safe });
       dressing[room] = { theme, people: 0 };
     },
-    room: (room, rect, { floor, theme, also, name, safe = true }) => {
+    room: (room, rect, { floor, theme, also, name, safe = true, multiCombat }) => {
       rooms.push(rect);
       steps.push({ kind: 'room', id: room, rect, floor, shape: 'rect' });
-      if (name) areas.push({ room, name, safe });
+      if (name) areas.push({ room, name, safe, ...(multiCombat ? { multiCombat } : {}) });
       dressing[room] = { theme, ...(also ? { also: [...also] } : {}), people: 0 };
     },
     light: (x, y, color, intensity, radius) => lights.push({ at: { x, y }, color, intensity, radius }),

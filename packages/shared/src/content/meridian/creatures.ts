@@ -1,6 +1,7 @@
 import type { CreatureDefinition } from '../../combat/creatures.ts';
 import type { GearMotif } from '../../gear/items.ts';
 import { beast, killExperience } from '../catalog/creatureKit.ts';
+import { UPPER_FLOOR_CREATURES } from './upperFloors.ts';
 
 const GALLERY_LOOT = [{ itemId: 'trace-dust', count: 1, chance: 0.5 }] as const;
 
@@ -90,4 +91,4 @@ const CLINIC_LIFE: readonly CreatureDefinition[] = [
   }),
 ];
 
-export const MERIDIAN_CREATURES: readonly CreatureDefinition[] = [...WATERWORKS_LIFE, ...STREET_LIFE, ...CLINIC_LIFE];
+export const MERIDIAN_CREATURES: readonly CreatureDefinition[] = [...WATERWORKS_LIFE, ...STREET_LIFE, ...CLINIC_LIFE, ...UPPER_FLOOR_CREATURES];
