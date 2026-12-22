@@ -7,7 +7,7 @@ import { JointSkeleton, skinLayers, SkinnedModel } from '../actors/skinnedModel.
 import { VOXEL_MATERIALS } from '../voxel/voxelMaterials.ts';
 import { createTopMaterial, SCATTER_MATERIAL } from './chunkView.ts';
 import { liquidMaterial } from './liquidSurface.ts';
-import { GROUND_MATERIALS, OBJECT_MATERIALS } from './objectMaterials.ts';
+import { GROUND_MATERIALS, OBJECT_MATERIALS, WALL_BATCH } from './objectMaterials.ts';
 import { ROCK_MATERIAL } from './enclosingRock.ts';
 
 export function createShaderWarmup(): Group {
@@ -19,7 +19,7 @@ export function createShaderWarmup(): Group {
   geometry.setAttribute('lowpolyWeights', new BufferAttribute(new Float32Array(vertices * 4).fill(0.25), 4));
   const texture = new DataTexture(new Uint8Array(4), 1, 1);
   texture.colorSpace = SRGBColorSpace;
-  const materials: readonly Material[] = [...Object.values(VOXEL_MATERIALS), SCATTER_MATERIAL, createTopMaterial(texture, false), createTopMaterial(texture, true), liquidMaterial(), ROCK_MATERIAL, OBJECT_MATERIALS.solid, GROUND_MATERIALS.solid];
+  const materials: readonly Material[] = [...Object.values(VOXEL_MATERIALS), SCATTER_MATERIAL, createTopMaterial(texture, false), createTopMaterial(texture, true), liquidMaterial(), ROCK_MATERIAL, OBJECT_MATERIALS.solid, GROUND_MATERIALS.solid, WALL_BATCH.faded.solid];
   const root = new Group();
   for (const material of materials) {
     const mesh = new Mesh(geometry, material);
@@ -27,7 +27,7 @@ export function createShaderWarmup(): Group {
     root.add(mesh);
   }
   const veil = geometry.clone().setAttribute('color', new BufferAttribute(new Float32Array(vertices * 4).fill(1), 4));
-  root.add(new Mesh(veil, OBJECT_MATERIALS.glass), ...actorSamples());
+  root.add(new Mesh(veil, OBJECT_MATERIALS.glass), new Mesh(veil, WALL_BATCH.faded.glass), ...actorSamples());
   return root;
 }
 

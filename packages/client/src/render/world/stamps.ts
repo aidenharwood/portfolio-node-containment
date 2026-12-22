@@ -1,0 +1,89 @@
+import type { BufferAttribute, BufferGeometry } from 'three';
+import { BufferAttribute as Attribute } from 'three';
+import { ModelBuilder } from '../../lowpoly/builder.ts';
+import { bakeStandingShade, meshModel, type MeshPart } from '../../lowpoly/meshing.ts';
+import { SURFACES } from '../../lowpoly/surfaces.ts';
+import { weld } from '../../lowpoly/weld.ts';
+
+export interface StampPart {
+  readonly count: number;
+  readonly positions: Float32Array;
+  readonly normals: Float32Array;
+  readonly colours: Float32Array;
+  readonly texels: Float32Array | null;
+  readonly notes: Float32Array;
+  readonly index: ArrayLike<number>;
+}
+
+export interface Stamp {
+  readonly solid: StampPart | null;
+  readonly emissive: StampPart | null;
+  readonly glass: StampPart | null;
+}
+
+type StampBuild = (b: ModelBuilder) => void;
+
+const SURFACE_OF = new Map(SURFACES.map((surface) => [surface.id, surface] as const));
+const STAMPS = new Map<string, Stamp>();
+const WHITE = 0.99;
+
+function annotate(part: MeshPart, takesGlow: boolean): void {
+  const { geometry, restPosition } = part;
+  const colour = geometry.getAttribute('color') as BufferAttribute;
+  const texel = geometry.getAttribute('lowpolyTexel') as BufferAttribute | undefined;
+  const notes = new Float32Array(colour.count * 2);
+  for (let first = 0; first < colour.count; first += 3) {
+    const at = (corner: number, axis: number): number => restPosition[(first + corner) * 3 + axis]!;
+    const edge = (corner: number, axis: number): number => at(corner, axis) - at(0, axis);
+    const nx = Math.abs(edge(1, 1) * edge(2, 2) - edge(1, 2) * edge(2, 1));
+    const ny = Math.abs(edge(1, 2) * edge(2, 0) - edge(1, 0) * edge(2, 2));
+    const nz = Math.abs(edge(1, 0) * edge(2, 1) - edge(1, 1) * edge(2, 0));
+    const surface = texel ? SURFACE_OF.get(texel.getZ(first)) : undefined;
+    const share = surface ? 1 / surface.tilesPerRepeat : 0;
+    const red = colour.getX(first);
+    const grey = red === colour.getY(first) && red === colour.getZ(first);
+    const tinted = takesGlow ? grey : grey && red > WHITE && surface?.mean !== undefined;
+    for (let corner = 0; corner < 3; corner++) {
+      const vertex = first + corner;
+      const [x, y, z] = [at(corner, 0), at(corner, 1), at(corner, 2)];
+      if (texel && surface) {
+        if (ny > nx && ny > nz) texel.setXY(vertex, x * share, z * share);
+        else texel.setXY(vertex, (nx > nz ? z : x) * share, -y * share);
+      }
+      notes[vertex * 2] = share;
+      notes[vertex * 2 + 1] = tinted ? 1 : 0;
+    }
+  }
+  geometry.setAttribute('notes', new Attribute(notes, 2));
+}
+
+const arrayOf = (geometry: BufferGeometry, name: string): Float32Array => geometry.getAttribute(name).array as Float32Array;
+
+function stampPart(part: MeshPart | null): StampPart | null {
+  if (!part) return null;
+  const geometry = weld(part.geometry);
+  return {
+    count: geometry.getAttribute('position').count,
+    positions: arrayOf(geometry, 'position'),
+    normals: arrayOf(geometry, 'normal'),
+    colours: arrayOf(geometry, 'color'),
+    texels: geometry.hasAttribute('lowpolyTexel') ? arrayOf(geometry, 'lowpolyTexel') : null,
+    notes: arrayOf(geometry, 'notes'),
+    index: geometry.index!.array,
+  };
+}
+
+export function stampOf(key: string, build: StampBuild): Stamp {
+  const known = STAMPS.get(key);
+  if (known) return known;
+  const b = new ModelBuilder();
+  build(b);
+  const mesh = meshModel(b.build());
+  if (mesh.solid) annotate(mesh.solid, false);
+  if (mesh.glow) annotate(mesh.glow, true);
+  if (mesh.glass) annotate(mesh.glass, true);
+  bakeStandingShade(mesh);
+  const stamp: Stamp = { solid: stampPart(mesh.solid), emissive: stampPart(mesh.glow), glass: stampPart(mesh.glass) };
+  STAMPS.set(key, stamp);
+  return stamp;
+}

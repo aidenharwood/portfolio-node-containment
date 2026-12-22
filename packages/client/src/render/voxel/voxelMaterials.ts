@@ -40,6 +40,7 @@ export interface VoxelObjectOptions {
   readonly castShadow?: boolean;
   readonly receiveShadow?: boolean;
   readonly materials?: Partial<Record<VoxelLayer, Material>>;
+  readonly faded?: Readonly<Record<VoxelLayer, Material>>;
 }
 
 export function createVoxelObject(meshes: VoxelMeshes, options: VoxelObjectOptions = {}): Group {

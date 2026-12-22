@@ -11,6 +11,10 @@ export interface OwnedLayout extends TileLayout {
   readonly stillwater?: boolean;
   readonly clinic?: boolean;
   readonly floodline?: boolean;
+  readonly aloft?: boolean;
+  readonly storey?: number;
+  readonly beneath?: OwnedLayout;
+  readonly above?: readonly OwnedLayout[];
 }
 
 export const besideKind = (layout: OwnedLayout, tx: number, ty: number, x: number, y: number): TileKindId => {

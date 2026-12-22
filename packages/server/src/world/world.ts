@@ -1,8 +1,12 @@
 import {
   chunkKeyOf,
   chunkOf,
+  climbLanding,
   facingBetween,
+  frontTileOf,
   samePoint,
+  sharesStack,
+  storeyFrom,
   walkableTilesNear,
   type Facing,
   type AreaId,
@@ -93,8 +97,8 @@ export class World {
     return this.capacityOverride ?? definition.capacity ?? DEFAULT_ZONE_CAPACITY;
   }
 
-  spawn(player: Player): void {
-    const level = this.chooseLayer(this.content.levels.has(player.levelId) ? player.levelId : this.fallbackLevelId(), this.hooks.partyMatesOf(player));
+  spawn(player: Player, besideLayer?: number): void {
+    const level = this.chooseLayer(this.content.levels.has(player.levelId) ? player.levelId : this.fallbackLevelId(), this.hooks.partyMatesOf(player), besideLayer);
     player.relocate({ levelId: level.id, position: level.safeSpawnPoint(player.position) });
     level.players.set(player.entityId, player);
     this.playerLayers.set(player.entityId, level);
@@ -140,9 +144,21 @@ export class World {
       this.moveWithin(player, current, location.position);
       return;
     }
+    const destination = this.content.levels.get(location.levelId);
+    const besideLayer = current && destination && sharesStack(current.definition, destination) ? current.layer : undefined;
     this.despawn(player);
     player.relocate(location);
-    this.spawn(player);
+    this.spawn(player, besideLayer);
+  }
+
+  landingOf(player: Player, storeys: number, objectInstanceId?: string): WorldLocation | null {
+    const level = this.levelOf(player);
+    const storey = storeyFrom(this.content.levels, level.definition, storeys);
+    const grid = storey && this.layersOf(storey.id)[0]?.grid;
+    if (!storey || !grid) return null;
+    const climbed = objectInstanceId === undefined ? undefined : level.objects.get(objectInstanceId);
+    const front = climbed ? frontTileOf(climbed.definition, climbed.placement) : player.position;
+    return { levelId: storey.id, position: climbLanding(grid, player.position, front) };
   }
 
   private moveWithin(player: Player, level: LevelInstance, target: TilePoint): void {
@@ -334,10 +350,13 @@ export class World {
     for (const area of entered) this.hooks.onAreaEntered(player, area.districtId, area.id);
   }
 
-  private chooseLayer(levelId: LevelId, companions: readonly Player[]): LevelInstance {
+  private chooseLayer(levelId: LevelId, companions: readonly Player[], besideLayer?: number): LevelInstance {
     const layers = this.layers.get(levelId) ?? [];
     const definition = this.content.levels.get(levelId) as ResolvedLevel;
     const capacity = this.capacityOf(definition);
+    const beside = layers.find((layer) => layer.layer === besideLayer);
+    if (beside && beside.players.size < capacity) return beside;
+    if (!beside && besideLayer !== undefined && definition.definition.storey) return this.openLayer(definition, besideLayer);
     const companionsIn = (layer: LevelInstance) => companions.filter((companion) => layer.players.get(companion.entityId) === companion).length;
     const open = layers
       .filter((layer) => layer.players.size < capacity)
@@ -346,8 +365,12 @@ export class World {
     const used = new Set(layers.map((layer) => layer.layer));
     let next = 1;
     while (used.has(next)) next++;
-    const created = new LevelInstance(definition, this.content, next);
-    this.layers.set(levelId, [...layers, created].sort((a, b) => a.layer - b.layer));
+    return this.openLayer(definition, next);
+  }
+
+  private openLayer(definition: ResolvedLevel, layer: number): LevelInstance {
+    const created = new LevelInstance(definition, this.content, layer);
+    this.layers.set(definition.id, [...this.layersOf(definition.id), created].sort((a, b) => a.layer - b.layer));
     return created;
   }
 

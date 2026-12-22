@@ -8,7 +8,7 @@ import { buildFloorScatter } from './floorScatter.ts';
 import { groundAt } from './ground.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import { isStaticDecor, meshObject, objectKey, objectSeed, objectVariant, type MeshedObject, type ObjectFacts, type ObjectMeshes } from './objectMeshes.ts';
-import { MODEL_VOXEL_SIZE, STEP_HEIGHT } from './worldScale.ts';
+import { STEP_HEIGHT } from './worldScale.ts';
 
 export interface IndexedPlacement {
   readonly placement: ObjectPlacement;

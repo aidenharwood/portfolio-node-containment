@@ -5,6 +5,7 @@ import type { WorldObjectDefinition } from '../world/entities.ts';
 import { CARDINAL_OFFSETS, type TilePoint } from '../world/geometry.ts';
 import type { WorldLocation } from '../world/level.ts';
 import type { ResolvedLevel } from '../world/levelLayout.ts';
+import { frontTileOf, storeyFrom } from '../world/storeys.ts';
 import { WALK_SNAP_RADIUS, type WalkabilityGrid } from '../world/pathfinding.ts';
 import { linesThrough, type TramNetwork } from '../world/tram.ts';
 import type { RouteGoal } from './questRoute.ts';
@@ -74,7 +75,8 @@ export interface TransitContent extends LocatableContent {
 const TRAM_HOP_COST = 30;
 const TRAM_STOP_COST = 5;
 const PASSAGE_HOP_COST = 20;
-const MAX_HOPS = 6;
+const CLIMB_HOP_COST = 4;
+const MAX_HOPS = 16;
 
 function tramHops(network: TramNetwork, access: TransitAccess): TransitHop[] {
   const hops: TransitHop[] = [];
@@ -111,6 +113,20 @@ function passageHops(content: TransitContent, access: TransitAccess): TransitHop
       if (!definition || !access.canUsePassage(definition.countsAs ?? definition.id)) continue;
       for (const interaction of definition.interactions) {
         for (const effect of interaction.effects) {
+          if (effect.type === 'climb') {
+            const storey = storeyFrom(content.levels, level, effect.storeys);
+            const front = frontTileOf(definition, placement);
+            if (!storey) continue;
+            hops.push({
+              kind: 'passage',
+              label: `${interaction.verb} the ${definition.name}`,
+              levelId: level.id,
+              board: { point: front, arriveAdjacent: false },
+              arrive: { levelId: storey.id, position: front },
+              cost: CLIMB_HOP_COST * Math.abs(effect.storeys),
+            });
+            continue;
+          }
           if (effect.type !== 'teleport') continue;
           const arrive = locate(content, effect.districtId, effect.position);
           if (!arrive) continue;
@@ -132,7 +148,7 @@ function passageHops(content: TransitContent, access: TransitAccess): TransitHop
 export const transitHops = (content: TransitContent, access: TransitAccess): TransitHop[] => [...tramHops(content.tram, access), ...passageHops(content, access)];
 
 export const isPassageOpenFor = (definition: WorldObjectDefinition, context: ConditionContext): boolean =>
-  definition.interactions.some((interaction) => interaction.effects.some((effect) => effect.type === 'teleport') && areConditionsMet(interaction.conditions, context));
+  definition.interactions.some((interaction) => interaction.effects.some(({ type }) => type === 'teleport' || type === 'climb') && areConditionsMet(interaction.conditions, context));
 
 export interface TransitTarget {
   readonly levelId: LevelId;

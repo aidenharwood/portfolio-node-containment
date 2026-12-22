@@ -2,7 +2,8 @@ import { isBuildingWall, isOutdoorFloor, TILE_KINDS, type Facing, type ResolvedA
 import type { ActiveZone } from '../../state/worldState.ts';
 import { noise3 } from '../voxel/palette.ts';
 import { ownedLayoutOf } from './chunkStructure.ts';
-import { litWindowGlow, NEON_RUN, rooflineNeonGlow, type Side } from './levelVoxels.ts';
+import { litWindowGlow, NEON_RUN, rooflineNeonGlow, type Side } from './wallFaces.ts';
+import { ACCENTS } from './wayfinding.ts';
 
 export interface SconceSpot {
   readonly floor: TilePoint;
@@ -127,7 +128,7 @@ export function planWallLighting(zone: ActiveZone): WallLighting {
   if (fronts) {
     for (const { center, door, sign } of new Set(fronts.values())) {
       const position = { x: center, y: door + 1 };
-      fills.push({ position, light: { position, radius: 3.8, intensity: 0.52, color: hexColor(sign.accent) } });
+      fills.push({ position, light: { position, radius: 3.8, intensity: 0.52, color: hexColor(ACCENTS[sign.accent]) } });
     }
   }
   fills.push(...facadeSpills(zone, fills));

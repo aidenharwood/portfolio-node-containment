@@ -3,8 +3,6 @@ import { createVoxelObject, setVoxelObjectFaded, type VoxelLayer, type VoxelObje
 import { mergeVoxelGeometries } from '../voxel/mergeVoxelGeometry.ts';
 import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
 
-const LAYERS: readonly VoxelLayer[] = ['solid', 'emissive', 'glass'];
-
 export interface IndexRange {
   readonly start: number;
   readonly count: number;
@@ -121,8 +119,10 @@ export class FadeBatch {
     let group = this.fadedGroups[index];
     if (!group && faded) {
       const { solid, emissive, glass, tops } = this.parts.layers;
-      group = createVoxelObject({ solid: this.pieceOf(solid, index), emissive: this.pieceOf(emissive, index), glass: this.pieceOf(glass, index) }, this.options);
-      setVoxelObjectFaded(group, true);
+      const { faded: materials } = this.options;
+      const piece = { solid: this.pieceOf(solid, index), emissive: this.pieceOf(emissive, index), glass: this.pieceOf(glass, index) };
+      group = createVoxelObject(piece, materials ? { castShadow: false, materials } : this.options);
+      if (!materials) setVoxelObjectFaded(group, true);
       const top = this.topMaterials ? this.pieceOf(tops, index) : null;
       if (top && this.topMaterials) {
         const mesh = new Mesh(top, this.topMaterials.fadedMaterial);

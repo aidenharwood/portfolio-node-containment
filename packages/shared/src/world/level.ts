@@ -32,11 +32,17 @@ export interface ConnectorDefinition {
   readonly lights: readonly ZoneLight[];
 }
 
+export interface StoreyPlacement {
+  readonly above: LevelId;
+  readonly index: number;
+}
+
 export interface LevelDefinition {
   readonly id: LevelId;
   readonly name: string;
   readonly kind: 'floor' | 'pocket';
   readonly depth: number;
+  readonly storey?: StoreyPlacement;
   readonly districts: readonly DistrictPlacement[];
   readonly connectors: readonly ConnectorDefinition[];
   readonly spawn: { readonly districtId: DistrictId; readonly position: TilePoint };

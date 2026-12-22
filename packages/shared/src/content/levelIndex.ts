@@ -26,7 +26,13 @@ export function buildLevelIndex(
       if (!levelOfDistrict.has(placement.districtId)) levelOfDistrict.set(placement.districtId, level.id);
     }
   }
-  return { levels: new Map(levels.map((level) => [level.id, resolveLevel(level, districts, assemblies)])), levelOfDistrict };
+  const streets = new Map(levels.filter((level) => !level.storey).map((level) => [level.id, resolveLevel(level, districts, assemblies)]));
+  const resolved = levels.map((level): [LevelId, ResolvedLevel] => {
+    const street = level.storey ? streets.get(level.storey.above) : streets.get(level.id);
+    if (!street) throw new Error(`Level "${level.id}" is a storey over "${level.storey?.above}", which is not a street level.`);
+    return [level.id, level.storey ? resolveLevel(level, districts, assemblies, street.layout) : street];
+  });
+  return { levels: new Map(resolved), levelOfDistrict };
 }
 
 export function locate(content: LocatableContent, districtId: DistrictId, local: TilePoint): WorldLocation | undefined {

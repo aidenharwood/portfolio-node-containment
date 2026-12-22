@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TileKindId, TilePoint } from '@containment/shared';
-import { doorSpot, doorwayAt, DOOR_OPENING, frameVoxel, pickDoorwayStyle, type Doorway, type TileReader } from '../src/render/world/doorways.ts';
+import { doorwayAt, pickDoorwayStyle, type Doorway, type TileReader } from '../src/render/world/doorways.ts';
 import { buildTileVolume } from '../src/render/world/levelVoxels.ts';
 import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
-import { WALL_PALETTE } from '../src/render/world/wallPalette.ts';
 import { FLOOR_LAYERS, TILE_RESOLUTION, WALL_LAYERS } from '../src/render/world/worldScale.ts';
 import { VOXEL_EMISSIVE } from '../src/render/voxel/voxelKinds.ts';
 
@@ -100,17 +99,16 @@ const sameTurned = (wall: TileKindId, along: OwnedLayout, across: OwnedLayout, t
   }
 };
 
-for (const wall of ['brick', 'blockwork', 'cladding', 'wall', 'rock', 'fence', 'barrier'] as const) {
+for (const wall of ['rock', 'fence', 'barrier'] as const) {
   test(`a ${wall} doorway turned a quarter is drawn turned with it, header and jambs`, () => {
-    const open = wall === 'fence' || wall === 'barrier';
-    const rows = open ? doorIn(wall, 'asphalt', 'asphalt') : doorIn(wall);
+    const rows = doorIn(wall, 'asphalt', 'asphalt');
     const along = layoutOf(rows);
     const across = layoutOf(transpose(rows));
     for (const x of [1, 2]) sameTurned(wall, along, across, { x, y: 1 }, () => true);
     if (wall === 'fence') return;
     for (const [x, face] of [[0, R - 1], [3, 0]] as const) {
       const [from, to] = wall === 'barrier' ? [R / 2 - 2, R / 2 + 1] : [1, R - 2];
-      sameTurned(wall, along, across, { x, y: 1 }, (lx, vy, lz) => lx === face && lz >= from && lz <= to && vy >= FLOOR_LAYERS && vy < FLOOR_LAYERS + DOOR_OPENING);
+      sameTurned(wall, along, across, { x, y: 1 }, (lx, vy, lz) => lx === face && lz >= from && lz <= to && vy >= FLOOR_LAYERS && vy < FLOOR_LAYERS + 13);
     }
   });
 }
@@ -126,57 +124,6 @@ test('a doorway of any width is one run, with no limit on how far it reaches', (
   assert.equal(last.width, width);
   assert.equal(last.along, width - 1);
   assert.equal(last.style, 'bulkhead');
-});
-
-test('building doorways carry a header over the opening and open-air gates do not', () => {
-  for (const wall of ['brick', 'blockwork', 'cladding', 'wall'] as const) {
-    const door = doorwayAt(readerOf(doorIn(wall)), 1, 1);
-    const spot = doorSpot(door, R / 2, 0);
-    assert.notEqual(frameVoxel(door, spot, WALL_LAYERS - 1, 0.5), null, wall);
-    assert.equal(frameVoxel(door, spot, 4, 0.5), null, wall);
-  }
-  for (const wall of ['fence', 'barrier', 'rock'] as const) {
-    const door = doorwayAt(readerOf(doorIn(wall)), 1, 1);
-    for (let h = 0; h < WALL_LAYERS; h++) assert.equal(frameVoxel(door, doorSpot(door, R / 2, 0), h, 0.5), null, wall);
-  }
-});
-
-test('a directorate bulkhead lights the underside of its header on both faces', () => {
-  const door = doorwayAt(readerOf(doorIn('wall')), 1, 1);
-  for (const across of [0, R - 1]) assert.equal(frameVoxel(door, { along: R, across }, DOOR_OPENING, 0.5)?.kind, VOXEL_EMISSIVE);
-});
-
-const revealFace = (layout: OwnedLayout, jamb: TilePoint, face: number): { colors: Set<number>; lit: boolean } => {
-  const volume = buildTileVolume(layout, { x: jamb.x, y: jamb.y, width: 1, height: 1 });
-  const colors = new Set<number>();
-  let lit = false;
-  for (let h = 2; h < DOOR_OPENING; h++) {
-    for (let lz = 1; lz < R - 1; lz++) {
-      const at = [jamb.x * R + face, FLOOR_LAYERS + h, jamb.y * R + lz] as const;
-      colors.add(volume.colorAt(...at));
-      if (volume.kindAt(...at) === VOXEL_EMISSIVE) lit = true;
-    }
-  }
-  return { colors, lit };
-};
-
-test('both walls beside a doorway show a reveal of their own material where the door meets them', () => {
-  const marks: Readonly<Record<'brick' | 'blockwork' | 'cladding' | 'wall', (face: { colors: Set<number>; lit: boolean }) => boolean>> = {
-    brick: (face) => face.colors.has(WALL_PALETTE.brick.joint),
-    blockwork: (face) => face.colors.has(WALL_PALETTE.blockwork.joint),
-    cladding: (face) => face.colors.has(0x3d5464),
-    wall: (face) => face.lit,
-  };
-  for (const [wall, marked] of Object.entries(marks) as ['brick' | 'blockwork' | 'cladding' | 'wall', (face: { colors: Set<number>; lit: boolean }) => boolean][]) {
-    const rows = doorIn(wall);
-    const open = rows.map((row) => row.map((kind) => (kind === 'door' ? 'concrete' : kind)));
-    for (const [x, face] of [[0, R - 1], [3, 0]] as const) {
-      const reveal = revealFace(layoutOf(rows), { x, y: 1 }, face);
-      const plain = revealFace(layoutOf(open), { x, y: 1 }, face);
-      assert.ok(marked(reveal), `${wall} jamb at ${x}`);
-      assert.notDeepEqual([...reveal.colors].sort(), [...plain.colors].sort(), `${wall} jamb at ${x} differs from a plain wall end`);
-    }
-  }
 });
 
 for (const edge of ['rock', 'cliff', 'trees', 'fence', 'barrier'] as const) {
@@ -199,14 +146,3 @@ for (const edge of ['rock', 'cliff', 'trees', 'fence', 'barrier'] as const) {
     }
   });
 }
-
-test('nothing of the frame stands inside a doorway below its header', () => {
-  for (const wall of ['brick', 'blockwork', 'cladding', 'wall', 'rock', 'fence', 'barrier'] as const) {
-    const door = doorwayAt(readerOf(doorIn(wall)), 1, 1);
-    for (let along = 0; along < door.width * R; along++) {
-      for (let across = 0; across < R; across++) {
-        for (let h = 0; h < DOOR_OPENING - 3; h++) assert.equal(frameVoxel(door, { along, across }, h, 0.5), null, `${wall} at ${along},${across},${h}`);
-      }
-    }
-  }
-});

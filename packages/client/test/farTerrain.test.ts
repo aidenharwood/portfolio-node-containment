@@ -4,6 +4,7 @@ import { CHUNK_SIZE, TILE_KIND_IDS, type RegionId, type TileKindId } from '@cont
 import { FIXTURE_CONTENT } from '@containment/shared/fixtures';
 import { Color } from 'three';
 import { farLevelOf, planFarBuild } from '../src/render/far/farBuild.ts';
+import { BUILT_CROWN } from '../src/render/far/facadePattern.ts';
 import { farTileColor } from '../src/render/far/farPalette.ts';
 import { coarsenRows, createFarCells, FAR_SEA_FLOOR, FAR_SINK, meshFarSector, type FarCellSource, type FarTileArrays } from '../src/render/far/farTerrainMesher.ts';
 import { createSceneRaster, kindIndexOf, rasterizeScene, runPlan, type SceneRaster } from '../src/render/far/sceneRaster.ts';
@@ -109,12 +110,26 @@ test('a tower cell rises to its shell top and carries the tower facade reference
   const quads = quadsOf(meshFarSector(cells, { column: 0, row: 0, columns: cells.columns, rows: cells.rows }));
   const tower = tops(quads).find((quad) => close(quad.min[0], 7.5) && close(quad.min[2], 7.5));
   assert.ok(tower);
-  assert.ok(close(tower.min[1], (spot.roof - 17) / 8 - FAR_SINK), `tower top ${tower.min[1]}`);
+  assert.ok(close(tower.min[1], (spot.roof - 25) / 8 - FAR_SINK), `tower top ${tower.min[1]}`);
   const sides = quads.filter((quad) => quad.normal[1] === 0 && close(quad.max[1], tower.min[1]));
   assert.ok(sides.length >= 2);
   for (const side of sides) assert.deepEqual(side.facade, [4 + 8 * 3, spot.top, spot.street + 2, 20]);
   const low = tops(quads).find((quad) => close(quad.min[2], 11.5) && quad.min[0] <= 11.5 && quad.max[0] >= 15.5);
   assert.ok(low && close(low.min[1], 6 * STEP_HEIGHT - FAR_SINK), 'a block cell with no shell keeps the painted height');
+});
+
+test('a building stands closed under its roof, and storeys above it carry on up the same facade', () => {
+  const raster = syntheticRaster(32, 32, (x, y) => (x >= 8 && x < 16 && y >= 8 && y < 16 ? [x === 8 || x === 15 || y === 8 || y === 15 ? 'brick' : 'boards', 2] : ['asphalt', 2]));
+  const cells = createFarCells(raster, 4);
+  const inHouse = (x: number, y: number): boolean => x >= 8 && x < 16 && y >= 8 && y < 16;
+  const blockAt = (x: number, y: number) => (inHouse(x, y) ? { material: 'brick' as const, eaves: 4, storeys: x < 12 ? 2 : 0 } : null);
+  coarsenRows({ ...plainSource(raster), blockAt, roofOf: (_block, out) => out.fill(0.25) }, cells, 0, cells.rows);
+  const quads = quadsOf(meshFarSector(cells, { column: 0, row: 0, columns: cells.columns, rows: cells.rows }));
+  const roofs = tops(quads).filter((quad) => quad.min[0] >= 7.4 && quad.max[0] <= 15.6 && quad.min[2] >= 7.4 && quad.max[2] <= 15.6);
+  assert.deepEqual([...new Set(roofs.map((quad) => Math.round((quad.min[1] + FAR_SINK) * 100) / 100))].sort((a, b) => a - b), [4, 10]);
+  const [tall, low] = [9, 13].map((x) => quads.find((quad) => quad.normal[2] > 100 && quad.min[0] < x && quad.max[0] > x && close(quad.max[2], 15.5))?.facade);
+  assert.deepEqual(tall, [2 + 8 * BUILT_CROWN, 4 * 8 + 1, 0, 2]);
+  assert.deepEqual(low, [2, 4 * 8 + 1, 2 * 4 + 2, 0]);
 });
 
 test('sea at step zero is left to the sea plane, and land beside it drops to the sea floor', () => {

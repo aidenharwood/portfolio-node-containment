@@ -16,13 +16,13 @@ import { LiquidSurface, STILLWATER_WATER, WATER_PALETTE } from './liquidSurface.
 import { decalsForLevel } from './floorDecals.ts';
 import { BEAM_GEOMETRY, createLightBeam } from './lightBeams.ts';
 import { DecorMerger, OBJECT_FACING_YAW, objectGround, objectModelOrigin, occupiedTiles, scatterMeshes, type ChunkObjects, type IndexedPlacement } from './chunkObjects.ts';
-import { GROUND_MATERIALS, OBJECT_MATERIALS } from './objectMaterials.ts';
+import { GROUND_MATERIALS, OBJECT_MATERIALS, WALL_BATCH } from './objectMaterials.ts';
 import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectAnimation, type ObjectFacts } from './objectMeshes.ts';
 import { freezeMatrices } from './frozenMatrices.ts';
 import { releaseArraysOnUpload } from './releasedArrays.ts';
 import { groundAt } from './ground.ts';
 import { bandsOf, hasStructure, ownedLayoutOf, planChunkStructure, type ChunkStructure, type TopTexels } from './chunkStructure.ts';
-import type { RoofBox } from './roofs.ts';
+import type { PieceBox } from './batchSheet.ts';
 import type { ObjectsJob, StructureJob } from './chunkMesher.ts';
 import { MODEL_VOXEL_SIZE } from './worldScale.ts';
 
@@ -44,7 +44,7 @@ export interface WallPiece {
 
 export interface RoofView {
   readonly building: number;
-  readonly box: RoofBox;
+  readonly box: PieceBox;
   readonly batch: FadeBatch;
   readonly index: number;
   faded: boolean;
@@ -146,7 +146,6 @@ export class ChunkView {
   private readonly topTextures: DataTexture[] = [];
   private readonly topMaterials: MeshLambertMaterial[] = [];
   private wallTops: TopMaterials | null = null;
-  private roofTops: TopMaterials | null = null;
   private nextStep = 0;
   private readonly separateObjects: boolean;
   private readonly objectLights = new Map<InstanceId, LightSource[]>();
@@ -310,10 +309,6 @@ export class ChunkView {
       const texture = this.topTexture(structure.wallTops);
       this.wallTops = { material: this.topMaterial(texture, false), fadedMaterial: this.topMaterial(texture, true) };
     }
-    if (structure.roofTops) {
-      const texture = this.topTexture(structure.roofTops);
-      this.roofTops = { material: this.topMaterial(texture, false), fadedMaterial: this.topMaterial(texture, true) };
-    }
     const floor = createVoxelObject(structure.floor, { castShadow: false, materials: GROUND_MATERIALS });
     floor.name = 'floor';
     this.root.add(floor);
@@ -322,12 +317,14 @@ export class ChunkView {
   private addWallBand(band: number): void {
     const walls = this.structure?.walls[band];
     if (walls && walls.parts.count > 0) this.addBatch('walls', walls.tiles, new FadeBatch(walls.parts, {}, this.wallTops), this.walls);
+    const buildings = this.structure?.buildings[band];
+    if (buildings && buildings.parts.count > 0) this.addBatch('buildings', buildings.tiles, new FadeBatch(buildings.parts, WALL_BATCH), this.walls);
   }
 
   private addRoofs(): void {
     const roofs = this.structure?.roofs;
     if (!roofs || roofs.parts.count === 0) return;
-    const batch = new FadeBatch(roofs.parts, {}, this.roofTops);
+    const batch = new FadeBatch(roofs.parts, WALL_BATCH);
     batch.root.name = 'roofs';
     this.root.add(batch.root);
     this.batches.push(batch);

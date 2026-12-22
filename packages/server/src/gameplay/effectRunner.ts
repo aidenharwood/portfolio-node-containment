@@ -34,6 +34,7 @@ export interface EffectHost {
   raiseQuestEvent(player: Player, event: QuestEvent): void;
   relaySignal(player: Player, effect: Extract<GameEffect, { type: 'relaySignal' }>): void;
   teleport(player: Player, location: WorldLocation): void;
+  climb(player: Player, storeys: number, objectInstanceId?: string): boolean;
   notify(player: Player, tone: NoticeTone, text: string): void;
   openShop(player: Player, shopId: string, vendorInstanceId: string | null): void;
   dropToGround(owner: Player, itemId: string, quantity: number, position: TilePoint): void;
@@ -82,6 +83,9 @@ export class EffectRunner {
         return this.host.notify(player, 'info', effect.text);
       case 'teleport':
         return this.teleport(player, effect.districtId, effect.position);
+      case 'climb':
+        if (!this.host.climb(player, effect.storeys, objectInstanceId)) this.host.notify(player, 'warning', 'That way is closed.');
+        return;
       case 'openShop':
         return this.host.openShop(player, effect.shopId, objectInstanceId ?? player.dialogue?.npcInstanceId ?? null);
       case 'openCrafting':

@@ -1,4 +1,4 @@
-import { TILE_KINDS, type RegionId, type TileKindId } from '@containment/shared';
+import { isBuildingWall, TILE_KINDS, type RegionId, type TileKindId, type WallMaterialId } from '@containment/shared';
 import { Color, SRGBColorSpace } from 'three';
 import { noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMPTY } from '../voxel/voxelKinds.ts';
@@ -8,6 +8,7 @@ import { groundTint } from '../world/groundLooks.ts';
 import { buildTileVolume } from '../world/levelVoxels.ts';
 import type { OwnedLayout } from '../world/ownedLayout.ts';
 import { WATER_PALETTE } from '../world/liquidSurface.ts';
+import { ROOF_HUES, WALL_PALETTE } from '../world/wallPalette.ts';
 import { FLOOR_LAYERS, TILE_RESOLUTION, ZONE_VOLUME_HEIGHT, ZONE_VOXEL_SIZE } from '../world/worldScale.ts';
 
 export type Rgb = [number, number, number];
@@ -74,9 +75,23 @@ function neutralOf(kind: TileKindId, region: RegionId | undefined): Neutral {
   const known = NEUTRALS.get(key);
   if (known) return known;
   const land = landPaletteOf(region);
-  const neutral = TILE_KINDS[kind].structure === 'wall' ? wallNeutral(kind, region, land) : groundNeutral(kind, land);
+  const neutral = isBuildingWall(kind) ? averaged([linearOf(WALL_PALETTE[kind].cap)], land) : TILE_KINDS[kind].structure === 'wall' ? wallNeutral(kind, region, land) : groundNeutral(kind, land);
   NEUTRALS.set(key, neutral);
   return neutral;
+}
+
+function linearOf(hex: number): Rgb {
+  scratch.setHex(hex);
+  return [scratch.r, scratch.g, scratch.b];
+}
+
+const ROOFS = new Map<WallMaterialId, Rgb>();
+
+export function farRoofColor(material: WallMaterialId, out: Rgb): Rgb {
+  const roof = ROOFS.get(material) ?? linearOf(ROOF_HUES[material]);
+  ROOFS.set(material, roof);
+  for (let channel = 0; channel < 3; channel++) out[channel] = roof[channel] as number;
+  return out;
 }
 
 function averaged(samples: readonly Rgb[], land: LandPalette): Neutral {

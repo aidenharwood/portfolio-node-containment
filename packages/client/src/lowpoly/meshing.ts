@@ -195,16 +195,18 @@ const SIDE_SHARE = 0.3;
 const GROUND_REACH = 0.5;
 const GROUND_DARKNESS = 0.24;
 
+export function standingShade(rise: number, front: number, above: number): number {
+  const lateral = Math.sqrt(Math.max(0, 1 - rise * rise)) * SIDE_SHARE + front * FRONT_SHARE;
+  const low = rise > 0.6 ? 0 : 1 - Math.min(1, Math.max(0, above) / GROUND_REACH);
+  return Math.max(FORM_FLOOR, FORM_AMBIENT + FORM_CONTRAST * (rise * FORM_LIGHT.y + lateral)) ** DISPLAY_GAMMA * (1 - low * GROUND_DARKNESS);
+}
+
 export function bakeStandingShade(mesh: ModelMesh): void {
   for (const part of [mesh.solid, mesh.glass]) {
     if (!part) continue;
     const colour = part.geometry.getAttribute('color') as BufferAttribute;
     for (let index = 0; index < colour.count; index++) {
-      const rise = part.restNormal[index * 3 + 1]!;
-      const front = part.restNormal[index * 3 + 2]!;
-      const lateral = Math.sqrt(Math.max(0, 1 - rise * rise)) * SIDE_SHARE + front * FRONT_SHARE;
-      const low = rise > 0.6 ? 0 : 1 - Math.min(1, Math.max(0, part.restPosition[index * 3 + 1]!) / GROUND_REACH);
-      const shade = Math.max(FORM_FLOOR, FORM_AMBIENT + FORM_CONTRAST * (rise * FORM_LIGHT.y + lateral)) ** DISPLAY_GAMMA * (1 - low * GROUND_DARKNESS);
+      const shade = standingShade(part.restNormal[index * 3 + 1]!, part.restNormal[index * 3 + 2]!, part.restPosition[index * 3 + 1]!);
       colour.setXYZ(index, colour.getX(index) * shade, colour.getY(index) * shade, colour.getZ(index) * shade);
     }
     colour.needsUpdate = true;

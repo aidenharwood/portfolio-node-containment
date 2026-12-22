@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GAME_CONTENT, isBuildingWall, isOutdoorFloor, LAND_GROUND_ROOM, TILE_KINDS, type ResolvedLevel, type TileKindId, type TilePoint, type TileRect } from '@containment/shared';
 import { interiorMaskOf, ownedLayoutOf } from '../src/render/world/chunkStructure.ts';
-import { buildTileVolume, createTileVolume, facesOutdoors, massingAt, tileBase, type Side } from '../src/render/world/levelVoxels.ts';
+import { buildTileVolume, createTileVolume, massingAt, tileBase } from '../src/render/world/levelVoxels.ts';
 import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
 import { towerBlockAt, towerShellAt, towerTopAt } from '../src/render/world/towerMassing.ts';
-import { WALL_PALETTE } from '../src/render/world/wallPalette.ts';
+import { styleOf } from '../src/render/world/buildingWalls.ts';
+import { exposureAt, facesOutdoors, type Side } from '../src/render/world/wallFaces.ts';
 import { FLOOR_LAYERS, STEP_VOXELS, TILE_RESOLUTION, WALL_LAYERS, ZONE_MESH_ORIGIN, ZONE_VOLUME_HEIGHT, ZONE_VOXEL_SIZE } from '../src/render/world/worldScale.ts';
 import { VOXEL_EMISSIVE, VOXEL_EMPTY } from '../src/render/voxel/voxelKinds.ts';
 
@@ -86,31 +87,30 @@ test('every outer face of every overworld building gets its exterior finish what
   assert.ok(padded > 3000, String(padded));
 });
 
-const FACE_COLUMN: Readonly<Record<Side, readonly [number, number]>> = { north: [3, 0], south: [3, R - 1], west: [0, 3], east: [R - 1, 3] };
-
-const jitteredFrom = (color: number, base: number, reach: number): boolean => {
-  const shift = (channel: number): number => ((color >> channel) & 255) - ((base >> channel) & 255);
-  return shift(16) === shift(8) && shift(8) === shift(0) && Math.abs(shift(0)) <= reach;
-};
-
-test('walls facing a concrete, soil or plating pad are painted with the exterior plinth, not the interior skirting', () => {
-  let painted = 0;
+test('a wall wears its street finish toward a concrete, soil or plating pad and its room finish inside', () => {
+  let outside = 0;
+  let inside = 0;
   for (const rect of buildings) {
-    const { outer } = facesOf(rect);
-    for (const side of SIDES) {
-      const run = outer.filter((face) => face.side === side && drawn(face) && !isOutdoorFloor(owned.tileAt(face.beside)));
-      const face = run[Math.floor(run.length / 2)];
-      if (!face) continue;
-      const material = owned.tileAt(face.wall);
+    const { outer, inner } = facesOf(rect);
+    for (const { wall, beside } of outer.filter(drawn)) {
+      const material = owned.tileAt(wall);
+      if (!isBuildingWall(material) || isOutdoorFloor(owned.tileAt(beside))) continue;
+      const exposure = exposureAt(owned, wall.x, wall.y, beside.x, beside.y);
+      assert.equal(exposure, 'air');
+      assert.equal(styleOf(owned, material, exposure, owned.tileAt(beside)), material === 'wall' ? 'directorate' : material);
+      outside++;
+    }
+    for (const { wall, beside } of inner.filter(drawn)) {
+      const material = owned.tileAt(wall);
       if (!isBuildingWall(material)) continue;
-      const volume = buildTileVolume(owned, { x: face.wall.x, y: face.wall.y, width: 1, height: 1 });
-      const [lx, lz] = FACE_COLUMN[face.side];
-      const color = volume.colorAt(face.wall.x * R + lx, tileBase(owned, face.wall.x, face.wall.y) + FLOOR_LAYERS, face.wall.y * R + lz);
-      assert.ok(jitteredFrom(color, WALL_PALETTE[material].plinth, 8), `${material} ${face.wall.x},${face.wall.y} ${side}: #${color.toString(16)}`);
-      painted++;
+      const exposure = exposureAt(owned, wall.x, wall.y, beside.x, beside.y);
+      assert.equal(exposure, 'room');
+      assert.ok(['facility', 'home', 'shop'].includes(styleOf(owned, material, exposure, owned.tileAt(beside))));
+      inside++;
     }
   }
-  assert.ok(painted > 150, String(painted));
+  assert.ok(outside > 3000, String(outside));
+  assert.ok(inside > 5000, String(inside));
 });
 
 const sampleOf = (rows: readonly string[]): OwnedLayout => {
