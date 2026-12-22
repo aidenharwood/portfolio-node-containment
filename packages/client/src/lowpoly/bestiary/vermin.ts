@@ -58,6 +58,7 @@ const SCRAP = {
 const SCRAP_LIMBS: CrawlLimb = { hip: [22, 34, [25, 0, -25]], knee: [42, 50, [34, 0, -34]], foot: [55, [44, 1, -46]] };
 
 export const scrapCrawler = creature({
+  stride: 0.8,
   height: 0.62,
   reach: 0.85,
   bones: { body: [null, [0, 36, 0]], pincerL: ['body', [15, 28, 40]], pincerR: ['body', [-15, 28, 40]], aerial: ['body', [-22, 54, -34]], ...crawlBones(SCRAP_LIMBS) },

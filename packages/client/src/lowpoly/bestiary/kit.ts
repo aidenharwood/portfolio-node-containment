@@ -17,6 +17,10 @@ export const ease = (value: number): number => {
 };
 export const between = (from: number, to: number, share: number): number => from + (to - from) * share;
 
+export const IDLE_SECONDS = 12;
+const SECONDS_PER_TILE = 0.3;
+export const turning = (time: number, rounds = 1): number => (time / IDLE_SECONDS) * FULL * rounds;
+
 const WINDUP = -0.25;
 const STRIKE_KEYS = [[0, 0], [0.35, WINDUP], [0.45, 1], [0.6, 1], [1, 0]] as const;
 
@@ -46,6 +50,8 @@ export interface CreatureDesign {
   readonly accent: number | null;
   readonly muzzle: { readonly joint: number; readonly at: Point } | null;
   readonly model: () => ModelData;
+  readonly stride: number;
+  readonly tempo: number;
   readonly pose: (pose: Pose, moment: Moment) => void;
 }
 
@@ -152,6 +158,8 @@ export interface CreatureSpec<K extends string> {
   readonly spirit?: boolean;
   readonly accent?: number;
   readonly muzzle?: readonly [joint: NoInfer<K>, at: Point];
+  readonly stride: number;
+  readonly tempo?: number;
   readonly build: (b: ModelBuilder, on: (joint: NoInfer<K>, build: () => void) => void, joint: (name: NoInfer<K>) => number) => void;
   readonly act: (act: Act<NoInfer<K>>) => void;
 }
@@ -177,6 +185,8 @@ export function creature<K extends string>(spec: CreatureSpec<K>): CreatureDesig
     spirit: spec.spirit ?? false,
     accent: spec.accent ?? null,
     muzzle: spec.muzzle ? { joint: jointOf(spec.muzzle[0]), at: spec.muzzle[1] } : null,
+    stride: spec.stride,
+    tempo: spec.tempo ?? SECONDS_PER_TILE,
     model: () => sculpt((b) => spec.build(b, (name, build) => void b.part(jointOf(name), build), jointOf)),
     pose: (pose, moment) => spec.act(act.begin(pose, moment)),
   };

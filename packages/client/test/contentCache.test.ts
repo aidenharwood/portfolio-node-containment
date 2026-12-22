@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PHYSIQUES, type WorldObjectModel } from '@containment/shared';
+import { Vector3 } from 'three';
 import { Archive, ArchiveWriter } from '../src/cache/archive.ts';
 import { builtPiece, HUMAN_CLIPS, PIECES } from '../models/people.ts';
 import { PIECES as PIECES_OF_THE_CITY } from '../models/pieces.ts';
 import { library } from '../src/cache/library.ts';
 import { decode, encode, flag, kinds, list, maybe, oneOf, real, record, row, signed, text, whole } from '../src/cache/schema.ts';
+import { BESTIARY } from '../src/lowpoly/bestiary/index.ts';
+import { strikeAt, type Moment } from '../src/lowpoly/bestiary/kit.ts';
 import { HUMANOID } from '../src/lowpoly/figure.ts';
-import { clipOf, type Clip } from '../src/lowpoly/pose.ts';
+import { UNITS_PER_TILE } from '../src/lowpoly/model.ts';
+import { clipOf, jointMatrices, layPose, Pose, sampleClip, type Clip } from '../src/lowpoly/pose.ts';
 import { PROPS } from '../src/lowpoly/props/index.ts';
 import { propGlow, propHeight } from '../src/lowpoly/props/outline.ts';
 import { SURFACES } from '../src/lowpoly/surfaces.ts';
@@ -102,4 +106,38 @@ test('every piece a wall, a roof, a fence or the harbour asks for is in the cach
   const asked = new Set(faces.map(({ piece }) => piece));
   for (const piece of asked) assert.ok(PIECES_OF_THE_CITY.has(piece), piece);
   assert.ok(asked.size > 110, `${asked.size} pieces of wall`);
+});
+
+const JITTERY: ReadonlySet<string> = new Set(['staticVeil']);
+
+test('creatures move from their clips as they were designed to, on every joint', () => {
+  const still: Moment = { time: 0, travelled: 0, pace: 0, strike: 0, hurt: 0, dying: 0 };
+  for (const [name, design] of Object.entries(BESTIARY)) {
+    const [creature, skeleton] = [library().creature(name), library().skeleton(name)];
+    assert.deepEqual(library().model(creature.model), design.model(), name);
+    assert.deepEqual(skeleton, design.skeleton, name);
+    const joints = skeleton.joints.length;
+    const slack = JITTERY.has(name) ? 0.12 : 0.05;
+    const check = (moment: Partial<Moment>, clip: string | null, share: number): void => {
+      const [wanted, shown] = [new Pose(joints), new Pose(joints)];
+      design.pose(wanted, { ...still, ...moment });
+      sampleClip(library().clip(name, 'idle'), moment.time! * 1000, shown);
+      if (clip) layPose(shown, sampleClip(library().clip(name, clip), share * library().clip(name, clip).length, new Pose(joints)));
+      const [expected, drawn] = [jointMatrices(skeleton, wanted, []), jointMatrices(skeleton, shown, [])];
+      skeleton.joints.forEach(({ pivot }, joint) => {
+        const at = new Vector3(...pivot).divideScalar(UNITS_PER_TILE);
+        const off = at.clone().applyMatrix4(expected[joint]!).distanceTo(at.clone().applyMatrix4(drawn[joint]!));
+        assert.ok(off <= slack, `${name} joint ${joint} is ${off.toFixed(3)} tiles off at ${share} of its ${clip ?? 'idle'}`);
+      });
+    };
+    for (let step = 0; step < 24; step++) {
+      const share = step / 24;
+      const travelled = share * design.stride;
+      check({ time: share * 10 }, null, share);
+      check({ time: travelled * design.tempo, travelled, pace: 1 }, 'walk', share);
+      check({ time: share * 0.9, strike: strikeAt(share) }, 'strike', share);
+      check({ time: share * 0.35, hurt: Math.sin(share * Math.PI) }, 'hurt', share);
+      check({ time: share * 0.9, dying: share }, 'death', share);
+    }
+  }
 });

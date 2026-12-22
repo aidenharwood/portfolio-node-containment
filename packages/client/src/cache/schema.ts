@@ -14,6 +14,7 @@ type Row<C extends readonly Codec<unknown>[]> = { readonly [I in keyof C]: Value
 
 export const whole: Codec<number> = { write: (writer, value) => writer.varint(value), read: (reader) => reader.varint() };
 export const signed: Codec<number> = { write: (writer, value) => writer.signed(value), read: (reader) => reader.signed() };
+export const fixed = (steps: number): Codec<number> => ({ write: (writer, value) => writer.signed(Math.round(value * steps)), read: (reader) => reader.signed() / steps });
 export const real: Codec<number> = { write: (writer, value) => writer.f32(value), read: (reader) => reader.f32() };
 export const byte: Codec<number> = { write: (writer, value) => writer.byte(value), read: (reader) => reader.byte() };
 export const text: Codec<string> = { write: (writer, value) => writer.text(value), read: (reader) => reader.text() };

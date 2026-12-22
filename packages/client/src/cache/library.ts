@@ -4,7 +4,7 @@ import { decodeModel } from '../lowpoly/codec.ts';
 import type { ModelData } from '../lowpoly/model.ts';
 import { clipOf, type Clip } from '../lowpoly/pose.ts';
 import { Archive, type IndexName } from './archive.ts';
-import { CONFIG, TEXTURE_IMAGE, type Place, type PropLook, type TextureImage, type Wearable } from './records.ts';
+import { CONFIG, TEXTURE_IMAGE, type Creature, type Place, type PropLook, type TextureImage, type Wearable } from './records.ts';
 import { decode, type Codec, type ValueOf } from './schema.ts';
 
 function kept<K, V>(known: Map<K, V>, key: K, make: () => V): V {
@@ -23,6 +23,7 @@ export class Library {
   private readonly clips = new Map<string, Clip>();
   private readonly props: ReadonlyMap<string, readonly PropLook[]>;
   private readonly worn: ReadonlyMap<string, Wearable>;
+  private readonly creatures: ReadonlyMap<string, Creature>;
   private readonly hands: ValueOf<typeof CONFIG.hands>;
 
   constructor(archive: Archive) {
@@ -30,6 +31,7 @@ export class Library {
     this.props = new Map(this.config('props').map(({ name, looks, variants }) => [name, variants.map((look) => looks[look]!)]));
     this.wearables = this.config('wearables');
     this.worn = new Map(this.wearables.map((wearable) => [wearable.key, wearable]));
+    this.creatures = new Map(this.config('creatures').map((creature) => [creature.name, creature]));
     this.hands = this.config('hands');
     this.font = this.config('font');
     this.textures = archive.groups('textures').map(({ id }) => decode(TEXTURE_IMAGE, archive.read('textures', id)));
@@ -55,6 +57,12 @@ export class Library {
     const look = variants?.[variant % variants.length];
     if (!look) throw new Error(`the content cache has no prop "${name}"`);
     return look;
+  }
+
+  creature(name: string): Creature {
+    const creature = this.creatures.get(name);
+    if (!creature) throw new Error(`the content cache has no creature called "${name}"`);
+    return creature;
   }
 
   wearable(key: string): Wearable {

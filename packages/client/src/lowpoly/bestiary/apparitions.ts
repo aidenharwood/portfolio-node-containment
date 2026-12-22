@@ -1,6 +1,6 @@
 import type { Point } from '../model.ts';
 import { disc, panelAt, patch, plate, slabLook } from '../hardware.ts';
-import { clear, creature, crisp, cube, each, gem, knock, limb, loft, over, shine, tint, type Slice } from './kit.ts';
+import { clear, creature, crisp, cube, each, FULL, gem, knock, limb, loft, over, shine, tint, turning, type Slice } from './kit.ts';
 
 const upright = (y: number, wide: number, front: number, back = front, z = 0, x = 0): Slice => ({ at: [x, y, z], wide, up: front, down: back });
 const FORWARD: Point = [0, 0, 1];
@@ -23,6 +23,7 @@ const VEIL_BANDS = ['band0', 'band1', 'band2', 'band3', 'band4', 'band5', 'band6
 const FACE_PROFILE: readonly (readonly [low: number, high: number, wide: number, front: number, back: number])[] = [[34, 46, 13, 15, 10], [48, 60, 20, 19, 13], [62, 74, 24, 18, 15], [76, 88, 27, 22, 16], [90, 102, 28, 20, 17], [104, 116, 26, 20, 16], [118, 130, 18, 13, 12]];
 
 export const staticVeil = creature({
+  stride: 4,
   height: 1.2,
   reach: 1.1,
   airborne: true,
@@ -94,6 +95,7 @@ const BARS = ['bar0', 'bar1', 'bar2', 'bar3', 'bar4'] as const;
 const BAR_SHAPES: readonly (readonly [x: number, y: number, z: number, wide: number, tilt: number])[] = [[-10, 126, -2, 66, -0.28], [14, 108, 10, 78, 0.12], [-16, 62, 12, 84, -0.1], [12, 44, -4, 62, 0.3], [2, 30, -8, 34, -0.2]];
 
 export const redaction = creature({
+  stride: 6,
   height: 1.2,
   reach: 1.2,
   airborne: true,
@@ -169,7 +171,7 @@ export const redaction = creature({
     const blink = Math.max(0, Math.sin(time * 1.1) - 0.965) * 28;
     const shut = Math.min(1, blink + 0.75 * coil + hurt + dying * 1.3);
     act.turn('lidTop', 0.62 * shut - 0.34 * spring).turn('lidLow', -0.62 * shut + 0.34 * spring);
-    act.turn('ringA', 0.35 * Math.sin(time * 0.9), 0.4 * Math.sin(time * 0.7), time * 0.5 + spring * 1.1 + travelled * 1.1).turn('ringB', 0.3 * Math.sin(time * 0.6 + 1), -0.35 * Math.sin(time * 0.8), -time * 0.34 - spring * 1.4 - travelled * 0.8);
+    act.turn('ringA', 0.35 * Math.sin(time * 0.9), 0.4 * Math.sin(time * 0.7), turning(time) + spring * 1.1 + travelled * (FULL / 6)).turn('ringB', 0.3 * Math.sin(time * 0.6 + 1), -0.35 * Math.sin(time * 0.8), -turning(time) - spring * 1.4 - travelled * (FULL / 6));
     BARS.forEach((name, index) => {
       const way = index % 2 ? 1 : -1;
       act.shift(name, way * (5 * Math.sin(time * (0.7 + index * 0.13) + index) + 14 * spring - 6 * coil + 30 * dying), 2 * Math.sin(time * 1.3 + index * 1.4), -pace * (7 + 5 * Math.sin(time * 6 - index * 1.3))).turn(name, 0, 0.08 * Math.sin(time * 0.9 + index), way * 0.2 * hurt);

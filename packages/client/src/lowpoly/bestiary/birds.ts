@@ -1,6 +1,6 @@
 import type { Point } from '../model.ts';
 import { barrel, panelAt, patch, plate, stencil } from '../hardware.ts';
-import { creature, crisp, gem, knock, limb, loft, shine, tint, wave, type Act } from './kit.ts';
+import { creature, crisp, FULL, gem, knock, limb, loft, shine, tint, wave, type Act } from './kit.ts';
 
 type BirdJoint = 'body' | 'neck' | 'head' | 'beak' | 'tail' | 'wingL' | 'wingR' | 'legL' | 'legR' | 'footL' | 'footR';
 
@@ -18,9 +18,12 @@ const BIRD_BONES = {
   footR: ['legR', [-6, 2.5, 1]],
 } as const satisfies Readonly<Record<BirdJoint, readonly [BirdJoint | null, Point]>>;
 
+const HOP = 0.62;
+const BEAT = 26;
+
 function flutter(act: Act<BirdJoint>, startle: number): void {
   const { pace, time, travelled, strike, hurt, dying } = act;
-  const hop = travelled / 0.62;
+  const hop = travelled / HOP;
   const rise = Math.abs(wave(hop / 2));
   knock(act, 'body', { lunge: 26, rise: 12, recoil: 9, sink: 15, roll: 1.25 });
   act.shift('body', 0, pace * 13 * rise, 0);
@@ -32,7 +35,7 @@ function flutter(act: Act<BirdJoint>, startle: number): void {
   act.turn('beak', 0.05 + 0.45 * Math.max(0, strike) + 0.35 * hurt);
   act.turn('tail', -0.12 * rise * pace + 0.06 * Math.sin(time * 2.7) - 0.3 * Math.max(0, strike));
   const spread = Math.min(1, pace * startle * (0.35 + 0.65 * rise) + Math.max(0, strike) + Math.max(0, -strike * 3) + hurt * 0.8 + dying);
-  const beat = Math.sin(time * 26);
+  const beat = Math.sin(time * BEAT);
   act.turn('wingL', 0, 0.95 * spread, spread * (1.25 + 0.55 * beat * (1 - dying)));
   act.turn('wingR', 0, -0.95 * spread, -spread * (1.25 + 0.55 * beat * (1 - dying)));
   const tuck = pace * rise * 0.9 + dying * 1.1;
@@ -59,6 +62,8 @@ const JAY = {
 };
 
 export const scrapMagpie = creature<BirdJoint>({
+  stride: HOP * 2,
+  tempo: (FULL * 2) / (BEAT * HOP * 2),
   height: 0.52,
   reach: 0.8,
   bones: BIRD_BONES,

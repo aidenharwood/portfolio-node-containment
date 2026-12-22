@@ -1,7 +1,7 @@
 import type { ModelBuilder } from '../builder.ts';
 import type { Point } from '../model.ts';
 import { barrel, decal, disc, panelAt, patch, plate, ribbon, slabLook, stencil, symbol, type Finish, type Outline, type Panel } from '../hardware.ts';
-import { creature, crisp, cube, each, ease, gem, knock, limb, loft, over, shine, strideAt, tint, wave, type Act } from './kit.ts';
+import { creature, crisp, cube, each, ease, FULL, gem, knock, limb, loft, over, shine, strideAt, tint, turning, wave, type Act } from './kit.ts';
 
 const METAL = {
   white: tint('#c9ced0'),
@@ -75,6 +75,7 @@ function march<K extends string>(act: Act<K | Foot | FootShin>, cycle: number, s
 const SENTRY: Quad = { hip: [24, 40, 22], knee: [40, 52, 36], foot: [48, 0, 44] };
 
 export const trainingDrone = creature({
+  stride: 0.85,
   height: 0.78,
   reach: 0.9,
   muzzle: ['gun', [0, 50, 58]],
@@ -131,6 +132,7 @@ export const trainingDrone = creature({
 const PERIMETER: Quad = { hip: [20, 36, 20], knee: [40, 50, 36], foot: [47, 0, 46] };
 
 export const needleTurret = creature({
+  stride: 1,
   height: 1.08,
   reach: 1.1,
   muzzle: ['gun', [0, 84, 62]],
@@ -192,7 +194,7 @@ export const needleTurret = creature({
     const [spring, coil] = [Math.max(0, strike), Math.max(0, -strike * 4)];
     act.turn('turret', 0.35 * ease(dying) + 0.2 * coil - 0.12 * spring, (1 - pace) * 0.9 * Math.sin(time * 0.55) * alert);
     act.shift('gun', 0, 0, -8 * spring - 5 * coil).turn('gun', -0.07 * spring + 0.3 * ease(dying));
-    act.turn('drum', act.travelled * 2 + time * 0.2 + Math.max(0, strike) * 1.4);
+    act.turn('drum', travelled * (FULL / 3) + turning(time, 1 / 3) + Math.max(0, strike) * 1.4);
     march(act, run, 0.85, 0.36);
   },
 });
@@ -214,6 +216,7 @@ const FRAME_BONES = {
 } as const satisfies Readonly<Record<string, readonly [string | null, Point]>>;
 
 export const riotFrame = creature<keyof typeof FRAME_BONES>({
+  stride: 1.7,
   height: 1.55,
   reach: 1.4,
   accent: 0xff5edc,
@@ -308,6 +311,7 @@ export const riotFrame = creature<keyof typeof FRAME_BONES>({
 const MONITOR_LEADS = ['leadA', 'leadB', 'leadC'] as const;
 
 export const monitor = creature({
+  stride: 1.8,
   height: 1.34,
   reach: 1.2,
   airborne: true,

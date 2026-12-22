@@ -1,8 +1,11 @@
-import { list, record, row, signed, type Codec, type ValueOf } from '../cache/schema.ts';
+import { fixed, list, record, row, signed, type Codec, type ValueOf } from '../cache/schema.ts';
 
 export const ANGLE_STEPS = 4096;
 
-export const SKELETON = record({ joints: list(record({ parent: signed, pivot: row(signed, signed, signed) })) });
+export const SHIFT_STEPS = 8;
+
+const units = fixed(SHIFT_STEPS);
+export const SKELETON = record({ joints: list(record({ parent: signed, pivot: row(units, units, units) })) });
 export type Skeleton = ValueOf<typeof SKELETON>;
 
 export type JointPose = readonly [number, number, number, number, number, number];
@@ -18,6 +21,7 @@ export interface Animation {
 }
 
 const CHANNELS = [0, 1, 2, 3, 4, 5] as const;
+const SCALES = [1, 1, 1, SHIFT_STEPS, SHIFT_STEPS, SHIFT_STEPS] as const;
 
 export const turnsToSteps = (turns: number): number => Math.round(turns * ANGLE_STEPS);
 
@@ -32,7 +36,7 @@ export const ANIMATION: Codec<Animation> = {
       for (const [joint, pose] of moved) {
         writer.varint(joint);
         writer.byte(CHANNELS.reduce<number>((mask, channel) => mask | (pose[channel] === 0 ? 0 : 1 << channel), 0));
-        for (const value of pose) if (value !== 0) writer.signed(value);
+        for (const channel of CHANNELS) if (pose[channel] !== 0) writer.signed(Math.round(pose[channel] * SCALES[channel]));
       }
     }
   },
@@ -43,7 +47,7 @@ export const ANIMATION: Codec<Animation> = {
       const moved = Array.from({ length: reader.varint() }, (): readonly [number, JointPose] => {
         const joint = reader.varint();
         const mask = reader.byte();
-        return [joint, CHANNELS.map((channel) => (mask & (1 << channel) ? reader.signed() : 0)) as unknown as JointPose];
+        return [joint, CHANNELS.map((channel) => (mask & (1 << channel) ? reader.signed() / SCALES[channel] : 0)) as unknown as JointPose];
       });
       return { duration, joints: new Map(moved) };
     });

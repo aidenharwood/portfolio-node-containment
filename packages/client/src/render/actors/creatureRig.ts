@@ -1,11 +1,12 @@
 import type { CreatureModel } from '@containment/shared';
 import { Color, Group, type Matrix4, Sphere, SRGBColorSpace, Vector3 } from 'three';
-import { BESTIARY } from '../../lowpoly/bestiary/index.ts';
-import { clamp, strikeAt, type CreatureDesign, type Moment } from '../../lowpoly/bestiary/kit.ts';
+import { library } from '../../cache/library.ts';
+import type { Creature } from '../../cache/records.ts';
+import type { Skeleton } from '../../lowpoly/animation.ts';
 import { linearOf } from '../../lowpoly/colour.ts';
 import { faceCountOf, UNITS_PER_TILE, type ModelData } from '../../lowpoly/model.ts';
-import { jointMatrices, Pose } from '../../lowpoly/pose.ts';
-import { STEP_PHASE_PER_TILE, swingCurve, type EntityPose, type EntityRig } from './entityRig.ts';
+import { jointMatrices, layPose, Pose, sampleClip, type Clip } from '../../lowpoly/pose.ts';
+import { STEP_PHASE_PER_TILE, type EntityPose, type EntityRig } from './entityRig.ts';
 import { JointSkeleton, skinLayers, SkinnedModel, type SkinnedLayer } from './skinnedModel.ts';
 
 const PACE_EASE = 9;
@@ -19,7 +20,7 @@ interface Pelt {
   readonly palette: readonly number[];
 }
 
-const pelts = new Map<CreatureModel, Pelt>();
+const pelts = new Map<string, Pelt>();
 let born = 0;
 
 function paletteOf(model: ModelData): readonly number[] {
@@ -35,15 +36,14 @@ function paletteOf(model: ModelData): readonly number[] {
   return [...area].sort(([, left], [, right]) => right - left).slice(0, PALETTE_COLOURS).map(([packed]) => linearOf(packed, colour).getHex(SRGBColorSpace));
 }
 
-const STILL: Moment = { time: 0, travelled: 0, pace: 0, strike: 0, hurt: 0, dying: 0 };
+const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 
-function peltOf(name: CreatureModel, design: CreatureDesign): Pelt {
+function peltOf({ name, model: id, height, reach }: Creature, skeleton: Skeleton): Pelt {
   let pelt = pelts.get(name);
   if (!pelt) {
-    const model = design.model();
-    const rest = new Pose(design.skeleton.joints.length);
-    design.pose(rest, STILL);
-    pelt = { layers: skinLayers(model, jointMatrices(design.skeleton, rest, []), new Sphere(new Vector3(0, design.height / 2, 0), design.reach + design.height / 2)), palette: paletteOf(model) };
+    const model = library().model(id);
+    const rest = sampleClip(library().clip(name, 'idle'), 0, new Pose(skeleton.joints.length));
+    pelt = { layers: skinLayers(model, jointMatrices(skeleton, rest, []), new Sphere(new Vector3(0, height / 2, 0), reach + height / 2)), palette: paletteOf(model) };
     pelts.set(name, pelt);
   }
   return pelt;
@@ -54,25 +54,30 @@ export class CreatureRig implements EntityRig {
   readonly height: number;
   readonly spirit: boolean;
   readonly accent?: number;
-  private readonly design: CreatureDesign;
+  private readonly creature: Creature;
+  private readonly bones: Skeleton;
   private readonly pelt: Pelt;
   private readonly body: SkinnedModel;
   private readonly skeleton: JointSkeleton;
   private readonly pose: Pose;
+  private readonly layer: Pose;
   private readonly matrices: Matrix4[] = [];
   private readonly sway = (born++ * SWAY_SPREAD) % SWAY_SPAN;
   private pace = 0;
   private lastTime: number | null = null;
 
   constructor(name: CreatureModel) {
-    this.design = BESTIARY[name];
-    const { height, spirit, accent, skeleton } = this.design;
+    this.creature = library().creature(name);
+    this.bones = library().skeleton(name);
+    const { height, spirit, accent } = this.creature;
     this.height = height;
     this.spirit = spirit;
     if (accent !== null) this.accent = accent;
-    this.pelt = peltOf(name, this.design);
-    this.skeleton = new JointSkeleton(skeleton.joints.length);
-    this.pose = new Pose(skeleton.joints.length);
+    this.pelt = peltOf(this.creature, this.bones);
+    const joints = this.bones.joints.length;
+    this.skeleton = new JointSkeleton(joints);
+    this.pose = new Pose(joints);
+    this.layer = new Pose(joints);
     this.body = new SkinnedModel(this.pelt.layers, this.skeleton);
     this.root.add(this.body.root);
     this.animate({ moving: false, walkPhase: 0, time: 0, attackProgress: null, hurtProgress: null });
@@ -84,19 +89,28 @@ export class CreatureRig implements EntityRig {
     this.lastTime = time;
     const goal = moving && dying === 0 ? 1 : 0;
     this.pace += (goal - this.pace) * clamp(elapsed * PACE_EASE);
-    this.design.pose(this.pose, {
-      time: time + this.sway,
-      travelled: walkPhase / STEP_PHASE_PER_TILE,
-      pace: this.pace,
-      strike: dying > 0 ? 0 : strikeAt(attackProgress),
-      hurt: dying > 0 ? 0 : swingCurve(hurtProgress),
-      dying,
-    });
-    this.skeleton.place(jointMatrices(this.design.skeleton, this.pose, this.matrices));
+    const strides = walkPhase / STEP_PHASE_PER_TILE / this.creature.stride;
+    sampleClip(this.clip('idle'), (time + this.sway) * 1000, this.pose);
+    this.lay('walk', strides - Math.floor(strides), this.pace);
+    if (dying > 0) this.lay('death', dying);
+    else {
+      if (attackProgress !== null) this.lay('strike', attackProgress);
+      if (hurtProgress !== null) this.lay('hurt', hurtProgress);
+    }
+    this.skeleton.place(jointMatrices(this.bones, this.pose, this.matrices));
+  }
+
+  private clip(name: string): Clip {
+    return library().clip(this.creature.name, name);
+  }
+
+  private lay(name: string, share: number, weight = 1): void {
+    const clip = this.clip(name);
+    layPose(this.pose, sampleClip(clip, clamp(share) * clip.length, this.layer), weight);
   }
 
   muzzle(out: Vector3): boolean {
-    const { muzzle } = this.design;
+    const { muzzle } = this.creature;
     if (!muzzle) return false;
     this.root.updateMatrixWorld(true);
     out.fromArray(muzzle.at).divideScalar(UNITS_PER_TILE).applyMatrix4(this.matrices[muzzle.joint]!).applyMatrix4(this.root.matrixWorld);

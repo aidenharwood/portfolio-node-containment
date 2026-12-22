@@ -36,6 +36,7 @@ export class ByteWriter {
   }
 
   signed(value: number): void {
+    if (!Number.isInteger(value)) throw new RangeError(`a signed number has to be whole, not ${value}`);
     this.varint(value < 0 ? -value * 2 - 1 : value * 2);
   }
 

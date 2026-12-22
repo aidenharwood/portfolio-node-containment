@@ -9,6 +9,7 @@ import { FONT } from '../src/lowpoly/signage.ts';
 import { SURFACES } from '../src/lowpoly/surfaces.ts';
 import { isLevelled } from '../src/lowpoly/textureIds.ts';
 import { paintSprite } from '../src/lowpoly/textures.ts';
+import { bakeCreatures } from './creatures.ts';
 import { bakePeople } from './people.ts';
 import { PIECES } from './pieces.ts';
 import { ModelShelf } from './shelf.ts';
@@ -54,6 +55,7 @@ export function bakeCache(): Uint8Array {
   bakeTextures(archive);
   archive.add('config', 'props', encode(CONFIG.props, bakeProps(shelf)));
   bakePeople(archive, shelf);
+  bakeCreatures(archive, shelf);
   for (const [name, build] of PIECES) archive.add('models', `piece/${name}`, encodeModel(build()));
   archive.add('config', 'font', encode(CONFIG.font, FONT));
   for (const [icon, build] of ITEM_MODELS) archive.add('models', `item/${icon}`, encodeModel(build()));
