@@ -29,7 +29,7 @@ const SIGN_OUT = 0.56;
 const UP: Point = [0, 1, 0];
 
 const DECKS: Readonly<Record<FlatStyle, Sheeting>> = {
-  directorate: { layer: TEXTURE.paintwork, colour: inkOn(ROOF_HUES.wall, TEXTURE.paintwork) },
+  corporate: { layer: TEXTURE.paintwork, colour: inkOn(ROOF_HUES.wall, TEXTURE.paintwork) },
   cladding: { layer: TEXTURE.sheeting, colour: inkOn(ROOF_HUES.cladding, TEXTURE.sheeting) },
   blockwork: { layer: TEXTURE.membrane, colour: inkOn(ROOF_HUES.blockwork, TEXTURE.membrane) },
 };
@@ -106,7 +106,7 @@ function skirts(roof: RoofLayer): void {
   const { building, into } = roof;
   for (const { x, y, top, kind } of building.walls) {
     if (kind === 'track' || top >= building.eaves || !roof.within(x, y)) continue;
-    const style = isBuildingWall(kind) ? (kind === 'wall' ? 'directorate' : kind) : building.material === 'wall' ? 'directorate' : building.material;
+    const style = isBuildingWall(kind) ? (kind === 'wall' ? 'corporate' : kind) : building.material === 'wall' ? 'corporate' : building.material;
     const sheeting: Sheeting = { layer: SKINS[style], colour: toneOf(style, building.id) };
     SIDES.forEach((side) => {
       const [dx, dy] = OUTWARD[side];
@@ -249,6 +249,6 @@ export function layRoof(into: BatchSheet, layout: OwnedLayout, building: RoofBui
   skirts(roof);
   const { material } = building;
   if (material === 'brick' && !roof.loaded) pitchedRoof(roof);
-  else flatRoof(roof, material === 'wall' ? 'directorate' : material === 'cladding' ? 'cladding' : 'blockwork');
+  else flatRoof(roof, material === 'wall' ? 'corporate' : material === 'cladding' ? 'cladding' : 'blockwork');
   if (!roof.sealed) nameSign(roof, layout);
 }

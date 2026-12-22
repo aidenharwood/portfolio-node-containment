@@ -20,17 +20,10 @@ const CLOUD_COVER = 0.8;
 const CLOUD_DAY_LIFT = 0.55;
 const CLOUD_SHADE = 0.8;
 const CLOUD_NIGHT_GLOW = 1.3;
-const ARCH_DAY = 0.2;
-const ARCH_NIGHT = 0.9;
-const ARCH_DAY_LIFT = 0.45;
-const ARCH_BASE = MathUtils.degToRad(2.2);
-const ARCH_SPREAD = MathUtils.degToRad(0.8);
 const WHITE = new Color(1, 1, 1);
 const AZURE = new Color(0.48, 0.63, 0.79);
 const SUN_WARM = new Color(1, 0.93, 0.82);
 const MOON_COOL = new Color(0.6, 0.68, 0.84);
-const ARCH_NIGHT_COLOR = new Color(0.37, 0.39, 0.54);
-const CITY_LIGHTS = new Color(1, 0.78, 0.5);
 
 export interface SkyLook {
   readonly horizon: Color;
@@ -39,13 +32,10 @@ export interface SkyLook {
   readonly sun: Color;
   readonly cloudLit: Color;
   readonly cloudShade: Color;
-  readonly arch: Color;
-  readonly lights: Color;
   open: number;
   night: number;
   spread: number;
   clouds: number;
-  archShow: number;
 }
 
 export const createSkyLook = (): SkyLook => ({
@@ -55,18 +45,11 @@ export const createSkyLook = (): SkyLook => ({
   sun: new Color(),
   cloudLit: new Color(),
   cloudShade: new Color(),
-  arch: new Color(),
-  lights: new Color(),
   open: 0,
   night: 0,
   spread: DAY_SPREAD,
   clouds: 0,
-  archShow: 0,
 });
-
-export const ARCH_SHAPE = { base: ARCH_BASE, spread: ARCH_SPREAD } as const;
-
-export const ringHalfWidth = (elevation: number): number => ARCH_BASE + ARCH_SPREAD * Math.max(Math.sin(elevation), 0);
 
 export const displayLuma = (color: Color): number => color.r * LUMA.r + color.g * LUMA.g + color.b * LUMA.b;
 
@@ -106,8 +89,5 @@ export function skyLookFor(ambience: BlendedAmbience, night: number, into: SkyLo
   into.clouds = CLOUD_COVER * open;
   into.cloudLit.copy(into.horizon).lerp(WHITE, CLOUD_DAY_LIFT).lerp(scratch.copy(into.horizon).multiplyScalar(CLOUD_NIGHT_GLOW), night);
   into.cloudShade.copy(into.cloudLit).multiplyScalar(CLOUD_SHADE).lerp(scratch.copy(into.zenith).lerp(into.horizon, 0.5), night);
-  into.arch.copy(into.horizon).lerp(WHITE, ARCH_DAY_LIFT).lerp(ARCH_NIGHT_COLOR, night);
-  into.archShow = MathUtils.lerp(ARCH_DAY, ARCH_NIGHT, night) * open;
-  into.lights.copy(CITY_LIGHTS).multiplyScalar(night * open);
   return into;
 }

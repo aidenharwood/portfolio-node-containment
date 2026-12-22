@@ -286,7 +286,7 @@ const checkpointBarrier = prop((b, moving) => {
   cuboid(b, [-0.36, 0, 0], [0.34, 0.1, 0.42], 0.025, DARK);
   moulded(b, chamfered([-0.36, 0.55], [0.26, 0.9], 0.05), -0.14, 0.14, 0.03, ENAMEL);
   const face = south(-0.36, 0.55, 0.14);
-  mark(b, slide(face, 0, 0.07), 'directorate', { size: 0.12, weight: 0.026, lift: LIFT }, of('graphite'));
+  mark(b, slide(face, 0, 0.07), 'mcorp', { size: 0.12, weight: 0.026, lift: LIFT }, of('graphite'));
   hatchTape(b, slide(face, 0, -0.3), [0, 0], [0.2, 0.12]);
   louvres(b, face, [0, -0.12], [0.16, 0.12], 3, of('graphiteDeep'), LIFT);
   cuboid(b, [0.42, 0, 0], [0.18, 0.06, 0.26], 0, DARK);
@@ -348,7 +348,7 @@ const floodMast = prop((b, moving) => {
   hatchTape(b, south(0, 0.08, 0.28), [0, 0], [0.5, 0.08]);
   hull(b, [ringAt(0, 0.16, 0, 0.13), ringAt(0, 0.5, 0, 0.1), ringAt(0, 2.5, 0, 0.065)], byFacing(STEEL), [null, of('steelLight')]);
   const box = bolted(b, south(0, 0.86, 0.09), [0, 0], [0.24, 0.32], 0.1, 0.02, SOFT);
-  mark(b, box, 'directorate', { y: 0.04, size: 0.1, weight: 0.022, lift: LIFT }, of('ink'));
+  mark(b, box, 'mcorp', { y: 0.04, size: 0.1, weight: 0.022, lift: LIFT }, of('ink'));
   glint(b, box, [0, -0.09], [0.14, 0.03], 'green');
   for (let rung = 0; rung < 6; rung++) slab(b, [-0.1, 1.2 + rung * 0.2, -0.12], [0.1, 1.225 + rung * 0.2, -0.09], 0, of('steelLight'));
   slab(b, [-0.46, 2.4, -0.06], [0.46, 2.5, 0.06], 0.02, slabLook(DARK));
@@ -375,7 +375,7 @@ const holoBillboard = prop((b, moving) => {
   const shows = (from: number): PropMotion => both(turns(0.13, from), drift('y', 0.015, 1.4));
   moving([0, 1.825, 0], shows(0), (part) => {
     for (const panel of [south(0, 0, 0.02), north(0, 0, -0.02)]) {
-      mark(part, slide(panel, 0, 0.2), 'directorate', { size: 0.5, weight: 0.1, lift: 0 }, lit('cyan'));
+      mark(part, slide(panel, 0, 0.2), 'mcorp', { size: 0.5, weight: 0.1, lift: 0 }, lit('cyan'));
       outlined(part, panel, [0, 0.2], [0.94, 0.84], 0.12, 0.026, lit('cold'), 0);
       for (const [row, wide] of [0.84, 0.6, 0.72].entries()) patch(part, panel, [0, -0.36 - row * 0.12], [wide, 0.05], lit(row === 1 ? 'orange' : 'cyan'), 0);
     }
@@ -426,7 +426,7 @@ const shopAwning = prop((b, _moving, variant) => {
 
 const securityCamera = prop((b, moving) => {
   const plateFace = bolted(b, onWall(0, 1.66), [0, 0], [0.28, 0.34], 0.07, 0.025, DARK);
-  mark(b, plateFace, 'directorate', { y: -0.1, size: 0.07, weight: 0.018, lift: LIFT }, of('ink'));
+  mark(b, plateFace, 'mcorp', { y: -0.1, size: 0.07, weight: 0.018, lift: LIFT }, of('ink'));
   pipe(b, [[0, 1.74, WALL + 0.06], [0, 1.76, WALL + 0.3]], { radius: 0.032, sides: 5, paint: of('steel') });
   cable(b, [0.09, 1.8, WALL + 0.04], [0.04, 1.72, WALL + 0.34], 0.1, 0.014, of('rubber'), 4);
   moving([0, 1.7, WALL + 0.34], sway('y', 0.5, 0.45), (part) => part.at({ pitch: 0.36 }, () => {
@@ -449,7 +449,7 @@ const noticeBoard = prop((b, _moving, variant) => {
   const notice = slide(board, -0.17 + dice(-0.02, 0.02), 0.12, LIFT);
   patch(b, notice, [0, 0], [0.3, 0.38], of('ink'), LIFT);
   patch(b, notice, [0, 0.14], [0.3, 0.1], of('hazard'), LIFT * 2);
-  mark(b, slide(notice, 0, 0.14), 'directorate', { size: 0.06, weight: 0.014, lift: LIFT * 3 }, of('graphite'));
+  mark(b, slide(notice, 0, 0.14), 'mcorp', { size: 0.06, weight: 0.014, lift: LIFT * 3 }, of('graphite'));
   for (const [row, wide] of [0.22, 0.24, 0.16].entries()) patch(b, notice, [0, 0.03 - row * 0.065], [wide, 0.026], of('graphite'), LIFT * 2);
   paper(b, slide(board, 0.2, 0.16 + dice(-0.03, 0.03), LIFT), [0, 0], [0.2, 0.26], 3, 'teal');
   paper(b, slide(board, 0.18 + dice(-0.02, 0.02), -0.2, LIFT), [0, 0], [0.24, 0.22], 2, 'crimson');
@@ -463,7 +463,7 @@ const siteSign = prop((b, moving) => {
   moulded(b, chamfered([0, 1.24], [0.94, 1.1], 0.06), -0.06, 0.06, 0.02, ENAMEL);
   for (const panel of [south(0, 1.24, 0.06), north(0, 1.24, -0.06)]) {
     patch(b, panel, [0, 0.4], [0.86, 0.2], of('hazard'), LIFT);
-    mark(b, slide(panel, 0, 0.12), 'directorate', { size: 0.24, weight: 0.05, lift: LIFT }, of('graphite'));
+    mark(b, slide(panel, 0, 0.12), 'mcorp', { size: 0.24, weight: 0.05, lift: LIFT }, of('graphite'));
     for (const [row, wide] of [0.68, 0.6, 0.7, 0.44].entries()) {
       patch(b, panel, [-0.36, -0.12 - row * 0.09], [0.04, 0.04], of('crimson'), LIFT);
       patch(b, panel, [-0.31 + wide / 2, -0.12 - row * 0.09], [wide, 0.03], of('graphiteLight'), LIFT);

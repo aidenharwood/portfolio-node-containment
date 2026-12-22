@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildDistrict, chunkOf, type DistrictLayout } from '@containment/shared';
-import { FIXTURE_CONTENT as GAME_CONTENT, FIXTURE_CONTEXT, FIXTURE_LAND, FIXTURE_LEVEL_RECIPES, FIXTURE_WILDS_LAYOUTS } from '@containment/shared/fixtures';
+import { chunkOf, type DistrictDefinition } from '@containment/shared';
+import { FIXTURE_CONTENT as GAME_CONTENT } from '@containment/shared/fixtures';
 import { contentWith } from '../src/editor/contentWith.ts';
 import { previewZone, zoneOfLevel } from '../src/editor/previewLevel.ts';
 import { chunkSignature, objectChanges } from '../src/render/world/chunkSignature.ts';
@@ -66,22 +66,18 @@ test('an editable scene swaps a moved object in place without rebuilding its chu
   }
 });
 
-test('a chunk wholly in the margin keeps its signature through a district edit elsewhere', () => {
-  const layout = FIXTURE_WILDS_LAYOUTS.get('fx-wild-east') as DistrictLayout;
-  const changed: DistrictLayout = {
-    ...layout,
-    tiles: [...layout.tiles, { x: 5, y: 5, tile: 'brick' }],
-    objects: [...layout.objects, { id: 'wild-east-extra-crate', object: 'crate', at: { room: 'ground', dx: 4, dy: 4 } }],
-  };
-  const edited = contentWith(GAME_CONTENT, new Map([['fx-wild-east', { layout: changed, district: buildDistrict(changed, FIXTURE_LAND) }]]), FIXTURE_LEVEL_RECIPES, FIXTURE_CONTEXT.hollowOf);
-  const before = zoneOfLevel(GAME_CONTENT, GAME_CONTENT.levels.get('fx-wilds') as never);
-  const after = zoneOfLevel(edited, edited.levels.get('fx-wilds') as never);
-  const signatureOf = (zone: ActiveZone, coord: { cx: number; cy: number }) => chunkSignature(zone, coord, planWallLighting(zone));
-  const edit = { cx: 2, cy: 0 };
+test('an edit in one district leaves the chunks elsewhere in the level alone', () => {
+  const outpost = GAME_CONTENT.districts.get('fx-outpost') as DistrictDefinition;
+  const map = outpost.map.map((row, y) => (y === 16 ? `${row.slice(0, 15)}K${row.slice(16)}` : row));
+  assert.notDeepEqual(map, outpost.map);
+  const edited = contentWith(GAME_CONTENT, new Map([['fx-outpost', { ...outpost, map }]]));
+  const before = zoneOfLevel(GAME_CONTENT, GAME_CONTENT.levels.get('fx-floor')!);
+  const after = zoneOfLevel(edited, edited.levels.get('fx-floor')!);
+  const signatureOf = (from: ActiveZone, coord: { cx: number; cy: number }) => chunkSignature(from, coord, planWallLighting(from));
+  const edit = chunkOf({ x: 105, y: 16 });
   assert.notEqual(signatureOf(before, edit).tiles, signatureOf(after, edit).tiles);
-  for (const margin of [{ cx: -1, cy: 0 }, { cx: -1, cy: -1 }, { cx: 0, cy: 1 }]) {
-    const a = signatureOf(before, margin);
-    const b = signatureOf(after, margin);
+  for (const elsewhere of [{ cx: 0, cy: 0 }, { cx: 1, cy: 0 }]) {
+    const [a, b] = [signatureOf(before, elsewhere), signatureOf(after, elsewhere)];
     assert.ok(a.tiles.length > 0);
     assert.equal(a.tiles, b.tiles);
     assert.equal(a.settle, b.settle);

@@ -72,7 +72,7 @@ export const DOOR_LOOKS = {
   cladding: { lintel: STEEL, wall: of('graphite'), rim: STEEL, rimOut: 0.07, jamb: STEEL, light: 'cyan', mark: plaque },
   blockwork: { lintel: STONE, wall: of('graphiteLight'), rim: STONE, rimOut: 0.07, jamb: STONE, light: 'warm' },
   brick: { lintel: STONE, wall: of('rustDeep'), rim: STONE, rimOut: 0.08, jamb: STONE, light: 'warm' },
-  directorate: { lintel: DARK, wall: of('graphite'), rim: SOFT, rimOut: 0.1, jamb: AMBER, light: 'amber', mark: chevrons },
+  corporate: { lintel: DARK, wall: of('graphite'), rim: SOFT, rimOut: 0.1, jamb: AMBER, light: 'amber', mark: chevrons },
   facility: { lintel: DARK, wall: of('graphite'), rim: SOFT, rimOut: 0.09, jamb: GREY, light: 'amber', mark: chevrons },
   flood: { lintel: STEEL, wall: of('graphiteDeep'), rim: STEEL, rimOut: 0.09, jamb: STEEL, light: 'cyan', mark: chevrons },
   clinic: { lintel: ENAMEL, wall: of('enamelDark'), rim: ENAMEL, rimOut: 0.08, jamb: ENAMEL, light: 'green', mark: wardCross },

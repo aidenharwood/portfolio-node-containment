@@ -1,13 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ResolvedLevel, TileKindId, TilePoint } from '@containment/shared';
-import { FIXTURE_CONTENT } from '@containment/shared/fixtures';
-import { zoneOfLevel } from '../src/editor/previewLevel.ts';
+import type { TileKindId, TilePoint } from '@containment/shared';
 import { NEON_RUN, rooflineNeonGlow } from '../src/render/world/wallFaces.ts';
 import { FACING_STEP, mountsIn, planWallLighting } from '../src/render/world/wallLights.ts';
 import type { ActiveZone } from '../src/state/worldState.ts';
+import { openField } from './support/fields.ts';
 
-const wilds = FIXTURE_CONTENT.levels.get('fx-wilds') as ResolvedLevel;
+const BORDER = 48;
+const [WEST, EAST] = ['west', 'east'] as const;
+const open = openField(96, 32).zone;
+const shared = [WEST, EAST].map((districtId) => ({ id: 'district', name: districtId, instanceId: districtId, districtId, rect: { x: 32, y: 0, width: 32, height: 32 }, safe: false }));
+const field: ActiveZone = {
+  ...open,
+  definition: { ...open.definition, areas: shared as never, layout: { ...open.definition.layout, districtAt: ({ x }) => (x < BORDER ? WEST : EAST) } },
+};
 
 const BUILDINGS = [
   { x: 36, y: 4, width: 8, height: 7 },
@@ -24,20 +30,16 @@ const builtAt = ({ x, y }: TilePoint): TileKindId | undefined => {
 };
 
 const zone = (material: TileKindId = 'brick'): ActiveZone => {
-  const base = zoneOfLevel(FIXTURE_CONTENT, wilds);
-  const scene = base.layout;
   const built = (point: TilePoint): TileKindId | undefined => {
     const kind = builtAt(point);
     return kind === 'brick' ? material : kind;
   };
-  return { ...base, layout: { ...scene, tileAt: (point) => built(point) ?? scene.tileAt(point) } };
+  return { ...field, layout: { ...field.layout, tileAt: (point) => built(point) ?? field.layout.tileAt(point) } };
 };
 
 const padded = (): ActiveZone => {
-  const base = zoneOfLevel(FIXTURE_CONTENT, wilds);
-  const scene = base.layout;
   const onPad = ({ x, y }: TilePoint): boolean => BUILDINGS.some((rect) => x >= rect.x - 2 && y >= rect.y - 2 && x < rect.x + rect.width + 2 && y < rect.y + rect.height + 2);
-  return { ...base, layout: { ...scene, tileAt: (point) => builtAt(point) ?? (onPad(point) ? 'concrete' : scene.tileAt(point)) } };
+  return { ...field, layout: { ...field.layout, tileAt: (point) => builtAt(point) ?? (onPad(point) ? 'concrete' : field.layout.tileAt(point)) } };
 };
 
 test('buildings on a concrete pad keep their sconces inside and spill window light onto the pad', () => {
@@ -51,15 +53,12 @@ test('buildings on a concrete pad keep their sconces inside and spill window lig
   assert.ok(fills.some(({ position }) => near(position, 1) && !inside(position) && built.layout.tileAt(position) === 'concrete'));
 });
 
-test('wall lights in a split square mount only on tiles their own district owns', () => {
+test('wall lights along a border between districts mount only on tiles their own district owns', () => {
   const built = zone();
-  const occupied = new Set(wilds.objects.map((placement) => `${placement.position.x},${placement.position.y}`));
-  const split = wilds.areas.filter((area) => area.districtId === 'fx-wild-gate-west' || area.districtId === 'fx-wild-gate-east');
-  assert.equal(split.length, 2);
-  for (const area of split) {
-    const mounts = mountsIn(built, area, occupied);
+  for (const area of shared) {
+    const mounts = mountsIn(built, area, new Set());
     assert.ok(mounts.length > 0, area.districtId);
-    for (const mount of mounts) assert.equal(wilds.layout.districtAt(mount.floor), area.districtId, `${mount.floor.x},${mount.floor.y}`);
+    for (const mount of mounts) assert.equal(field.definition.layout.districtAt(mount.floor), area.districtId, `${mount.floor.x},${mount.floor.y}`);
   }
   const { sconces } = planWallLighting(built);
   for (const rect of BUILDINGS) assert.ok(sconces.some(({ floor }) => floor.x > rect.x && floor.x < rect.x + rect.width - 1 && floor.y > rect.y && floor.y < rect.y + rect.height - 1));

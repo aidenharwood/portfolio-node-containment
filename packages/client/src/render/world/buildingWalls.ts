@@ -7,7 +7,7 @@ import { SURFACE_MEAN, TEXTURE } from '../../lowpoly/surfaces.ts';
 import { facilityFace, facilityPost } from '../../lowpoly/walls/facility.ts';
 import { backing, crown, FACE_INSET, ink, RIM_WIDTH, toned, TRAY_DROP, WALL_TOP, type FaceLayer } from '../../lowpoly/walls/face.ts';
 import { ROOM_POSTS, roomFace } from '../../lowpoly/walls/rooms.ts';
-import { directorateFace, directoratePost, STREET_POSTS, streetFace, windowIn, type StreetMaterial } from '../../lowpoly/walls/street.ts';
+import { corporateFace, corporatePost, STREET_POSTS, streetFace, windowIn, type StreetMaterial } from '../../lowpoly/walls/street.ts';
 import { worksFace, worksPost } from '../../lowpoly/walls/works.ts';
 import { noise3 } from '../voxel/palette.ts';
 import type { BatchSheet, StampPlace, Turn } from './batchSheet.ts';
@@ -21,7 +21,7 @@ import { STEP_HEIGHT } from './worldScale.ts';
 
 export const FACE_OUT = 0.5 - FACE_INSET;
 
-export type WallStyle = StreetMaterial | 'directorate' | 'facility' | 'flood' | 'clinic' | 'home' | 'shop';
+export type WallStyle = StreetMaterial | 'corporate' | 'facility' | 'flood' | 'clinic' | 'home' | 'shop';
 
 type Build = (b: ModelBuilder) => void;
 
@@ -31,7 +31,7 @@ const TONES: Readonly<Record<WallStyle, readonly Rgb[]>> = {
   cladding: inks('#3d4560', '#4a3a5e', '#2f4f5c', '#5a4038', '#3f4a44', '#54586a'),
   blockwork: inks('#565c70', '#5f5a68', '#4c5a60', '#6a6460'),
   brick: inks('#7a4a3a', '#6a3e3c', '#80583e', '#5c4248'),
-  directorate: inks('#c9ccc4'),
+  corporate: inks('#c9ccc4'),
   facility: inks('#ccd0c9'),
   flood: inks('#5a7484'),
   clinic: inks('#d3dad8'),
@@ -42,7 +42,7 @@ const TONES: Readonly<Record<WallStyle, readonly Rgb[]>> = {
 const POSTS: Readonly<Record<WallStyle, Build>> = {
   ...STREET_POSTS,
   ...ROOM_POSTS,
-  directorate: directoratePost,
+  corporate: corporatePost,
   facility: facilityPost,
   flood: worksPost(false),
   clinic: worksPost(true),
@@ -52,7 +52,7 @@ const BACKS: Readonly<Record<WallStyle, Paint>> = {
   cladding: toned('sheeting'),
   blockwork: toned('blocks'),
   brick: toned('brick'),
-  directorate: of('graphite'),
+  corporate: of('graphite'),
   facility: of('graphite'),
   flood: of('graphiteDeep'),
   clinic: of('graphite'),
@@ -60,13 +60,13 @@ const BACKS: Readonly<Record<WallStyle, Paint>> = {
   shop: toned('sheeting'),
 };
 
-export const SKINS: Readonly<Record<StreetMaterial | 'directorate', number>> = { cladding: TEXTURE.sheeting, blockwork: TEXTURE.blocks, brick: TEXTURE.brick, directorate: TEXTURE.paintwork };
+export const SKINS: Readonly<Record<StreetMaterial | 'corporate', number>> = { cladding: TEXTURE.sheeting, blockwork: TEXTURE.blocks, brick: TEXTURE.brick, corporate: TEXTURE.paintwork };
 
 const RIMS: Readonly<Record<WallStyle, Finish>> = {
   cladding: STEEL,
   blockwork: STONE,
   brick: STONE,
-  directorate: SOFT,
+  corporate: SOFT,
   facility: SOFT,
   flood: STEEL,
   clinic: GREY,
@@ -115,7 +115,7 @@ export const toneOf = (style: WallStyle, seed: number): Rgb => {
 };
 
 export function styleOf(layout: OwnedLayout, material: WallMaterialId, exposure: Exposure, beside: TileKindId): WallStyle {
-  if (exposure === 'air') return material === 'wall' ? 'directorate' : material;
+  if (exposure === 'air') return material === 'wall' ? 'corporate' : material;
   if (material !== 'wall') return beside === 'boards' ? 'home' : 'shop';
   return layout.clinic ? 'clinic' : layout.stillwater ? 'flood' : 'facility';
 }
@@ -172,7 +172,7 @@ function layersOf({ layout, material, style, side, tx, ty, topmost, hollow }: Fa
     default: {
       const neon = topmost ? rooflineNeonGlow(material, tx, ty, side) : null;
       const spot = { pick, detail, window, hollow, glow: litWindowGlow(material, tx, ty, side, storey), neon };
-      return style === 'directorate' ? directorateFace(spot) : streetFace(style, spot);
+      return style === 'corporate' ? corporateFace(spot) : streetFace(style, spot);
     }
   }
 }

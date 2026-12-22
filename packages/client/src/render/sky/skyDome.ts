@@ -1,13 +1,11 @@
 import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector2, Vector3 } from 'three';
 import { KEY_LIGHT_OFFSET } from '../voxel/fieldLights.ts';
-import { ARCH_SHAPE, type SkyLook } from './skyLook.ts';
+import type { SkyLook } from './skyLook.ts';
 import { SCENE_OF_DISPLAY } from './toneCurve.ts';
 
 const SUN = new Vector3(...KEY_LIGHT_OFFSET).normalize();
 const SUN_FLAT = new Vector2(SUN.x, SUN.z).normalize();
 const SEGMENTS = { width: 48, height: 24 } as const;
-const PANEL_ANGLE = 1 / 38;
-const LIGHT_CELL = 0.006;
 const SKY_ORDER = 1000;
 
 const vec3 = (vector: Vector3): string => `vec3( ${vector.x.toFixed(5)}, ${vector.y.toFixed(5)}, ${vector.z.toFixed(5)} )`;
@@ -24,9 +22,7 @@ uniform vec3 skyZenith;
 uniform vec3 skySun;
 uniform vec3 skyCloudLit;
 uniform vec3 skyCloudShade;
-uniform vec3 skyArch;
-uniform vec3 skyLights;
-uniform vec3 skyShape;
+uniform vec2 skyShape;
 uniform float skyTime;
 uniform float skyNight;
 uniform float skyExposure;
@@ -67,19 +63,6 @@ void main() {
 	float facing = max( dot( direction, ${vec3(SUN)} ), 0.0 );
 	float bearing = max( dot( normalize( direction.xz + vec2( 1e-5 ) ), vec2( ${SUN_FLAT.x.toFixed(5)}, ${SUN_FLAT.y.toFixed(5)} ) ), 0.0 );
 	color += skySun * ( pow( facing, 12.0 ) * 0.6 + pow( bearing, 3.0 ) * exp( - elevation / 0.15 ) * 0.25 + smoothstep( 0.99945, 0.9997, facing ) * 2.0 );
-	float across = asin( clamp( direction.x, -1.0, 1.0 ) );
-	float offset = abs( across );
-	float halfWidth = ${ARCH_SHAPE.base.toFixed(5)} + ${ARCH_SHAPE.spread.toFixed(5)} * rise;
-	float body = 1.0 - smoothstep( halfWidth * 0.9, halfWidth, offset );
-	float rim = smoothstep( halfWidth * 0.74, halfWidth * 0.84, offset ) * ( 1.0 - smoothstep( halfWidth * 0.84, halfWidth * 0.94, offset ) );
-	float along = atan( direction.y, abs( direction.z ) + 1e-5 );
-	float panel = fract( along / ${PANEL_ANGLE.toFixed(6)} );
-	float seam = 1.0 - smoothstep( 0.0, 0.06, min( panel, 1.0 - panel ) );
-	vec2 cell = vec2( along, across ) / ${LIGHT_CELL.toFixed(4)};
-	float spark = step( 0.95, skyHash( floor( cell ) ) ) * ( 1.0 - smoothstep( 0.1, 0.3, length( fract( cell ) - 0.5 ) ) );
-	float archHaze = smoothstep( 0.0, 0.04, elevation ) * skyShape.z;
-	color = mix( color, skyArch * ( 1.0 - 0.18 * seam ) + skyLights * spark * 2.0, body * archHaze );
-	color *= 1.0 - rim * 0.3 * archHaze;
 	color = breachLight( direction, color );
 	vec2 plane = direction.xz / ( rise + 0.1 );
 	vec2 drift = skyTime * vec2( 0.004, 0.0025 );
@@ -107,9 +90,7 @@ export class SkyDome {
         skySun: { value: new Color() },
         skyCloudLit: { value: new Color() },
         skyCloudShade: { value: new Color() },
-        skyArch: { value: new Color() },
-        skyLights: { value: new Color() },
-        skyShape: { value: new Vector3(0.3, 0, 0) },
+        skyShape: { value: new Vector2(0.3, 0) },
         skyTime: { value: 0 },
         skyNight: { value: 0 },
         skyExposure: { value: 1 },
@@ -131,9 +112,7 @@ export class SkyDome {
     (uniforms['skySun']!.value as Color).copy(look.sun);
     (uniforms['skyCloudLit']!.value as Color).copy(look.cloudLit);
     (uniforms['skyCloudShade']!.value as Color).copy(look.cloudShade);
-    (uniforms['skyArch']!.value as Color).copy(look.arch);
-    (uniforms['skyLights']!.value as Color).copy(look.lights);
-    (uniforms['skyShape']!.value as Vector3).set(look.spread, look.clouds, look.archShow);
+    (uniforms['skyShape']!.value as Vector2).set(look.spread, look.clouds);
     uniforms['skyExposure']!.value = exposure;
     uniforms['skyNight']!.value = look.open * look.night;
   }

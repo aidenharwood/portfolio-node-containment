@@ -140,11 +140,11 @@ type LayoutContent = Pick<GameContent, 'levels' | 'worldObjects'>;
 const OWNED = new WeakMap<TileLayout, { readonly definition: ResolvedLevel; readonly owned: OwnedLayout }>();
 
 function describeLayout(definition: ResolvedLevel, layout: TileLayout): OwnedLayout {
-  const { id } = definition.definition;
+  const { id, depth } = definition.definition;
   const plain: OwnedLayout = { width: layout.width, height: layout.height, tileAt: (point) => layout.tileAt(point), heightAt: (point) => layout.heightAt(point) };
   if (id === 'stillwater' || id === 'c4-sleep') return { ...plain, stillwater: true, clinic: id === 'c4-sleep' };
-  if (streetLevelOf(definition) === 'floodline') return { ...plain, floodline: true, interiorAt: interiorMaskOf(layout), places: definition.areas };
-  return plain;
+  if (depth < 0) return plain;
+  return { ...plain, floodline: streetLevelOf(definition) === 'floodline', interiorAt: interiorMaskOf(layout), places: definition.areas };
 }
 
 function onceAsked<K extends keyof OwnedLayout>(layout: OwnedLayout, key: K, make: () => OwnedLayout[K]): void {

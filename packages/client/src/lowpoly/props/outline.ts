@@ -5,14 +5,6 @@ import type { Prop } from './kit.ts';
 
 type Triple = readonly [number, number, number];
 
-export interface PropOutline {
-  readonly min: Triple;
-  readonly max: Triple;
-  readonly split: number;
-  readonly crown: Color;
-  readonly trunk: Color;
-}
-
 export interface PropGlow {
   readonly centre: Triple;
   readonly color: number;
@@ -21,8 +13,6 @@ export interface PropGlow {
 
 export const GLOW_MIN_AREA = 0.047;
 const GLOW_DIM = 0.6;
-const CROWN_SHARE = 0.4;
-const LAYERS = 24;
 
 interface Face {
   readonly corners: readonly [Triple, Triple, Triple];
@@ -65,29 +55,6 @@ function average(faces: readonly Face[]): Color | null {
     area += face.area;
   }
   return area > 0 ? sum.multiplyScalar(1 / area) : null;
-}
-
-function crownStart(faces: readonly Face[], height: number): number {
-  const spread = Array.from({ length: LAYERS }, (_, layer) => {
-    const [low, high] = [(layer / LAYERS) * height, ((layer + 1) / LAYERS) * height];
-    const across = faces.filter(({ corners }) => Math.min(...corners.map(([, y]) => y)) < high && Math.max(...corners.map(([, y]) => y)) > low);
-    if (across.length === 0) return 0;
-    const { min, max } = boundsOf(across.flatMap(({ corners }) => corners));
-    return (max[0] - min[0]) * (max[2] - min[2]);
-  });
-  const widest = Math.max(...spread);
-  return Math.max(0, spread.findIndex((area) => area >= widest * CROWN_SHARE)) / LAYERS;
-}
-
-export function outlineOf({ base }: Prop, trunked: boolean): PropOutline | null {
-  const faces = facesOf(base).filter(({ opaque, area }) => opaque && area > 0);
-  if (faces.length === 0) return null;
-  const { min, max } = boundsOf(faces.flatMap(({ corners }) => corners));
-  const split = trunked ? crownStart(faces, max[1]) : 0;
-  const level = split * max[1];
-  const above = ({ corners }: Face): boolean => (corners[0][1] + corners[1][1] + corners[2][1]) / 3 >= level;
-  const crown = average(faces.filter(above)) ?? average(faces)!;
-  return { min, max, split, crown, trunk: average(faces.filter((face) => !above(face))) ?? crown };
 }
 
 export function propGlow({ base, parts }: Prop): PropGlow | null {

@@ -37,8 +37,8 @@ test('a dark district keeps a readable fill whatever its tint and sky colour', (
 });
 
 test('after dark the fill and key give way to lamps, neon and white-hot cores, and daylight is untouched', () => {
-  const halcyon = lightAmbience(ambience(0.5, '#4a3a6e', '#4a2e66'));
-  const fill = halcyon.fill * luminanceOf(halcyon.sky);
+  const neon = lightAmbience(ambience(0.5, '#4a3a6e', '#4a2e66'));
+  const fill = neon.fill * luminanceOf(neon.sky);
   assert.ok(fill >= NIGHT_READABLE_FILL && fill < READABLE_FILL, `fill ${fill}`);
   assert.deepEqual(nightLookFor(0.18), { mistGain: 1, hotCore: 0 });
   const night = nightLookFor(0.5);

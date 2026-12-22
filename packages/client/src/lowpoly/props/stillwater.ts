@@ -141,7 +141,7 @@ export const stillwaterOrders = prop((b, moving) => {
   glint(b, keys, [0.24, 0], [0.09, 0.11], 'green');
   cuboid(b, [0, 1.84, 0.0], [0.84, 0.07, 0.62], 0.02, SOFT);
   patch(b, under(0, 1.84, 0.24), [0, 0], [0.6, 0.06], lit('cold'), LIFT);
-  mark(b, east(0.46, 1.2, -0.05), 'directorate', { size: 0.2, weight: 0.05, lift: LIFT }, of('ink'));
+  mark(b, east(0.46, 1.2, -0.05), 'mcorp', { size: 0.2, weight: 0.05, lift: LIFT }, of('ink'));
   moving([-0.26, 1.2, 0.25], blink(3.3), (part) => patch(part, south(0, 0, 0), [0, -0.04], [0.07, 0.07], of('glass'), LIFT * 3));
 });
 

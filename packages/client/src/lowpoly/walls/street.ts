@@ -150,7 +150,7 @@ export const STREET_POSTS: Readonly<Record<StreetMaterial, Build>> = {
 
 const ENAMELLED: Finish = { face: toned('paintwork'), top: of('enamelLight'), under: of('enamelDeep'), side: of('enamelDark') };
 
-const directorate = (b: ModelBuilder, opening: Opening | null): void => {
+const corporate = (b: ModelBuilder, opening: Opening | null): void => {
   skirt(b, 0.4, 0.09, DARK);
   strip(b, 0.31, 0.03, 0.09, 'amber');
   backing(b, 0.4, 2.44, of('graphite'), opening);
@@ -163,7 +163,7 @@ const directorate = (b: ModelBuilder, opening: Opening | null): void => {
 };
 
 const BADGES: Readonly<Record<string, Build>> = {
-  brand: (b) => mark(b, south(0, 1.82, 0.06), 'directorate', { size: 0.62, weight: 0.12, lift: LIFT }, of('graphite')),
+  brand: (b) => mark(b, south(0, 1.82, 0.06), 'mcorp', { size: 0.62, weight: 0.12, lift: LIFT }, of('graphite')),
   louvre: (b) => louvres(b, bolted(b, south(0, 1.82, 0.05), [0, 0], [0.74, 0.7], 0.03, 0.015, DARK), [0, 0], [0.6, 0.54], 5, of('graphiteLight'), LIFT),
   ducts: (b) => {
     for (const [x, hue] of [[-0.2, 'steel'], [-0.06, 'hazard']] as const) pipe(b, [[x, 0.4, 0.1], [x, 2.48, 0.1]], { radius: 0.045, sides: 5, paint: of(hue) });
@@ -180,10 +180,10 @@ const BADGES: Readonly<Record<string, Build>> = {
 
 const COLD_LIGHT = 0x9fe6ff;
 
-export function directorateFace({ pick, detail, window, hollow }: StreetSpot): FaceLayer[] {
-  const layers: FaceLayer[] = [shellOf('directorate', window, directorate, 'ribbon')];
+export function corporateFace({ pick, detail, window, hollow }: StreetSpot): FaceLayer[] {
+  const layers: FaceLayer[] = [shellOf('corporate', window, corporate, 'ribbon')];
   if (window) {
-    layers.push({ key: `directorate:ribbon:${runKey(window)}`, build: ribbonWindow(window, false, DARK, true), glow: COLD_LIGHT });
+    layers.push({ key: `corporate:ribbon:${runKey(window)}`, build: ribbonWindow(window, false, DARK, true), glow: COLD_LIGHT });
     if (hollow) layers.push(behind(detail, COLD_LIGHT));
   } else if (pick < 0.55) {
     const name = chosen(detail, Object.keys(BADGES));
@@ -192,4 +192,4 @@ export function directorateFace({ pick, detail, window, hollow }: StreetSpot): F
   return layers;
 }
 
-export const directoratePost: Build = (b) => post(b, 0.14, DARK, 0.44, 'amber');
+export const corporatePost: Build = (b) => post(b, 0.14, DARK, 0.44, 'amber');

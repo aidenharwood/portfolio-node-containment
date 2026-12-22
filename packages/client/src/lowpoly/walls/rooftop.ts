@@ -26,7 +26,7 @@ export interface RoofTrim {
 const corner = (look: Finish): Build => (b) => slab(b, [-0.12, -0.04, -0.12], [0.12, PARAPET_TALL + 0.03, 0.12], 0.02, slabLook(look, { bottom: null }));
 
 export const ROOF_TRIMS = {
-  directorate: { parapet: parapet(DARK, ENAMEL, (b) => hatchTape(b, south(0, 0.13, PARAPET_OUT - 0.02), [0, 0], [1, 0.16])), corner: corner(ENAMEL) },
+  corporate: { parapet: parapet(DARK, ENAMEL, (b) => hatchTape(b, south(0, 0.13, PARAPET_OUT - 0.02), [0, 0], [1, 0.16])), corner: corner(ENAMEL) },
   cladding: { parapet: parapet(SOFT, STEEL), corner: corner(STEEL) },
   blockwork: { parapet: parapet(STONE, STONE), corner: corner(STONE) },
 } as const satisfies Readonly<Record<string, RoofTrim>>;
@@ -103,7 +103,7 @@ export interface RoofPiece {
 }
 
 export const ROOF_KIT = {
-  directorate: [{ key: 'plant', build: plant }, { key: 'vent', build: vent }, { key: 'dish', build: dish }, { key: 'mast', build: mast }, { key: 'vent', build: vent }],
+  corporate: [{ key: 'plant', build: plant }, { key: 'vent', build: vent }, { key: 'dish', build: dish }, { key: 'mast', build: mast }, { key: 'vent', build: vent }],
   cladding: [{ key: 'cooler', build: cooler }, { key: 'water', build: waterTank }, { key: 'whip', build: whip }, { key: 'cooler', build: cooler }, { key: 'vent', build: vent }],
   blockwork: [{ key: 'skylight', build: skylight, opens: true }, { key: 'hatch', build: hatch }, { key: 'skylight', build: skylight, opens: true }, { key: 'flues', build: flues }, { key: 'whip', build: whip }],
 } as const satisfies Readonly<Record<string, readonly RoofPiece[]>>;

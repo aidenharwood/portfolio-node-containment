@@ -17,7 +17,7 @@ const doorIn = (wall: TileKindId, outside: TileKindId = 'paving', inside: TileKi
 ];
 
 test('a doorway takes its style from the wall it is cut through', () => {
-  const expected: Partial<Record<TileKindId, Doorway['style']>> = { brick: 'brick', blockwork: 'blockwork', cladding: 'cladding', wall: 'bulkhead', glass: 'bulkhead', fence: 'fence', barrier: 'barrier', rock: 'seam' };
+  const expected: Partial<Record<TileKindId, Doorway['style']>> = { brick: 'brick', blockwork: 'blockwork', cladding: 'cladding', wall: 'bulkhead', glass: 'bulkhead', fence: 'fence', barrier: 'barrier' };
   for (const [wall, style] of Object.entries(expected) as [TileKindId, Doorway['style']][]) {
     assert.equal(doorwayAt(readerOf(doorIn(wall)), 1, 1).style, style, wall);
   }
@@ -26,7 +26,7 @@ test('a doorway takes its style from the wall it is cut through', () => {
 test('a doorway between two materials takes the building wall over the edge, and void falls back to a bulkhead', () => {
   assert.equal(pickDoorwayStyle(['fence', 'brick']), 'brick');
   assert.equal(pickDoorwayStyle(['brick', 'wall']), 'bulkhead');
-  assert.equal(pickDoorwayStyle(['rock', 'barrier']), 'barrier');
+  assert.equal(pickDoorwayStyle(['fence', 'barrier']), 'barrier');
   assert.equal(pickDoorwayStyle(['void', 'void']), 'bulkhead');
 });
 
@@ -48,12 +48,12 @@ test('a doorway knows its run, its depth and what lies on either side', () => {
 test('a doorway through a thick wall counts its depth across both rows', () => {
   const rows: TileKindId[][] = [
     ['paving', 'paving', 'paving', 'paving'],
-    ['rock', 'door', 'door', 'rock'],
-    ['rock', 'door', 'door', 'rock'],
+    ['cladding', 'door', 'door', 'cladding'],
+    ['cladding', 'door', 'door', 'cladding'],
     ['paving', 'paving', 'paving', 'paving'],
   ];
   const back = doorwayAt(readerOf(rows), 2, 2);
-  assert.equal(back.style, 'seam');
+  assert.equal(back.style, 'cladding');
   assert.equal(back.depth, 2);
   assert.equal(back.across, 1);
   assert.equal(back.along, 1);

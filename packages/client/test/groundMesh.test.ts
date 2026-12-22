@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GAME_CONTENT, type RegionId, type TileKindId, type TilePoint, type TileRect } from '@containment/shared';
+import { GAME_CONTENT, type TileKindId, type TilePoint, type TileRect } from '@containment/shared';
 import type { BufferGeometry } from 'three';
 import { TEXTURE } from '../src/lowpoly/surfaces.ts';
 import { cityLook } from '../src/render/world/cityGround.ts';
@@ -8,9 +8,8 @@ import { ownedLayoutOf } from '../src/render/world/chunkStructure.ts';
 import { decalsForLevel } from '../src/render/world/floorDecals.ts';
 import { buildFloorScatter } from '../src/render/world/floorScatter.ts';
 import { BED_DEPTH, groundAt } from '../src/render/world/ground.ts';
-import { groundTint, hardLook, landAt, naturalColour } from '../src/render/world/groundLooks.ts';
+import { groundTint, naturalColour } from '../src/render/world/groundLooks.ts';
 import { buildGround } from '../src/render/world/groundMesh.ts';
-import { LAND_PALETTES, landPaletteOf } from '../src/render/world/landPalette.ts';
 import { LiquidSurface, WATER_PALETTE } from '../src/render/world/liquidSurface.ts';
 import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
 import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
@@ -23,12 +22,11 @@ interface Triangle {
   readonly layer: number;
 }
 
-const layoutOf = (rows: readonly (readonly TileKindId[])[], heights: readonly (readonly number[])[] = [], owned: (point: TilePoint) => boolean = () => true): OwnedLayout => ({
+const layoutOf = (rows: readonly (readonly TileKindId[])[], heights: readonly (readonly number[])[] = []): OwnedLayout => ({
   width: rows[0]?.length ?? 0,
   height: rows.length,
   tileAt: ({ x, y }) => rows[y]?.[x] ?? 'void',
   heightAt: ({ x, y }) => heights[y]?.[x] ?? 0,
-  ownerAt: (point) => (rows[point.y]?.[point.x] && owned(point) ? 'district' : undefined),
 });
 
 const whole = (layout: OwnedLayout): TileRect => ({ x: 0, y: 0, width: layout.width, height: layout.height });
@@ -70,10 +68,7 @@ function heightsUnder(triangles: readonly Triangle[], x: number, z: number): num
 const REGIONS: readonly (readonly [string, number, number])[] = [
   ['floodline', 64, 32],
   ['floodline', 0, 0],
-  ['overworld', 448, 640],
-  ['overworld', 192, 736],
-  ['overworld', 416, 672],
-  ['kestrel-b1', 0, 0],
+  ['floodline', 96, 48],
   ['stillwater', 0, 0],
   ['c4-sleep', 0, 0],
 ];
@@ -81,7 +76,7 @@ const REGIONS: readonly (readonly [string, number, number])[] = [
 const drawnRegion = (id: string, x: number, y: number, width = 32, height = 32) => {
   const level = GAME_CONTENT.levels.get(id);
   assert.ok(level, id);
-  const layout = ownedLayoutOf(level, level.scene);
+  const layout = ownedLayoutOf(level, level.layout);
   const region = { x, y, width: Math.min(width, layout.width - x), height: Math.min(height, layout.height - y) };
   return { level, layout, region, meshes: buildGround(layout, region, decalsForLevel(level)) };
 };
@@ -104,14 +99,15 @@ for (const [id, x, y] of REGIONS) {
 }
 
 test('neighbouring chunks agree about the ground along the edge they share', () => {
-  const west = drawnRegion('overworld', 416, 672).meshes.solid;
-  const east = drawnRegion('overworld', 448, 672).meshes.solid;
-  const edge = (geometry: BufferGeometry | null): Map<string, string> => {
+  const hills = Array.from({ length: 32 }, (_, y) => Array.from({ length: 64 }, (__, x) => Math.floor((x + y * 2) / 9) % 3));
+  const layout = layoutOf(hills.map((row) => row.map((): TileKindId => 'grass')), hills);
+  const [west, east] = [0, 32].map((x) => buildGround(layout, { x, y: 0, width: 32, height: 32 }).solid);
+  const edge = (geometry: BufferGeometry | null | undefined): Map<string, string> => {
     assert.ok(geometry);
     const [positions, normals, colours, texels] = ['position', 'normal', 'color', 'lowpolyTexel'].map((name) => geometry.getAttribute(name));
     const found = new Map<string, string>();
     for (let at = 0; at < positions!.count; at++) {
-      if (positions!.getX(at) !== 447.5 || texels!.getZ(at) !== -2 || normals!.getY(at) < 0.5) continue;
+      if (positions!.getX(at) !== 31.5 || texels!.getZ(at) !== -2 || normals!.getY(at) < 0.5) continue;
       found.set(positions!.getZ(at).toFixed(3), [positions!.getY(at), normals!.getX(at), normals!.getZ(at), colours!.getX(at), colours!.getY(at), colours!.getZ(at)].map((value) => value.toFixed(4)).join(' '));
     }
     return found;
@@ -171,7 +167,7 @@ test('a raised bank stands on earth that reaches the bed of the lower water besi
     ['water', 'paving', 'water'],
     ['water', 'water', 'water'],
   ];
-  const layout = layoutOf(rows, [[1, 1, 1], [1, 3, 1], [1, 1, 1]], (point) => point.x === 1 && point.y === 1);
+  const layout = layoutOf(rows, [[1, 1, 1], [1, 3, 1], [1, 1, 1]]);
   const faces = trianglesOf(buildGround(layout, { x: 1, y: 1, width: 1, height: 1 }).solid).filter(({ normals }) => normals[0][1] === 0);
   const lowest = Math.min(...faces.flatMap(({ corners }) => corners.map((corner) => corner[1])));
   assert.ok(Math.abs(lowest - (STEP_HEIGHT - BED_DEPTH)) < 1e-6, String(lowest));
@@ -202,12 +198,11 @@ const raisedAt = (layout: OwnedLayout, tile: TilePoint): number => {
   return Math.max(...faces.flatMap(({ corners }) => corners.map((corner) => corner[1])));
 };
 
-test('paving carries a raised kerb along a road and along its own water, and none beside water no district owns', () => {
-  const beside = (other: TileKindId, owned = true): OwnedLayout => layoutOf(Array.from({ length: 3 }, (): TileKindId[] => ['paving', 'paving', other]), [], (point) => owned || point.x < 2);
+test('paving carries a raised kerb along a road and along water, and none beside more paving', () => {
+  const beside = (other: TileKindId): OwnedLayout => layoutOf(Array.from({ length: 3 }, (): TileKindId[] => ['paving', 'paving', other]));
   const centre = { x: 1, y: 1 };
   assert.ok(raisedAt(beside('asphalt'), centre) >= 0.1);
   assert.ok(raisedAt(beside('water'), centre) >= 0.1);
-  assert.equal(raisedAt(beside('water', false), centre), 0);
   assert.equal(raisedAt(beside('paving'), centre), 0);
 });
 
@@ -238,12 +233,12 @@ test('the city streets, the spill and the works each use their own floors, and l
   const city = GAME_CONTENT.levels.get('floodline');
   const works = GAME_CONTENT.levels.get('stillwater');
   assert.ok(city && works);
-  const streets = ownedLayoutOf(city, city.scene);
+  const streets = ownedLayoutOf(city, city.layout);
   const quay = cityLook(streets, 'asphalt', 90, 44);
   const spill = cityLook(streets, 'asphalt', 10, 44);
   assert.equal(quay?.layer, TEXTURE.road);
   assert.notEqual(quay?.hex, spill?.hex);
-  assert.equal(cityLook(ownedLayoutOf(works, works.scene), 'plating', 26, 11)?.layer, TEXTURE.deck);
+  assert.equal(cityLook(ownedLayoutOf(works, works.layout), 'plating', 26, 11)?.layer, TEXTURE.deck);
   assert.equal(cityLook(layoutOf([['asphalt']]), 'asphalt', 0, 0), null);
   const { layout, meshes } = drawnRegion('floodline', 32, 32);
   const lit = trianglesOf(meshes.emissive);
@@ -256,60 +251,22 @@ test('the city streets, the spill and the works each use their own floors, and l
   }
 });
 
-const channels = (hex: number): readonly [number, number, number] => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
-const luma = (hex: number): number => {
-  const [red, green, blue] = channels(hex);
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-};
+const luma = (hex: number): number => 0.2126 * ((hex >> 16) & 255) + 0.7152 * ((hex >> 8) & 255) + 0.0722 * (hex & 255);
 const deviation = (values: readonly number[]): number => {
   const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
   return Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length);
 };
 
-const openCountry = (regionAt: (point: TilePoint) => RegionId | undefined): OwnedLayout => ({ width: 4096, height: 4096, tileAt: () => 'grass', heightAt: () => 0, regionAt });
-
-const lawnAt = (layout: OwnedLayout, x: number, y: number): number => naturalColour('grass', landAt(layout, x, y), x, y, 0, 0);
-
-test('grass varies from place to place in every region', () => {
-  for (const region of [undefined, ...Object.keys(LAND_PALETTES)] as (RegionId | undefined)[]) {
-    const layout = openCountry(() => region);
-    const tones = Array.from({ length: 64 }, (_, index) => luma(lawnAt(layout, 200 + (index % 8) * 5, 300 + Math.floor(index / 8) * 5)));
-    assert.ok(deviation(tones) >= 4, `${region ?? 'default'}: ${deviation(tones).toFixed(2)}`);
+test('planted ground varies from place to place', () => {
+  for (const kind of ['grass', 'dirt', 'gravel', 'soil'] as const) {
+    const tones = Array.from({ length: 64 }, (_, index) => luma(naturalColour(kind, 200 + (index % 8) * 5, 300 + Math.floor(index / 8) * 5, 0, 0)));
+    assert.ok(deviation(tones) >= 2, `${kind}: ${deviation(tones).toFixed(2)}`);
   }
 });
 
-test('Kestrel lawns and Harrow meadows keep their own greens and blend where they meet', () => {
-  const mean = (region: RegionId): readonly [number, number, number] => {
-    const layout = openCountry(() => region);
-    const colours = Array.from({ length: 100 }, (_, index) => channels(lawnAt(layout, 200 + (index % 10) * 3, 300 + Math.floor(index / 10) * 3)));
-    return [0, 1, 2].map((channel) => colours.reduce((sum, colour) => sum + (colour[channel] as number), 0) / colours.length) as unknown as readonly [number, number, number];
-  };
-  const [kestrel, harrow] = [mean('kestrel-reach'), mean('harrow-terraces')];
-  assert.ok(Math.hypot(...kestrel.map((value, channel) => value - (harrow[channel] as number))) >= 15, `${kestrel} beside ${harrow}`);
-  const border = openCountry(({ x }) => (x < 312 ? 'kestrel-reach' : 'harrow-terraces'));
-  const warmth = Array.from({ length: 24 }, (_, index) => {
-    const [red, green] = channels(lawnAt(border, 300 + index, 301));
-    return red - green;
-  });
-  for (let index = 1; index < warmth.length; index++) assert.ok(Math.abs((warmth[index] as number) - (warmth[index - 1] as number)) < 8, warmth.join(' '));
-  assert.ok((warmth.at(-1) as number) - (warmth[0] as number) > 8, warmth.join(' '));
-});
-
-test('the Glass Steppe lays basalt and glass where farmland lays furrows', () => {
-  const steppe = landPaletteOf('glass-steppe');
-  const look = hardLook('soil', steppe, 40, 40);
-  assert.equal(look.layer, TEXTURE.basalt);
-  const [red, , blue] = channels(look.hex);
-  assert.ok(blue > red, 'steppe ground leans violet');
-  const patch = (region: RegionId): OwnedLayout => ({ width: 48, height: 48, tileAt: () => 'soil', heightAt: () => 0, regionAt: () => region });
-  const glints = trianglesOf(buildGround(patch('glass-steppe'), { x: 8, y: 8, width: 32, height: 32 }).emissive).length;
-  assert.ok(glints > 0 && glints < 32 * 32 * 0.2, String(glints));
-  assert.equal(buildGround(patch('harrow-terraces'), { x: 8, y: 8, width: 32, height: 32 }).emissive, null);
-});
-
-test('far ground and placeholders take a colour for every kind of floor', () => {
-  for (const kind of ['grass', 'dirt', 'gravel', 'soil', 'trees', 'water', 'coolant', 'asphalt', 'paving', 'plating', 'track', 'hazard'] as const) {
-    const tint = groundTint(kind, landPaletteOf('harrow-terraces'));
+test('stand-ins and the map take a colour for every kind of floor', () => {
+  for (const kind of ['grass', 'dirt', 'gravel', 'soil', 'water', 'coolant', 'asphalt', 'paving', 'plating', 'track', 'hazard'] as const) {
+    const tint = groundTint(kind);
     assert.ok(Number.isInteger(tint) && tint > 0 && tint <= 0xffffff, kind);
   }
 });

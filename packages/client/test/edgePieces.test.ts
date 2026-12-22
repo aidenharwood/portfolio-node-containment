@@ -39,15 +39,6 @@ test('a street fence is closed along its whole run and leaves its gate clear fro
   }
 });
 
-test('a way through rock, a cliff or trees is marked by a post at either end of it', () => {
-  for (const edge of ['R', 'X', 'Y']) {
-    const cast = laid(planOf(['PPPPPP', `P${edge}DD${edge}P`, 'PPPPPP']));
-    const crossed = (x: number): boolean => stops(cast, [x, 1, 1.9], [x, 1, 0.1]);
-    assert.ok(crossed(1.58) && crossed(3.42), `${edge} has no posts`);
-    for (const x of [1.8, 2.5, 3.2]) assert.equal(crossed(x), false, `${edge} is blocked at ${x}`);
-  }
-});
-
 test('blast blocks close every open side, join without gaps and stay low enough to look over', () => {
   const cast = laid(planOf(['PPPPPP', 'PBBBBP', 'PPPPPP']));
   for (const x of [1, 1.5, 2, 3.5, 4]) {

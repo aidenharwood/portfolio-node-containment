@@ -28,7 +28,7 @@ export const isEdge = (kind: TileKindId): kind is 'fence' | 'barrier' => kind ==
 export function parapetStyleAt(layout: OwnedLayout, tx: number, ty: number): ParapetStyle {
   for (let plane: OwnedLayout | undefined = layout, style: ParapetStyle | null = null; ; plane = plane.beneath) {
     const building = plane && roofPlanOf(plane).buildingAt({ x: tx, y: ty });
-    if (building) style = building.material === 'wall' ? 'directorate' : building.material;
+    if (building) style = building.material === 'wall' ? 'corporate' : building.material;
     if (!plane?.beneath) return style ?? 'cladding';
   }
 }

@@ -85,7 +85,7 @@ describe('wall materials', () => {
     assert.equal(plan.map[10]?.[5], 'B', 'the street edge stays a barrier');
   });
 
-  test('a room without a material is walled with the Directorate panel', () => {
+  test('a room without a material is walled with the plain panel', () => {
     const plan = drawBlueprint({ width: 8, height: 6 }, [room('office', 1, 1, 6, 4, 'plating')]);
     assert.equal(plan.map[0]?.[3], '#');
   });

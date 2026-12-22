@@ -98,7 +98,7 @@ const blastFrame = (way: 1 | -1): PropDesign => prop((b, moving, variant) => {
   const board = south(way * 0.98, 2.76, 0.02);
   plate(b, board, [0, 0], [0.86, 0.46], 0.06, of('glass'));
   if (way > 0) {
-    mark(b, board, 'directorate', { x: -0.16, size: 0.28, weight: 0.06, lift: LIFT * 2 }, lit('cyan'));
+    mark(b, board, 'mcorp', { x: -0.16, size: 0.28, weight: 0.06, lift: LIFT * 2 }, lit('cyan'));
     for (const y of [0.08, -0.02, -0.12]) patch(b, board, [0.22, y], [0.24, 0.035], lit('dimCyan'), LIFT * 2);
   } else script(b, board, `BAY ${variant + 1}`, { size: fitted(`BAY ${variant + 1}`, 0.68, 0.2), lift: LIFT * 2 }, lit('amber'));
   moving([way * 0.22, 3.22, -0.22], blink(1.4), (part) => {
@@ -172,7 +172,7 @@ const watchtower = (flagged: boolean): PropDesign => prop((b, moving) => {
   }
   occupant(b, south(-0.32, sill, 0.7), 0, 0, LIFT * 2);
   if (flagged) script(b, south(0, 3.42, 0.76), 'RANGE', { size: 0.3, lift: LIFT }, of('scarletDeep'));
-  else mark(b, south(0, 3.42, 0.76), 'directorate', { size: 0.44, weight: 0.09, lift: LIFT }, of('graphite'));
+  else mark(b, south(0, 3.42, 0.76), 'mcorp', { size: 0.44, weight: 0.09, lift: LIFT }, of('graphite'));
   slab(b, [-0.92, head, -0.92], [0.92, top, 0.92], 0.05, slabLook(SOFT));
   plate(b, floor(-0.3, top, -0.3), [0, 0], [0.6, 0.6], 0.08, of('graphite'));
   for (const side of [-1, 1]) slab(b, [side * 0.16 - 0.02, 0.1, 0.98], [side * 0.16 + 0.02, 2.8, 1.02], 0, of('steelLight'));
@@ -259,7 +259,7 @@ const deconTent = prop((b, moving) => {
   for (let strip = 0; strip < 6; strip++) patch(b, door, [-0.355 + strip * 0.142, 0], [0.11, tall], pane('tint', 0.4), LIFT * 2);
   glint(b, door, [0, 1.25], [0.86, 0.07], 'cyan', LIFT * 2);
   const board = bolted(b, south(-0.98, 1.4, 0.92), [0, 0], [0.62, 0.62], 0.04, 0.02, DARK);
-  mark(b, board, 'directorate', { y: 0.12, size: 0.2, weight: 0.045, lift: LIFT }, of('ink'));
+  mark(b, board, 'mcorp', { y: 0.12, size: 0.2, weight: 0.045, lift: LIFT }, of('ink'));
   script(b, board, 'STRIP', { y: -0.1, size: fitted('STRIP', 0.48, 0.12), lift: LIFT }, of('hazard'));
   script(b, board, 'KEEP IT', { y: -0.23, size: fitted('KEEP IT', 0.44, 0.08), lift: LIFT }, of('rose'));
   const aid = bolted(b, south(0.98, 1.4, 0.92), [0, 0], [0.5, 0.5], 0.04, 0.02, ENAMEL);
@@ -276,7 +276,7 @@ const containmentCrate = prop((b, moving) => {
   for (const x of [-0.62, 0.62]) slab(b, [x - 0.09, 0.08, -0.46], [x + 0.09, 1.04, 0.46], 0.03, slabLook(STEEL));
   slab(b, [-0.93, 0.7, -0.45], [0.93, 0.76, 0.45], 0, slabLook(DARK));
   const face = south(0, 0.4, 0.42);
-  mark(b, face, 'directorate', { x: -0.22, size: 0.34, weight: 0.07, lift: LIFT }, of('ink'));
+  mark(b, face, 'mcorp', { x: -0.22, size: 0.34, weight: 0.07, lift: LIFT }, of('ink'));
   const seal = bolted(b, face, [0.26, 0.02], [0.32, 0.36], 0.07, 0.025, DARK);
   hoop(b, seal, [0.075, 0.11], LIFT, 10, { face: of('steelLight') });
   for (const panel of [east(0.9, 0.44, 0), west(-0.9, 0.44, 0)]) hatchTape(b, panel, [0, 0], [0.72, 0.36]);
