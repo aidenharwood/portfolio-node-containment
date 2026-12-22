@@ -1,6 +1,6 @@
 import { TILE_KINDS, type TileKindId } from '@containment/shared';
 import { blockFace, blockTop, fenceArm, fencePost, gatePost, parapetPost, parapetWall, railing, railPost, slabEdge, type ParapetStyle } from '../../lowpoly/walls/edges.ts';
-import { noise3 } from '../voxel/palette.ts';
+import { noise3 } from '../surface/tint.ts';
 import type { BatchSheet, StampPlace, Turn } from './batchSheet.ts';
 import { buildingSeedAt, toneOf } from './buildingWalls.ts';
 import type { Doorway } from './doorways.ts';

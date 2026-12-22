@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Mesh, type Object3D } from 'three';
+import { BoxGeometry, BufferAttribute, Mesh, type Object3D } from 'three';
 import { FadeBatch } from '../src/render/world/fadeBatch.ts';
-import { VOXEL_MATERIALS } from '../src/render/voxel/voxelMaterials.ts';
-import { VoxelModel } from '../src/render/voxel/voxelModel.ts';
-import type { VoxelMeshes } from '../src/render/voxel/voxelMesher.ts';
+import { SURFACE_MATERIALS } from '../src/render/surface/materials.ts';
+import type { MeshLayers } from '../src/render/surface/meshLayers.ts';
 
-const block = (x: number): VoxelMeshes => {
-  const model = new VoxelModel();
-  model.fill(x, 0, 0, x + 1, 1, 1, 0x808080);
-  return model.mesh(1);
+const block = (x: number): MeshLayers => {
+  const solid = new BoxGeometry(2, 2, 2).translate(x + 1, 1, 1);
+  solid.deleteAttribute('uv');
+  solid.setAttribute('color', new BufferAttribute(new Float32Array(solid.getAttribute('position').count * 3).fill(0.5), 3));
+  return { solid, emissive: null, glass: null };
 };
 
 const meshes = (root: Object3D): Mesh[] => {
@@ -21,7 +21,7 @@ const meshes = (root: Object3D): Mesh[] => {
 };
 
 const drawnTriangles = (batch: FadeBatch): number[][] => {
-  const merged = meshes(batch.root).find((mesh) => mesh.material === VOXEL_MATERIALS.solid)!;
+  const merged = meshes(batch.root).find((mesh) => mesh.material === SURFACE_MATERIALS.solid)!;
   const index = merged.geometry.index!;
   const triangles: number[][] = [];
   for (let offset = merged.geometry.drawRange.start; offset < Math.min(index.count, merged.geometry.drawRange.count); offset += 3) {
@@ -42,7 +42,7 @@ test('fading a piece removes only its triangles from the merged mesh and shows a
   batch.flush();
   const remaining = drawnTriangles(batch);
   assert.deepEqual(remaining, [...all.slice(0, perPiece), ...all.slice(perPiece * 2)]);
-  const faded = meshes(batch.root).filter((mesh) => mesh.material === VOXEL_MATERIALS.fadedSolid);
+  const faded = meshes(batch.root).filter((mesh) => mesh.material === SURFACE_MATERIALS.fadedSolid);
   assert.equal(faded.length, 1);
   assert.equal(faded[0]!.visible && faded[0]!.parent!.visible, true);
   assert.equal(faded[0]!.castShadow, false);
@@ -74,7 +74,7 @@ test('hiding a piece drops its triangles and keeps its faded copy out of sight',
   batch.setHidden(0, true);
   batch.flush();
   assert.deepEqual(drawnTriangles(batch), all.slice(perPiece, perPiece * 2));
-  const faded = meshes(batch.root).filter((mesh) => mesh.material === VOXEL_MATERIALS.fadedSolid);
+  const faded = meshes(batch.root).filter((mesh) => mesh.material === SURFACE_MATERIALS.fadedSolid);
   assert.equal(faded.length, 1);
   assert.equal(faded[0]!.parent!.visible, false);
   batch.setHidden(2, false);

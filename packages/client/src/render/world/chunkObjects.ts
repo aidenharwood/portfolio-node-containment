@@ -1,8 +1,8 @@
 import { chunkKeyOf, objectFootprintSize, objectFootprintTiles, tileKey, type ChunkKey, type DecalCell, type Facing, type GameContent, type ObjectPlacement, type ResolvedLevel, type TileLayout, type TileRect, type WorldObjectDefinition } from '@containment/shared';
 import { Matrix4, Quaternion, Vector3 } from 'three';
-import { mergeVoxelGeometries, type VoxelGeometryPart } from '../voxel/mergeVoxelGeometry.ts';
-import { packMeshes, unpackMeshes, type PackedMeshes } from '../voxel/packedMeshes.ts';
-import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
+import { mergeGeometries, type GeometryPart } from '../surface/mergeGeometry.ts';
+import { packMeshes, unpackMeshes, type PackedMeshes } from '../surface/packedMeshes.ts';
+import type { MeshLayers } from '../surface/meshLayers.ts';
 import { BAND_ROWS, bandsOf, hasStructure, ownedLayoutOf } from './chunkStructure.ts';
 import { buildFloorScatter } from './floorScatter.ts';
 import { groundAt } from './ground.ts';
@@ -16,7 +16,7 @@ export interface IndexedPlacement {
 
 export interface DecorBand {
   readonly band: number;
-  readonly meshes: VoxelMeshes;
+  readonly meshes: MeshLayers;
 }
 
 export interface ReceivedObject {
@@ -26,7 +26,7 @@ export interface ReceivedObject {
 }
 
 export interface ChunkObjects {
-  readonly scatter: VoxelMeshes;
+  readonly scatter: MeshLayers;
   readonly decor: readonly DecorBand[];
   readonly models: readonly ReceivedObject[];
 }
@@ -37,10 +37,10 @@ export interface PackedObjects {
   readonly models: readonly { readonly key: string; readonly facts: ObjectFacts; readonly meshes: { readonly base: PackedMeshes; readonly animated: readonly PackedMeshes[] } | null }[];
 }
 
-type DecorParts = Record<'solid' | 'emissive' | 'glass', VoxelGeometryPart[]>;
+type DecorParts = Record<'solid' | 'emissive' | 'glass', GeometryPart[]>;
 
 const UP = new Vector3(0, 1, 0);
-const EMPTY: VoxelMeshes = { solid: null, emissive: null, glass: null };
+const EMPTY: MeshLayers = { solid: null, emissive: null, glass: null };
 const LAYERS = ['solid', 'emissive', 'glass'] as const;
 export const OBJECT_FACING_YAW: Readonly<Record<Facing, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 };
 
@@ -66,7 +66,7 @@ export class DecorMerger {
     this.layout = layout;
   }
 
-  add(meshes: VoxelMeshes, placement: ObjectPlacement, definition: WorldObjectDefinition): void {
+  add(meshes: MeshLayers, placement: ObjectPlacement, definition: WorldObjectDefinition): void {
     const origin = objectModelOrigin(placement, definition);
     const scale = definition.modelScale ?? 1;
     const transform = new Matrix4().compose(
@@ -84,11 +84,11 @@ export class DecorMerger {
     }
   }
 
-  take(band: number): VoxelMeshes | null {
+  take(band: number): MeshLayers | null {
     const parts = this.bands.get(band);
     if (!parts) return null;
     this.bands.delete(band);
-    const merged = (list: readonly VoxelGeometryPart[]) => (list.length > 0 ? mergeVoxelGeometries(list) : null);
+    const merged = (list: readonly GeometryPart[]) => (list.length > 0 ? mergeGeometries(list) : null);
     const meshes = { solid: merged(parts.solid), emissive: merged(parts.emissive), glass: merged(parts.glass) };
     return meshes.solid || meshes.emissive || meshes.glass ? meshes : null;
   }
@@ -97,7 +97,7 @@ export class DecorMerger {
 export const occupiedTiles = (placements: readonly IndexedPlacement[], content: GameContent): ReadonlySet<string> =>
   new Set(placements.flatMap(({ placement }) => objectFootprintTiles(content.worldObjects.get(placement.objectId), placement).map(tileKey)));
 
-export const scatterMeshes = (layout: OwnedLayout, region: TileRect, occupied: ReadonlySet<string>, decals: ReadonlyMap<string, readonly DecalCell[]>): VoxelMeshes =>
+export const scatterMeshes = (layout: OwnedLayout, region: TileRect, occupied: ReadonlySet<string>, decals: ReadonlyMap<string, readonly DecalCell[]>): MeshLayers =>
   layout.stillwater || layout.floodline ? EMPTY : buildFloorScatter(layout, region, (tile) => occupied.has(tileKey(tile)), decals);
 
 const PLACEMENTS = new WeakMap<ResolvedLevel, ReadonlyMap<ChunkKey, readonly IndexedPlacement[]>>();

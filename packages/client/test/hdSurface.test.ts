@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { grainFadeOf, MIRROR_LIMIT, mirrorOf, soakedOf, surfaceFinishOf } from '../src/render/voxel/hdSurface.ts';
+import { grainFadeOf, MIRROR_LIMIT, mirrorOf, soakedOf, surfaceFinishOf } from '../src/render/surface/hdSurface.ts';
 
 test('bright neutral colours take a gloss while saturated and dark colours stay matte', () => {
   const grey = surfaceFinishOf(0.6, 0.6, 0.6);

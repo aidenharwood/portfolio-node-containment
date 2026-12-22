@@ -1,5 +1,5 @@
 import { isBuildingWall, isOutdoorFloor, type WallMaterialId } from '@containment/shared';
-import { noise3 } from '../voxel/palette.ts';
+import { noise3 } from '../surface/tint.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import { ROOFLINE_GLOWS, WALL_FACE, WINDOW_GLOWS } from './wallPalette.ts';
 

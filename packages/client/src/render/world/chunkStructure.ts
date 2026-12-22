@@ -2,9 +2,9 @@ import {
   GAME_CONTENT, isBuildingWall, objectFootprintTiles, stackOf, storeyIndexOf, streetLevelOf, tileKey, TRACK_GAUGE, type DecalCell, type GameContent,
   type ResolvedLevel, type TileLayout, type TilePoint, type TileRect,
 } from '@containment/shared';
-import { packGeometry, packMeshes, unpackGeometry, unpackMeshes, type PackedGeometry, type PackedMeshes } from '../voxel/packedMeshes.ts';
-import type { VoxelLayer } from '../voxel/voxelMaterials.ts';
-import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
+import { packGeometry, packMeshes, unpackGeometry, unpackMeshes, type PackedGeometry, type PackedMeshes } from '../surface/packedMeshes.ts';
+import type { SurfaceLayer } from '../surface/materials.ts';
+import type { MeshLayers } from '../surface/meshLayers.ts';
 import { BatchSheet, type PieceBox } from './batchSheet.ts';
 import { layWall } from './buildingWalls.ts';
 import { layDoorway } from './doorFrames.ts';
@@ -50,7 +50,7 @@ export interface ShellBatch {
 }
 
 export interface ChunkStructure {
-  readonly floor: VoxelMeshes;
+  readonly floor: MeshLayers;
   readonly buildings: readonly WallBand[];
   readonly roofs: RoofBatch | null;
   readonly shells: ShellBatch | null;
@@ -221,7 +221,7 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
   const lastRow = region.y + region.height;
   const steps: (() => void)[] = [];
   const ground = new GroundBuilder(layout, region);
-  let floor: VoxelMeshes = { solid: null, emissive: null, glass: null };
+  let floor: MeshLayers = { solid: null, emissive: null, glass: null };
   for (let row = region.y; row < lastRow; row += STRIP_ROWS) {
     steps.push(() => {
       for (let ty = row; ty < Math.min(lastRow, row + STRIP_ROWS); ty++) ground.row(ty);
@@ -287,10 +287,10 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
 
 export interface PackedBatch {
   readonly count: number;
-  readonly layers: Readonly<Record<VoxelLayer, { readonly geometry: PackedGeometry; readonly ranges: BatchLayer['ranges'] } | null>>;
+  readonly layers: Readonly<Record<SurfaceLayer, { readonly geometry: PackedGeometry; readonly ranges: BatchLayer['ranges'] } | null>>;
 }
 
-const BATCH_LAYERS: readonly VoxelLayer[] = ['solid', 'emissive', 'glass'];
+const BATCH_LAYERS: readonly SurfaceLayer[] = ['solid', 'emissive', 'glass'];
 
 function packBatch(parts: BatchParts, transfer: Set<ArrayBuffer>): PackedBatch {
   const layers = Object.fromEntries(BATCH_LAYERS.map((name) => {

@@ -1,6 +1,6 @@
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshStandardMaterial } from 'three';
 import type { TileKindId, TileLayout, TileRect } from '@containment/shared';
-import { receiveFieldLights } from '../voxel/fieldLights.ts';
+import { receiveFieldLights } from '../surface/fieldLights.ts';
 import { pointOf, SLOPED, surfaceOf } from './ground.ts';
 import { STEP_HEIGHT } from './worldScale.ts';
 
@@ -26,6 +26,9 @@ const VERTEX_DISPLACEMENT = `
   transformed.y += sin(position.x * 2.3 + time * 1.4) * 0.006 + cos(position.z * 2.9 + time * 1.1) * 0.006;
 `;
 
+const FACET = 0.62;
+const SWELL = 0.034;
+
 const FRAGMENT_DECLARATIONS = `
   uniform float time;
   uniform vec3 deepColor;
@@ -33,7 +36,7 @@ const FRAGMENT_DECLARATIONS = `
   uniform vec3 glowColor;
   uniform vec3 foamColor;
   uniform float bodyGlow;
-  uniform float causticGlow;
+  uniform float crestGlow;
   varying vec2 vWorld;
   varying float vDepth;
 
@@ -48,47 +51,54 @@ const FRAGMENT_DECLARATIONS = `
     return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
   }
 
-  float octave(vec2 p, float frequency, float footprint) {
-    return mix(0.5, noise(p), 1.0 - smoothstep(0.2, 0.5, footprint * frequency));
+  float swell(vec2 corner) {
+    float seed = hash(corner);
+    return sin(time * (0.55 + seed * 0.8) + seed * 40.0);
   }
 
-  float ripples(vec2 p, float footprint) {
-    float value = octave(p * 3.0 + vec2(time * 0.35, time * 0.22), 3.0, footprint);
-    value += 0.5 * octave(p * 6.5 - vec2(time * 0.5, -time * 0.3), 6.5, footprint);
-    value += 0.25 * octave(p * 13.0 + vec2(-time * 0.7, time * 0.6), 13.0, footprint);
-    return value / 1.75;
+  vec3 facetAt(vec2 p) {
+    vec2 skewed = vec2(p.x + p.y * 0.5, p.y) / ${FACET.toFixed(2)};
+    vec2 cell = floor(skewed);
+    vec2 inside = fract(skewed);
+    float upper = step(1.0, inside.x + inside.y);
+    float east = swell(cell + vec2(1.0, 0.0));
+    float north = swell(cell + vec2(0.0, 1.0));
+    float last = swell(cell + vec2(upper));
+    vec2 rise = mix(vec2(east - last, north - last), vec2(last - north, last - east), upper);
+    return vec3(vec2(rise.x, rise.x * 0.5 + rise.y) * ${(SWELL / FACET).toFixed(4)}, (east + north + last) / 3.0);
+  }
+
+  float ring(float edge, float at, float reach) {
+    return 1.0 - smoothstep(reach, reach + 0.025, abs(edge - at));
   }
 `;
 
 const FRAGMENT_SURFACE = `
   #include <color_fragment>
   float footprint = max(length(dFdx(vWorld)), length(dFdy(vWorld)));
-  float settle = 1.0 - smoothstep(0.03, 0.15, footprint);
+  vec3 facet = facetAt(vWorld) * (1.0 - smoothstep(0.25, 0.9, footprint / ${FACET.toFixed(2)}));
   float deepness = smoothstep(0.0, DEEP_AT, vDepth);
-  float waves = ripples(vWorld, footprint);
-  float wobble = clamp(1.0 + (noise(vWorld * 0.55 + 17.0) - 0.5) * 1.3 + (noise(vWorld * 2.1 - 9.0) - 0.5) * 0.5, 0.45, 1.8);
-  float shore = 1.0 - smoothstep(0.0, 0.32, vDepth * wobble);
-  float foam = shore * smoothstep(0.35, 0.75, mix(0.5, noise(vWorld * 7.0 + time * 0.8), settle) + shore * 0.4);
-  float caustic = smoothstep(0.64, 0.8, ripples(vWorld * 1.7 + 4.0, footprint * 1.7)) * 0.55 * settle * (1.0 - 0.6 * deepness);
-  vec3 body = mix(shallowColor, deepColor, deepness);
-  diffuseColor.rgb = mix(body * (1.0 + (waves - 0.5) * mix(0.25, 0.6, settle)), foamColor, foam * 0.55);
-  diffuseColor.a = clamp(mix(0.7, 0.88, deepness) + caustic * 0.12 + foam * 0.2, 0.0, 1.0);
+  float edge = vDepth * (0.75 + 0.5 * noise(vWorld * 1.3 + 17.0));
+  float wash = 0.5 + 0.5 * sin(time * 0.8 + noise(vWorld * 0.35) * 9.0);
+  float foam = max(ring(edge, 0.0, 0.055), ring(edge, 0.16 + 0.1 * wash, 0.018) * (1.0 - 0.7 * wash)) * (1.0 - smoothstep(0.05, 0.2, footprint));
+  vec3 body = mix(shallowColor, deepColor, deepness) * (1.0 + dot(facet.xy, vec2(2.1, 1.3)) + facet.z * 0.12);
+  diffuseColor.rgb = mix(body, foamColor, foam * 0.6);
+  diffuseColor.a = clamp(mix(0.72, 0.9, deepness) + foam * 0.2, 0.0, 1.0);
 `;
 
 const FRAGMENT_NORMAL = `
   #include <normal_fragment_begin>
-  vec2 slope = vec2(ripples(vWorld + vec2(0.125, 0.0), footprint) - ripples(vWorld - vec2(0.125, 0.0), footprint), ripples(vWorld + vec2(0.0, 0.125), footprint) - ripples(vWorld - vec2(0.0, 0.125), footprint)) * 0.35 * mix(0.3, 1.0, settle);
-  normal = normalize(normal + (viewMatrix * vec4(-slope.x * RIPPLE_TILT, 0.0, -slope.y * RIPPLE_TILT, 0.0)).xyz);
+  normal = normalize(normal + (viewMatrix * vec4(-facet.x, 0.0, -facet.y, 0.0)).xyz);
 `;
 
 const FRAGMENT_SPECULAR_CLAMP = `
   #include <lights_fragment_end>
-  reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(1.2));
+  reflectedLight.directSpecular = min(reflectedLight.directSpecular * 0.45, vec3(0.5));
 `;
 
 const FRAGMENT_GLOW = `
   #include <emissivemap_fragment>
-  totalEmissiveRadiance += glowColor * caustic * causticGlow + foamColor * foam * 0.08 + body * bodyGlow;
+  totalEmissiveRadiance += glowColor * smoothstep(0.52, 0.6, facet.z) * crestGlow + foamColor * foam * 0.12 + body * bodyGlow;
 `;
 
 const FRAGMENT_HORIZON = `
@@ -99,8 +109,6 @@ const FRAGMENT_HORIZON = `
   #include <opaque_fragment>
 `;
 
-const RIPPLE_TILT = '2.5';
-
 export interface LiquidPalette {
   readonly deep: number;
   readonly shallow: number;
@@ -108,13 +116,13 @@ export interface LiquidPalette {
   readonly foam: number;
   readonly level: number;
   readonly body: number;
-  readonly caustics: number;
+  readonly crests: number;
 }
 
-export const COOLANT_PALETTE: LiquidPalette = { deep: 0x041f2a, shallow: 0x13607a, glow: 0x3fa8c0, foam: 0xa8e8f0, level: -0.07, body: 0.9, caustics: 0.6 };
+export const COOLANT_PALETTE: LiquidPalette = { deep: 0x041f2a, shallow: 0x13607a, glow: 0x3fa8c0, foam: 0xa8e8f0, level: -0.07, body: 0.9, crests: 0.3 };
 
-export const WATER_PALETTE: LiquidPalette = { deep: 0x1e3a48, shallow: 0x3a6070, glow: 0x3a7080, foam: 0x8aa6aa, level: -0.105, body: 0.3, caustics: 0.25 };
-export const STILLWATER_WATER: LiquidPalette = { deep: 0x050616, shallow: 0x0b233d, glow: 0x09648b, foam: 0x1986a2, level: -0.105, body: 0.07, caustics: 0.1 };
+export const WATER_PALETTE: LiquidPalette = { deep: 0x1e3a48, shallow: 0x3a6070, glow: 0x3a7080, foam: 0x8aa6aa, level: -0.105, body: 0.3, crests: 0.12 };
+export const STILLWATER_WATER: LiquidPalette = { deep: 0x060a1e, shallow: 0x0d2c4a, glow: 0x0a5f86, foam: 0x3a9db6, level: -0.105, body: 0.1, crests: 0.09 };
 
 export function shoreDepths(isOpen: (x: number, y: number) => boolean, region: TileRect, reach = SHORE_REACH): Float32Array {
   const margin = Math.ceil(reach) + 1;
@@ -160,7 +168,7 @@ export function shoreDepths(isOpen: (x: number, y: number) => boolean, region: T
 }
 
 export function liquidMaterial(palette: LiquidPalette = COOLANT_PALETTE, time = { value: 0 }): MeshStandardMaterial {
-  const material = receiveFieldLights(new MeshStandardMaterial({ roughness: 0.3, metalness: 0, transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true }), 0, 'mirror');
+  const material = receiveFieldLights(new MeshStandardMaterial({ roughness: 0.4, metalness: 0, transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true }), 0, 'mirror');
   const fieldCompile = material.onBeforeCompile.bind(material);
   const fieldKey = material.customProgramCacheKey.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
@@ -171,14 +179,14 @@ export function liquidMaterial(palette: LiquidPalette = COOLANT_PALETTE, time = 
     shader.uniforms.glowColor = { value: new Color(palette.glow) };
     shader.uniforms.foamColor = { value: new Color(palette.foam) };
     shader.uniforms.bodyGlow = { value: palette.body };
-    shader.uniforms.causticGlow = { value: palette.caustics };
+    shader.uniforms.crestGlow = { value: palette.crests };
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
 ${VERTEX_DECLARATIONS}`).replace('#include <begin_vertex>', VERTEX_DISPLACEMENT);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 ${FRAGMENT_DECLARATIONS}`)
       .replace('#include <color_fragment>', FRAGMENT_SURFACE.replaceAll('DEEP_AT', DEEP_AT.toFixed(1)))
-      .replace('#include <normal_fragment_begin>', FRAGMENT_NORMAL.replaceAll('RIPPLE_TILT', RIPPLE_TILT))
+      .replace('#include <normal_fragment_begin>', FRAGMENT_NORMAL)
       .replace('#include <emissivemap_fragment>', FRAGMENT_GLOW)
       .replace('#include <lights_fragment_end>', FRAGMENT_SPECULAR_CLAMP)
       .replace('#include <opaque_fragment>', FRAGMENT_HORIZON);

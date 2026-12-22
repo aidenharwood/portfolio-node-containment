@@ -1,13 +1,13 @@
 import { BufferAttribute, BufferGeometry, Matrix3, type Matrix4 } from 'three';
 
-export interface VoxelGeometryPart {
+export interface GeometryPart {
   readonly geometry: BufferGeometry;
   readonly transform?: Matrix4;
 }
 
 const normalMatrix = new Matrix3();
 
-export function mergeVoxelGeometries(parts: readonly VoxelGeometryPart[]): BufferGeometry {
+export function mergeGeometries(parts: readonly GeometryPart[]): BufferGeometry {
   let vertices = 0;
   let indices = 0;
   for (const { geometry } of parts) {

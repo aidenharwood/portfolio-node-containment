@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry } from 'three';
 import type { Point } from '../../lowpoly/builder.ts';
 import { standingShade } from '../../lowpoly/meshing.ts';
 import { SURFACES } from '../../lowpoly/surfaces.ts';
-import type { VoxelLayer } from '../voxel/voxelMaterials.ts';
+import type { SurfaceLayer } from '../surface/materials.ts';
 import type { BatchLayer, BatchParts, IndexRange } from './fadeBatch.ts';
 import type { Stamp, StampPart } from './stamps.ts';
 import type { Rgb } from './surfaceSheet.ts';
@@ -188,7 +188,7 @@ class SheetLayer {
 }
 
 export class BatchSheet {
-  private readonly layers: Readonly<Record<VoxelLayer, SheetLayer>> = {
+  private readonly layers: Readonly<Record<SurfaceLayer, SheetLayer>> = {
     solid: new SheetLayer(3, true),
     emissive: new SheetLayer(3, false),
     glass: new SheetLayer(4, true),

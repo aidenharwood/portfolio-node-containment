@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Color, MeshLambertMaterial, MeshStandardMaterial, ShaderLib, Vector3, type Material } from 'three';
-import { buildFieldLightGrid, FIELD_LIGHTS_PER_CELL, fieldLightsAt, receiveFieldLights, type FieldLight } from '../src/render/voxel/fieldLights.ts';
+import { buildFieldLightGrid, FIELD_LIGHTS_PER_CELL, fieldLightsAt, receiveFieldLights, type FieldLight } from '../src/render/surface/fieldLights.ts';
 
 const random = (() => {
   let state = 7;

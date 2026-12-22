@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { Color, ShaderLib } from 'three';
 import { nightOf } from '../src/render/sceneLook.ts';
 import { AIR_PARS, airDensityFor, airUniforms, focusPlaneOf, fogAt, GLOW_SHARE, MOOD_CAP, setAir, setAirFocus, WINDOW_EDGE, type AirAmbience } from '../src/render/sky/air.ts';
-import { VOXEL_MATERIALS } from '../src/render/voxel/voxelMaterials.ts';
+import { SURFACE_MATERIALS } from '../src/render/surface/materials.ts';
 
 const MORNING: AirAmbience = { darkness: 0.18, daylight: 1, haze: 1 };
 const STREET: AirAmbience = { darkness: 0.72, daylight: 1, haze: 0.98 };
@@ -45,15 +45,15 @@ test('the haze starts a little in front of whatever the camera follows', () => {
 });
 
 test('lit windows and signs take only a share of the haze, so they still read at a distance', () => {
-  const shader = { uniforms: {}, fragmentShader: '#include <fog_pars_fragment>\n#include <fog_fragment>' } as Parameters<typeof VOXEL_MATERIALS.emissive.onBeforeCompile>[0];
-  VOXEL_MATERIALS.emissive.onBeforeCompile(shader, undefined as never);
+  const shader = { uniforms: {}, fragmentShader: '#include <fog_pars_fragment>\n#include <fog_fragment>' } as Parameters<typeof SURFACE_MATERIALS.emissive.onBeforeCompile>[0];
+  SURFACE_MATERIALS.emissive.onBeforeCompile(shader, undefined as never);
   assert.ok(shader.fragmentShader.includes(AIR_PARS));
   assert.ok(shader.fragmentShader.includes(`airApply( gl_FragColor.rgb, vFogDepth, ${GLOW_SHARE.toFixed(3)} )`));
   assert.equal(shader.uniforms['airNear'], airUniforms.airNear);
 });
 
 test('every haze function the lit materials call is one they carry', () => {
-  for (const material of [VOXEL_MATERIALS.solid, VOXEL_MATERIALS.emissive, VOXEL_MATERIALS.glass]) {
+  for (const material of [SURFACE_MATERIALS.solid, SURFACE_MATERIALS.emissive, SURFACE_MATERIALS.glass]) {
     const source = material.type === 'MeshLambertMaterial' ? ShaderLib.lambert : ShaderLib.basic;
     const shader = { uniforms: {}, vertexShader: source.vertexShader, fragmentShader: source.fragmentShader } as Parameters<typeof material.onBeforeCompile>[0];
     material.onBeforeCompile(shader, undefined as never);

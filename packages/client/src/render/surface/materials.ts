@@ -1,7 +1,7 @@
 import { Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Material } from 'three';
 import { receiveGlowAir } from '../sky/air.ts';
 import { receiveFieldLights } from './fieldLights.ts';
-import type { VoxelMeshes } from './voxelMesher.ts';
+import type { MeshLayers } from './meshLayers.ts';
 
 const EMISSIVE_GAIN = 1.15;
 const EMISSIVE_CHROMA_GAIN = 1.5;
@@ -21,7 +21,7 @@ function thinFog(material: MeshBasicMaterial, chromaGain = false): MeshBasicMate
   return material;
 }
 
-export const VOXEL_MATERIALS = {
+export const SURFACE_MATERIALS = {
   solid: receiveFieldLights(new MeshLambertMaterial({ vertexColors: true })),
   actor: receiveFieldLights(new MeshLambertMaterial({ vertexColors: true }), ACTOR_FILL),
   actorFlash: receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, emissive: 0xffe8e0, emissiveIntensity: 0.3 }), ACTOR_FILL),
@@ -32,23 +32,21 @@ export const VOXEL_MATERIALS = {
   fadedGlass: receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.08, depthWrite: false })),
 } as const;
 
-export type VoxelLayer = 'solid' | 'emissive' | 'glass';
+export type SurfaceLayer = 'solid' | 'emissive' | 'glass';
 
-export const ACTOR_OPTIONS: VoxelObjectOptions = { materials: { solid: VOXEL_MATERIALS.actor } };
-
-export interface VoxelObjectOptions {
+export interface LayeredOptions {
   readonly castShadow?: boolean;
   readonly receiveShadow?: boolean;
-  readonly materials?: Partial<Record<VoxelLayer, Material>>;
-  readonly faded?: Readonly<Record<VoxelLayer, Material>>;
+  readonly materials?: Partial<Record<SurfaceLayer, Material>>;
+  readonly faded?: Readonly<Record<SurfaceLayer, Material>>;
 }
 
-export function createVoxelObject(meshes: VoxelMeshes, options: VoxelObjectOptions = {}): Group {
+export function layeredObject(meshes: MeshLayers, options: LayeredOptions = {}): Group {
   const group = new Group();
   for (const layer of ['solid', 'emissive', 'glass'] as const) {
     const geometry = meshes[layer];
     if (!geometry) continue;
-    const mesh = new Mesh(geometry, options.materials?.[layer] ?? VOXEL_MATERIALS[layer]);
+    const mesh = new Mesh(geometry, options.materials?.[layer] ?? SURFACE_MATERIALS[layer]);
     mesh.name = layer;
     mesh.castShadow = layer === 'solid' && (options.castShadow ?? true);
     mesh.receiveShadow = layer !== 'emissive' && (options.receiveShadow ?? true);
@@ -57,13 +55,13 @@ export function createVoxelObject(meshes: VoxelMeshes, options: VoxelObjectOptio
   return group;
 }
 
-export function setVoxelObjectFaded(group: Group, faded: boolean): void {
+export function setFaded(group: Group, faded: boolean): void {
   group.traverse((child) => {
     if (!(child instanceof Mesh)) return;
-    const layer = child.name as VoxelLayer;
-    if (layer === 'solid') child.material = faded ? VOXEL_MATERIALS.fadedSolid : VOXEL_MATERIALS.solid;
-    if (layer === 'emissive') child.material = faded ? VOXEL_MATERIALS.fadedEmissive : VOXEL_MATERIALS.emissive;
-    if (layer === 'glass') child.material = faded ? VOXEL_MATERIALS.fadedGlass : VOXEL_MATERIALS.glass;
+    const layer = child.name as SurfaceLayer;
+    if (layer === 'solid') child.material = faded ? SURFACE_MATERIALS.fadedSolid : SURFACE_MATERIALS.solid;
+    if (layer === 'emissive') child.material = faded ? SURFACE_MATERIALS.fadedEmissive : SURFACE_MATERIALS.emissive;
+    if (layer === 'glass') child.material = faded ? SURFACE_MATERIALS.fadedGlass : SURFACE_MATERIALS.glass;
     child.castShadow = layer === 'solid' && !faded;
   });
 }

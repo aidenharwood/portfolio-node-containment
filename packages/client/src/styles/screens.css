@@ -15,7 +15,7 @@
 .status-screen {
   display: grid;
   place-items: center;
-  background: linear-gradient(#050922ab, #050618ed), #070a1a url('/breach.webp') 64% center / cover;
+  background: linear-gradient(#050922ab, #050618ed), #070a1a url('/city.webp') 64% center / cover;
 }
 
 .status-card {
@@ -43,7 +43,7 @@
 }
 
 .login-screen {
-  background: #060816 url('/breach.webp') 65% top / cover no-repeat;
+  background: #060816 url('/city.webp') 65% top / cover no-repeat;
 }
 
 .login-screen::before {

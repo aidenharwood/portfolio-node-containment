@@ -4,11 +4,12 @@ import { block, FRAME } from '../../lowpoly/cladding.ts';
 import { sculpt } from '../../lowpoly/body.ts';
 import { gearPaint } from '../../lowpoly/plating.ts';
 import { JointSkeleton, skinLayers, SkinnedModel } from '../actors/skinnedModel.ts';
-import { VOXEL_MATERIALS } from '../voxel/voxelMaterials.ts';
+import { SURFACE_MATERIALS } from '../surface/materials.ts';
 import { SCATTER_MATERIAL } from './chunkView.ts';
 import { liquidMaterial } from './liquidSurface.ts';
 import { GROUND_MATERIALS, OBJECT_MATERIALS, WALL_BATCH } from './objectMaterials.ts';
 import { ROCK_MATERIAL } from './enclosingRock.ts';
+import { SHORE_MATERIALS } from './floodlineHarbour.ts';
 
 export function createShaderWarmup(): Group {
   const geometry = new BoxGeometry(1, 1, 1);
@@ -17,7 +18,7 @@ export function createShaderWarmup(): Group {
   geometry.setAttribute('depth', new BufferAttribute(new Float32Array(vertices), 1));
   geometry.setAttribute('lowpolyTexel', new BufferAttribute(new Float32Array(vertices * 3), 3));
   geometry.setAttribute('lowpolyWeights', new BufferAttribute(new Float32Array(vertices * 4).fill(0.25), 4));
-  const materials: readonly Material[] = [...Object.values(VOXEL_MATERIALS), SCATTER_MATERIAL, liquidMaterial(), ROCK_MATERIAL, OBJECT_MATERIALS.solid, GROUND_MATERIALS.solid, WALL_BATCH.faded.solid];
+  const materials: readonly Material[] = [...Object.values(SURFACE_MATERIALS), SCATTER_MATERIAL, liquidMaterial(), ROCK_MATERIAL, SHORE_MATERIALS.solid, OBJECT_MATERIALS.solid, GROUND_MATERIALS.solid, WALL_BATCH.faded.solid];
   const root = new Group();
   for (const material of materials) {
     const mesh = new Mesh(geometry, material);

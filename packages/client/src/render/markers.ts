@@ -1,9 +1,11 @@
 import type { NpcQuestMarker } from '@containment/shared';
 import { AdditiveBlending, BoxGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, DoubleSide, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, RingGeometry, type Material } from 'three';
-import { VOXEL_EMISSIVE } from '../voxel/voxelKinds.ts';
-import { createVoxelObject } from '../voxel/voxelMaterials.ts';
-import { VoxelModel } from '../voxel/voxelModel.ts';
-
+import { ModelBuilder, type Paint, type Point } from '../lowpoly/builder.ts';
+import { colourOf } from '../lowpoly/colour.ts';
+import { hull, ribbon, type Outline } from '../lowpoly/hardware.ts';
+import type { ModelData } from '../lowpoly/model.ts';
+import { DARK, south } from '../lowpoly/scenery.ts';
+import { plainModel } from './plainModel.ts';
 export type QuestMarkerKind = NonNullable<NpcQuestMarker> | 'target';
 
 const CONTAINMENT_FIELD_GEOMETRY = new EdgesGeometry(new BoxGeometry(1, 1.4, 1));
@@ -46,20 +48,28 @@ export function createAreaBeacon(): Group {
   return beacon;
 }
 
-export function createQuestMarker(kind: QuestMarkerKind): Group {
-  const [outer, inner] = MARKER_COLORS[kind];
-  const model = new VoxelModel();
-  for (let y = -4; y <= 4; y++) {
-    const radius = 4 - Math.abs(y);
-    for (let x = -radius; x <= radius; x++) {
-      for (let z = -radius; z <= radius; z++) {
-        const distance = Math.abs(x) + Math.abs(z);
-        if (distance + Math.abs(y) <= 1) model.set(x, y, z, inner, VOXEL_EMISSIVE);
-        else if (distance === radius && (x === 0 || z === 0)) model.set(x, y, z, outer, VOXEL_EMISSIVE);
-      }
-    }
+const MARKER_TALL = 0.2;
+const MARKER_WIDE = 0.16;
+const DIAMOND: Outline = [[0, -MARKER_TALL], [MARKER_WIDE, 0], [0, MARKER_TALL], [-MARKER_WIDE, 0]];
+const MARKER_MODELS = new Map<QuestMarkerKind, ModelData>();
+
+function markerModel(kind: QuestMarkerKind): ModelData {
+  const known = MARKER_MODELS.get(kind);
+  if (known) return known;
+  const [outer, inner] = MARKER_COLORS[kind].map((colour): Paint => ({ colour: colourOf(colour), glow: true })) as [Paint, Paint];
+  const b = new ModelBuilder();
+  for (let quarter = 0; quarter < 4; quarter++) {
+    b.at({ yaw: (quarter * Math.PI) / 2 }, () => ribbon(b, south(0, 0, 0), DIAMOND, 0.045, outer, { closed: true, depth: 0.022, side: DARK.face }));
   }
-  const marker = createVoxelObject(model.mesh(0.045), { castShadow: false });
+  const ring = (y: number, half: number): Point[] => [[half, y, 0], [0, y, half], [-half, y, 0], [0, y, -half]];
+  hull(b, [ring(-0.09, 0.002), ring(0, 0.065), ring(0.09, 0.002)], () => inner);
+  const model = b.build();
+  MARKER_MODELS.set(kind, model);
+  return model;
+}
+
+export function createQuestMarker(kind: QuestMarkerKind): Group {
+  const marker = plainModel(markerModel(kind), { castShadow: false, receiveShadow: false });
   marker.name = `marker:${kind}`;
   return marker;
 }

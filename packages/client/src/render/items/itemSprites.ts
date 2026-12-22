@@ -1,10 +1,12 @@
-import type { ItemDefinition, ItemIconShape } from '@containment/shared';
+import type { ItemDefinition } from '@containment/shared';
 import {
   ACESFilmicToneMapping,
   Box3,
   DirectionalLight,
   HemisphereLight,
   Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
   type Object3D,
   OrthographicCamera,
   Scene,
@@ -12,77 +14,91 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
-import { createVoxelObject } from '../voxel/voxelMaterials.ts';
-import { buildItemModel } from './itemModels.ts';
+import type { ItemView } from '../../lowpoly/items/index.ts';
+import { itemPicture } from './itemPicture.ts';
 
-const SPRITE_PIXELS = 96;
-const ITEM_VOXEL_SIZE = 1 / 16;
-const FRAME_PADDING = 1.08;
-const VIEW_DIRECTION = new Vector3(0.56, 0.45, 1).normalize();
-const PROFILE_DIRECTION = new Vector3(0.31, 0.31, 1).normalize();
-const FIREARMS = new Set<ItemIconShape>(['pistol', 'carbine', 'rifle', 'scattergun']);
+const SPRITE_PIXELS = 128;
+const FRAME_PADDING = 1.06;
+const DISTANCE = 10;
+
+interface Angle {
+  readonly from: Vector3;
+  readonly roll: number;
+}
+
+const ANGLES: Readonly<Record<ItemView, Angle>> = {
+  front: { from: new Vector3(0.5, 0.46, 1).normalize(), roll: 0 },
+  back: { from: new Vector3(-0.44, 0.3, -1).normalize(), roll: 0 },
+  swung: { from: new Vector3(-1, 0.34, 0.3).normalize(), roll: -0.78 },
+  aimed: { from: new Vector3(-1, -0.24, 0.42).normalize(), roll: -2.36 },
+};
+
+const MATERIALS = {
+  solid: new MeshLambertMaterial({ vertexColors: true }),
+  glow: new MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
+  glass: new MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false }),
+} as const;
 
 class ItemSpriteStudio {
   private renderer: WebGLRenderer | null = null;
   private readonly scene = new Scene();
-  private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
+  private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0.01, DISTANCE * 2);
+  private readonly lights = [new DirectionalLight(0xfff3e3, 3.2), new DirectionalLight(0x41ccff, 1.7)] as const;
   private readonly cache = new Map<string, string>();
 
   constructor() {
-    const key = new DirectionalLight(0xfff3e3, 3.1);
-    key.position.set(-2, 4, 3);
-    const rim = new DirectionalLight(0x41ccff, 1.55);
-    rim.position.set(3, 0, -2);
-    this.scene.add(key, rim, new HemisphereLight(0xc2d7ff, 0x8d5e92, 1.1));
+    this.scene.add(...this.lights, new HemisphereLight(0xc2d7ff, 0x6a4a7c, 1.35));
   }
 
   spriteFor(item: ItemDefinition): string {
     const cached = this.cache.get(item.id);
-    if (cached) return cached;
+    if (cached !== undefined) return cached;
+    const picture = itemPicture(item, { castShadow: false, receiveShadow: false, materials: MATERIALS });
+    const url = picture ? this.photograph(picture.object, ANGLES[picture.view]) : '';
+    this.cache.set(item.id, url);
+    return url;
+  }
+
+  private photograph(object: Object3D, angle: Angle): string {
     const renderer = this.ensureRenderer();
-    const object = createVoxelObject(buildItemModel(item).mesh(ITEM_VOXEL_SIZE), { castShadow: false, receiveShadow: false });
     this.scene.add(object);
-
-    this.frame(object, item.icon);
-
+    this.frame(object, angle);
     renderer.clear();
     renderer.render(this.scene, this.camera);
     const url = renderer.domElement.toDataURL('image/png');
     this.scene.remove(object);
     object.traverse((child) => {
-      if ('geometry' in child && child.geometry && typeof (child.geometry as { dispose?: () => void }).dispose === 'function') {
-        (child.geometry as { dispose: () => void }).dispose();
-      }
+      if (child instanceof Mesh) child.geometry.dispose();
     });
-    this.cache.set(item.id, url);
     return url;
   }
 
-  private frame(object: Object3D, icon: ItemIconShape): void {
-    const profile = FIREARMS.has(icon);
-    const bounds = new Box3().setFromObject(object);
-    const center = bounds.getCenter(new Vector3());
-    this.camera.position.copy(center).addScaledVector(profile ? PROFILE_DIRECTION : VIEW_DIRECTION, 10);
-    this.camera.lookAt(center);
-    if (profile) this.camera.rotateZ(icon === 'pistol' ? -0.32 : -0.81);
+  private frame(object: Object3D, { from, roll }: Angle): void {
+    const centre = new Box3().setFromObject(object).getCenter(new Vector3());
+    this.camera.position.copy(centre).addScaledVector(from, DISTANCE);
+    this.camera.up.set(0, 1, 0);
+    this.camera.lookAt(centre);
+    this.camera.rotateZ(roll);
     this.camera.updateMatrixWorld();
-    const projected = new Box3();
+    for (const [light, offset] of [[this.lights[0], new Vector3(-2, 4, 3)], [this.lights[1], new Vector3(3, 0.5, -2)]] as const) {
+      light.position.copy(offset.applyQuaternion(this.camera.quaternion)).add(centre);
+      light.target.position.copy(centre);
+      light.target.updateMatrixWorld();
+    }
+    const seen = new Box3();
     const point = new Vector3();
     object.updateMatrixWorld(true);
     object.traverse((child) => {
       if (!(child instanceof Mesh)) return;
       const positions = child.geometry.getAttribute('position');
-      for (let index = 0; index < positions.count; index++) {
-        projected.expandByPoint(point.fromBufferAttribute(positions, index).applyMatrix4(child.matrixWorld).applyMatrix4(this.camera.matrixWorldInverse));
-      }
+      for (let index = 0; index < positions.count; index++) seen.expandByPoint(point.fromBufferAttribute(positions, index).applyMatrix4(child.matrixWorld).applyMatrix4(this.camera.matrixWorldInverse));
     });
-    const halfExtent = (Math.max(projected.max.x - projected.min.x, projected.max.y - projected.min.y) / 2) * FRAME_PADDING;
-    const centerX = (projected.min.x + projected.max.x) / 2;
-    const centerY = (projected.min.y + projected.max.y) / 2;
-    this.camera.left = centerX - halfExtent;
-    this.camera.right = centerX + halfExtent;
-    this.camera.top = centerY + halfExtent;
-    this.camera.bottom = centerY - halfExtent;
+    const half = (Math.max(seen.max.x - seen.min.x, seen.max.y - seen.min.y) / 2) * FRAME_PADDING;
+    const [x, y] = [(seen.min.x + seen.max.x) / 2, (seen.min.y + seen.max.y) / 2];
+    this.camera.left = x - half;
+    this.camera.right = x + half;
+    this.camera.top = y + half;
+    this.camera.bottom = y - half;
     this.camera.updateProjectionMatrix();
   }
 
@@ -93,7 +109,7 @@ class ItemSpriteStudio {
       this.renderer.setSize(SPRITE_PIXELS, SPRITE_PIXELS, false);
       this.renderer.outputColorSpace = SRGBColorSpace;
       this.renderer.toneMapping = ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.25;
+      this.renderer.toneMappingExposure = 1.2;
       this.renderer.setClearColor(0x000000, 0);
     }
     return this.renderer;

@@ -9,7 +9,7 @@ import { backing, crown, FACE_INSET, ink, RIM_WIDTH, toned, TRAY_DROP, WALL_TOP,
 import { ROOM_POSTS, roomFace } from '../../lowpoly/walls/rooms.ts';
 import { corporateFace, corporatePost, STREET_POSTS, streetFace, windowIn, type StreetMaterial } from '../../lowpoly/walls/street.ts';
 import { worksFace, worksPost } from '../../lowpoly/walls/works.ts';
-import { noise3 } from '../voxel/palette.ts';
+import { noise3 } from '../surface/tint.ts';
 import type { BatchSheet, StampPlace, Turn } from './batchSheet.ts';
 import { zoneAccent } from './cityGround.ts';
 import type { OwnedLayout } from './ownedLayout.ts';

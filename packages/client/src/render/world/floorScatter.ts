@@ -1,8 +1,8 @@
 import { tileKey, type DecalCell, type FloorDecalKind, type TileKindId, type TileLayout, type TilePoint, type TileRect } from '@containment/shared';
 import { groundAt } from './ground.ts';
 import { BufferAttribute, BufferGeometry } from 'three';
-import { darken, jitter, lighten, mix, noise3 } from '../voxel/palette.ts';
-import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
+import { darken, jitter, lighten, mix, noise3 } from '../surface/tint.ts';
+import type { MeshLayers } from '../surface/meshLayers.ts';
 import { decalBlocksScatter } from './floorDecals.ts';
 import { LAND } from './landPalette.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
@@ -194,7 +194,7 @@ function spillFrom(layout: TileLayout, tx: number, ty: number, own: TileKindId):
   return palette && SCATTER[own] ? { palette, dx, dy } : null;
 }
 
-const NONE: VoxelMeshes = { solid: null, emissive: null, glass: null };
+const NONE: MeshLayers = { solid: null, emissive: null, glass: null };
 const NATURAL: ReadonlySet<TileKindId> = new Set<TileKindId>(['grass', 'dirt', 'gravel', 'soil']);
 
 function layReeds(mesh: LitterMesh, layout: OwnedLayout, tx: number, ty: number, palette: ScatterPalette): void {
@@ -210,7 +210,7 @@ function layReeds(mesh: LitterMesh, layout: OwnedLayout, tx: number, ty: number,
   });
 }
 
-export function buildFloorScatter(layout: OwnedLayout, region: TileRect, isOccupied: (tile: TilePoint) => boolean, decals?: ReadonlyMap<string, readonly DecalCell[]>): VoxelMeshes {
+export function buildFloorScatter(layout: OwnedLayout, region: TileRect, isOccupied: (tile: TilePoint) => boolean, decals?: ReadonlyMap<string, readonly DecalCell[]>): MeshLayers {
   const mesh = new LitterMesh();
   for (let ty = region.y; ty < region.y + region.height; ty++) {
     for (let tx = region.x; tx < region.x + region.width; tx++) {

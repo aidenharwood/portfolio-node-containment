@@ -1,10 +1,11 @@
 import { TILE_KINDS, type ResolvedLevel } from '@containment/shared';
 import { BufferAttribute, BufferGeometry, Color, Mesh, MeshLambertMaterial, Vector3 } from 'three';
-import { receiveFieldLights } from '../voxel/fieldLights.ts';
-import { darken, mix, noise3 } from '../voxel/palette.ts';
+import { receiveFieldLights } from '../surface/fieldLights.ts';
+import { darken, mix, noise3 } from '../surface/tint.ts';
 import { LAND } from './landPalette.ts';
 import { smoothNoise } from './noise.ts';
-import { WALL_HEIGHT, ZONE_VOXEL_SIZE } from './worldScale.ts';
+import { WALL_TOP } from '../../lowpoly/walls/face.ts';
+import { CELL } from './worldScale.ts';
 
 const MARGIN = 60;
 const RISE_FROM = 5;
@@ -151,10 +152,10 @@ export function buildEnclosingRock(level: ResolvedLevel): EnclosingRock {
       if (away === 0) continue;
       const tx = gx - MARGIN;
       const ty = gy - MARGIN;
-      const crest = Math.floor(smoothNoise(tx, ty, 5, 301) * 3) * ZONE_VOXEL_SIZE;
+      const crest = Math.floor(smoothNoise(tx, ty, 5, 301) * 3) * CELL;
       const swell = 0.6 + 0.8 * smoothNoise(tx, ty, 11, 307);
       const rise = Math.min(RISE_CAP, Math.max(0, away - RISE_FROM) * RISE_SLOPE * swell);
-      tops[at] = WALL_HEIGHT + crest + Math.round(rise / TERRACE) * TERRACE;
+      tops[at] = WALL_TOP + crest + Math.round(rise / TERRACE) * TERRACE;
     }
   }
   const tint = new Color(level.ambience.tint).getHex();
@@ -181,7 +182,7 @@ export function buildEnclosingRock(level: ResolvedLevel): EnclosingRock {
       const east = tx + 0.5;
       const north = ty - 0.5;
       const south = ty + 0.5;
-      quads.quad([[west, top, north], [west, top, south], [east, top, south], [east, top, north]], [0, 1, 0], colorOf(tx, Math.round(top / ZONE_VOXEL_SIZE), ty, false));
+      quads.quad([[west, top, north], [west, top, south], [east, top, south], [east, top, north]], [0, 1, 0], colorOf(tx, Math.round(top / CELL), ty, false));
       for (const [dx, dy, normal] of neighbours) {
         const nx = gx + dx;
         const ny = gy + dy;
@@ -198,7 +199,7 @@ export function buildEnclosingRock(level: ResolvedLevel): EnclosingRock {
         const bx = dx === 0 ? (dy > 0 ? west : east) : ax;
         const az = dy === 0 ? (dx > 0 ? north : south) : dy > 0 ? south : north;
         const bz = dy === 0 ? (dx > 0 ? south : north) : az;
-        quads.quad([[ax, bottom, az], [ax, top, az], [bx, top, bz], [bx, bottom, bz]], normal, colorOf(tx, Math.round((top + bottom) / 2 / ZONE_VOXEL_SIZE), ty, true));
+        quads.quad([[ax, bottom, az], [ax, top, az], [bx, top, bz], [bx, bottom, bz]], normal, colorOf(tx, Math.round((top + bottom) / 2 / CELL), ty, true));
       }
     }
   }
@@ -214,7 +215,7 @@ export function buildEnclosingRock(level: ResolvedLevel): EnclosingRock {
   const topAt = (x: number, z: number): number => {
     const gx = Math.round(x) + MARGIN;
     const gy = Math.round(z) + MARGIN;
-    if (gx < 0 || gy < 0 || gx >= width || gy >= height) return WALL_HEIGHT + RISE_CAP;
+    if (gx < 0 || gy < 0 || gx >= width || gy >= height) return WALL_TOP + RISE_CAP;
     const top = tops[gy * width + gx] as number;
     return Number.isNaN(top) ? 0 : top;
   };

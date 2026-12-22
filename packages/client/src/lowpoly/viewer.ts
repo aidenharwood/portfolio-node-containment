@@ -1,7 +1,7 @@
 import { Color, Group, MathUtils, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Vector3, type BufferGeometry, type Matrix4 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SceneLook } from '../render/sceneLook.ts';
-import { setFieldSkyMask } from '../render/voxel/fieldLights.ts';
+import { setFieldSkyMask } from '../render/surface/fieldLights.ts';
 import { createBlendedAmbience, type BlendedAmbience } from '../render/world/ambienceBlend.ts';
 import type { LightSource } from '../render/world/chunkView.ts';
 import { WeatherLayer } from '../render/world/weatherLayer.ts';

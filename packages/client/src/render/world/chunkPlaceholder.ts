@@ -1,14 +1,14 @@
 import type { TileKindId, TileRect } from '@containment/shared';
 import { BufferAttribute, BufferGeometry, Color, type Group } from 'three';
 import { BLOCK_TALL } from '../../lowpoly/walls/edges.ts';
-import { createVoxelObject } from '../voxel/voxelMaterials.ts';
+import { layeredObject } from '../surface/materials.ts';
 import { groundTint } from './groundLooks.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import { blockAt, type Block } from './roofs.ts';
-import { FACADE_ROWS, wallFacade, type FacadeVoxel } from './standInFacade.ts';
+import { FACADE_ROWS, wallFacade, type FacadeCell } from './standInFacade.ts';
 import { OUTWARD, type Side } from './wallFaces.ts';
 import { ROOF_HUES, ROOF_TRAY, WALL_FACE, WALL_PALETTE } from './wallPalette.ts';
-import { FLOOR_LAYERS, STEP_VOXELS, TILE_RESOLUTION, ZONE_VOXEL_SIZE } from './worldScale.ts';
+import { CELL, CELLS_PER_STEP, CELLS_PER_TILE } from './worldScale.ts';
 
 interface Tint {
   readonly red: number;
@@ -17,11 +17,11 @@ interface Tint {
   readonly rise: number;
 }
 
-const R = TILE_RESOLUTION;
+const R = CELLS_PER_TILE;
 const SIDE_SHADE = 0.62;
 const FACE_LIFT = 0.004;
 const TINTS = new Map<TileKindId, Tint>();
-const NO_TINT: Tint = { red: 0, green: 0, blue: 0, rise: FLOOR_LAYERS };
+const NO_TINT: Tint = { red: 0, green: 0, blue: 0, rise: 0 };
 const FACE_SIDES: readonly Side[] = ['north', 'south', 'west', 'east'];
 const scratch = new Color();
 
@@ -30,22 +30,22 @@ const tintOf = (hex: number, rise = 0): Tint => {
   return { red: scratch.r, green: scratch.g, blue: scratch.b, rise };
 };
 
-const layerOf = (height: number): number => Math.round(height * R) + FLOOR_LAYERS;
+const layerOf = (height: number): number => Math.round(height * R);
 
 const STANDING: Partial<Record<TileKindId, Tint>> = {
   void: NO_TINT,
-  wall: tintOf(ROOF_TRAY, FLOOR_LAYERS + FACADE_ROWS),
-  brick: tintOf(ROOF_TRAY, FLOOR_LAYERS + FACADE_ROWS),
-  blockwork: tintOf(ROOF_TRAY, FLOOR_LAYERS + FACADE_ROWS),
-  cladding: tintOf(ROOF_TRAY, FLOOR_LAYERS + FACADE_ROWS),
-  glass: tintOf(WALL_FACE.glass, FLOOR_LAYERS + FACADE_ROWS),
+  wall: tintOf(ROOF_TRAY, FACADE_ROWS),
+  brick: tintOf(ROOF_TRAY, FACADE_ROWS),
+  blockwork: tintOf(ROOF_TRAY, FACADE_ROWS),
+  cladding: tintOf(ROOF_TRAY, FACADE_ROWS),
+  glass: tintOf(WALL_FACE.glass, FACADE_ROWS),
   barrier: tintOf(0x5a6068, layerOf(BLOCK_TALL)),
 };
 
 export function tileTint(kind: TileKindId): Tint {
   const known = STANDING[kind] ?? TINTS.get(kind);
   if (known) return known;
-  const tint = tintOf(groundTint(kind === 'fence' ? 'gravel' : kind), FLOOR_LAYERS);
+  const tint = tintOf(groundTint(kind === 'fence' ? 'gravel' : kind));
   TINTS.set(kind, tint);
   return tint;
 }
@@ -83,21 +83,21 @@ class QuadSink {
 interface FaceRun {
   readonly from: number;
   readonly to: number;
-  readonly voxel: FacadeVoxel;
+  readonly cell: FacadeCell;
 }
 
-const sameRuns = (a: readonly FaceRun[], b: readonly FaceRun[]): boolean => a.length === b.length && a.every((run, at) => run.from === b[at]?.from && run.to === b[at]?.to && run.voxel === b[at]?.voxel);
+const sameRuns = (a: readonly FaceRun[], b: readonly FaceRun[]): boolean => a.length === b.length && a.every((run, at) => run.from === b[at]?.from && run.to === b[at]?.to && run.cell === b[at]?.cell);
 
-function rowRuns(along: number, voxelAt: (along: number) => FacadeVoxel | null): FaceRun[] {
+function rowRuns(along: number, cellAt: (along: number) => FacadeCell | null): FaceRun[] {
   const runs: FaceRun[] = [];
-  let open: { from: number; voxel: FacadeVoxel } | null = null;
+  let open: { from: number; cell: FacadeCell } | null = null;
   for (let step = 0; step <= R; step++) {
-    const voxel = step < R ? voxelAt(along + step) : null;
-    if (open && voxel !== open.voxel) {
-      runs.push({ from: along + open.from, to: along + step, voxel: open.voxel });
+    const cell = step < R ? cellAt(along + step) : null;
+    if (open && cell !== open.cell) {
+      runs.push({ from: along + open.from, to: along + step, cell: open.cell });
       open = null;
     }
-    if (voxel && !open) open = { from: step, voxel };
+    if (cell && !open) open = { from: step, cell };
   }
   return runs;
 }
@@ -108,24 +108,24 @@ function faceQuad(sink: QuadSink, side: Side, tx: number, ty: number, from: numb
   const plane = across ? ty + oz * (0.5 + FACE_LIFT) : tx + ox * (0.5 + FACE_LIFT);
   const near = from / R - 0.5;
   const far = to / R - 0.5;
-  const bottom = (low - FLOOR_LAYERS) * ZONE_VOXEL_SIZE;
-  const top = (high - FLOOR_LAYERS) * ZONE_VOXEL_SIZE;
+  const bottom = low * CELL;
+  const top = high * CELL;
   const point = (along: number, y: number): Corner => (across ? [along, y, plane] : [plane, y, along]);
   const [first, second] = side === 'north' || side === 'east' ? [near, far] : [far, near];
   scratch.setHex(color);
   sink.quad([point(first, bottom), point(first, top), point(second, top), point(second, bottom)], [ox, 0, oz], scratch.r, scratch.g, scratch.b);
 }
 
-function paintFace(sinks: FacadeSinks, side: Side, tx: number, ty: number, low: number, high: number, voxelAt: (along: number, vy: number) => FacadeVoxel | null): void {
+function paintFace(sinks: FacadeSinks, side: Side, tx: number, ty: number, low: number, high: number, cellAt: (along: number, vy: number) => FacadeCell | null): void {
   const along = (side === 'north' || side === 'south' ? tx : ty) * R;
   let pending: { readonly from: number; readonly runs: FaceRun[] } | null = null;
   const flush = (to: number): void => {
     if (!pending) return;
-    for (const run of pending.runs) faceQuad(run.voxel.emissive ? sinks.glow : sinks.solid, side, tx, ty, run.from, run.to, pending.from, to, run.voxel.color);
+    for (const run of pending.runs) faceQuad(run.cell.emissive ? sinks.glow : sinks.solid, side, tx, ty, run.from, run.to, pending.from, to, run.cell.color);
     pending = null;
   };
   for (let vy = low; vy < high; vy++) {
-    const runs = rowRuns(along, (at) => voxelAt(at, vy));
+    const runs = rowRuns(along, (at) => cellAt(at, vy));
     if (pending && sameRuns(pending.runs, runs)) continue;
     flush(vy);
     pending = { from: vy, runs };
@@ -172,9 +172,9 @@ export function buildChunkPlaceholder(layout: OwnedLayout, region: TileRect): Gr
     const kind = layout.tileAt({ x: tx, y: ty });
     if (kind === 'void') return 0;
     const block = blockOn(tx, ty);
-    return block ? layerOf(block.eaves) + block.storeys * FACADE_ROWS : layout.heightAt({ x: tx, y: ty }) * STEP_VOXELS + tileTint(kind).rise;
+    return block ? layerOf(block.eaves) + block.storeys * FACADE_ROWS : layout.heightAt({ x: tx, y: ty }) * CELLS_PER_STEP + tileTint(kind).rise;
   };
-  const topOf = (tx: number, ty: number): number | null => (layout.tileAt({ x: tx, y: ty }) === 'void' ? null : (floorOf(tx, ty) - FLOOR_LAYERS) * ZONE_VOXEL_SIZE);
+  const topOf = (tx: number, ty: number): number | null => (layout.tileAt({ x: tx, y: ty }) === 'void' ? null : floorOf(tx, ty) * CELL);
   const quad = (corners: readonly Corner[], normal: Corner, tint: Tint, shade: number): void => solid.quad(corners, normal, tint.red * shade, tint.green * shade, tint.blue * shade);
   for (let ty = region.y; ty < region.y + region.height; ty++) {
     for (let tx = region.x; tx < region.x + region.width; tx++) {
@@ -206,7 +206,7 @@ export function buildChunkPlaceholder(layout: OwnedLayout, region: TileRect): Gr
   }
   const geometry = solid.geometry();
   if (!geometry) return null;
-  const group = createVoxelObject({ solid: geometry, emissive: sinks.glow.geometry(), glass: null }, { castShadow: false });
+  const group = layeredObject({ solid: geometry, emissive: sinks.glow.geometry(), glass: null }, { castShadow: false });
   group.name = 'chunkPlaceholder';
   return group;
 }

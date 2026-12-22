@@ -1,7 +1,7 @@
 import { TILE_KINDS, type DecalCell, type TileKindId, type TileRect } from '@containment/shared';
 import { TEXTURE } from '../../lowpoly/surfaces.ts';
-import { darken, mix, noise3 } from '../voxel/palette.ts';
-import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
+import { darken, mix, noise3 } from '../surface/tint.ts';
+import type { MeshLayers } from '../surface/meshLayers.ts';
 import { bedOf, BED_DEPTH, groundAt, isLiquid, pointOf, surfaceOf, type TileSurface } from './ground.ts';
 import { earthLook, FLOOR, groundKindAt, hardLook, NATURAL_SLOT, naturalColour, naturalOf, wearAt, type GroundLook, type NaturalKind } from './groundLooks.ts';
 import { markGround } from './groundMarks.ts';
@@ -9,9 +9,9 @@ import type { OwnedLayout } from './ownedLayout.ts';
 import { cityLook } from './cityGround.ts';
 import { GroundSheets, inkOn, LIFT, PLAIN, rgbOf, scaled, SPLAT, UP, type Rgb, type SheetPoint, type Weights } from './surfaceSheet.ts';
 import { layTrack } from './trackMesh.ts';
-import { STEP_HEIGHT, ZONE_MESH_ORIGIN } from './worldScale.ts';
+import { STEP_HEIGHT } from './worldScale.ts';
 
-const VOID_FLOOR = ZONE_MESH_ORIGIN[1];
+const VOID_FLOOR = -0.25;
 const EPSILON = 0.004;
 const GRIME = 0.62;
 const GRIME_REACH = 0.24;
@@ -59,7 +59,7 @@ export class GroundBuilder {
     markGround(this.sheets, this.layout, this.region, decals);
   }
 
-  meshes(): VoxelMeshes {
+  meshes(): MeshLayers {
     return { solid: this.sheets.solid.geometry(), emissive: this.sheets.glow.geometry(), glass: this.sheets.film.geometry() };
   }
 
@@ -484,7 +484,7 @@ const FRINGE = { least: 0.05, wander: 0.3 } as const;
 const SEAM_WIDTH = 0.07;
 const SEAMED: ReadonlySet<TileKindId> = new Set<TileKindId>(['plating', 'concrete', 'rust', 'carpet', 'terrazzo', 'ceramic', 'boards', 'hazard', 'paving']);
 
-export function buildGround(layout: OwnedLayout, region: TileRect, decals?: ReadonlyMap<string, readonly DecalCell[]>): VoxelMeshes {
+export function buildGround(layout: OwnedLayout, region: TileRect, decals?: ReadonlyMap<string, readonly DecalCell[]>): MeshLayers {
   const builder = new GroundBuilder(layout, region);
   for (let ty = region.y; ty < region.y + region.height; ty++) builder.row(ty);
   builder.finish(decals);

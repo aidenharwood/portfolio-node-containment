@@ -6,9 +6,9 @@ import { WALL_TOP } from '../src/lowpoly/walls/face.ts';
 import { windowAt } from '../src/render/world/buildingWalls.ts';
 import { buildChunkPlaceholder } from '../src/render/world/chunkPlaceholder.ts';
 import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
-import { FACADE_ROWS, wallFacade, type FacadeVoxel } from '../src/render/world/standInFacade.ts';
+import { FACADE_ROWS, wallFacade, type FacadeCell } from '../src/render/world/standInFacade.ts';
 import { litWindowGlow } from '../src/render/world/wallFaces.ts';
-import { TILE_RESOLUTION } from '../src/render/world/worldScale.ts';
+import { CELLS_PER_TILE } from '../src/render/world/worldScale.ts';
 import { planOf } from './support/rays.ts';
 
 const HALL: Readonly<Record<WallMaterialId, string>> = { wall: '#', cladding: 'C', blockwork: 'Q', brick: 'K' };
@@ -31,7 +31,7 @@ for (const material of MATERIALS) {
         assert.equal(pane !== null, near !== null, `${side} ${tx},${ty}`);
         if (!near) continue;
         windows++;
-        const looks = new Set<FacadeVoxel | null>();
+        const looks = new Set<FacadeCell | null>();
         for (let u = 2; u < 6; u++) for (let row = 11; row < 15; row++) looks.add(wallFacade(spot, row, u));
         assert.equal(looks.size, 1, `${side} ${tx},${ty} is one even pane`);
         assert.equal(pane?.emissive, material !== 'wall' && litWindowGlow(material, tx, ty, side) !== null);
@@ -52,7 +52,7 @@ test('a stand-in for a chunk stands as tall as its walls and lights the windows 
     for (let at = 0; at < shell.count; at++) tallest = Math.max(tallest, shell.getY(at));
     assert.ok(Math.abs(tallest - WALL_TOP) < 1e-4, `${material} stand-in is ${tallest} tall`);
   }
-  assert.equal(FACADE_ROWS / TILE_RESOLUTION, WALL_TOP);
+  assert.equal(FACADE_ROWS / CELLS_PER_TILE, WALL_TOP);
   const plain = buildChunkPlaceholder({ width: 8, height: 8, tileAt: () => 'grass', heightAt: () => 1 }, { x: 0, y: 0, width: 8, height: 8 });
   assert.equal(layer(plain, 'emissive'), null);
 });

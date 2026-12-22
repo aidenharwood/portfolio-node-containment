@@ -1,6 +1,6 @@
 import { SPILL_WIDTH, type TileKindId, type TileLayout } from '@containment/shared';
 import { TEXTURE } from '../../lowpoly/surfaces.ts';
-import { jitter, noise3 } from '../voxel/palette.ts';
+import { jitter, noise3 } from '../surface/tint.ts';
 import type { GroundLook } from './groundLooks.ts';
 import { letter } from './groundLetters.ts';
 import type { OwnedLayout } from './ownedLayout.ts';

@@ -1,7 +1,7 @@
 import { MathUtils, Matrix4, NoBlending, ShaderMaterial, UniformsUtils, UnsignedByteType, Vector2, WebGLRenderTarget, type Camera, type Texture, type WebGLRenderer } from 'three';
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import { CopyShader } from 'three/addons/shaders/CopyShader.js';
-import { ZONE_VOXEL_SIZE } from './world/worldScale.ts';
+import { CELL } from './world/worldScale.ts';
 
 const OCCLUSION_RADIUS = 1;
 const OCCLUSION_SAMPLES = 16;
@@ -14,7 +14,7 @@ const BLUR_DEPTH_TOLERANCE = 0.04;
 const RIDGE_GAIN = 0.6;
 const VALLEY_GAIN = 0.3;
 const RIDGE_SILHOUETTE = { from: 2.5, to: 4.5 } as const;
-const RIDGE_VOXEL_PIXELS = { from: 1.6, to: 3.5 } as const;
+const RIDGE_PIXELS = { from: 1.6, to: 3.5 } as const;
 const BEVEL_SHARE = 0.22;
 const BEVEL_MAX_PIXELS = 3;
 const GLOW_FROM = 0.95;
@@ -209,8 +209,8 @@ void main() {
 	float occlusion = weight > 0.0 ? total / weight : 1.0;
 	vec3 normal = normalAt( vUv, centre );
 	float footprint = distance / pixelsPerUnit;
-	float voxelPixels = ${ZONE_VOXEL_SIZE.toFixed(4)} / footprint;
-	float bevel = clamp( voxelPixels * ${BEVEL_SHARE.toFixed(3)}, 1.0, ${BEVEL_MAX_PIXELS.toFixed(1)} );
+	float cellPixels = ${CELL.toFixed(4)} / footprint;
+	float bevel = clamp( cellPixels * ${BEVEL_SHARE.toFixed(3)}, 1.0, ${BEVEL_MAX_PIXELS.toFixed(1)} );
 	float curvature = 0.0;
 	vec2 steps[ 4 ] = vec2[ 4 ]( vec2( 1.0, 0.0 ), vec2( -1.0, 0.0 ), vec2( 0.0, 1.0 ), vec2( 0.0, -1.0 ) );
 	for ( int index = 0; index < 4; index ++ ) {
@@ -219,7 +219,7 @@ void main() {
 		float lift = dot( viewAt( uv ) - centre, normal ) / ( footprint * bevel );
 		curvature += lift * ( 1.0 - smoothstep( ${RIDGE_SILHOUETTE.from.toFixed(2)}, ${RIDGE_SILHOUETTE.to.toFixed(2)}, abs( lift ) ) );
 	}
-	float crisp = smoothstep( ${RIDGE_VOXEL_PIXELS.from.toFixed(2)}, ${RIDGE_VOXEL_PIXELS.to.toFixed(2)}, voxelPixels );
+	float crisp = smoothstep( ${RIDGE_PIXELS.from.toFixed(2)}, ${RIDGE_PIXELS.to.toFixed(2)}, cellPixels );
 	float ridge = clamp( - curvature * 0.5, 0.0, 1.0 ) * crisp * bevelled;
 	float valley = clamp( curvature * 0.5, 0.0, 1.0 ) * crisp * bevelled;
 	float peak = max( max( color.r, color.g ), color.b );

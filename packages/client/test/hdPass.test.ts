@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { HdPass, MIRROR_DRY_REACH, MIRROR_REACH, mirrorRangeOf, pixelsPerUnitAt } from '../src/render/hdPass.ts';
-import { mirrorOf, soakedOf } from '../src/render/voxel/hdSurface.ts';
+import { mirrorOf, soakedOf } from '../src/render/surface/hdSurface.ts';
 
 test('pixels per unit match what the camera projects at a distance', () => {
   const camera = new PerspectiveCamera(40, 16 / 9, 0.3, 500);

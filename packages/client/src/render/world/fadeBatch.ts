@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Group } from 'three';
-import { createVoxelObject, setVoxelObjectFaded, type VoxelLayer, type VoxelObjectOptions } from '../voxel/voxelMaterials.ts';
-import { mergeVoxelGeometries } from '../voxel/mergeVoxelGeometry.ts';
-import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
+import { layeredObject, setFaded, type SurfaceLayer, type LayeredOptions } from '../surface/materials.ts';
+import { mergeGeometries } from '../surface/mergeGeometry.ts';
+import type { MeshLayers } from '../surface/meshLayers.ts';
 
 export interface IndexRange {
   readonly start: number;
@@ -15,13 +15,13 @@ export interface BatchLayer {
 
 export interface BatchParts {
   readonly count: number;
-  readonly layers: Readonly<Record<VoxelLayer, BatchLayer | null>>;
+  readonly layers: Readonly<Record<SurfaceLayer, BatchLayer | null>>;
 }
 
 function mergeLayer(geometries: readonly (BufferGeometry | null)[]): BatchLayer | null {
   const entries = geometries.flatMap((geometry, index) => (geometry ? [{ index, geometry }] : []));
   if (entries.length === 0) return null;
-  const geometry = mergeVoxelGeometries(entries);
+  const geometry = mergeGeometries(entries);
   if (!geometry.index) throw new Error('FadeBatch pieces must be indexed');
   const ranges: (IndexRange | null)[] = geometries.map(() => null);
   let start = 0;
@@ -33,7 +33,7 @@ function mergeLayer(geometries: readonly (BufferGeometry | null)[]): BatchLayer 
   return { geometry, ranges };
 }
 
-export function mergeBatch(pieces: readonly VoxelMeshes[]): BatchParts {
+export function mergeBatch(pieces: readonly MeshLayers[]): BatchParts {
   return {
     count: pieces.length,
     layers: {
@@ -53,18 +53,18 @@ interface LiveLayer {
 export class FadeBatch {
   readonly root = new Group();
   private readonly parts: BatchParts;
-  private readonly options: VoxelObjectOptions;
+  private readonly options: LayeredOptions;
   private readonly faded: boolean[];
   private readonly hidden: boolean[];
   private readonly fadedGroups: (Group | null)[];
   private readonly layers: LiveLayer[] = [];
   private dirty = false;
 
-  static of(pieces: readonly VoxelMeshes[], options: VoxelObjectOptions = {}): FadeBatch {
+  static of(pieces: readonly MeshLayers[], options: LayeredOptions = {}): FadeBatch {
     return new FadeBatch(mergeBatch(pieces), options);
   }
 
-  constructor(parts: BatchParts, options: VoxelObjectOptions = {}) {
+  constructor(parts: BatchParts, options: LayeredOptions = {}) {
     this.parts = parts;
     this.options = options;
     this.faded = Array.from({ length: parts.count }, () => false);
@@ -74,7 +74,7 @@ export class FadeBatch {
     for (const layer of [solid, emissive, glass]) {
       if (layer?.geometry.index) this.layers.push({ geometry: layer.geometry, full: layer.geometry.index.array.slice(), ranges: layer.ranges });
     }
-    if (solid || emissive || glass) this.root.add(createVoxelObject({ solid: solid?.geometry ?? null, emissive: emissive?.geometry ?? null, glass: glass?.geometry ?? null }, options));
+    if (solid || emissive || glass) this.root.add(layeredObject({ solid: solid?.geometry ?? null, emissive: emissive?.geometry ?? null, glass: glass?.geometry ?? null }, options));
   }
 
   get size(): number {
@@ -104,8 +104,8 @@ export class FadeBatch {
       const { solid, emissive, glass } = this.parts.layers;
       const { faded: materials } = this.options;
       const piece = { solid: this.pieceOf(solid, index), emissive: this.pieceOf(emissive, index), glass: this.pieceOf(glass, index) };
-      group = createVoxelObject(piece, materials ? { castShadow: false, materials } : this.options);
-      if (!materials) setVoxelObjectFaded(group, true);
+      group = layeredObject(piece, materials ? { castShadow: false, materials } : this.options);
+      if (!materials) setFaded(group, true);
       this.fadedGroups[index] = group;
       this.root.add(group);
     }

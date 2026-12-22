@@ -11,7 +11,7 @@ import { CharacterRig } from '../actors/characterRig.ts';
 import { nearPlaneFor } from '../cameraRig.ts';
 import { plainModel } from '../plainModel.ts';
 import { SceneLook } from '../sceneLook.ts';
-import { setFieldSkyMask } from '../voxel/fieldLights.ts';
+import { setFieldSkyMask } from '../surface/fieldLights.ts';
 import { createBlendedAmbience, sampleAmbience } from '../world/ambienceBlend.ts';
 import { buildEnclosingRock, cutRockAlong, isEnclosedLevel, type EnclosingRock } from '../world/enclosingRock.ts';
 import { groundAt } from '../world/ground.ts';
