@@ -36,7 +36,7 @@ const stop = (x: number, y: number, waitTicks = 1): NpcStop => ({ x, y, waitTick
 export const FLOODLINE_ROUTES = {
   'runner-pip': [stop(18, 47, 22), stop(11, 47), stop(11, 57), stop(11, 64, 24), stop(15, 68, 18), stop(22, 67), stop(24, 55), stop(24, 47)],
   'porter-gus': [stop(15, 21, 28), stop(21, 21), stop(27, 17, 18), stop(27, 21), stop(18, 20, 16)],
-  'reader-inez': [stop(65, 29, 18), stop(70, 32), stop(74, 40, 24), stop(70, 43), stop(64, 41, 14), stop(62, 32)],
+  'reader-inez': [stop(70, 26, 18), stop(70, 32), stop(74, 40, 24), stop(70, 43), stop(64, 41, 14), stop(60, 32)],
 } satisfies Record<string, NpcStop[]>;
 
 const site = (id: string, name: string, spawn: TilePoint): LevelDefinition => ({

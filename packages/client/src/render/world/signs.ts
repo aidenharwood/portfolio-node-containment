@@ -12,7 +12,7 @@ export const SIGN_LIGHTS = { cyan: 0x12daff, pink: 0xff217d, amber: 0xff9c26, vi
 export type SignNeon = keyof typeof SIGN_LIGHTS;
 
 export interface NameSign {
-  readonly text: string;
+  readonly lines: readonly string[];
   readonly neon: SignNeon;
   readonly turn: Turn;
   readonly door: TilePoint;
@@ -31,6 +31,15 @@ const MARGIN = 0.3;
 const BORDER = 0.4;
 
 export const signWidth = (text: string): number => spaced(text, SIGN_LETTER).width + BORDER;
+
+const widestOf = (lines: readonly string[]): number => Math.max(...lines.map(signWidth));
+
+function linesWithin(text: string, room: number): readonly string[] | null {
+  const words = text.split(' ');
+  const splits = words.slice(1).map((_, at) => [words.slice(0, at + 1).join(' '), words.slice(at + 1).join(' ')]);
+  const best = splits.reduce<readonly string[]>((narrowest, lines) => (widestOf(lines) < widestOf(narrowest) ? lines : narrowest), [text]);
+  return [[text], best].find((lines) => widestOf(lines) <= room) ?? null;
+}
 
 function nameOf({ places = [] }: OwnedLayout, { bounds }: RoofBuilding): string | null {
   let name: string | null = null;
@@ -76,8 +85,9 @@ export function signOf(layout: OwnedLayout, building: RoofBuilding): NameSign | 
   const { turn, door, width } = front;
   const alongX = turn % 2 === 0;
   const [from, length] = alongX ? [bounds.x - 0.5, bounds.width] : [bounds.y - 0.5, bounds.height];
-  const half = signWidth(text) / 2 + MARGIN;
-  if (half * 2 > length) return null;
+  const lines = linesWithin(text, length - MARGIN * 2);
+  if (!lines) return null;
+  const half = widestOf(lines) / 2 + MARGIN;
   const middle = Math.min(from + length - half, Math.max(from + half, (alongX ? door.x : door.y) + (width - 1) / 2));
-  return { text, neon: NEONS[building.id % NEONS.length]!, turn, door, x: alongX ? middle : door.x, z: alongX ? door.y : middle };
+  return { lines, neon: NEONS[building.id % NEONS.length]!, turn, door, x: alongX ? middle : door.x, z: alongX ? door.y : middle };
 }

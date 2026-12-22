@@ -9,6 +9,7 @@ import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
 import { layRoof } from '../src/render/world/roofMesh.ts';
 import { roofPlanOf, type RoofBuilding } from '../src/render/world/roofs.ts';
 import { signOf, signWidth } from '../src/render/world/signs.ts';
+import { OUTWARD, SIDES } from '../src/render/world/wallFaces.ts';
 import { planOf } from './support/rays.ts';
 
 const city = GAME_CONTENT.levels.get('floodline') as ResolvedLevel;
@@ -30,24 +31,29 @@ test('every building with a name carries it over its street door', () => {
   const buildings = roofPlanOf(street).buildingsIn(everywhere(street));
   const named = buildings.filter(({ bounds }) => city.areas.some(({ rect }) => rectContains(bounds, rect) && rectContains(bounds, { x: rect.x + rect.width - 1, y: rect.y + rect.height - 1 })));
   assert.deepEqual(signed.map(({ building }) => building.id), named.map(({ id }) => id));
-  const texts = signed.map(({ sign }) => sign.text);
+  const texts = signed.map(({ sign }) => sign.lines.join(' '));
   for (const text of ['BLOCK 12', 'BO’S RIG LAB', 'FLOODLINE STATION', 'MCORP RELAY', 'THE SPILL']) assert.ok(texts.includes(text), `${text} is not among ${texts.join(', ')}`);
-  for (const { sign } of signed) assert.equal(street.tileAt(sign.door), 'door', sign.text);
+  for (const { sign } of signed) assert.equal(street.tileAt(sign.door), 'door', sign.lines.join(' '));
 });
 
 test('each name sign is lit, spelled in letters the signage has, and stays inside the width of its building', () => {
   const { places: _places, ...unnamed } = street;
   const known = new Set(library().font.letters.map(({ char }) => char));
   for (const { building, sign } of signed) {
-    for (const letter of sign.text.replaceAll(' ', '')) assert.ok(known.has(letter), letter);
-    assert.ok(signWidth(sign.text) <= building.bounds.width - 0.6, `${sign.text} is ${signWidth(sign.text).toFixed(2)} wide on ${building.bounds.width} tiles`);
+    const letters = sign.lines.join('');
+    const [wide, name] = [Math.max(...sign.lines.map(signWidth)), sign.lines.join(' ')];
+    const front = sign.turn % 2 === 0 ? building.bounds.width : building.bounds.height;
+    for (const letter of letters.replaceAll(' ', '')) assert.ok(known.has(letter), letter);
+    assert.ok(wide <= front - 0.6, `${name} is ${wide.toFixed(2)} wide on ${front} tiles`);
     const [lit, plain] = [litRoof(street, building), litRoof(unnamed, building)];
-    assert.ok(lit.length / 3 > plain.length / 3 + sign.text.replaceAll(' ', '').length * 8, sign.text);
+    assert.ok(lit.length / 3 > plain.length / 3 + letters.replaceAll(' ', '').length * 8, name);
+    const [ox, oz] = OUTWARD[SIDES[sign.turn]!];
     let over = 0;
     for (let at = 0; at < lit.length; at += 3) {
-      if (Math.abs(lit[at]! - sign.x) < signWidth(sign.text) / 2 && lit[at + 1]! > building.eaves && lit[at + 2]! > sign.door.y) over++;
+      const [dx, dz] = [lit[at]! - sign.x, lit[at + 2]! - sign.z];
+      if (Math.abs(dx * oz) + Math.abs(dz * ox) < wide / 2 && lit[at + 1]! > building.eaves && dx * ox + dz * oz > 0) over++;
     }
-    assert.ok(over > 8, sign.text);
+    assert.ok(over > 8, name);
   }
 });
 
@@ -59,7 +65,8 @@ test('a building without a named place inside it, or too narrow for the name, st
   };
   const rect = { x: 2, y: 2, width: 5, height: 1 };
   assert.equal(signIn(undefined), null);
-  assert.equal(signIn([{ name: 'Rig', rect }])?.text, 'RIG');
+  assert.deepEqual(signIn([{ name: 'Rig', rect }])?.lines, ['RIG']);
+  assert.deepEqual(signIn([{ name: 'Dovecote · Market hall', rect }])?.lines, ['DOVECOTE', 'MARKET HALL']);
   assert.equal(signIn([{ name: 'A name far too long for this front', rect }]), null);
   assert.equal(signIn([{ name: 'Street', rect: { x: 0, y: 4, width: 9, height: 1 } }]), null);
 });

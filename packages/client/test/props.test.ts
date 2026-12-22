@@ -89,7 +89,7 @@ test('scrap and wreckage differ from one placement to the next', () => {
 });
 
 test('a variant always builds the same shape, and the pieces placed most often differ from each other', () => {
-  for (const model of ['tenement', 'hotBunks', 'podCourt', 'uplinkTower', 'wardPod', 'barricade', 'scrapHeap', 'trashBags'] as const) {
+  for (const model of ['serverRack', 'capsuleBunk', 'hotBunks', 'podCourt', 'wardPod', 'barricade', 'scrapHeap', 'trashBags'] as const) {
     const design = PROPS[model];
     assert.equal(signature(design(3).base), signature(design(3).base), model);
     assert.ok(new Set(variantsOf(design).map(({ base }) => signature(base))).size >= 3, `${model} looks the same everywhere`);

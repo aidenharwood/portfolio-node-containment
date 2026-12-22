@@ -2,7 +2,7 @@ import { isBuildingWall, type TileRect } from '@containment/shared';
 import type { Point } from '../../lowpoly/model.ts';
 import { TEXTURE } from '../../lowpoly/textureIds.ts';
 import { spaced } from '../../lowpoly/lettering.ts';
-import { PIECE, roofPitch, SIGN_END, SIGN_LETTER, type RoofFitting, type RoofStyle } from '../../lowpoly/wallSet.ts';
+import { PIECE, roofPitch, SIGN_END, SIGN_LETTER, SIGN_TALL, type RoofFitting, type RoofStyle } from '../../lowpoly/wallSet.ts';
 import { noise3 } from '../surface/tint.ts';
 import type { BatchSheet, Sheeting, StampPlace, Turn } from './batchSheet.ts';
 import { FACE_OUT, SKINS, toneOf } from './buildingWalls.ts';
@@ -31,6 +31,7 @@ const CHIMNEYS = 0.7;
 const SOLAR_RUN = 3;
 const SOLAR = 0.45;
 const SIGN_OUT = 0.56;
+const SIGN_PITCH = SIGN_TALL + 0.06;
 const UP: Point = [0, 1, 0];
 
 const DECKS: Readonly<Record<RoofStyle, Sheeting>> = {
@@ -238,16 +239,18 @@ function nameSign(roof: RoofLayer, layout: OwnedLayout): void {
   const { building, into } = roof;
   const sign = signOf(layout, building);
   if (!sign || !roof.within(sign.door.x, sign.door.y)) return;
-  const { text, neon, turn, x, z } = sign;
-  const place = { x, y: building.eaves + DECK, z, turn, out: SIGN_OUT, glow: rgbOf(SIGN_LIGHTS[neon]) };
-  const { letters, width } = spaced(text, SIGN_LETTER);
-  const half = signWidth(text) / 2;
-  into.stamp(stampOf(PIECE.signBoard), { ...place, stretch: half * 2 - SIGN_END });
-  for (const side of [-1, 1]) {
-    into.stamp(stampOf(PIECE.signEnd), { ...place, side: side * (half - SIGN_END / 2) });
-    into.stamp(stampOf(PIECE.signPost), { ...place, side: side * (half - 0.24) });
-  }
-  for (const { char, letter, at } of letters) if (letter) into.stamp(stampOf(PIECE.signLetter(char)), { ...place, side: at - width / 2 });
+  const { lines, neon, turn, x, z } = sign;
+  const half = Math.max(...lines.map(signWidth)) / 2;
+  lines.forEach((line, row) => {
+    const place = { x, y: building.eaves + DECK + (lines.length - 1 - row) * SIGN_PITCH, z, turn, out: SIGN_OUT, glow: rgbOf(SIGN_LIGHTS[neon]) };
+    const { letters, width } = spaced(line, SIGN_LETTER);
+    into.stamp(stampOf(PIECE.signBoard), { ...place, stretch: half * 2 - SIGN_END });
+    for (const side of [-1, 1]) {
+      into.stamp(stampOf(PIECE.signEnd), { ...place, side: side * (half - SIGN_END / 2) });
+      into.stamp(stampOf(PIECE.signPost), { ...place, side: side * (half - 0.24) });
+    }
+    for (const { char, letter, at } of letters) if (letter) into.stamp(stampOf(PIECE.signLetter(char)), { ...place, side: at - width / 2 });
+  });
 }
 
 export function layRoof(into: BatchSheet, layout: OwnedLayout, building: RoofBuilding, scope: RoofScope): void {
