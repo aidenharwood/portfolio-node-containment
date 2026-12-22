@@ -28,7 +28,7 @@ export const WASH_QUEST: QuestDefinition = {
   summary: 'MCorp put a voice lock on a deckhand. His sister hears his old shift call every time she washes his coat.',
   steps: [
     {
-      id: 'listen', journal: 'Listen to WASH on Rinse Row and the yellow call box beside the riverbus.',
+      id: 'listen', journal: 'Listen to the big drum in the Rinse Row laundry and the yellow call box beside the riverbus.',
       fieldNote: 'Mina needs both halves of the old shift call. You can listen again in either order.',
       objectives: [
         {type:'interactWith', objectId:'fl-wash', label:'Listen to the drum'},
@@ -37,11 +37,11 @@ export const WASH_QUEST: QuestDefinition = {
     },
     {
       id: 'answer', journal: 'Find Dew at the riverbus. Repeat the shift call to his voice lock.',
-      fieldNote: 'Start with the taps from WASH. Finish with the sound from the yellow call box. Both recordings will play again.',
+      fieldNote: 'Start with the taps from the drum. Finish with the sound from the yellow call box. Both recordings will play again.',
       objectives: [handTo(reply, 'deckhand-dew', 'Answer Dew’s voice lock')],
     },
     {
-      id: 'home', journal: 'Take Dew’s message back to Mina at WASH, west of the riverbus.',
+      id: 'home', journal: 'Take Dew’s message back to Mina at the laundry, west of the riverbus.',
       objectives: [{type:'talkTo', npcId:'washer-mina', label:'Tell Mina what Dew said'}],
     },
   ],
@@ -58,7 +58,7 @@ export const WASH_DIALOGUES: DialogueDefinition[] = [
     },
     chat:'The company pays me to wash memories out of workwear. My brother’s coat still whistles. Come back when you’ve cleared W1.',
     waiting:'His throat mic opens to the old shift call. Try it on Dew, beside the riverbus.',
-    notes:[{stepId:'listen', text:'Listen here at WASH. Then find the yellow call box on the pier, just east of the boat.'}],
+    notes:[{stepId:'listen', text:'Listen to the drum behind me. Then find the yellow call box on the pier, just east of the boat.'}],
     report:{stepId:'home', text:'“Check the pockets.” That idiot. He’s been leaving his pay in that lining since Dad died. Take some cloth. I’ve set PATCH to stitch you a heated dressing for two bundles.'},
     done:'Dew sings all the way through the spin cycle now. You couldn’t have left the volume lock on?',
   }),

@@ -32,7 +32,7 @@ function drawBridges({ paint, put, scatter }: Drawing): void {
   for (const y of [20, 43]) {
     paint(43, y, 14, 4, '=');
     for (const x of [44, 49, 55]) scatter('fl-guide', [[x, y], [x, y + 3]]);
-    for (const x of [42, 57]) put('waypost', x, y + 3);
+    for (const x of [42, 57]) put('waypost', x, y + 3, 'north');
   }
   for (const y of [21, 43]) {
     paint(0, y, 6, 3, '=');
@@ -68,7 +68,7 @@ function drawBlockTwelve({ paint, put, scatter, person }: Drawing): void {
   put('waypost', 28, 45);
   put('fl-gate', 32, 49);
   person('logistics-uma', 20, 48);
-  put('w1-oven', 15, 48);
+  put('w1-oven', 15, 48, 'north');
   put('w1-locker', 21, 46);
   put('w1-orders', 23, 46);
   put('exchange-post', 25, 46);
@@ -120,7 +120,8 @@ function drawStreetLife({ put, scatter, person }: Drawing): void {
   scatter('fl-cup', [[13, 19], [76, 39]]);
   scatter('fl-bolt', [[3, 41], [35, 17]]);
   scatter('fl-bike', [[15, 42], [29, 46], [31, 51], [32, 19], [6, 56], [64, 22], [80, 42], [56, 59], [9, 20]]);
-  scatter('fl-vend', [[18, 40], [37, 20], [29, 59], [54, 36], [82, 39], [16, 24], [77, 60]]);
+  scatter('fl-vend', [[18, 40], [37, 20], [29, 59], [54, 36], [82, 39], [77, 60]]);
+  put('fl-vend', 16, 24, 'north');
   put('dead-phone', 11, 38);
   person('courier-max', 13, 41);
   for (const [npc, stops] of Object.entries(FLOODLINE_ROUTES)) person(npc, stops[0]!.x, stops[0]!.y);

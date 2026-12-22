@@ -35,8 +35,8 @@ const RELAY: BuildingPlan = {
     {
       plan: [
         '########',
-        '#dc.fff#',
-        '#...!..#',
+        '#dc.$<f#',
+        '#..!...#',
         '#dc..cd#',
         '#......#',
         '#dc.!1.#',
@@ -51,7 +51,7 @@ const RELAY: BuildingPlan = {
         '########',
       ],
       rooms: { 1: { floor: 'carpet', theme: 'office', name: 'MCorp Relay · Billing', hostile: true, light: COLD } },
-      extras: { '!': { enemy: 'billing-turret' } },
+      extras: { '!': { enemy: 'billing-turret' }, $: { object: 'relay-ledger', stance: 'free', facing: 'south' } },
     },
     {
       plan: [

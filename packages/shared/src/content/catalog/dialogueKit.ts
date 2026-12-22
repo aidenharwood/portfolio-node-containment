@@ -27,7 +27,7 @@ export interface QuestTalk {
   readonly report?: { readonly stepId: string; readonly text: string };
   readonly notes?: readonly { readonly stepId: string; readonly text: string }[];
   readonly done: string;
-  readonly chat: string;
+  readonly chat?: string;
   readonly chatOptions?: readonly DialogueOption[];
 }
 
@@ -36,7 +36,7 @@ export function questTalk(talk: QuestTalk, defaultRequires: readonly string[] = 
   const nodes: Record<string, DialogueNode> = {
     waiting: say(talk.waiting),
     done: { speaker: 'npc', text: talk.done, options: [...extra, bye] },
-    chat: { speaker: 'npc', text: talk.chat, options: [...extra, bye] },
+    ...(talk.chat ? { chat: { speaker: 'npc' as const, text: talk.chat, options: [...extra, bye] } } : {}),
   };
   const entries: { node: string; conditions?: readonly Condition[] }[] = [];
   if (talk.report) {
@@ -75,7 +75,8 @@ export function questTalk(talk: QuestTalk, defaultRequires: readonly string[] = 
     entries.push({ node: `note-${note.stepId}`, conditions: [active(talk.questId, note.stepId)] });
   }
   if (talk.waiting) entries.push({ node: 'waiting', conditions: [active(talk.questId)] });
-  entries.push({ node: 'done', conditions: [completed(talk.questId)] }, { node: 'chat' });
+  entries.push({ node: 'done', conditions: [completed(talk.questId)] });
+  if (talk.chat) entries.push({ node: 'chat' });
   return { id: talk.npc, entries, nodes };
 }
 

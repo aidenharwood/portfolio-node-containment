@@ -20,7 +20,7 @@ function drawBridges({ paint, put, scatter }: Drawing): void {
   for (const y of [21, 43]) {
     paint(54, y, 10, 3, '=');
     for (const x of [55, 61]) scatter('sp-marker', [[x, y], [x, y + 2]]);
-    put('sp-routes', 53, y + 3);
+    put('sp-routes', 53, y + 3, 'north');
   }
 }
 

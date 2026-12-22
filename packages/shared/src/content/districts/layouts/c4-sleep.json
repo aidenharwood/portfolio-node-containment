@@ -402,7 +402,7 @@
     { "id": "c4-sleep-sp-marker-41-26", "object": "sp-marker", "at": { "x": 41, "y": 26 } },
     { "id": "c4-sleep-sp-marker-19-17", "object": "sp-marker", "at": { "x": 19, "y": 17 } },
     { "id": "c4-sleep-sp-marker-26-26", "object": "sp-marker", "at": { "x": 26, "y": 26 } },
-    { "id": "c4-sleep-c4-exit-21-40", "object": "c4-exit", "at": { "x": 21, "y": 40 } },
+    { "id": "c4-sleep-c4-exit-21-40", "object": "c4-exit", "at": { "x": 21, "y": 40 }, "facing": "north" },
     { "id": "c4-sleep-c4-register-17-35", "object": "c4-register", "at": { "x": 17, "y": 35 } },
     { "id": "c4-sleep-c4-pulse-7-18", "object": "c4-pulse", "at": { "x": 7, "y": 18 } },
     { "id": "c4-sleep-c4-voice-22-5", "object": "c4-voice", "at": { "x": 22, "y": 5 } },

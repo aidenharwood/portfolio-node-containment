@@ -26,7 +26,7 @@ function drawCorridors({ paint }: Drawing): void {
 }
 
 function drawWards({ put, scatter, enemy }: Drawing): void {
-  put('c4-exit', 21, 40);
+  put('c4-exit', 21, 40, 'north');
   put('c4-register', 17, 35);
   put('c4-pulse', 7, 18);
   put('c4-voice', 22, 5);

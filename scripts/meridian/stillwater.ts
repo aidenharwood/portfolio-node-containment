@@ -68,7 +68,7 @@ export function stillwater(): DistrictLayout {
   drawWetWell(plan);
   drawGalleries(plan);
   plan.paint(21, 37, 10, 2, '!');
-  plan.put('w1-exit', 24, 40);
+  plan.put('w1-exit', 24, 40, 'north');
   plan.put('w1-locker', 32, 35);
   plan.person('agent-sol', 22, 35);
   return plan.finish({

@@ -2,7 +2,7 @@ import type { WorldObjectDefinition } from '../../world/entities.ts';
 import { active, completed } from '../catalog/dialogueKit.ts';
 import { CONTRACT_SERVICE, EXCHANGE_SERVICE, LOCKER_SERVICE } from '../catalog/services.ts';
 import { fixture, read, trade } from './fixtureKit.ts';
-import { ARRIVAL, FLOODLINE, HEADHOUSE, INTAKE, LOST_IN_THE_WASH, OUTFALL_LANDING, RINSE_ROW_LANDING, UNIT_THIRTEEN, WORKS } from './places.ts';
+import { ARRIVAL, BLOCK_TWELVE_LOBBY, FLOODLINE, GOING_DOWN, HEADHOUSE, INTAKE, LOST_IN_THE_WASH, OUTFALL_LANDING, RINSE_ROW_LANDING, UNIT_THIRTEEN, WORKS } from './places.ts';
 
 const BUILDINGS: readonly WorldObjectDefinition[] = [
   fixture({
@@ -66,7 +66,7 @@ const BUILDINGS: readonly WorldObjectDefinition[] = [
   }),
 ];
 
-const TENANTS = 'Thirteen leases. Twelve are in twelve hands. The last one is in yours, dated the night you arrived.';
+const TENANTS = 'Thirteen leases. Twelve are in twelve hands. The last one is in yours, signed a year before you arrived.';
 
 const INSIDE: readonly WorldObjectDefinition[] = [
   { ...fixture({ id: 'server-rack', model: 'serverRack', name: 'Billing rack', homes: ['works', 'office', 'lab'], examine: 'Every light is a household. A red one has just gone out.' }), furnishing: { mount: 'free', homes: ['works', 'office', 'lab'], inRows: true } },
@@ -84,7 +84,31 @@ const STREET: readonly WorldObjectDefinition[] = [
     id: 'b12-weld', model: 'liftCabin', name: 'Welded lift', size: [2, 2], homes: ['home'],
     examine: 'A bead of weld runs all the way round the doors. It is still warm.',
     light: { color: '#ff3d5a', radius: 3, intensity: 0.7, flicker: true },
-    interactions: [read('Behind the weld somebody presses the button for this floor. Again. Again.', 'Listen')],
+    interactions: [
+      read('Somewhere below, somebody presses the button for this floor. Again. Again.', 'Listen'),
+      {
+        verb: 'Ride down',
+        conditions: [completed(GOING_DOWN)],
+        failureText: 'The doors are welded, and there is no car behind them. It is out on the roof.',
+        effects: [{ type: 'teleport', districtId: FLOODLINE, position: BLOCK_TWELVE_LOBBY }],
+      },
+    ],
+  }),
+  fixture({
+    id: 'relay-ledger', model: 'wardRegister', name: 'Rent ledger', size: [2, 1], homes: ['office'],
+    examine: 'Every lease in New Meridian, payment by payment. One page is damp.',
+    light: { color: '#63ffd1', radius: 3, intensity: 0.7 },
+    interactions: [read('Unit 13. Paid. Paid. Paid. Paid. The hand gets neater every month, as if somebody were practising.')],
+  }),
+  fixture({
+    id: 'b12-bed', model: 'bed', name: 'Your bed', homes: ['home'],
+    examine: 'Slept in, and still warm. The dent in the pillow fits your head.',
+    interactions: [{
+      verb: 'Rest',
+      conditions: [completed(GOING_DOWN)],
+      failureText: 'You lie down. The lift knocks on the wall by your head until you get up again.',
+      effects: [{ type: 'restoreIntegrity' }, { type: 'notify', text: 'You sleep for eleven minutes and dream that you are washing your hands.' }],
+    }],
   }),
   fixture({
     id: 'b12-lease', model: 'filingCabinet', name: 'Lease drawer', homes: ['home', 'office'],
@@ -94,7 +118,7 @@ const STREET: readonly WorldObjectDefinition[] = [
   fixture({
     id: 'fl-rack', model: 'dryingRack', name: 'Apron rail', size: [4, 1],
     examine: 'Each apron has a tag with a name and a decontamination date.',
-    interactions: [read('A note pinned to the last apron reads “Check the overflow trap at the end of the little jetty southwest of WASH. Finders keepers. — Pip”', 'Check tags')],
+    interactions: [read('A note pinned to the last apron reads “Check the overflow trap at the end of the little jetty southwest of the laundry. Finders keepers. — Pip”', 'Check tags')],
   }),
   fixture({
     id: 'fl-horn', model: 'callBox', name: 'Riverbus call box',
@@ -105,7 +129,7 @@ const STREET: readonly WorldObjectDefinition[] = [
       {
         verb: 'Join in',
         conditions: [completed(LOST_IN_THE_WASH)],
-        failureText: 'Dew touches the lock at his throat. His sister works at WASH, west of the pier.',
+        failureText: 'Dew touches the lock at his throat. His sister works at the laundry, west of the pier.',
         effects: [{ type: 'notify', text: '“Oh the tide came in and the boss fell out…” The loudspeaker answers in perfect harmony. “And we clocked him off for swimming!”' }],
       },
     ],

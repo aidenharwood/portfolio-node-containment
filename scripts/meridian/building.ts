@@ -106,8 +106,25 @@ class Floor {
     return length;
   }
 
+  private covered(tile: TilePoint, side: Facing): number {
+    let length = 0;
+    for (let next = tile; this.beside(next, side) === COVERED; next = { x: next.x + TOWARD[side].x, y: next.y + TOWARD[side].y }) length++;
+    return length;
+  }
+
+  private awayFromWall(tile: TilePoint): Facing | undefined {
+    const [across, down] = [this.covered(tile, 'east'), this.covered(tile, 'south')];
+    const beyond = (side: Facing): string => this.beside({ x: tile.x + (side === 'east' ? across : 0), y: tile.y + (side === 'south' ? down : 0) }, side);
+    if (!BACKING.has(beyond('south'))) return undefined;
+    const sides: readonly Facing[] = across === down ? ['north', 'east', 'west'] : ['north'];
+    return sides.find((side) => {
+      const char = beyond(side);
+      return char !== NOT_MINE && char !== COVERED && !STRUCTURE.has(char) && !FURNITURE[char];
+    });
+  }
+
   facing(tile: TilePoint, stance: Stance): Facing | undefined {
-    if (stance === 'free') return undefined;
+    if (stance === 'free') return this.awayFromWall(tile);
     if (stance === 'seat') return SOUTH_FIRST.map((side) => BACK[side]).find((side) => FURNITURE[this.beside(tile, side)]?.surface);
     const against = (facing: Facing): string => this.beside(tile, BACK[facing]);
     const [wide, tall] = [this.beside(tile, 'east') === COVERED, this.beside(tile, 'south') === COVERED];
@@ -179,7 +196,7 @@ export function raise(plan: Drawing, building: BuildingPlan, index: number): voi
     if (char === '.' || char === COVERED || rooms[char] || CLIMBS.includes(char as Climb)) continue;
     const extra = extras[char] ?? FURNITURE[char];
     if (!extra) throw new Error(`${name}: nothing is called "${char}"`);
-    if (typeof extra === 'string') plan.put(extra, left + x, top + y);
+    if (typeof extra === 'string') plan.put(extra, left + x, top + y, floor.facing(tile, 'free'));
     else if ('person' in extra) plan.person(extra.person, left + x, top + y);
     else if ('enemy' in extra) plan.enemy(extra.enemy, left + x, top + y);
     else plan.put(extra.object, left + x, top + y, extra.facing ?? floor.facing(tile, extra.stance));
