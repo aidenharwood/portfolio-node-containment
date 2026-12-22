@@ -5,21 +5,17 @@ import type { Condition } from '../rules/conditions.ts';
 import type { GameEffect } from '../rules/effects.ts';
 import type { QuestObjective } from '../quests/questDefinition.ts';
 import { questlineKindFor } from '../quests/questline.ts';
-import { marketDistrictOf } from './regionIntegrity.ts';
-import { isRegionHub } from '../world/region.ts';
 import { isShapeForSlot } from '../gear/slots.ts';
 import { TILE_KINDS } from '../world/tiles.ts';
 import { parseTileLayout } from '../world/district.ts';
 import { districtObjectsOf, findAssemblyIssues } from './assemblyIntegrity.ts';
+import { findArrivalIssues } from './arrivalIntegrity.ts';
 import { findContainmentIssues } from './containmentIntegrity.ts';
 import { findContractIssues } from './contractIntegrity.ts';
-import { findCraftingIssues, rawSourceTiers } from './craftingIntegrity.ts';
+import { findCraftingIssues, rawSourcesOf } from './craftingIntegrity.ts';
 import type { GameContent } from './gameContent.ts';
 import { findLevelIssues } from './levelIntegrity.ts';
 import { findStoreyIssues } from './storeyIntegrity.ts';
-import { findMegastructureIssues } from './megastructureIntegrity.ts';
-import { findOverworldIssues } from './overworldIntegrity.ts';
-import { findRegionIssues } from './regionIntegrity.ts';
 import { findEncounterIssues } from './encounterIntegrity.ts';
 import { findFurnishingIssues } from './furnishingIntegrity.ts';
 import { findSafetyIssues } from './safetyIntegrity.ts';
@@ -30,7 +26,7 @@ import { findWorldDesignIssues } from './worldDesignIntegrity.ts';
 export function findContentIssues(content: GameContent): string[] {
   const issues: string[] = [];
   const report = (where: string, problem: string) => issues.push(`${where}: ${problem}`);
-  const gatherable = rawSourceTiers(content);
+  const gatherable = rawSourcesOf(content);
   const craftable = new Set([...content.recipes.values()].map((recipe) => recipe.output.itemId));
 
   for (const skill of SKILL_IDS) {
@@ -231,11 +227,6 @@ export function findContentIssues(content: GameContent): string[] {
     const instanceIds = new Set<string>();
     const occupied = new Set<string>();
     const objects = districtObjectsOf(content, zone.id);
-    for (const placement of objects) {
-      const marketEffects = (content.worldObjects.get(placement.objectId)?.interactions ?? []).flatMap((interaction) => interaction.effects).filter((effect) => effect.type === 'openMarket');
-      if (marketEffects.some((effect) => (effect.access ?? 'trade') === 'trade') && zone.id !== marketDistrictOf(content)) report(where, `"${placement.instanceId}" opens the market outside the main hub`);
-      if (marketEffects.some((effect) => effect.access === 'collect') && !isRegionHub(content.regions, zone.id)) report(where, `"${placement.instanceId}" opens the exchange mailbox outside a regional outpost`);
-    }
     for (const placement of [...zone.npcs, ...objects]) {
       if (instanceIds.has(placement.instanceId)) report(where, `duplicate instance id "${placement.instanceId}"`);
       instanceIds.add(placement.instanceId);
@@ -274,9 +265,7 @@ export function findContentIssues(content: GameContent): string[] {
   issues.push(...findCraftingIssues(content));
   issues.push(...findLevelIssues(content));
   issues.push(...findStoreyIssues(content));
-  issues.push(...findMegastructureIssues(content));
-  issues.push(...findRegionIssues(content));
-  issues.push(...findOverworldIssues(content));
+  issues.push(...findArrivalIssues(content));
   issues.push(...findTramIssues(content));
   issues.push(...findTerminalIssues(content));
   issues.push(...findAssemblyIssues(content));

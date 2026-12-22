@@ -1,6 +1,4 @@
-import type { RegionId, TileKindId, TileLayout, TilePoint, WorldObjectModel } from '@containment/shared';
-import type { RegionAt } from './landPalette.ts';
-import type { Frontage } from './wayfinding.ts';
+import type { TileLayout, TilePoint, TileRect, WorldObjectModel } from '@containment/shared';
 
 export interface Fitting {
   readonly model: WorldObjectModel;
@@ -12,12 +10,14 @@ export interface Fitting {
   readonly turn: 0 | 1 | 2 | 3;
 }
 
+export interface Place {
+  readonly name: string;
+  readonly rect: TileRect;
+}
+
 export interface OwnedLayout extends TileLayout {
-  readonly ownerAt?: (point: TilePoint) => string | undefined;
+  readonly places?: readonly Place[];
   readonly interiorAt?: (point: TilePoint) => boolean;
-  readonly wayfinding?: ReadonlyMap<number, Frontage>;
-  readonly regionAt?: (point: TilePoint) => RegionId | undefined;
-  readonly paletteRegionAt?: RegionAt;
   readonly stillwater?: boolean;
   readonly clinic?: boolean;
   readonly floodline?: boolean;
@@ -28,10 +28,3 @@ export interface OwnedLayout extends TileLayout {
   readonly opensAt?: (point: TilePoint) => boolean;
   readonly fittings?: readonly Fitting[];
 }
-
-export const besideKind = (layout: OwnedLayout, tx: number, ty: number, x: number, y: number): TileKindId => {
-  const kind = layout.tileAt({ x, y });
-  const { ownerAt } = layout;
-  if (!ownerAt || kind === 'void' || ownerAt({ x, y }) !== undefined || ownerAt({ x: tx, y: ty }) === undefined) return kind;
-  return 'void';
-};

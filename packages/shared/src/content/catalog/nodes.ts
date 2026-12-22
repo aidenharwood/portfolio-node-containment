@@ -1,64 +1,78 @@
-import type { FurnishingProfile } from '../furnishingCatalogue.ts';
-import type { CraftingStation } from '../../crafting/recipes.ts';
-import type { GatheringSource } from '../../crafting/gathering.ts';
 import type { SkillId } from '../../character/skills.ts';
-import type { WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
+import type { GatheringSource } from '../../crafting/gathering.ts';
+import type { ObjectInteraction, WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
 import { DRESSING_THEMES } from '../prefabs/types.ts';
 
-const spot = (id: string, name: string, examine: string, model: WorldObjectModel, verb: string, gather: Omit<GatheringSource, 'attemptTicks'> & { readonly attemptTicks?: number }, blocksMovement = true): WorldObjectDefinition => ({
-  id,
-  name,
-  examine,
-  model,
+interface Harvest {
+  readonly level: number;
+  readonly gives: string;
+  readonly experience: number;
+  readonly doing: string;
+  readonly charges?: number;
+  readonly respawnTicks?: number;
+  readonly attemptTicks?: number;
+}
+
+const gathering = (skill: SkillId, verb: string, { level, gives, experience, doing, charges = 4, respawnTicks = 40, attemptTicks = 4 }: Harvest): ObjectInteraction => {
+  const gather: GatheringSource = { skill, level, itemId: gives, experience, progressVerb: doing, charges, respawnTicks, attemptTicks };
+  return { verb, effects: [], gather };
+};
+
+interface Spot {
+  readonly id: string;
+  readonly name: string;
+  readonly examine: string;
+  readonly model: WorldObjectModel;
+  readonly footprint?: WorldObjectDefinition['footprint'];
+  readonly light?: WorldObjectDefinition['light'];
+}
+
+const spot = (piece: Spot, interaction: ObjectInteraction, blocksMovement = true): WorldObjectDefinition => ({
+  ...piece,
   blocksMovement,
   furnishing: { mount: 'free', homes: DRESSING_THEMES },
-  interactions: [{ verb, effects: [], gather: { attemptTicks: 4, ...gather } }],
+  interactions: [interaction],
 });
 
-const source = (skill: SkillId, level: number, itemId: string, experience: number, progressVerb: string, charges = 4, respawnTicks = 40) => ({ skill, level, itemId, experience, progressVerb, charges, respawnTicks });
+const salvage = (piece: Spot, verb: string, harvest: Harvest): WorldObjectDefinition => spot(piece, gathering('salvage', verb, harvest));
+const grown = (piece: Spot, verb: string, harvest: Harvest): WorldObjectDefinition => spot(piece, gathering('biochemistry', verb, harvest));
+const trace = (piece: Spot, harvest: Omit<Harvest, 'doing'>): WorldObjectDefinition => spot(piece, gathering('research', 'Study', { charges: 3, ...harvest, doing: 'Studying the trace' }), false);
 
-const station = (id: string, name: string, examine: string, model: WorldObjectModel, kind: CraftingStation, verb: string, homes: FurnishingProfile['homes'] = ['shop', 'works', 'industrial', 'lab', 'street', 'office']): WorldObjectDefinition => ({
-  id,
-  name,
-  examine,
-  model,
-  blocksMovement: true,
-  furnishing: { mount: 'free', homes },
-  interactions: [{ verb, effects: [{ type: 'openCrafting', station: kind }] }],
-});
-
-export const WARD_SPOTS: readonly WorldObjectDefinition[] = [
-  spot('scrap-pile', 'Scrap Pile', 'A heap of bent metal somebody left for anyone who wants it.', 'scrapPile', 'Salvage', source('salvage', 1, 'scrap-metal', 0.9, 'Salvaging')),
-  spot('cable-drum', 'Cable Drum', 'A polymer reel of old signal cable, left to weather by the towpath. The copper inside is still good.', 'cableDrum', 'Salvage', source('salvage', 5, 'copper-wire', 1.1, 'Stripping cable', 4, 40)),
-  spot('dredge-spot', 'Dredge Winch', 'A rusty winch over the basin. Drop the hook, haul up silt and whatever is in it.', 'dredgeWinch', 'Dredge', source('salvage', 10, 'silt-iron', 1.4, 'Dredging', 5, 50)),
-  spot('eel-trap', 'Eel Trap', 'A wire-mesh trap on a cable, hung off the quay.', 'eelTrap', 'Check', source('biochemistry', 1, 'basin-eel', 0.9, 'Checking the trap', 3, 40)),
-  spot('reed-bed', 'Reed Bed', 'Tough reeds growing thick along the canal bank.', 'reedBed', 'Cut', source('biochemistry', 10, 'reed-bundle', 1.4, 'Cutting reeds', 5, 50)),
-  spot('faint-trace', 'Faint Trace', 'A smear of glowing dust where something passed through.', 'anomalyTrace', 'Study', source('research', 1, 'trace-dust', 0.9, 'Studying the trace', 3, 60), false),
-  spot('culvert-trace', 'Culvert Trace', 'A bright smear of residue on the culvert stones. It hums.', 'greenTrace', 'Study', source('research', 10, 'culvert-trace', 1.4, 'Studying the trace', 3, 70), false),
-  spot('culture-bench', 'Culture Bench', 'A lab bench of trays growing pale fibre. Nobody minds if you harvest it.', 'cultureBench', 'Harvest', source('biochemistry', 20, 'lab-culture', 2, 'Harvesting culture', 4, 60)),
-  spot('amber-trace', 'Amber Trace', 'A warm amber smear on the holding-cell floor.', 'amberTrace', 'Study', source('research', 20, 'amber-trace', 2, 'Studying the trace', 3, 70), false),
-  spot('lock-gear', 'Lock Gear', 'A lock-gate gear the size of a cartwheel, dumped here when the Cut stopped working. The fittings knock out with a hammer.', 'lockGear', 'Salvage', source('salvage', 15, 'brass-fittings', 1.7, 'Knocking out fittings', 5, 50)),
-  spot('crusher-housing', 'Crusher Housing', 'The split casing of a rock crusher, dragged down to the slipway for scrap. The bearings rattle when the tide comes in.', 'crusherHousing', 'Salvage', source('salvage', 25, 'bearing-steel', 2.3, 'Prising out bearings', 4, 60)),
-  spot('wreck-plate', 'Wreck Plate', 'Ship plate peeled off a wreck on the slipway. Cut it free.', 'hullPlate', 'Salvage', source('salvage', 30, 'hull-plate', 2.6, 'Cutting plate', 4, 70)),
-  spot('tide-weed', 'Tide Weed', 'Dark weed swaying in the shallows, against the current.', 'tideWeed', 'Cut', source('biochemistry', 30, 'tide-weed', 2.6, 'Cutting weed', 4, 70)),
-  spot('hull-trace', 'Hull Trace', 'A violet smear on the slipway. It knocks if you put your ear to it.', 'violetTrace', 'Study', source('research', 30, 'hull-trace', 2.6, 'Studying the trace', 3, 80), false),
-  spot('rivet-seam', 'Rivet Seam', 'A riveted seam of ship plate, propped up as a barricade when the Cordon went in. It was a hull once. It still leaks.', 'rivetSeam', 'Salvage', source('salvage', 35, 'hull-rivets', 2.9, 'Cutting rivets', 4, 75)),
-  spot('directorate-salvage', 'Breached Fittings', 'Cell fittings and pale panel, torn loose. Salvage what you can carry.', 'cellSalvage', 'Salvage', source('salvage', 40, 'directorate-salvage', 3.2, 'Salvaging', 4, 80)),
-  spot('sprung-cell-door', 'Sprung Cell Door', 'A cell door bent outwards off its hinges. The mesh is still warm.', 'sprungDoor', 'Salvage', source('salvage', 44, 'cell-mesh', 3.4, 'Peeling mesh', 4, 85)),
-  spot('red-moss', 'Red Moss', 'Moss as red as the warning lights. It leans towards the cells.', 'redMoss', 'Harvest', source('biochemistry', 40, 'red-moss', 3.2, 'Harvesting moss', 4, 80)),
-  spot('red-trace', 'Red Trace', 'A cold red smear. It goes quiet when you look at it.', 'redTrace', 'Study', source('research', 40, 'red-trace', 3.5, 'Studying the trace', 3, 90), false),
-  spot('vault-residue', 'Vault Residue', 'Black glassy crust on the Vault floor. Your reflection in it is late.', 'vaultResidue', 'Salvage', source('salvage', 50, 'vault-residue', 4.2, 'Salvaging', 4, 90)),
-  spot('vault-bloom', 'Vault Bloom', 'Pale flowers in the dark, all turned towards you.', 'vaultBloom', 'Harvest', source('biochemistry', 50, 'vault-bloom', 4.2, 'Harvesting bloom', 4, 90)),
-  spot('vault-trace', 'Vault Trace', 'A bright blue residue. It pulses slowly, like breathing.', 'anomalyTrace', 'Study', source('research', 50, 'vault-trace', 4.8, 'Studying the trace', 3, 100), false),
+const SALVAGE_SPOTS: readonly WorldObjectDefinition[] = [
+  salvage({ id: 'w1-drone', name: 'Wrecked Drone', examine: 'A maintenance unit crushed from the inside. Salvageable.', model: 'stillwaterDrone' }, 'Salvage', { level: 1, gives: 'scrap-metal', experience: 0.9, doing: 'Salvaging' }),
+  salvage({ id: 'cable-drum', name: 'Cable Drum', examine: 'A drum of old signal cable. Every flat in the block has tapped it, and the copper is still good.', model: 'cableDrum' }, 'Strip', { level: 5, gives: 'copper-wire', experience: 1.1, doing: 'Stripping cable' }),
+  salvage({ id: 'dredge-spot', name: 'Dredge Winch', examine: 'A winch over the canal. Drop the hook and haul up silt, iron and whatever is holding on to it.', model: 'dredgeWinch' }, 'Dredge', { level: 10, gives: 'silt-iron', experience: 1.4, doing: 'Dredging', charges: 5, respawnTicks: 50 }),
+  salvage({ id: 'lock-gear', name: 'Sluice Gear', examine: 'A drive gear off the old floodgate, dumped when MCorp automated the sluices. The fittings knock out with a hammer.', model: 'lockGear' }, 'Salvage', { level: 15, gives: 'brass-fittings', experience: 1.7, doing: 'Knocking out fittings', charges: 5, respawnTicks: 50 }),
+  salvage(
+    { id: 'scrap-heap', name: 'Heavy Scrap Heap', examine: 'Engine blocks, lift counterweights and half a tram. Something underneath shifts now and then.', model: 'scrapHeap', footprint: { width: 2, height: 2 } },
+    'Salvage',
+    { level: 20, gives: 'heavy-scrap', experience: 2, doing: 'Salvaging', charges: 5, respawnTicks: 60, attemptTicks: 5 },
+  ),
+  salvage({ id: 'crusher-housing', name: 'Crusher Housing', examine: 'The split casing of a car crusher. The bearings rattle whenever a tram goes by.', model: 'crusherHousing' }, 'Salvage', { level: 25, gives: 'bearing-steel', experience: 2.3, doing: 'Prising out bearings', respawnTicks: 60 }),
+  salvage({ id: 'wreck-plate', name: 'Barge Plate', examine: 'Hull plate off a barge that went down at the outfall. MCorp says it had no crew. The plate has fingernail marks.', model: 'hullPlate' }, 'Cut', { level: 30, gives: 'hull-plate', experience: 2.6, doing: 'Cutting plate', respawnTicks: 70 }),
+  salvage({ id: 'rivet-seam', name: 'Rivet Seam', examine: 'A riveted seam of barge hull, propped up as a flood barrier. It still leaks, inwards.', model: 'rivetSeam' }, 'Cut', { level: 35, gives: 'hull-rivets', experience: 2.9, doing: 'Cutting rivets', respawnTicks: 75 }),
+  salvage({ id: 'directorate-salvage', name: 'Breached Fittings', examine: 'Pale panel and cell fittings, torn loose in one pull. Salvage what you can carry.', model: 'cellSalvage' }, 'Salvage', { level: 40, gives: 'directorate-salvage', experience: 3.2, doing: 'Salvaging', respawnTicks: 80 }),
+  salvage({ id: 'sprung-cell-door', name: 'Sprung Cell Door', examine: 'A cell door bent outwards off its hinges. The mesh is still warm.', model: 'sprungDoor' }, 'Salvage', { level: 44, gives: 'cell-mesh', experience: 3.4, doing: 'Peeling mesh', respawnTicks: 85 }),
+  salvage({ id: 'vault-residue', name: 'Black Glass Crust', examine: 'A glassy crust where the wet well overflowed. Your reflection in it is late.', model: 'vaultResidue' }, 'Salvage', { level: 50, gives: 'vault-residue', experience: 4.2, doing: 'Salvaging', respawnTicks: 90 }),
 ];
 
-export const SCRAP_HEAP_SALVAGE = { verb: 'Salvage', effects: [], gather: { attemptTicks: 5, ...source('salvage', 20, 'heavy-scrap', 2, 'Salvaging', 5, 60) } } as const;
-
-export const WARD_STATIONS: readonly WorldObjectDefinition[] = [
-  station('ward-refinery', 'Refinery', 'An induction furnace with a crucible behind glass. Fenwick lets anyone use it, for a nod.', 'refinery', 'refinery', 'Refine'),
-  station('ward-fabricator', 'Fabricator', 'A workbench with a press arm and a lot of clamps.', 'fabricator', 'fabricator', 'Assemble'),
-  station('ward-synthesiser', 'Synthesiser', 'Two glass vats, a burner and a lot of tubing.', 'synthesiser', 'synthesiser', 'Synthesise'),
-  station('ward-cooker', 'Cooker', 'A gas range with three burners, a stockpot and a wok that has never been fully clean.', 'cooker', 'cooker', 'Cook', ['canteen', 'shop', 'street', 'home']),
+const GROWN_SPOTS: readonly WorldObjectDefinition[] = [
+  grown({ id: 'w1-culture', name: 'Hydroponic Tray', examine: 'A ration crop grown under ultraviolet lamps.', model: 'stillwaterCulture' }, 'Harvest', { level: 1, gives: 'allotment-greens', experience: 0.9, doing: 'Harvesting', charges: 3, respawnTicks: 50 }),
+  grown({ id: 'eel-trap', name: 'Eel Trap', examine: 'A wire-mesh trap on a cable, hung off the quay. Uma pays for whatever is in it. Mostly.', model: 'eelTrap' }, 'Check', { level: 1, gives: 'basin-eel', experience: 0.9, doing: 'Checking the trap', charges: 3 }),
+  grown({ id: 'reed-bed', name: 'Storm-drain Reeds', examine: 'Tough reeds growing out of the canal wall. They lean towards the pumps.', model: 'reedBed' }, 'Cut', { level: 10, gives: 'reed-bundle', experience: 1.4, doing: 'Cutting reeds', charges: 5, respawnTicks: 50 }),
+  grown({ id: 'culture-bench', name: 'Culture Bench', examine: 'Trays of pale fibre under a clinic lamp. The label says SKIN, crossed out, then CLOTH.', model: 'cultureBench' }, 'Harvest', { level: 20, gives: 'lab-culture', experience: 2, doing: 'Harvesting culture', respawnTicks: 60 }),
+  grown({ id: 'tide-weed', name: 'Outfall Weed', examine: 'Dark weed swaying in the runoff, against the current.', model: 'tideWeed' }, 'Cut', { level: 30, gives: 'tide-weed', experience: 2.6, doing: 'Cutting weed', respawnTicks: 70 }),
+  grown({ id: 'red-moss', name: 'Red Moss', examine: 'Moss as red as a quarantine light. It leans towards the beds.', model: 'redMoss' }, 'Harvest', { level: 40, gives: 'red-moss', experience: 3.2, doing: 'Harvesting moss', respawnTicks: 80 }),
+  grown({ id: 'vault-bloom', name: 'Well Bloom', examine: 'Pale flowers rooted in wet concrete, all turned towards you.', model: 'vaultBloom' }, 'Harvest', { level: 50, gives: 'vault-bloom', experience: 4.2, doing: 'Harvesting bloom', respawnTicks: 90 }),
 ];
 
-export const ALLOTMENT_HARVEST = { verb: 'Harvest', effects: [], gather: { attemptTicks: 4, ...source('biochemistry', 1, 'allotment-greens', 0.9, 'Harvesting', 3, 50) } } as const;
+const TRACE_SPOTS: readonly WorldObjectDefinition[] = [
+  spot({ id: 'w1-residue', name: 'Trace Leak', examine: 'Dust curls up out of the breach in the floor.', model: 'stillwaterResidue' }, gathering('research', 'Study', { level: 1, gives: 'trace-dust', experience: 0.9, doing: 'Studying the trace', charges: 3, respawnTicks: 60 })),
+  trace({ id: 'culvert-trace', name: 'Drain Trace', examine: 'A bright smear where something was washed out of the storm drain. It hums.', model: 'greenTrace' }, { level: 10, gives: 'culvert-trace', experience: 1.4, respawnTicks: 70 }),
+  trace({ id: 'amber-trace', name: 'Amber Trace', examine: 'A warm amber smear on the ward floor, in the shape of a sleeper.', model: 'amberTrace' }, { level: 20, gives: 'amber-trace', experience: 2, respawnTicks: 70 }),
+  trace({ id: 'hull-trace', name: 'Hull Trace', examine: 'A violet smear inside the barge plate. It knocks if you put your ear to it.', model: 'violetTrace' }, { level: 30, gives: 'hull-trace', experience: 2.6, respawnTicks: 80 }),
+  trace({ id: 'red-trace', name: 'Red Trace', examine: 'A cold red smear. It goes quiet when you look at it.', model: 'redTrace' }, { level: 40, gives: 'red-trace', experience: 3.5, respawnTicks: 90 }),
+  trace({ id: 'vault-trace', name: 'Blue Trace', examine: 'A bright blue residue under the vessel. It pulses slowly, like breathing.', model: 'anomalyTrace' }, { level: 50, gives: 'vault-trace', experience: 4.8, respawnTicks: 100 }),
+];
+
+export const RESOURCE_SPOTS: readonly WorldObjectDefinition[] = [...SALVAGE_SPOTS, ...GROWN_SPOTS, ...TRACE_SPOTS];

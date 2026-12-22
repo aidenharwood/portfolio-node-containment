@@ -22,15 +22,12 @@ export const MAP_TILES: Readonly<Record<TileKindId, string>> = {
   gravel: '#362f4a',
   asphalt: '#192442',
   water: '#0c1835',
-  rock: '#454369',
-  trees: '#27605f',
   fence: '#6882a4',
   barrier: '#b77b68',
   brick: '#826d9d',
   blockwork: '#67769d',
   cladding: '#7177b7',
   paving: '#3b5271',
-  cliff: '#564f81',
 };
 
 export const MAP_CYAN = '#52f5ff';

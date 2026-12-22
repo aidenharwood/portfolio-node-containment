@@ -1,6 +1,6 @@
 import { isOutdoorFloor, TILE_KINDS, type TileKindId } from '@containment/shared';
 
-export const DOORWAY_STYLES = ['bulkhead', 'cladding', 'blockwork', 'brick', 'barrier', 'fence', 'seam'] as const;
+export const DOORWAY_STYLES = ['bulkhead', 'cladding', 'blockwork', 'brick', 'barrier', 'fence'] as const;
 
 export type DoorwayStyle = (typeof DOORWAY_STYLES)[number];
 
@@ -12,9 +12,6 @@ const STYLE_OF: Partial<Record<TileKindId, DoorwayStyle>> = {
   brick: 'brick',
   barrier: 'barrier',
   fence: 'fence',
-  trees: 'fence',
-  rock: 'seam',
-  cliff: 'seam',
 };
 
 export const doorwayStyleOf = (kind: TileKindId): DoorwayStyle | null => STYLE_OF[kind] ?? null;

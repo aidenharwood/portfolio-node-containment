@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, particleDensityFor, weatherDensityFor, type GameSettings } from '../state/gameSettings.ts';
+import { particleDensityFor, weatherDensityFor, type GameSettings } from '../state/gameSettings.ts';
 import {
   GAME_CONTENT, sharesStack, storeyIndexOf, streetLevelOf, WEAPON_KIND_INFO,
   type EntityId, type Facing, type ItemId, type NpcQuestMarker, type ResolvedLevel, type TilePoint, type WorldObjectDefinition,
@@ -6,7 +6,6 @@ import {
 import { Color, CylinderGeometry, Group, MathUtils, Plane, Raycaster, Scene, Vector2, Vector3, MeshBasicMaterial, Mesh, OctahedronGeometry, type Object3D } from 'three';
 import type { ActiveZone, ClientEntity, CombatHitEvent, WorldEffectEvent, WorldState } from '../state/worldState.ts';
 import { CameraRig } from './cameraRig.ts';
-import { FarView, farReachFor } from './far/farView.ts';
 import { CharacterRig } from './actors/characterRig.ts';
 import { CreatureRig } from './actors/creatureRig.ts';
 import { STEP_PHASE_PER_TILE, type EntityRig } from './actors/entityRig.ts';
@@ -152,10 +151,8 @@ export class GameRenderer {
   private upper: StoreyScene | null = null;
   private leaving: StoreyScene | null = null;
   private level: ResolvedLevel | null = null;
-  private far: FarView | null = null;
   private rock: EnclosingRock | null = null;
   private arrival = Infinity;
-  private farReach = farReachFor(DEFAULT_SETTINGS);
   private readonly weather: WeatherLayer;
   private readonly skyMask = new SkyMask();
   private weatherDensity = 1;
@@ -185,7 +182,6 @@ export class GameRenderer {
     this.world = world;
     this.look = new SceneLook(canvas, this.scene, this.cameraRig.camera);
     canvas.addEventListener('webglcontextrestored', this.onContextRestored);
-    this.cameraRig.setFar(this.farReach);
     chunkMesherPool();
     this.stopHitListener = world.onCombatHit((event) => this.pendingHits.push({ event, launched: false, impacted: false, lastTip: null }));
     this.stopEffectListener = world.onEffect((event) => this.worldEffect(event));
@@ -204,10 +200,6 @@ export class GameRenderer {
   applyGraphics(settings: GameSettings): void {
     this.weatherDensity = weatherDensityFor(settings.weather);
     this.particles.density = particleDensityFor(settings.particles);
-    this.farReach = farReachFor(settings);
-    this.cameraRig.setFar(this.farReach);
-    this.far?.setReach(this.farReach);
-    this.look.reachTo(this.far ? this.farReach : null);
     if (this.look.applyGraphics(settings)) this.resize();
   }
 
@@ -293,8 +285,6 @@ export class GameRenderer {
       this.street = null;
     }
     this.level = active?.definition ?? null;
-    this.far?.dispose();
-    this.far = null;
     this.rock?.dispose();
     this.rock = null;
     this.arrival = 0;
@@ -302,19 +292,13 @@ export class GameRenderer {
     this.entities.clear();
     if (!active) return;
     const street = GAME_CONTENT.levels.get(streetLevelOf(active.definition)) ?? active.definition;
-    const streetLayout = street === active.definition ? active.layout : street.scene;
-    this.street = new LevelScene({ definition: street, layout: streetLayout });
+    this.street = new LevelScene({ definition: street, layout: street.layout });
     this.scene.add(this.street.root);
     if (street !== active.definition) this.climbTo(active);
-    if (street.definition.land) {
-      this.far = new FarView(street, streetLayout, this.farReach, (root) => this.look.prepare(root, this.scene, this.cameraRig.camera));
-      this.scene.add(this.far.root);
-    }
     if (isEnclosedLevel(street)) {
       this.rock = buildEnclosingRock(street);
       this.scene.add(this.rock.mesh);
     }
-    this.look.reachTo(this.far ? this.farReach : null);
     this.look.resetLights();
 
     const start = this.world.selfEntity?.to ?? active.definition.spawn;
@@ -367,7 +351,6 @@ export class GameRenderer {
       if (this.deploying) return;
     }
     this.followAmbience(focus, delta, false);
-    this.far?.update({ camera: this.cameraRig.camera.position, focus, ambience: this.ambience, drawn: street.drawnChunks, pixelRatio: this.look.renderer.getPixelRatio(), lightEdge: this.look.lightEdge });
     const viewDistance = this.cameraRig.camera.position.distanceTo(focus);
     this.look.followFocus(viewDistance);
     this.look.aimKeyLight(focus, viewDistance);
@@ -505,7 +488,6 @@ export class GameRenderer {
     this.particles.dispose();
     for (const scene of this.scenes) scene.dispose();
     this.leaving?.scene.dispose();
-    this.far?.dispose();
     this.look.dispose();
   }
 

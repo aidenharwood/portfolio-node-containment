@@ -75,8 +75,6 @@ function terminalWorld(fixture: Fixture = {}): GameContent {
     id: DISTRICT_ID,
     name: 'Terminal Test',
     subtitle: '',
-    tier: 1,
-    region: 'test',
     rooms: blueprint.rooms,
     exits: { ...blueprint.exits, ...fixture.extraExits },
     anchors: {},
@@ -90,7 +88,6 @@ function terminalWorld(fixture: Fixture = {}): GameContent {
   const definition: LevelDefinition = {
     id: LEVEL_ID,
     name: 'Terminal Floor',
-    kind: 'floor',
     depth: 0,
     districts: [{ districtId: DISTRICT_ID, origin: ORIGIN }],
     connectors: [],

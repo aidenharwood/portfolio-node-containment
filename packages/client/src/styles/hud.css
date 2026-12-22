@@ -2774,17 +2774,17 @@
 
 /* Leave the southeast spur tappable on a short portrait screen. */
 @media (orientation: portrait) {
-  .world-map-frame.facility .world-map-canvas {
+  .world-map-frame .world-map-canvas {
     height: calc(100% - 62px);
   }
 
-  .world-map-frame.facility .world-map-zoom {
+  .world-map-frame .world-map-zoom {
     flex-direction: row;
     right: 10px;
     bottom: 10px;
   }
 
-  .world-map-frame.facility .map-legend-toggle[open] {
+  .world-map-frame .map-legend-toggle[open] {
     bottom: 62px;
   }
 }

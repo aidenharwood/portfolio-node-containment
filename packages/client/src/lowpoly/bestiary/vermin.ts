@@ -22,7 +22,7 @@ const ratHip = (name: (typeof RAT_LEGS)[number]): Point => {
   return name.startsWith('front') ? [side * 7, 14, 15] : [side * 9, 15, -20];
 };
 
-export const canalRat = creature({
+const canalRat = creature({
   height: 0.34,
   reach: 0.7,
   bones: {
@@ -137,7 +137,7 @@ function crawl<K extends string>(act: Act<K | CrawlLeg | CrawlShin>, cycle: numb
 
 const MITE_LIMBS: CrawlLimb = { hip: [14, 16, [11, 0, -11]], knee: [27, 27, [17, 1, -17]], foot: [37, [24, 2, -26]] };
 
-export const gutterMite = creature({
+const gutterMite = creature({
   height: 0.32,
   reach: 0.5,
   bones: { body: [null, [0, 14, 0]], head: ['body', [0, 15, 17]], fangL: ['head', [5, 11, 24]], fangR: ['head', [-5, 11, 24]], ...crawlBones(MITE_LIMBS) },
@@ -209,7 +209,7 @@ const EEL = {
 
 const EEL_TAIL = ['t1', 't2', 't3', 't4'] as const;
 
-export const siltEel = creature({
+const siltEel = creature({
   height: 0.24,
   reach: 0.8,
   bones: {
@@ -398,7 +398,7 @@ function pincer(b: ModelBuilder, scale: number, on: { readonly palm: (build: () 
   });
 }
 
-export const hullKnocker = creature({
+const hullKnocker = creature({
   height: 1.35,
   reach: 2.2,
   bones: {

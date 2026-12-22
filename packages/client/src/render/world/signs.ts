@@ -1,0 +1,73 @@
+import type { TilePoint } from '@containment/shared';
+import type { Neon } from '../../lowpoly/scenery.ts';
+import { signWidth } from '../../lowpoly/walls/rooftop.ts';
+import type { Turn } from './batchSheet.ts';
+import type { OwnedLayout } from './ownedLayout.ts';
+import type { RoofBuilding } from './roofs.ts';
+import { exposureAt, OUTWARD, SIDES } from './wallFaces.ts';
+
+export const SIGN_LIGHTS = { cyan: 0x12daff, pink: 0xff217d, amber: 0xff9c26, violet: 0x9c52ff } as const satisfies Partial<Record<Neon, number>>;
+
+export type SignNeon = keyof typeof SIGN_LIGHTS;
+
+export interface NameSign {
+  readonly text: string;
+  readonly neon: SignNeon;
+  readonly turn: Turn;
+  readonly door: TilePoint;
+  readonly x: number;
+  readonly z: number;
+}
+
+interface Front {
+  readonly turn: Turn;
+  readonly door: TilePoint;
+  readonly width: number;
+}
+
+const NEONS = Object.keys(SIGN_LIGHTS) as readonly SignNeon[];
+const MARGIN = 0.3;
+
+function nameOf({ places = [] }: OwnedLayout, { bounds }: RoofBuilding): string | null {
+  let name: string | null = null;
+  let largest = 0;
+  for (const { name: called, rect } of places) {
+    const within = rect.x >= bounds.x && rect.y >= bounds.y && rect.x + rect.width <= bounds.x + bounds.width && rect.y + rect.height <= bounds.y + bounds.height;
+    if (!within || rect.width * rect.height <= largest) continue;
+    largest = rect.width * rect.height;
+    name = called;
+  }
+  return name;
+}
+
+function frontOf(layout: OwnedLayout, { walls }: RoofBuilding): Front | null {
+  let best: Front | null = null;
+  const isDoor = (x: number, y: number): boolean => layout.tileAt({ x, y }) === 'door';
+  for (const { x, y, kind } of walls) {
+    if (kind !== 'door') continue;
+    SIDES.forEach((side, index) => {
+      const [dx, dy] = OUTWARD[side];
+      const [ax, ay] = [Math.abs(dy), Math.abs(dx)];
+      if (isDoor(x - ax, y - ay) || exposureAt(layout, x + dx, y + dy) !== 'air') return;
+      let width = 1;
+      while (isDoor(x + ax * width, y + ay * width)) width++;
+      const facesStreet = index === 0 && best?.turn !== 0;
+      if (!best || facesStreet || (width > best.width && (index === 0 || best.turn !== 0))) best = { turn: index as Turn, door: { x, y }, width };
+    });
+  }
+  return best;
+}
+
+export function signOf(layout: OwnedLayout, building: RoofBuilding): NameSign | null {
+  const text = nameOf(layout, building)?.toUpperCase();
+  const front = text ? frontOf(layout, building) : null;
+  if (!text || !front) return null;
+  const { bounds } = building;
+  const { turn, door, width } = front;
+  const alongX = turn % 2 === 0;
+  const [from, length] = alongX ? [bounds.x - 0.5, bounds.width] : [bounds.y - 0.5, bounds.height];
+  const half = signWidth(text) / 2 + MARGIN;
+  if (half * 2 > length) return null;
+  const middle = Math.min(from + length - half, Math.max(from + half, (alongX ? door.x : door.y) + (width - 1) / 2));
+  return { text, neon: NEONS[building.id % NEONS.length]!, turn, door, x: alongX ? middle : door.x, z: alongX ? door.y : middle };
+}

@@ -4,7 +4,7 @@ import type { BatchSheet, Turn } from './batchSheet.ts';
 import { buildingSeedAt, FACE_OUT, styleOf, toneOf, wallTray, type WallOptions } from './buildingWalls.ts';
 import { doorwayAt, type Doorway, type DoorwayStyle } from './doorways.ts';
 import { layGate } from './edgePieces.ts';
-import { besideKind, type OwnedLayout } from './ownedLayout.ts';
+import type { OwnedLayout } from './ownedLayout.ts';
 import { stampOf } from './stamps.ts';
 import { exposureAt, OUTWARD, SIDES } from './wallFaces.ts';
 import { STEP_HEIGHT } from './worldScale.ts';
@@ -15,7 +15,7 @@ type BuiltStyle = keyof typeof MATERIAL_OF;
 
 export const isBuiltDoorway = (door: Doorway): door is Doorway & { readonly style: BuiltStyle } => door.style in MATERIAL_OF;
 
-export const doorwayIn = (layout: OwnedLayout, tx: number, ty: number): Doorway => doorwayAt((x, y) => besideKind(layout, tx, ty, x, y), tx, ty);
+export const doorwayIn = (layout: OwnedLayout, tx: number, ty: number): Doorway => doorwayAt((x, y) => layout.tileAt({ x, y }), tx, ty);
 
 const START: Readonly<Record<Turn, 1 | -1>> = { 0: -1, 1: 1, 2: 1, 3: -1 };
 
@@ -39,7 +39,7 @@ export function layDoorway(into: BatchSheet, layout: OwnedLayout, tx: number, ty
   if (outsideOnly) into.stamp(leafStamp, { ...at, turn: turns[0]! });
   for (const turn of turns) {
     const [dx, dy] = OUTWARD[SIDES[turn]!];
-    const exposure = exposureAt(layout, tx, ty, tx + dx, ty + dy);
+    const exposure = exposureAt(layout, tx + dx, ty + dy);
     if (exposure !== 'air' && (exposure !== 'room' || outsideOnly)) continue;
     const style = styleOf(layout, material, exposure, layout.tileAt({ x: tx + dx, y: ty + dy }));
     const look = DOOR_LOOKS[style];

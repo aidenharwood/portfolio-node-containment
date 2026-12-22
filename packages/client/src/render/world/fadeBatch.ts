@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Group, Mesh, type Material } from 'three';
+import { BufferAttribute, BufferGeometry, Group } from 'three';
 import { createVoxelObject, setVoxelObjectFaded, type VoxelLayer, type VoxelObjectOptions } from '../voxel/voxelMaterials.ts';
 import { mergeVoxelGeometries } from '../voxel/mergeVoxelGeometry.ts';
 import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
@@ -13,16 +13,9 @@ export interface BatchLayer {
   readonly ranges: readonly (IndexRange | null)[];
 }
 
-export type BatchLayerName = VoxelLayer | 'tops';
-
 export interface BatchParts {
   readonly count: number;
-  readonly layers: Readonly<Record<BatchLayerName, BatchLayer | null>>;
-}
-
-export interface TopMaterials {
-  readonly material: Material;
-  readonly fadedMaterial: Material;
+  readonly layers: Readonly<Record<VoxelLayer, BatchLayer | null>>;
 }
 
 function mergeLayer(geometries: readonly (BufferGeometry | null)[]): BatchLayer | null {
@@ -40,14 +33,13 @@ function mergeLayer(geometries: readonly (BufferGeometry | null)[]): BatchLayer 
   return { geometry, ranges };
 }
 
-export function mergeBatch(pieces: readonly VoxelMeshes[], tops: readonly (BufferGeometry | null)[] = []): BatchParts {
+export function mergeBatch(pieces: readonly VoxelMeshes[]): BatchParts {
   return {
     count: pieces.length,
     layers: {
       solid: mergeLayer(pieces.map((piece) => piece.solid)),
       emissive: mergeLayer(pieces.map((piece) => piece.emissive)),
       glass: mergeLayer(pieces.map((piece) => piece.glass)),
-      tops: mergeLayer(tops),
     },
   };
 }
@@ -62,7 +54,6 @@ export class FadeBatch {
   readonly root = new Group();
   private readonly parts: BatchParts;
   private readonly options: VoxelObjectOptions;
-  private readonly topMaterials: TopMaterials | null;
   private readonly faded: boolean[];
   private readonly hidden: boolean[];
   private readonly fadedGroups: (Group | null)[];
@@ -73,25 +64,17 @@ export class FadeBatch {
     return new FadeBatch(mergeBatch(pieces), options);
   }
 
-  constructor(parts: BatchParts, options: VoxelObjectOptions = {}, topMaterials: TopMaterials | null = null) {
+  constructor(parts: BatchParts, options: VoxelObjectOptions = {}) {
     this.parts = parts;
     this.options = options;
-    this.topMaterials = topMaterials;
     this.faded = Array.from({ length: parts.count }, () => false);
     this.hidden = Array.from({ length: parts.count }, () => false);
     this.fadedGroups = Array.from({ length: parts.count }, () => null);
-    const { solid, emissive, glass, tops } = parts.layers;
-    for (const layer of [solid, emissive, glass, topMaterials ? tops : null]) {
+    const { solid, emissive, glass } = parts.layers;
+    for (const layer of [solid, emissive, glass]) {
       if (layer?.geometry.index) this.layers.push({ geometry: layer.geometry, full: layer.geometry.index.array.slice(), ranges: layer.ranges });
     }
     if (solid || emissive || glass) this.root.add(createVoxelObject({ solid: solid?.geometry ?? null, emissive: emissive?.geometry ?? null, glass: glass?.geometry ?? null }, options));
-    if (tops && topMaterials) {
-      const mesh = new Mesh(tops.geometry, topMaterials.material);
-      mesh.name = 'tops';
-      mesh.castShadow = options.castShadow ?? true;
-      mesh.receiveShadow = options.receiveShadow ?? true;
-      this.root.add(mesh);
-    }
   }
 
   get size(): number {
@@ -118,17 +101,11 @@ export class FadeBatch {
     this.dirty = true;
     let group = this.fadedGroups[index];
     if (!group && faded) {
-      const { solid, emissive, glass, tops } = this.parts.layers;
+      const { solid, emissive, glass } = this.parts.layers;
       const { faded: materials } = this.options;
       const piece = { solid: this.pieceOf(solid, index), emissive: this.pieceOf(emissive, index), glass: this.pieceOf(glass, index) };
       group = createVoxelObject(piece, materials ? { castShadow: false, materials } : this.options);
       if (!materials) setVoxelObjectFaded(group, true);
-      const top = this.topMaterials ? this.pieceOf(tops, index) : null;
-      if (top && this.topMaterials) {
-        const mesh = new Mesh(top, this.topMaterials.fadedMaterial);
-        mesh.name = 'tops';
-        group.add(mesh);
-      }
       this.fadedGroups[index] = group;
       this.root.add(group);
     }

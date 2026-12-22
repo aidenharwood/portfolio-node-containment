@@ -6,7 +6,6 @@ import {
 } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { restoreLocation, storeLocation } from '../src/characters/storedLocation.ts';
-import { returnUnfinishedTrainee } from '../src/characters/traineePlacement.ts';
 import { createHarness, finishDialogue } from './support/testHarness.ts';
 
 const city = content.levels.get('floodline')!;
@@ -51,14 +50,12 @@ function visit(cleared = false) {
   return {h,player,gameplay,talk,walk,use,count,buy};
 }
 
-test('pre-expansion saves stay on their Floodline tiles and trainees can log out in the Spill', () => {
+test('pre-expansion saves stay on their Floodline tiles and an operative can log out in the Spill', () => {
   const old = {districtId:'floodline',position:{x:26,y:44}};
   assert.deepEqual(restoreLocation(old,content),content.newCharacter.startingLocation);
   assert.deepEqual(storeLocation(content.newCharacter.startingLocation,content),old);
   const location = {levelId:city.id,position:{x:45,y:44}};
   assert.deepEqual(restoreLocation(storeLocation(location,content),content),location);
-  const {player} = visit();
-  assert.deepEqual(returnUnfinishedTrainee({...player.record,location},content).location,location);
 });
 
 test('both bridges are continuous on foot and the Night Express returns to the discovered platform', () => {

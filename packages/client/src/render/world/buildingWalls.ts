@@ -12,7 +12,7 @@ import { worksFace, worksPost } from '../../lowpoly/walls/works.ts';
 import { noise3 } from '../voxel/palette.ts';
 import type { BatchSheet, StampPlace, Turn } from './batchSheet.ts';
 import { zoneAccent } from './cityGround.ts';
-import { besideKind, type OwnedLayout } from './ownedLayout.ts';
+import type { OwnedLayout } from './ownedLayout.ts';
 import { roofPlanOf } from './roofs.ts';
 import { stampOf } from './stamps.ts';
 import { rgbOf, scaled, type Rgb } from './surfaceSheet.ts';
@@ -137,7 +137,7 @@ function pierced(layout: OwnedLayout, tx: number, ty: number, side: Side): boole
   const material = layout.tileAt({ x: tx, y: ty });
   if (!isBuildingWall(material)) return false;
   const [dx, dy] = OUTWARD[side];
-  const faces = [exposureAt(layout, tx, ty, tx + dx, ty + dy), exposureAt(layout, tx, ty, tx - dx, ty - dy)];
+  const faces = [exposureAt(layout, tx + dx, ty + dy), exposureAt(layout, tx - dx, ty - dy)];
   if (!faces.includes('room') || faces.some((exposure) => exposure !== 'room' && exposure !== 'air')) return false;
   if (material !== 'wall') return faces.includes('air') && isWindowed(material, tx, ty);
   const along = dx === 0 ? tx : ty;
@@ -193,8 +193,8 @@ export function layWall(into: BatchSheet, layout: OwnedLayout, tx: number, ty: n
   const seed = buildingSeedAt(layout, tx, ty);
   const besides = SIDES.map((side) => {
     const [dx, dy] = OUTWARD[side];
-    const exposure = exposureAt(layout, tx, ty, tx + dx, ty + dy);
-    return { exposure, style: styleOf(layout, material, exposure, besideKind(layout, tx, ty, tx + dx, ty + dy)) };
+    const exposure = exposureAt(layout, tx + dx, ty + dy);
+    return { exposure, style: styleOf(layout, material, exposure, layout.tileAt({ x: tx + dx, y: ty + dy })) };
   });
   const outer = besides.find(({ exposure }) => exposure === 'air')?.style;
   const inner = besides.find(({ exposure }) => exposure === 'room')?.style;
@@ -223,7 +223,7 @@ export function layWall(into: BatchSheet, layout: OwnedLayout, tx: number, ty: n
     const [ax, ay] = OUTWARD[SIDES[corner] as Side];
     const [bx, by] = OUTWARD[SIDES[(corner + 1) % 4] as Side];
     const diagonal = { x: tx + ax + bx, y: ty + ay + by };
-    const exposure = exposureAt(layout, tx, ty, diagonal.x, diagonal.y);
+    const exposure = exposureAt(layout, diagonal.x, diagonal.y);
     if (exposure !== 'air' && (exposure !== 'room' || outsideOnly)) continue;
     const style = styleOf(layout, material, exposure, layout.tileAt(diagonal));
     into.stamp(fillerOf(style), { ...at, turn, side: 0.5, out: 0.5, tone: toneOf(style, seed) });

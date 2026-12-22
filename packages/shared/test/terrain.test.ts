@@ -20,13 +20,13 @@ describe('terraced ground', () => {
     assert.equal(plan.heights?.[3]?.[7], '1');
   });
 
-  test('a drop of two steps or more turns the upper edge into cliff', () => {
+  test('a drop of two steps or more turns the upper edge into a parapet', () => {
     const plan = drawBlueprint({ width: 12, height: 8 }, [room('ground', 1, 1, 10, 6, 'grass'), rise(6, 1, 5, 6, 3)]);
-    for (let y = 1; y <= 6; y++) assert.equal(kindAt(plan.map, 6, y), 'cliff', `row ${y}`);
+    for (let y = 1; y <= 6; y++) assert.equal(kindAt(plan.map, 6, y), 'barrier', `row ${y}`);
     assert.equal(kindAt(plan.map, 5, 3), 'grass');
     assert.equal(kindAt(plan.map, 7, 3), 'grass');
     assert.equal(plan.heightAt({ x: 6, y: 3 }), 3);
-    assert.throws(() => plan.at('ground', 5, 2), /cliff, not floor/);
+    assert.throws(() => plan.at('ground', 5, 2), /barrier, not floor/);
   });
 
   test('walkable neighbours never differ by more than one step, diagonals included', () => {
@@ -47,7 +47,7 @@ describe('terraced ground', () => {
   test('a ramp climbs one step at a time towards its side', () => {
     const plan = drawBlueprint({ width: 8, height: 12 }, [room('ground', 1, 1, 6, 10, 'paving'), ramp(1, 1, 6, 8, 'north', 0, 3)]);
     assert.deepEqual([8, 7, 6, 5, 4, 3, 2, 1].map((y) => plan.heightAt({ x: 3, y })), [0, 0, 1, 1, 2, 2, 3, 3]);
-    assert.ok(![...plan.map.join('')].some((symbol) => MAP_LEGEND[symbol] === 'cliff'));
+    assert.ok(plan.map.slice(1, 11).every((row) => row.slice(1, 7) === 'PPPPPP'));
     assert.throws(() => drawBlueprint({ width: 8, height: 12 }, [room('ground', 1, 1, 6, 10, 'paving'), ramp(1, 1, 6, 2, 'north', 0, 3)]), /too steep/);
   });
 
@@ -57,10 +57,10 @@ describe('terraced ground', () => {
     assert.equal(plan.heightAt({ x: 5, y: 4 }), 0);
   });
 
-  test('an exit never becomes cliff', () => {
+  test('an exit never opens onto a drop', () => {
     assert.throws(
       () => drawBlueprint({ width: 12, height: 8 }, [room('ground', 0, 1, 11, 6, 'grass'), exit('west', 'ground', 'west', 4), rise(0, 1, 1, 6, 3)]),
-      /exit "west".*cliff/,
+      /exit "west".*opens onto a drop/,
     );
   });
 
@@ -86,8 +86,6 @@ describe('terraced ground', () => {
       id: 'hill',
       name: 'Hill',
       subtitle: '',
-      tier: 1,
-      region: 'meridian-core',
       map: plan.map,
       ...(plan.heights ? { heights: plan.heights } : {}),
       ambience: { darkness: 0, tint: '#000000', fog: '#000000' },
@@ -97,7 +95,7 @@ describe('terraced ground', () => {
       lights: [],
     };
     const level = assembleLevel(
-      { id: 'test', name: 'Test', kind: 'floor', depth: 0, districts: [{ districtId: 'hill', origin: { x: 10, y: 5 } }], connectors: [], spawn: { districtId: 'hill', position: { x: 1, y: 1 } } },
+      { id: 'test', name: 'Test', depth: 0, districts: [{ districtId: 'hill', origin: { x: 10, y: 5 } }], connectors: [], spawn: { districtId: 'hill', position: { x: 1, y: 1 } } },
       new Map([['hill', district]]),
     );
     assert.equal(level.heightAt({ x: 14, y: 7 }), 1);
@@ -111,8 +109,6 @@ describe('terraced ground', () => {
         id,
         name: id,
         subtitle: '',
-        tier: 1,
-        region: 'meridian-core',
         map: plan.map,
         ...(plan.heights ? { heights: plan.heights } : {}),
         ambience: { darkness: 0, tint: '#000000', fog: '#000000' },
@@ -128,7 +124,6 @@ describe('terraced ground', () => {
         {
           id: 'test',
           name: 'Test',
-          kind: 'floor',
           depth: 0,
           districts: [
             { districtId: 'low', origin: { x: 0, y: 0 } },

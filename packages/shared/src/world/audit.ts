@@ -113,15 +113,11 @@ export function auditDistrict(content: GameContent, districtId: DistrictId, layo
   }
 
   const inSafe = (point: TilePoint): boolean => isSafeIn(district.areas, point);
-  const levelId = content.levelOfDistrict.get(districtId);
-  const onFloor = levelId !== undefined && content.levels.get(levelId)?.definition.kind === 'floor';
   for (const creature of district.creatures ?? []) {
     if (inSafe(creature.position)) findings.push({ districtId, kind: 'people', message: `creature "${creature.instanceId}" stands in a safe area`, tile: creature.position });
   }
-  if (onFloor) {
-    for (const npc of district.npcs) {
-      if (!inSafe(npc.position)) findings.push({ districtId, kind: 'people', message: `npc "${npc.instanceId}" stands outside every safe area`, tile: npc.position });
-    }
+  for (const npc of district.npcs) {
+    if (!inSafe(npc.position)) findings.push({ districtId, kind: 'people', message: `npc "${npc.instanceId}" stands outside every safe area`, tile: npc.position });
   }
   return findings;
 }

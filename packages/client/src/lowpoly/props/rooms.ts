@@ -2,12 +2,13 @@ import type { WorldObjectModel } from '@containment/shared';
 import type { ModelBuilder, Paint, Point } from '../builder.ts';
 import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, slabLook, type Finish, type Outline, type Panel } from '../hardware.ts';
 import {
-  AMBER, BLUE, bolted, cable, chevronRow, CRIMSON, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, RUST, screen, skin, slide, SOFT, south, STEEL, TEAL, turnedProfile, west, WOOD, type Hue, type Neon, type Pair,
+  AMBER, BLUE, bolted, cable, CRIMSON, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM,
+  ringAt, run, RUST, screen, skin, slide, SOFT, south, STEEL, TEAL, turnedProfile, west, WOOD, type Hue, type Neon, type Pair,
 } from '../scenery.ts';
 import { fitted, mark, script } from '../signage.ts';
 import { crown, OAK, trunk } from './growth.ts';
-import { blink, both, diceOf, flicker, pick, prop, pump, rise, slide as drift, spin, sway, type Dice, type PropDesign } from './kit.ts';
-import { beacon, paper, plate, readout, stack, steam } from './parts.ts';
+import { blink, both, diceOf, pick, prop, rise, slide as drift, spin, sway, type Dice, type PropDesign } from './kit.ts';
+import { beacon, paper, plate, readout, stack } from './parts.ts';
 
 const WALL = -0.5;
 const onWall = (x: number, y: number): Panel => south(x, y, WALL);
@@ -282,43 +283,11 @@ const desk = prop((b, moving, variant) => {
   moving([0.15, 1.245, -0.196], blink(3.3), (part) => glint(part, south(0, 0, 0.03), [0, 0], [0.025, 0.025], second));
 });
 
-const pew = prop((b) => {
-  for (const x of [-0.46, 0.46]) turnedProfile(b, [[-0.24, 0], [0.26, 0], [0.34, 1.22], [0.24, 1.22], [0.16, 0.56], [-0.24, 0.56]], x - 0.035, x + 0.035, 0, SOFT, [of('graphiteLight'), of('graphiteLight')]);
-  slab(b, [-0.43, 0.38, -0.2], [0.43, 0.45, 0.26], 0, slabLook(WOOD));
-  patch(b, floor(0, 0.45, 0.04), [0, 0], [0.62, 0.3], of('birch'), LIFT);
-  b.at({ y: 0.5, z: -0.2, pitch: -0.12 }, () => {
-    slab(b, [-0.43, 0.02, -0.03], [0.43, 0.3, 0.02], 0, slabLook(WOOD));
-    slab(b, [-0.43, 0.36, -0.03], [0.43, 0.62, 0.02], 0, slabLook(WOOD));
-    slab(b, [-0.5, 0.64, -0.05], [0.5, 0.7, 0.04], 0, slabLook(STEEL));
-  });
-  slab(b, [-0.43, 0.02, 0.18], [0.43, 0.07, 0.24], 0, slabLook(DARK));
-  glint(b, south(0, 0.41, 0.26), [0, 0], [0.82, 0.018], 'dimWarm');
-});
-
 function candle(b: ModelBuilder, [x, y, z]: Point, tall: number, radius = 0.028): void {
   barrel(b, [x, y, z], [x, y + tall, z], [[0, radius, of('ink')], [1, radius, of('cream')]], { sides: 6, end: lit('warm') });
 }
 
 const wick = (b: ModelBuilder, size: number): void => hull(b, [ringAt(0, 0, 0, size * 0.4), ringAt(0, size * 0.8, 0, size * 0.62), ringAt(0, size * 3, 0, 0.008)], (_facing, band) => lit(band ? 'amber' : 'warm'));
-
-const altar = prop((b, moving) => {
-  const boss = onWall(0, 1.52);
-  plate(b, boss, [0, 0], [0.86, 0.9], 0.2, of('plumDeep'), 0.02);
-  hoop(b, slide(boss, 0, 0, 0.02), [0.27, 0.34], 0.05, 16, { face: lit('warm'), outer: of('hazard'), inner: of('hazardDeep') });
-  hoop(b, slide(boss, 0, 0, 0.02), [0.37, 0.39], 0.02, 16, { face: of('hazard'), outer: of('hazardDeep'), inner: of('hazardDeep') });
-  slab(b, [-0.42, 0, -0.44], [0.42, 0.1, 0.18], 0, slabLook(DARK));
-  slab(b, [-0.38, 0.1, -0.42], [0.38, 0.84, 0.14], 0.02, slabLook(GREY));
-  slab(b, [-0.46, 0.84, -0.46], [0.46, 0.91, 0.2], 0.02, slabLook(CLOTH));
-  decal(b, south(0, 0.62, 0.146), [[-0.4, 0.24], [-0.4, -0.02], [-0.2, -0.1], [0, -0.04], [0.2, -0.1], [0.4, -0.02], [0.4, 0.24]], of('ink'), LIFT);
-  patch(b, south(0, 0.58, 0.146), [0, 0], [0.2, 0.62], of('crimson'), LIFT * 2);
-  hoop(b, south(0, 0.62, 0.146), [0.05, 0.072], LIFT * 3, 10, { face: of('hazard') });
-  slab(b, [-0.13, 0.91, -0.2], [0.13, 0.93, 0.0], 0, slabLook(AMBER));
-  for (const x of [-0.32, 0.32]) {
-    barrel(b, [x, 0.91, -0.1], [x, 0.97, -0.1], [[0, 0.065, of('hazard')], [1, 0.035, of('hazard')]], { sides: 7, end: of('hazardDeep') });
-    candle(b, [x, 0.97, -0.1], 0.2);
-    moving([x, 1.17, -0.1], flicker(0.9 + x), (part) => wick(part, 0.038));
-  }
-});
 
 const candleStand = prop((b, moving, variant) => {
   const dice = diceOf(variant * 5 + 1);
@@ -563,154 +532,7 @@ const keycardReader = prop((b, moving) => {
   moving([0.05, 1.25, WALL + 0.09], blink(2.1, 0, -0.4), (part) => glint(part, south(0, 0, 0), [0, 0], [0.07, 0.05], 'red', LIFT * 2));
 });
 
-const liftDoor = prop((b, moving) => {
-  slab(b, [-0.5, 0, WALL], [0.5, 2.16, WALL + 0.06], 0, slabLook(DARK));
-  for (const x of [-0.45, 0.45]) {
-    slab(b, [x - 0.05, 0, WALL + 0.06], [x + 0.05, 1.78, WALL + 0.2], 0.015, slabLook(ENAMEL));
-    glint(b, south(x, 0.9, WALL + 0.2), [0, 0], [0.026, 1.5], 'cyan');
-  }
-  for (const x of [-0.2, 0.2]) {
-    const leaf = bolted(b, south(x, 0.88, WALL + 0.06), [0, 0], [0.39, 1.72], 0.03, 0.015, STEEL);
-    plate(b, leaf, [0, 0.42], [0.26, 0.5], 0.04, of('graphiteLight'));
-    plate(b, leaf, [0, -0.34], [0.26, 0.72], 0.04, of('graphiteLight'));
-    patch(b, leaf, [x < 0 ? 0.17 : -0.17, 0], [0.03, 1.6], of('graphiteDeep'), LIFT);
-  }
-  hatchTape(b, south(0, 0.09, WALL + 0.09), [0, 0], [0.76, 0.1]);
-  const head = bolted(b, south(0, 1.97, WALL + 0.06), [0, 0], [1, 0.38], 0.2, 0.03, DARK);
-  plate(b, head, [0, 0], [0.88, 0.27], 0.04, of('glass'));
-  script(b, head, 'LIFT', { x: -0.12, size: 0.17, lift: LIFT * 2 }, lit('amber'));
-  const call = bolted(b, south(0.45, 1.1, WALL + 0.2), [0, 0], [0.12, 0.24], 0.03, 0.01, DARK);
-  glint(b, call, [0, 0.05], [0.05, 0.05], 'red');
-  patch(b, call, [0, -0.05], [0.05, 0.05], of('steel'), LIFT);
-  moving([0.3, 1.97, WALL + 0.26], pump('y', -0.035, 1.6), (part) => mark(part, south(0, 0.017, 0), 'chevron', { size: 0.1, weight: 0.032, lift: LIFT * 2 }, lit('red')));
-});
-
-const refinery = prop((b, moving) => {
-  cuboid(b, [0, 0, -0.04], [0.92, 0.12, 0.84], 0.03, DARK);
-  moulded(b, chamfered([0, 0.62], [0.84, 1.0], 0.1), -0.42, 0.3, 0.04, SOFT);
-  const face = south(0, 0.62, 0.3);
-  const bay = bolted(b, face, [0, 0.02], [0.6, 0.52], 0.06, 0.03, DARK);
-  plate(b, bay, [0, 0], [0.48, 0.4], 0.06, lit('orange'));
-  decal(b, bay, [[-0.14, -0.2], [0.14, -0.2], [0.18, 0.04], [-0.18, 0.04]], of('graphiteDeep'), LIFT * 2);
-  patch(b, bay, [0, 0.03], [0.3, 0.05], lit('warm'), LIFT * 3);
-  chevronRow(b, face, [0, 0.38], 6, [0.12, 0.09], of('hazard'));
-  for (const x of [-0.3, 0.3]) glint(b, face, [x, -0.39], [0.07, 0.04], x < 0 ? 'green' : 'amber');
-  louvres(b, face, [0, -0.39], [0.36, 0.09], 2, of('graphiteDeep'), LIFT);
-  cuboid(b, [0, 1.12, -0.06], [0.72, 0.1, 0.6], 0.02, STEEL);
-  hull(b, [ringAt(0, 1.22, -0.1, 0.27), ringAt(0, 1.42, -0.1, 0.18)], byFacing(DARK), [null, of('graphite')]);
-  stack(b, [0, 1.4, -0.1], 0.13, 0.66);
-  for (const [y, hue] of [[1.24, 'rust'], [1.32, 'rustLight']] as const) hoop(b, floor(0, y, -0.1), [0.22, 0.3], 0.05, 10, { face: of(hue), outer: of(hue), inner: of('rustDeep') });
-  run(b, [[0.36, 0.3, -0.36], [0.36, 1.36, -0.36], [0.12, 1.36, -0.2]], 0.045, 'hazard', 'graphiteLight');
-  const dial = east(0.42, 0.72, -0.02);
-  disc(b, dial, 0.11, 9, of('ink'), 0.02);
-  ribbon(b, dial, [[0, 0], [0.05, 0.05]], 0.016, of('crimson'), { lift: 0.03 });
-  moving([0, 0.67, 0.36], blink(4.4, 0, -0.2), (part) => {
-    for (const [x, y] of [[-0.12, 0.08], [0.03, 0.12], [0.13, 0.07]] as const) decal(part, south(0, 0, 0), [[x - 0.035, y - 0.03], [x + 0.035, y - 0.03], [x, y + 0.06]], lit('amber'), LIFT * 4);
-  });
-});
-
-const fabricator = prop((b, moving) => {
-  for (const x of [-0.36, 0.36]) cuboid(b, [x, 0, 0], [0.16, 0.12, 0.7], 0.02, STEEL);
-  cuboid(b, [0, 0.12, 0], [0.88, 0.62, 0.72], 0.04, DARK);
-  const face = south(0, 0.43, 0.36);
-  plate(b, face, [0, 0], [0.72, 0.44], 0.05, of('graphiteDeep'));
-  glint(b, face, [0, 0.25], [0.72, 0.026], 'cyan');
-  for (const [x, neon] of [[-0.26, 'cyan'], [-0.18, 'green'], [0.26, 'amber']] as const) glint(b, face, [x, 0.12], [0.045, 0.045], neon, LIFT * 2);
-  louvres(b, face, [0, -0.08], [0.5, 0.16], 3, of('graphiteLight'), LIFT * 2);
-  slab(b, [-0.48, 0.74, -0.4], [0.48, 0.82, 0.42], 0.02, slabLook(ENAMEL));
-  const deck = floor(0, 0.82, 0.06);
-  plate(b, deck, [0.04, 0], [0.52, 0.46], 0.05, of('graphite'));
-  for (const x of [-0.16, 0.24]) patch(b, deck, [x, 0], [0.024, 0.4], of('steelLight'), LIFT * 2);
-  outlined(b, deck, [0.04, 0], [0.24, 0.24], 0.04, 0.02, lit('dimCyan'), LIFT * 2);
-  cuboid(b, [0.04, 0.82, 0.06], [0.14, 0.05, 0.14], 0.01, AMBER);
-  b.at({ x: -0.33, y: 0.82, z: 0.16, yaw: 0.4 }, () => {
-    slab(b, [-0.09, 0, -0.06], [0.09, 0.15, 0.03], 0, slabLook(SOFT));
-    screen(b, panelAt([0, 0.09, 0.03], [0, 0.1, 1]), [0.14, 0.1], 'cyan', 5);
-  });
-  cuboid(b, [0.04, 0.82, -0.28], [0.22, 0.86, 0.18], 0.03, SOFT);
-  hatchTape(b, south(0.04, 1.0, -0.19), [0, 0], [0.18, 0.08]);
-  slab(b, [-0.12, 1.58, -0.34], [0.2, 1.74, 0.24], 0.03, slabLook(ENAMEL));
-  cable(b, [0.12, 1.7, -0.3], [0.36, 0.84, -0.34], 0.1, 0.02);
-  for (const x of [-0.42, 0.42]) slab(b, [x - 0.03, 0.82, 0.26], [x + 0.03, 0.92, 0.36], 0, slabLook(CRIMSON));
-  moving([0.04, 1.3, 0.06], pump('y', -0.28, 1.5), (part) => {
-    slab(part, [-0.03, 0, -0.03], [0.03, 0.36, 0.03], 0, slabLook(STEEL));
-    slab(part, [-0.09, -0.06, -0.09], [0.09, 0.04, 0.09], 0.02, slabLook(AMBER));
-    slab(part, [-0.05, -0.11, -0.05], [0.05, -0.06, 0.05], 0, lit('cyan'));
-  });
-});
-
-const synthesiser = prop((b, moving) => {
-  cuboid(b, [0, 0, 0], [0.88, 0.56, 0.76], 0.04, ENAMEL);
-  const face = south(0, 0.3, 0.38);
-  readout(b, face, [-0.2, 0.04], [0.28, 0.2], 'pink', 7);
-  for (const [x, neon] of [[0.08, 'green'], [0.18, 'amber'], [0.28, 'pink']] as const) {
-    barrel(b, [x, 0.38, 0.38], [x, 0.38, 0.42], [[0, 0.035, of('graphite')], [1, 0.03, of('graphiteLight')]], { sides: 7, end: lit(neon) });
-  }
-  patch(b, face, [0.18, -0.08], [0.3, 0.07], of('graphiteDeep'), LIFT);
-  glint(b, south(0, 0.05, 0.38), [0, 0], [0.76, 0.025], 'pink');
-  slab(b, [-0.44, 0.56, -0.36], [0.44, 0.61, 0.32], 0.02, slabLook(DARK));
-  for (const [x, z, tall, neon, dim] of [[-0.2, -0.08, 0.78, 'pink', 'dimPink'], [0.2, -0.04, 0.62, 'violet', 'dimViolet']] as const) {
-    const fill = tall * 0.68;
-    barrel(b, [x, 0.61, z], [x, 0.61 + tall, z], [[0, 0.17, of('steel')], [0.07, 0.17, of('steel')], [0.071, 0.14, lit(dim)], [fill / tall, 0.14, lit(dim)], [fill / tall + 0.001, 0.145, pane('ink', 0.3)], [0.93, 0.145, pane('ink', 0.3)], [0.931, 0.17, of('graphiteLight')], [1, 0.15, of('steel')]], { sides: 9, end: of('steelLight') });
-    glint(b, south(x, 0.61 + tall * 0.4, z + 0.135), [-0.05, 0], [0.024, tall * 0.4], 'cold');
-    for (const phase of [0, 0.5]) moving([x + phase * 0.08 - 0.02, 0.7, z + 0.132], rise(fill - 0.12, 0.45, phase), (part) => disc(part, south(0, 0, 0), 0.026, 6, lit(neon), LIFT * 2));
-  }
-  pipe(b, curve([[-0.2, 1.38, -0.08], [-0.16, 1.56, -0.08], [0.12, 1.5, -0.06], [0.2, 1.22, -0.04]], 2), { radius: 0.024, sides: 5, paint: of('rubber') });
-  run(b, [[0.36, 0.6, -0.28], [0.36, 1.1, -0.28], [0.2, 1.1, -0.2]], 0.03, 'steelLight');
-  barrel(b, [0.34, 0.61, 0.22], [0.34, 0.72, 0.22], [[0, 0.05, of('graphite')], [0.7, 0.04, of('graphiteLight')], [1, 0.02, of('graphiteLight')]], { sides: 6 });
-  moving([0.34, 0.72, 0.22], flicker(1.6), (part) => hull(part, [ringAt(0, 0, 0, 0.018), ringAt(0, 0.04, 0, 0.026), ringAt(0, 0.12, 0, 0.006)], () => lit('cyan')));
-});
-
-const cooker = prop((b, moving) => {
-  slab(b, [-0.42, 0, -0.4], [0.42, 0.08, 0.32], 0, slabLook(DARK));
-  cuboid(b, [0, 0.08, -0.02], [0.88, 0.74, 0.78], 0.03, STEEL);
-  const face = south(0, 0.45, 0.37);
-  const door = bolted(b, face, [0, -0.08], [0.7, 0.44], 0.05, 0.025, DARK);
-  plate(b, door, [0, -0.02], [0.5, 0.24], 0.04, lit('dimWarm'));
-  glint(b, door, [0, -0.1], [0.44, 0.03], 'orange', LIFT * 2);
-  pipe(b, [[-0.28, 0.555, 0.42], [-0.26, 0.565, 0.48], [0.26, 0.565, 0.48], [0.28, 0.555, 0.42]], { radius: 0.016, sides: 4, paint: of('steelLight') });
-  for (const x of [-0.3, -0.15, 0, 0.15, 0.3]) barrel(b, [x, 0.73, 0.37], [x, 0.73, 0.41], [[0, 0.038, of('graphite')], [1, 0.03, of('ink')]], { sides: 6, end: of('ink') });
-  slab(b, [-0.46, 0.82, -0.42], [0.46, 0.87, 0.4], 0, slabLook(DARK));
-  slab(b, [-0.46, 0.87, -0.46], [0.46, 1.42, -0.4], 0, slabLook(SOFT));
-  slab(b, [-0.46, 1.38, -0.46], [0.46, 1.46, -0.22], 0, slabLook(AMBER));
-  for (const [x, z] of [[-0.23, 0.1], [0.24, 0.14], [0.22, -0.2]] as const) hoop(b, floor(x, 0.87, z), [0.09, 0.13], 0.02, 8, { face: of('graphiteLight'), outer: of('graphiteLight'), inner: lit('dimCyan') });
-  hull(b, [ringAt(-0.23, 0.9, 0.1, 0.08), ringAt(-0.23, 0.96, 0.1, 0.18), ringAt(-0.23, 0.99, 0.1, 0.2)], byFacing(DARK), [of('graphiteDeep'), of('graphiteDeep')]);
-  disc(b, floor(-0.23, 0.99, 0.1), 0.14, 7, of('ochre'), LIFT);
-  for (const [x, z, hue] of [[-0.27, 0.07, 'leafLight'], [-0.18, 0.12, 'crimson'], [-0.24, 0.16, 'leafLight']] as const) patch(b, floor(x, 0.99, z), [0, 0], [0.04, 0.04], of(hue), LIFT * 2);
-  pipe(b, [[-0.35, 0.98, 0.2], [-0.5, 1.02, 0.36]], { radius: 0.018, sides: 4, paint: of('bark') });
-  barrel(b, [0.22, 0.89, -0.18], [0.22, 1.18, -0.18], [[0, 0.16, of('enamelDeep')], [0.9, 0.16, of('enamel')], [1, 0.175, of('enamel')]], { sides: 9, end: of('hazardDeep') });
-  for (const x of [0.04, 0.4]) slab(b, [x - 0.03, 1.06, -0.21], [x + 0.03, 1.09, -0.15], 0, slabLook(DARK));
-  moving([0.24, 0.885, 0.14], flicker(1.9), (part) => {
-    for (let jet = 0; jet < 6; jet++) {
-      const angle = (jet / 6) * Math.PI * 2;
-      part.at({ x: Math.cos(angle) * 0.075, z: Math.sin(angle) * 0.075 }, () => hull(part, [ringAt(0, 0, 0, 0.018), ringAt(0, 0.055, 0, 0.004)], () => lit('cyan')));
-    }
-  });
-  steam(moving, [0.22, 1.22, -0.18], 0.6, 0.09);
-});
-
-const shipRadio = prop((b, moving) => {
-  cuboid(b, [0, 0, 0], [0.7, 0.1, 0.58], 0.03, DARK);
-  hull(b, [ringAt(0, 0.1, 0, 0.2), ringAt(0, 0.7, 0, 0.13)], byFacing(TEAL));
-  hoop(b, floor(0, 0.36, 0), [0.14, 0.2], 0.05, 8, { face: of('steelLight'), outer: of('steel'), inner: of('graphite') });
-  cuboid(b, [0, 0.7, 0], [0.8, 0.62, 0.42], 0.05, { face: of('hazard'), top: of('hazard'), under: of('hazardDeep'), side: of('hazardDeep') });
-  const face = south(0, 1.01, 0.21);
-  plate(b, face, [0, 0], [0.68, 0.5], 0.05, of('graphiteDeep'));
-  readout(b, face, [-0.13, 0.08], [0.32, 0.22], 'cyan', 13);
-  script(b, slide(face, 0.21, 0.12), '13', { size: 0.13, lift: LIFT * 2 }, lit('amber'));
-  for (const x of [0.15, 0.27]) barrel(b, [x, 0.96, 0.21], [x, 0.96, 0.26], [[0, 0.045, of('steel')], [1, 0.038, of('steelLight')]], { sides: 7, end: of('steelLight') });
-  louvres(b, face, [-0.13, -0.14], [0.32, 0.12], 3, of('steel'), LIFT * 2);
-  glint(b, face, [0.21, -0.17], [0.2, 0.04], 'green', LIFT * 2);
-  for (const x of [-0.34, 0.34]) slab(b, [x - 0.03, 1.3, -0.04], [x + 0.03, 1.44, 0.04], 0, slabLook(DARK));
-  slab(b, [-0.37, 1.42, -0.05], [0.37, 1.48, 0.05], 0.015, slabLook(DARK));
-  const horn = bolted(b, east(0.4, 1.0, 0.02), [0, 0], [0.14, 0.3], 0.06, 0.02, DARK);
-  patch(b, horn, [0, 0.08], [0.08, 0.06], of('steel'), LIFT);
-  pipe(b, curve([[0.44, 0.88, 0.04], [0.52, 0.6, 0.12], [0.4, 0.36, 0.2], [0.24, 0.6, 0.2]], 3), { radius: 0.016, sides: 4, paint: of('rubber') });
-  pipe(b, [[0.22, 1.3, -0.12], [0.22, 2.1, -0.12]], { radius: [0.024, 0.012], sides: 4, paint: of('steelLight') });
-  for (const y of [1.66, 1.84]) slab(b, [0.06 + (y - 1.66) * 0.3, y, -0.132], [0.38 - (y - 1.66) * 0.3, y + 0.022, -0.108], 0, of('steelLight'));
-  moving([0.22, 2.06, -0.12], blink(2.2, 0, -0.3), (part) => beacon(part, [0, 0, 0], 'red', 0.05));
-});
-
 export const ROOMS = {
-  counter, shelving, table, chair, bed, barBack, barStool, arcadeCabinet, breadOven, breadRack, filingCabinet, desk, pew, altar, candleStand, mapTable, radioSet, weaponRack, sofa, potPlant, parcelShelf, crateStack, storageLocker, labBench, washer, keycardReader, liftDoor, refinery, fabricator, synthesiser, cooker, shipRadio,
+  counter, shelving, table, chair, bed, barBack, barStool, arcadeCabinet, breadOven, breadRack, filingCabinet, desk, candleStand, mapTable, radioSet,
+  weaponRack, sofa, potPlant, parcelShelf, crateStack, storageLocker, labBench, washer, keycardReader,
 } as const satisfies Partial<Readonly<Record<WorldObjectModel, PropDesign>>>;

@@ -23,7 +23,7 @@ import {
   type TilePoint,
   type DistrictDefinition,
   type ResolvedLevel,
-  type SceneLayout,
+  type TileLayout,
   type ProjectileKind,
   type WeaponKind,
   type CombatStyle,
@@ -83,7 +83,7 @@ export interface ClientHazard {
 
 export interface ActiveZone {
   readonly definition: ResolvedLevel;
-  readonly layout: SceneLayout;
+  readonly layout: TileLayout;
   readonly grid: WalkabilityGrid;
 }
 
@@ -390,7 +390,7 @@ export class WorldState {
     const definitionOf = (objectId: string) => GAME_CONTENT.worldObjects.get(objectId);
     const baseGrid = createObjectWalkabilityGrid(definition.layout, definition.objects, definitionOf);
     const grid = withOpenDoors(baseGrid, definition.layout, doorTilesOf(definition.objects, definitionOf), (objectId) => this.openDoors.has(objectId));
-    this.zone = { definition, layout: definition.scene, grid };
+    this.zone = { definition, layout: definition.layout, grid };
     this.selfEntityId = message.selfEntityId;
     this.tickMs = message.tickMs;
     this.tickClock.reset(message.tickMs);

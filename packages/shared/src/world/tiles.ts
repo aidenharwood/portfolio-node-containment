@@ -23,15 +23,12 @@ export const TILE_KIND_IDS = [
   'gravel',
   'asphalt',
   'water',
-  'rock',
-  'trees',
   'fence',
   'barrier',
   'brick',
   'blockwork',
   'cladding',
   'paving',
-  'cliff',
 ] as const;
 
 export type TileKindId = (typeof TILE_KIND_IDS)[number];
@@ -66,15 +63,12 @@ export const TILE_KINDS: Readonly<Record<TileKindId, TileKind>> = {
   gravel: { id: 'gravel', structure: 'floor', walkable: true },
   asphalt: { id: 'asphalt', structure: 'floor', walkable: true },
   water: { id: 'water', structure: 'liquid', walkable: false },
-  rock: { id: 'rock', structure: 'wall', walkable: false },
-  trees: { id: 'trees', structure: 'wall', walkable: false },
   fence: { id: 'fence', structure: 'wall', walkable: false },
   barrier: { id: 'barrier', structure: 'wall', walkable: false },
   brick: { id: 'brick', structure: 'wall', walkable: false },
   blockwork: { id: 'blockwork', structure: 'wall', walkable: false },
   cladding: { id: 'cladding', structure: 'wall', walkable: false },
   paving: { id: 'paving', structure: 'floor', walkable: true },
-  cliff: { id: 'cliff', structure: 'wall', walkable: false },
 };
 
 export const MAP_LEGEND: Readonly<Record<string, TileKindId>> = {
@@ -99,18 +93,15 @@ export const MAP_LEGEND: Readonly<Record<string, TileKindId>> = {
   '*': 'gravel',
   '^': 'asphalt',
   w: 'water',
-  R: 'rock',
-  Y: 'trees',
   '|': 'fence',
   B: 'barrier',
   K: 'brick',
   Q: 'blockwork',
   C: 'cladding',
   P: 'paving',
-  X: 'cliff',
 };
 
-export const EDGE_TILE_KINDS = ['barrier', 'rock', 'trees', 'fence'] as const;
+export const EDGE_TILE_KINDS = ['barrier', 'fence'] as const;
 
 export type EdgeTileKindId = (typeof EDGE_TILE_KINDS)[number];
 
@@ -126,7 +117,7 @@ const WALL_MATERIAL_SET: ReadonlySet<TileKindId> = new Set<TileKindId>(WALL_MATE
 
 export const MAX_TERRAIN_HEIGHT = 15;
 
-export const CLIFF_DROP = 2;
+export const SHEER_DROP = 2;
 
 export const isBuildingWall = (kind: TileKindId): kind is WallMaterialId => WALL_MATERIAL_SET.has(kind);
 

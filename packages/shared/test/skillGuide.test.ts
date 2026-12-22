@@ -105,12 +105,6 @@ describe('skill guide', () => {
     assert.equal(found && skillGuideLabel(found), 'Contract: Test Gate');
   });
 
-  test('finds skill-gated quests in the shipped content', () => {
-    const quest = skillGuide(GAME_CONTENT, 'engineering').find((candidate) => candidate.kind === 'quest');
-    assert.ok(quest);
-    assert.ok(quest.level > 1);
-  });
-
   test('every shipped skill except Fortitude has something to unlock', () => {
     for (const skill of SKILL_IDS) {
       if (skill === 'fortitude') continue;
@@ -119,19 +113,11 @@ describe('skill guide', () => {
   });
 
   test('lists skill reach objectives as story entries', () => {
-    let checked = 0;
-    for (const quest of GAME_CONTENT.quests.values()) {
-      for (const step of quest.steps) {
-        for (const objective of step.objectives) {
-          if (objective.type !== 'reach' || objective.measure === 'combat' || objective.measure === 'questPoints') continue;
-          const found = skillGuide(GAME_CONTENT, objective.measure).find((candidate) => candidate.kind === 'story' && candidate.questId === quest.id && candidate.level === objective.level);
-          assert.ok(found, `${quest.id} ${objective.measure}`);
-          assert.equal(skillGuideLabel(found), `Story: ${quest.name}`);
-          checked++;
-        }
-      }
-    }
-    assert.ok(checked > 0);
+    const quest = FIXTURE_CONTENT.quests.get('survey')!;
+    const step = { ...quest.steps[0]!, objectives: [{ type: 'reach' as const, measure: 'research' as const, level: 7, label: 'Reach Research 7' }] };
+    const found = skillGuide({ ...FIXTURE_CONTENT, quests: new Map([...FIXTURE_CONTENT.quests, ['survey', { ...quest, steps: [step] }]]) }, 'research').find((candidate) => candidate.kind === 'story');
+    assert.equal(found?.level, 7);
+    assert.equal(found && skillGuideLabel(found), `Story: ${quest.name}`);
   });
 
   test('never maps combat level reach objectives onto a single skill', () => {

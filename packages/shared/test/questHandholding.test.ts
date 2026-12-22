@@ -132,38 +132,23 @@ describe('quest handholding', () => {
     assert.equal(goals[0]?.arriveAdjacent, false);
   });
 
-  test('an area step in a split square routes to a tile its own district owns', () => {
-    const quest = FIXTURE_CONTENT.quests.get('survey');
+  test('an area step routes to a walkable tile of the area its district owns, in every shipped area', () => {
+    const quest = GAME_CONTENT.quests.get('the-last-passenger');
     assert.ok(quest?.steps[0]);
-    const wilds = level('fx-wilds');
-    for (const districtId of ['fx-wild-gate-east', 'fx-wild-gate-west']) {
-      const objective = { type: 'enterArea', districtId, areaId: 'ground', label: 'Go to the gate' } as const;
-      const tracked: ActiveQuest = { quest, step: quest.steps[0], objectives: [{ objective, progress: 0, goal: 1, done: false }] };
-      const area = wilds.areas.find((candidate) => candidate.districtId === districtId && candidate.id === 'ground');
-      assert.ok(area);
-      const goals = routeGoals(tracked, sceneOf('fx-wilds'), FIXTURE_CONTENT);
-      assert.deepEqual(goals, [{ point: areaGoal(wilds, area), arriveAdjacent: false }]);
-      assert.equal(wilds.layout.districtAt(goals[0]?.point as { x: number; y: number }), districtId);
+    for (const shipped of GAME_CONTENT.levels.values()) {
+      const scene: RouteScene = { level: shipped, npcPositions: new Map(), creatures: [], depletedInstances: new Set() };
+      for (const area of shipped.areas) {
+        const objective = { type: 'enterArea', districtId: area.districtId, areaId: area.id, label: 'Go there' } as const;
+        const goals = routeGoals({ quest, step: quest.steps[0], objectives: [{ objective, progress: 0, goal: 1, done: false }] }, scene, GAME_CONTENT);
+        assert.deepEqual(goals, [{ point: areaGoal(shipped, area), arriveAdjacent: false }]);
+        assert.equal(shipped.layout.districtAt(goals[0]!.point), area.districtId, area.id);
+      }
     }
   });
 
-  test('a shipped area step whose centre is walkable and owned still routes to its centre', () => {
-    const levelId = GAME_CONTENT.levelOfDistrict.get('kestrel-intake');
-    assert.ok(levelId);
-    const shipped = GAME_CONTENT.levels.get(levelId);
-    const quest = GAME_CONTENT.quests.get('paper-trail');
-    assert.ok(shipped && quest);
-    const stepIndex = quest.steps.findIndex((step) => step.id === 'descend');
-    const tracked = trackedQuest({ 'paper-trail': { questId: 'paper-trail', status: 'active', stepIndex, objectiveProgress: [0] } }, GAME_CONTENT.quests, 'paper-trail');
-    assert.ok(tracked);
-    const area = shipped.areas.find((candidate) => candidate.districtId === 'kestrel-intake' && candidate.id === 'processing');
-    assert.ok(area);
-    const goals = routeGoals(tracked, { level: shipped, npcPositions: new Map(), creatures: [], depletedInstances: new Set() }, GAME_CONTENT);
-    assert.deepEqual(goals, [{ point: { x: area.rect.x + Math.floor(area.rect.width / 2), y: area.rect.y + Math.floor(area.rect.height / 2) }, arriveAdjacent: false }]);
-  });
   test('contain, craft, use and equip steps light up districts on the world map', () => {
     const open = (objective: ActiveQuest['objectives'][number]['objective']) => [{ objective, progress: 0, goal: 1, done: false }];
-    assert.ok(objectiveDistricts(open({ type: 'contain', creatureId: 'sim-wisp', count: 1, label: 'Contain a wisp' }), GAME_CONTENT).has('site-kestrel'));
+    assert.ok(objectiveDistricts(open({ type: 'contain', creatureId: 'well-echo', count: 1, label: 'Contain a mimic' }), GAME_CONTENT).has('stillwater'));
     const recipe = [...GAME_CONTENT.recipes.values()][0];
     assert.ok(recipe);
     assert.ok(objectiveDistricts(open({ type: 'craft', itemId: recipe.output.itemId, count: 1, label: 'Make one' }), GAME_CONTENT).size > 0);

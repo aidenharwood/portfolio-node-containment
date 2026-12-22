@@ -1,7 +1,7 @@
 import {
   CHUNK_SIZE, GAME_CONTENT, type GameContent, type ChunkCoord, type Facing, type InstanceId, type ObjectPlacement, type TilePoint, type TileRect, type WorldObjectDefinition,
 } from '@containment/shared';
-import { BoxGeometry, DataTexture, Group, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, Quaternion, RGBAFormat, RingGeometry, SRGBColorSpace, UnsignedByteType, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
+import { BoxGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Quaternion, RingGeometry, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
 import type { DrawnZone } from '../../state/worldState.ts';
 import { hex } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE } from '../voxel/voxelKinds.ts';
@@ -9,7 +9,7 @@ import { VoxelModel } from '../voxel/voxelModel.ts';
 import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
 import { receiveFieldLights } from '../voxel/fieldLights.ts';
 import { createVoxelObject } from '../voxel/voxelMaterials.ts';
-import { FadeBatch, type BatchParts, type TopMaterials } from './fadeBatch.ts';
+import { FadeBatch, type BatchParts } from './fadeBatch.ts';
 import { createFootprintShadows, type Footprint } from './footprintShadows.ts';
 import { FACING_STEP, type FillLight, type SconceSpot } from './wallLights.ts';
 import { LiquidSurface, STILLWATER_WATER, WATER_PALETTE } from './liquidSurface.ts';
@@ -21,7 +21,7 @@ import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectAn
 import { freezeMatrices } from './frozenMatrices.ts';
 import { releaseArraysOnUpload } from './releasedArrays.ts';
 import { groundAt } from './ground.ts';
-import { bandsOf, hasStructure, ownedLayoutOf, planChunkStructure, type ChunkStructure, type TopTexels } from './chunkStructure.ts';
+import { bandsOf, hasStructure, ownedLayoutOf, planChunkStructure, type ChunkStructure } from './chunkStructure.ts';
 import type { PieceBox } from './batchSheet.ts';
 import type { ObjectsJob, StructureJob } from './chunkMesher.ts';
 import { MODEL_VOXEL_SIZE } from './worldScale.ts';
@@ -103,17 +103,13 @@ const GLOW_MIN_RADIUS = 1.6;
 const GLOW_MAX_RADIUS = 3.2;
 const FACING_TOWARD_WALL_YAW: Readonly<Record<Facing, number>> = { north: 0, south: Math.PI, west: Math.PI / 2, east: -Math.PI / 2 };
 
-export const createTopMaterial = (map: DataTexture, faded: boolean): MeshLambertMaterial =>
-  receiveFieldLights(faded ? new MeshLambertMaterial({ map, transparent: true, opacity: 0.16, depthWrite: false }) : new MeshLambertMaterial({ map }));
-
 export { objectModelOrigin } from './chunkObjects.ts';
 
 export function chunkRegion(chunk: ChunkCoord, zone: DrawnZone): TileRect | null {
-  const { bounds } = zone.layout;
-  const x = Math.max(chunk.cx * CHUNK_SIZE, bounds.x);
-  const y = Math.max(chunk.cy * CHUNK_SIZE, bounds.y);
-  const width = Math.min((chunk.cx + 1) * CHUNK_SIZE, bounds.x + bounds.width) - x;
-  const height = Math.min((chunk.cy + 1) * CHUNK_SIZE, bounds.y + bounds.height) - y;
+  const x = Math.max(chunk.cx * CHUNK_SIZE, 0);
+  const y = Math.max(chunk.cy * CHUNK_SIZE, 0);
+  const width = Math.min((chunk.cx + 1) * CHUNK_SIZE, zone.layout.width) - x;
+  const height = Math.min((chunk.cy + 1) * CHUNK_SIZE, zone.layout.height) - y;
   if (width <= 0 || height <= 0) return null;
   return { x, y, width, height };
 }
@@ -153,9 +149,6 @@ export class ChunkView {
   private readonly steps: (((deadline: number) => boolean | void) | undefined)[] = [];
   private structure: ChunkStructure | null = null;
   private job: StructureJob | null = null;
-  private readonly topTextures: DataTexture[] = [];
-  private readonly topMaterials: MeshLambertMaterial[] = [];
-  private wallTops: TopMaterials | null = null;
   private nextStep = 0;
   private readonly separateObjects: boolean;
   private readonly objectLights = new Map<InstanceId, LightSource[]>();
@@ -251,8 +244,6 @@ export class ChunkView {
     this.water?.dispose();
     this.job?.cancel();
     this.objectsJob?.cancel();
-    for (const texture of this.topTextures) texture.dispose();
-    for (const material of this.topMaterials) material.dispose();
   }
 
   private awaitObjects(job: ObjectsJob): void {
@@ -316,18 +307,12 @@ export class ChunkView {
   private addFloors(): void {
     const structure = this.structure;
     if (!structure) return;
-    if (structure.wallTops) {
-      const texture = this.topTexture(structure.wallTops);
-      this.wallTops = { material: this.topMaterial(texture, false), fadedMaterial: this.topMaterial(texture, true) };
-    }
     const floor = createVoxelObject(structure.floor, { castShadow: false, materials: GROUND_MATERIALS });
     floor.name = 'floor';
     this.root.add(floor);
   }
 
   private addWallBand(band: number): void {
-    const walls = this.structure?.walls[band];
-    if (walls && walls.parts.count > 0) this.addBatch('walls', walls.tiles, new FadeBatch(walls.parts, {}, this.wallTops), this.walls);
     const buildings = this.structure?.buildings[band];
     if (buildings && buildings.parts.count > 0) this.addBatch('buildings', buildings.tiles, new FadeBatch(buildings.parts, WALL_BATCH), this.walls);
   }
@@ -352,23 +337,6 @@ export class ChunkView {
     if (!shells || shells.parts.count === 0) return;
     const batch = this.addPieces('shells', shells.parts);
     shells.pieces.forEach(({ group, storey, box }, index) => this.shells.push({ group, storey, box, batch, index, hidden: false }));
-  }
-
-  private topTexture(texels: TopTexels): DataTexture {
-    const texture = new DataTexture(texels.data, texels.width, texels.height, RGBAFormat, UnsignedByteType);
-    texture.colorSpace = SRGBColorSpace;
-    texture.magFilter = NearestFilter;
-    texture.minFilter = LinearMipmapLinearFilter;
-    texture.generateMipmaps = true;
-    texture.needsUpdate = true;
-    this.topTextures.push(texture);
-    return texture;
-  }
-
-  private topMaterial(map: DataTexture, faded: boolean): MeshLambertMaterial {
-    const material = createTopMaterial(map, faded);
-    this.topMaterials.push(material);
-    return material;
   }
 
   placeObject(placement: ObjectPlacement, index: number): ObjectView | null {

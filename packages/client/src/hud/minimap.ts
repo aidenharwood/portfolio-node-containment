@@ -1,13 +1,11 @@
-import { heightShade, shadeHex } from './heightShade.ts';
-import { GAME_CONTENT, mapScenery, pointsOfInterest, type Facing, type MapSceneryKind, type PointOfInterest, type TileLayout, type TilePoint } from '@containment/shared';
-import { sceneRasterFor } from '../render/far/farJobs.ts';
-import { rasterLayout } from '../render/far/sceneRaster.ts';
+import { GAME_CONTENT, mapScenery, pointsOfInterest, storeyIndexOf, streetLevelOf, type Facing, type MapSceneryKind, type PointOfInterest, type TilePoint } from '@containment/shared';
 import type { WorldState } from '../state/worldState.ts';
 import { h } from '../ui/dom.ts';
 import type { ClickTone } from './clickIndicator.ts';
 import { MAP_CYAN, MAP_PINK, MAP_TILES } from './mapPalette.ts';
 import { settingsIcon } from './panelIcons.ts';
 import { drawPoiIcon } from './poiIcons.ts';
+import { paintTiles } from './tilePainter.ts';
 
 const BASE_PIXELS_PER_TILE = 7;
 const PIXELS_PER_TILE = 4.5;
@@ -22,6 +20,7 @@ const DESTINATION_STALL_MS = 1500;
 const INTERACT_REACH_TILES = 1.5;
 const ICON_SIZE = 11;
 const RESOURCE_ICON_SIZE = 8;
+const STREET_BELOW = 0.3;
 const DESTINATION_COLORS: Readonly<Record<ClickTone, string>> = { walk: '#ffd23f', interact: '#ff5e3a' };
 
 const SCENERY_COLORS: Readonly<Record<MapSceneryKind, string>> = {
@@ -76,32 +75,6 @@ interface Scenery {
   readonly position: TilePoint;
 }
 
-const colorCache = new Map<string, readonly [number, number, number]>();
-
-function rgbOf(hex: string): readonly [number, number, number] {
-  const known = colorCache.get(hex);
-  if (known) return known;
-  const value = Number.parseInt(hex.slice(1), 16);
-  const rgb = [(value >> 16) & 255, (value >> 8) & 255, value & 255] as const;
-  colorCache.set(hex, rgb);
-  return rgb;
-}
-
-export function paintTileBase(layout: TileLayout, width: number, height: number, pixels: Uint8ClampedArray): void {
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const kind = layout.tileAt({ x, y });
-      if (kind === 'void') continue;
-      const rgb = rgbOf(shadeHex(MAP_TILES[kind], heightShade(layout, x, y)));
-      const index = (y * width + x) * 4;
-      pixels[index] = rgb[0];
-      pixels[index + 1] = rgb[1];
-      pixels[index + 2] = rgb[2];
-      pixels[index + 3] = 255;
-    }
-  }
-}
-
 interface Destination {
   readonly tile: TilePoint;
   readonly tone: ClickTone;
@@ -116,7 +89,6 @@ export class Minimap {
   private base: HTMLCanvasElement | null = null;
   private window: MapWindow | null = null;
   private scenery: readonly Scenery[] = [];
-  private ticket = 0;
   private view: MapView = { centerX: 0, centerY: 0, rotation: 0 };
   private destination: Destination | null = null;
   private points: readonly PointOfInterest[] = [];
@@ -156,26 +128,18 @@ export class Minimap {
     const zone = this.world.zone;
     if (!zone) return;
     this.refreshTitle();
-    this.base = null;
     this.window = null;
     this.scenery = mapScenery(zone.definition, GAME_CONTENT.worldObjects);
     this.points = pointsOfInterest(zone.definition, GAME_CONTENT).sort((a, b) => Number(b.kind === 'gathering') - Number(a.kind === 'gathering'));
-    const ticket = ++this.ticket;
     const { width, height } = zone.layout;
-    void sceneRasterFor(zone.definition, zone.layout).then(
-      (raster) => {
-        if (ticket !== this.ticket) return;
-        const base = document.createElement('canvas');
-        base.width = width;
-        base.height = height;
-        const context = base.getContext('2d') as CanvasRenderingContext2D;
-        const image = context.createImageData(width, height);
-        paintTileBase(rasterLayout(raster), width, height, image.data);
-        context.putImageData(image, 0, 0);
-        this.base = base;
-      },
-      () => undefined,
-    );
+    const base = h('canvas', { width, height });
+    const context = base.getContext('2d') as CanvasRenderingContext2D;
+    const image = context.createImageData(width, height);
+    const street = storeyIndexOf(zone.definition) > 0 ? GAME_CONTENT.levels.get(streetLevelOf(zone.definition)) : undefined;
+    if (street) paintTiles(street.layout, image.data, (kind) => MAP_TILES[kind], STREET_BELOW);
+    paintTiles(zone.layout, image.data, (kind) => MAP_TILES[kind]);
+    context.putImageData(image, 0, 0);
+    this.base = base;
   }
 
   private windowAround(base: HTMLCanvasElement, position: TilePoint): MapWindow {

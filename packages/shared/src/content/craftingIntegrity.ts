@@ -1,8 +1,5 @@
-import { SKILL_INFO } from '../character/skills.ts';
 import type { CreatureDefinition } from '../combat/creatures.ts';
 import type { GatheringSource } from '../crafting/gathering.ts';
-import type { RecipeDefinition } from '../crafting/recipes.ts';
-import { tierForLevel } from '../crafting/tiers.ts';
 import type { ItemDefinition } from '../gear/items.ts';
 import type { ItemId } from '../ids.ts';
 import type { GameContent } from './gameContent.ts';
@@ -10,45 +7,32 @@ import type { GameContent } from './gameContent.ts';
 export const gatheringSourcesOf = (content: GameContent, objectId: string): GatheringSource[] =>
   (content.worldObjects.get(objectId)?.interactions ?? []).flatMap((interaction) => (interaction.gather ? [interaction.gather] : []));
 
-export function rawSourceTiers(content: GameContent): Map<ItemId, number> {
-  const tiers = new Map<ItemId, number>();
-  const offer = (itemId: ItemId, tier: number) => tiers.set(itemId, Math.min(tier, tiers.get(itemId) ?? Infinity));
-  for (const zone of content.districts.values()) {
-    for (const placement of zone.objects) {
-      for (const source of gatheringSourcesOf(content, placement.objectId)) offer(source.itemId, zone.tier);
+const shopsOpenedBy = (content: GameContent, objectId: string): string[] =>
+  (content.worldObjects.get(objectId)?.interactions ?? []).flatMap(({ effects }) => effects.flatMap((effect) => (effect.type === 'openShop' ? [effect.shopId] : [])));
+
+export function rawSourcesOf(content: GameContent): ReadonlySet<ItemId> {
+  const sources = new Set<ItemId>();
+  const sell = (shopId: string | undefined): void => {
+    for (const listing of (shopId === undefined ? undefined : content.shops.get(shopId)?.listings) ?? []) sources.add(listing.itemId);
+  };
+  for (const district of content.districts.values()) {
+    for (const placement of district.objects) {
+      for (const source of gatheringSourcesOf(content, placement.objectId)) sources.add(source.itemId);
+      shopsOpenedBy(content, placement.objectId).forEach(sell);
     }
-    for (const placement of zone.creatures ?? []) {
-      for (const entry of content.creatures.get(placement.creatureId)?.loot ?? []) offer(entry.itemId, zone.tier);
-    }
-    for (const placement of zone.npcs) {
-      const shopId = content.npcs.get(placement.npcId)?.shopId;
-      for (const listing of (shopId ? content.shops.get(shopId)?.listings : undefined) ?? []) offer(listing.itemId, zone.tier);
-    }
+    for (const placement of district.creatures ?? []) for (const entry of content.creatures.get(placement.creatureId)?.loot ?? []) sources.add(entry.itemId);
+    for (const placement of district.npcs) sell(content.npcs.get(placement.npcId)?.shopId);
   }
-  return tiers;
+  return sources;
 }
 
-export function availabilityTiers(content: GameContent): Map<ItemId, number> {
-  const raw = rawSourceTiers(content);
-  const recipesByOutput = new Map<ItemId, RecipeDefinition[]>();
-  for (const recipe of content.recipes.values()) {
-    recipesByOutput.set(recipe.output.itemId, [...(recipesByOutput.get(recipe.output.itemId) ?? []), recipe]);
+export function obtainableItemsOf(content: GameContent): ReadonlySet<ItemId> {
+  const obtainable = new Set(rawSourcesOf(content));
+  for (let before = -1; before !== obtainable.size; ) {
+    before = obtainable.size;
+    for (const recipe of content.recipes.values()) if (recipe.inputs.every((input) => obtainable.has(input.itemId))) obtainable.add(recipe.output.itemId);
   }
-  const resolved = new Map<ItemId, number>();
-  const visiting = new Set<ItemId>();
-  const tierOf = (itemId: ItemId): number => {
-    const known = resolved.get(itemId);
-    if (known !== undefined) return known;
-    if (visiting.has(itemId)) return Infinity;
-    visiting.add(itemId);
-    const crafted = (recipesByOutput.get(itemId) ?? []).map((recipe) => Math.max(1, ...recipe.inputs.map((input) => tierOf(input.itemId))));
-    const tier = Math.min(raw.get(itemId) ?? Infinity, ...crafted);
-    visiting.delete(itemId);
-    resolved.set(itemId, tier);
-    return tier;
-  };
-  for (const itemId of content.items.keys()) tierOf(itemId);
-  return resolved;
+  return obtainable;
 }
 
 function placedDroppers(content: GameContent): Map<ItemId, CreatureDefinition[]> {
@@ -63,7 +47,7 @@ function placedDroppers(content: GameContent): Map<ItemId, CreatureDefinition[]>
   return droppers;
 }
 
-const highestRequirement =(item: ItemDefinition | undefined): number =>
+const highestRequirement = (item: ItemDefinition | undefined): number =>
   Math.max(1, ...Object.values(item?.equipment?.requirements?.skills ?? {}).map((level) => level ?? 1));
 
 function consumedByEffects(root: unknown, found: Set<ItemId> = new Set()): Set<ItemId> {
@@ -144,28 +128,11 @@ export function findCraftingIssues(content: GameContent): string[] {
     }
   }
 
-  for (const zone of content.districts.values()) {
-    for (const placement of zone.objects) {
-      for (const source of gatheringSourcesOf(content, placement.objectId)) {
-        if (tierForLevel(source.level) > zone.tier) {
-          report(`zone ${zone.id}`, `"${placement.instanceId}" needs ${SKILL_INFO[source.skill].name} ${source.level}, too deep for a tier ${zone.tier} zone`);
-        }
-      }
-    }
-  }
-
-  const available = availabilityTiers(content);
+  const obtainable = obtainableItemsOf(content);
   for (const recipe of content.recipes.values()) {
     const output = content.items.get(recipe.output.itemId);
     if (!output?.equipment && !output?.consumable) continue;
-    const gearTier = tierForLevel(Math.max(recipe.level, highestRequirement(output)));
-    for (const input of recipe.inputs) {
-      const tier = available.get(input.itemId) ?? Infinity;
-      if (tier === Infinity) report(`recipe ${recipe.id}`, `"${input.itemId}" has no source in any zone`);
-      else if (tier > gearTier) {
-        report(`recipe ${recipe.id}`, `"${input.itemId}" is first found in tier ${tier}, deeper than this tier ${gearTier} recipe`);
-      }
-    }
+    for (const input of recipe.inputs) if (!obtainable.has(input.itemId)) report(`recipe ${recipe.id}`, `"${input.itemId}" has no source in any district`);
   }
 
   issues.push(...findMaterialSinkIssues(content));

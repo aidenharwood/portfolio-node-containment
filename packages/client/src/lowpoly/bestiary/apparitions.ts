@@ -21,7 +21,7 @@ const WISP = {
 
 const SHARDS = ['shardA', 'shardB', 'shardC', 'shardD'] as const;
 
-export const crateWisp = creature({
+const crateWisp = creature({
   height: 0.95,
   reach: 1,
   airborne: true,
@@ -99,7 +99,7 @@ const COAT = {
   eye: shine('#fff3c4'),
 };
 
-export const lineMimic = creature({
+const lineMimic = creature({
   height: 1.16,
   reach: 1.1,
   airborne: true,
@@ -210,7 +210,7 @@ const KEEPER = {
 
 const ROBES = ['robe', 'robeMid', 'robeHem'] as const;
 
-export const lamplighter = creature({
+const lamplighter = creature({
   height: 2.14,
   reach: 1.8,
   airborne: true,
@@ -313,7 +313,7 @@ const TIDE = {
 
 const FRONDS = ['frondA', 'frondB', 'frondC', 'frondD', 'frondE'] as const;
 
-export const tideWraith = creature({
+const tideWraith = creature({
   height: 1.42,
   reach: 1.2,
   airborne: true,
@@ -414,7 +414,7 @@ const TWIN = {
 const TWIN_LEGS = ['outerL', 'innerL', 'innerR', 'outerR'] as const;
 const TWIN_HIPS: readonly number[] = [22, 8, -8, -22];
 
-export const redTwin = creature({
+const redTwin = creature({
   height: 1.46,
   reach: 1.2,
   accent: 0xd8322a,
@@ -750,7 +750,7 @@ function slab(b: ModelBuilder, slices: readonly Slice[], rim: Parameters<typeof 
   ribbon(b, panelAt(top.at, [0, 1, 0], [0, 0, 1]), path.map(([x, y]) => [-x, y] as const), 2.6, rim, { closed: true, lift: 0, depth: 1, side: rim });
 }
 
-export const vaultEcho = creature<EchoJoint>({
+const vaultEcho = creature<EchoJoint>({
   height: 1.8,
   reach: 1.5,
   airborne: true,

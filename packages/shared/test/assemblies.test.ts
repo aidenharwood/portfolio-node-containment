@@ -101,8 +101,6 @@ describe('assemblies', () => {
       id: 'yard',
       name: 'Yard',
       subtitle: '',
-      tier: 1,
-      region: 'fx-home',
       map: ['........', '........'],
       ambience: { darkness: 0.5, tint: '#000000', fog: '#000000' },
       areas: [],
@@ -114,7 +112,6 @@ describe('assemblies', () => {
     const level: LevelDefinition = {
       id: 'yard-level',
       name: 'Yard',
-      kind: 'floor',
       depth: 0,
       districts: [{ districtId: 'yard', origin: { x: 5, y: 5 } }],
       connectors: [],

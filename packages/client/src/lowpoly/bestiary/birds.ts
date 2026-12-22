@@ -60,7 +60,7 @@ const GULL = {
   cuff: tint('#3a434c'),
 };
 
-export const pigeon = creature<BirdJoint>({
+const pigeon = creature<BirdJoint>({
   height: 0.5,
   reach: 0.7,
   bones: BIRD_BONES,
@@ -188,7 +188,7 @@ const MOTH = {
   wire: tint('#1a1a20'),
 };
 
-export const mothLantern = creature({
+const mothLantern = creature({
   height: 0.8,
   reach: 1.1,
   airborne: true,

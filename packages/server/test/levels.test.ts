@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { createDefaultDraft, GAME_CONTENT, isSafeIn, rectContains, type CharacterRecord, type GameContent, type LevelId, type ResolvedArea, type TilePoint } from '@containment/shared';
+import { createDefaultDraft, GAME_CONTENT, isSafeIn, rectContains, resolveLevel, type CharacterRecord, type DistrictDefinition, type GameContent, type LevelDefinition, type LevelId, type ResolvedArea, type TilePoint } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { CharacterRepository } from '../src/characters/characterRepository.ts';
 import { LevelInstance } from '../src/world/levelInstance.ts';
@@ -123,13 +123,31 @@ describe('levels', () => {
   });
 });
 
-describe('split squares', () => {
-  test('a split square gives each tile only its own district\'s areas', () => {
-    const level = new LevelInstance(CONTENT.levels.get('fx-wilds')!, CONTENT, 0);
-    assert.deepEqual(level.areasAt({ x: 52, y: 10 }).map((area) => area.districtId), ['fx-wild-gate-east']);
-    assert.equal(level.isSafe({ x: 40, y: 10 }), true);
-    assert.equal(level.isSafe({ x: 52, y: 10 }), false);
-    assert.ok(level.creatureGrid.isWalkable({ x: 52, y: 10 }));
+describe('districts over the same rectangle', () => {
+  const half = (id: string, safe: boolean, row: string): DistrictDefinition => ({
+    id,
+    name: id,
+    subtitle: '',
+    map: [row, row, row],
+    ambience: { darkness: 0.4, tint: '#000000', fog: '#000000' },
+    areas: [{ id: 'ground', name: id, safe, rect: { x: 0, y: 0, width: row.length, height: 3 } }],
+    npcs: [],
+    objects: [],
+    lights: [],
+  });
+
+  test('each tile only answers for the areas of the district it belongs to', () => {
+    const halves = [half('west', true, 'PPPP    '), half('east', false, '    PPPP')];
+    const definition: LevelDefinition = {
+      id: 'halves', name: 'Halves', depth: 0, connectors: [],
+      spawn: { districtId: 'west', position: { x: 1, y: 1 } },
+      districts: halves.map(({ id }) => ({ districtId: id, origin: { x: 0, y: 0 } })),
+    };
+    const level = new LevelInstance(resolveLevel(definition, new Map(halves.map((entry) => [entry.id, entry]))), CONTENT, 0);
+    assert.deepEqual(level.areasAt({ x: 6, y: 1 }).map((area) => area.districtId), ['east']);
+    assert.equal(level.isSafe({ x: 2, y: 1 }), true);
+    assert.equal(level.isSafe({ x: 6, y: 1 }), false);
+    assert.ok(level.creatureGrid.isWalkable({ x: 6, y: 1 }));
   });
 });
 
@@ -158,13 +176,14 @@ describe('safe mask', () => {
     assert.ok(safeTiles > 0);
   };
 
-  test('the shipped overworld answers safety and areas as the filter does on every tile', () => agreesWithFilter(GAME_CONTENT, 'overworld'));
+  test('the shipped city answers safety and areas as the filter does on every tile', () => agreesWithFilter(GAME_CONTENT, 'floodline'));
 
-  test('fx-wilds answers safety and areas as the filter does on every tile', () => agreesWithFilter(CONTENT, 'fx-wilds'));
+  test('the test floor answers safety and areas as the filter does on every tile', () => agreesWithFilter(CONTENT, 'fx-floor'));
 
   test('asking for safety and areas allocates no new lists', () => {
-    const level = new LevelInstance(CONTENT.levels.get('fx-wilds')!, CONTENT, 0);
-    assert.equal(level.areasAt({ x: 52, y: 10 }), level.areasAt({ x: 52, y: 10 }));
+    const level = new LevelInstance(CONTENT.levels.get('fx-floor')!, CONTENT, 0);
+    assert.ok(level.areasAt(level.definition.spawn).length > 0);
+    assert.equal(level.areasAt(level.definition.spawn), level.areasAt({ ...level.definition.spawn }));
     assert.equal(level.areasAt({ x: -5, y: 3 }), level.areasAt({ x: 9999, y: 3 }));
   });
 });

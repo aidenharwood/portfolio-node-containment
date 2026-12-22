@@ -10,8 +10,6 @@ const room = (id: string, ambience: ZoneAmbience, extras: Partial<DistrictDefini
   id,
   name: id.toUpperCase(),
   subtitle: '',
-  tier: 1,
-  region: 'meridian-core',
   map: ['####', '#..#', '####'],
   ambience,
   areas: [],
@@ -36,7 +34,6 @@ const districts = new Map<string, DistrictDefinition>([
 const level: LevelDefinition = {
   id: 'fixture',
   name: 'Fixture Level',
-  kind: 'floor',
   depth: 0,
   districts: [
     { districtId: 'a', origin: { x: 0, y: 0 } },

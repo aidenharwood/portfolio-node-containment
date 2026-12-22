@@ -9,7 +9,7 @@ export function findSafetyIssues(content: GameContent): string[] {
       if (!district) continue;
       const isSafe = (point: { readonly x: number; readonly y: number }) => isSafeIn(district.areas, point);
       for (const npc of district.npcs) {
-        if (level.definition.kind === 'floor' && !isSafe(npc.position)) issues.push(`district ${district.id}: npc "${npc.instanceId}" stands outside a safe area`);
+        if (!isSafe(npc.position)) issues.push(`district ${district.id}: npc "${npc.instanceId}" stands outside a safe area`);
       }
       for (const creature of district.creatures ?? []) {
         if (isSafe(creature.position)) issues.push(`district ${district.id}: creature "${creature.instanceId}" is placed inside a safe area`);

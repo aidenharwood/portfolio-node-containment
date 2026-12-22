@@ -1,7 +1,7 @@
 import type { AreaDefinition } from './district.ts';
 import { rectContains, tileKey, type Facing, type TilePoint, type TileRect } from './geometry.ts';
 import { PLAYER_SCALE } from './playerScale.ts';
-import { CLIFF_DROP, isOutdoorFloor, MAP_LEGEND, MAX_TERRAIN_HEIGHT, TILE_KINDS, type EdgeTileKindId, type TileKindId, type WallMaterialId } from './tiles.ts';
+import { isOutdoorFloor, MAP_LEGEND, MAX_TERRAIN_HEIGHT, SHEER_DROP, TILE_KINDS, type EdgeTileKindId, type TileKindId, type WallMaterialId } from './tiles.ts';
 
 export type RoomShape = 'rect' | 'octagon' | 'round';
 
@@ -269,32 +269,26 @@ export function rampHeightAt(ramp: Omit<RampStep, 'kind'>, point: TilePoint): nu
   return from + Math.sign(to - from) * Math.floor((along * levels) / length);
 }
 
-export function findCliffs(
+export function findDrops(
   width: number,
   height: number,
   walkableAt: (point: TilePoint) => boolean,
   heightAt: (point: TilePoint) => number,
 ): TilePoint[] {
-  const cliffs: TilePoint[] = [];
+  const brinks: TilePoint[] = [];
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const point = { x, y };
       const own = heightAt(point);
-      if (own < CLIFF_DROP || !walkableAt(point)) continue;
+      if (own < SHEER_DROP || !walkableAt(point)) continue;
       const drops = NEIGHBOURS.some((offset) => {
         const beside = { x: x + offset.x, y: y + offset.y };
-        return own - heightAt(beside) >= CLIFF_DROP && walkableAt(beside);
+        return own - heightAt(beside) >= SHEER_DROP && walkableAt(beside);
       });
-      if (drops) cliffs.push(point);
+      if (drops) brinks.push(point);
     }
   }
-  return cliffs;
-}
-
-export interface BlueprintBase {
-  readonly tiles: readonly TileKindId[];
-  readonly heights: readonly number[];
-  readonly rooms: Readonly<Record<string, TileRect>>;
+  return brinks;
 }
 
 function seededRandom(seed: string): () => number {
@@ -320,16 +314,10 @@ export function drawBlueprint(
   steps: readonly BlueprintStep[],
   painted: readonly PaintedTile[] = [],
   paintedHeights: readonly PaintedHeight[] = [],
-  base?: BlueprintBase,
 ): Blueprint {
   const { width, height } = size;
-  if (base && (base.tiles.length !== width * height || base.heights.length !== width * height)) {
-    throw new Error(`Blueprint base is ${base.tiles.length} tiles; the blueprint is ${width}x${height}.`);
-  }
-  const tiles: TileKindId[] = base ? [...base.tiles] : new Array(width * height).fill('void');
-  const elevation: number[] = base ? [...base.heights] : new Array(width * height).fill(0);
-  const baseVoid = new Set<number>();
-  if (base) for (let index = 0; index < tiles.length; index++) if (tiles[index] === 'void') baseVoid.add(index);
+  const tiles: TileKindId[] = new Array(width * height).fill('void');
+  const elevation: number[] = new Array(width * height).fill(0);
   const buildings: BuildingStep[] = [];
   const rooms: Record<string, TileRect> = {};
   const shapes: Record<string, RoomShape> = {};
@@ -339,12 +327,6 @@ export function drawBlueprint(
   const floors: Record<string, TileKindId> = {};
   const edges: Record<string, EdgeTileKindId> = {};
   const materials: Record<string, WallMaterialId> = {};
-  if (base) {
-    for (const [id, rect] of Object.entries(base.rooms)) {
-      rooms[id] = rect;
-      shapes[id] = 'rect';
-    }
-  }
 
   const inBounds = ({ x, y }: TilePoint): boolean => x >= 0 && y >= 0 && x < width && y < height;
   const tileAt = (point: TilePoint): TileKindId => (inBounds(point) ? (tiles[point.y * width + point.x] as TileKindId) : 'void');
@@ -509,7 +491,6 @@ export function drawBlueprint(
 
   const needsWall = (point: TilePoint): boolean =>
     !hollows.some((rect) => rectContains(rect, point)) &&
-    !baseVoid.has(point.y * width + point.x) &&
     NEIGHBOURS.some((offset) => {
       const neighbour = tileAt({ x: point.x + offset.x, y: point.y + offset.y });
       return neighbour !== 'void' && TILE_KINDS[neighbour].structure !== 'wall';
@@ -574,8 +555,8 @@ export function drawBlueprint(
   const doorways = new Map<string, string>();
   for (const [name, exitDefinition] of Object.entries(exits)) for (const tile of exitDefinition.tiles) doorways.set(tileKey(tile), `exit "${name}"`);
   for (const [name, linkTiles] of Object.entries(links)) for (const tile of linkTiles) doorways.set(tileKey(tile), `link "${name}"`);
-  const cliffs = findCliffs(width, height, walkableAt, elevationAt);
-  for (const point of cliffs) {
+  const brinks = findDrops(width, height, walkableAt, elevationAt);
+  for (const point of brinks) {
     const doorway = doorways.get(tileKey(point)) ?? (tileAt(point) === 'door' ? 'door' : undefined);
     if (!doorway) continue;
     const own = elevationAt(point);
@@ -583,9 +564,9 @@ export function drawBlueprint(
       const beside = { x: point.x + offset.x, y: point.y + offset.y };
       return walkableAt(beside) ? Math.max(deepest, own - elevationAt(beside)) : deepest;
     }, 0);
-    throw new Error(`Blueprint ${doorway} at ${point.x},${point.y} would be cliff: the ground beside it drops ${drop} steps.`);
+    throw new Error(`Blueprint ${doorway} at ${point.x},${point.y} opens onto a drop: the ground beside it lies ${drop} steps lower.`);
   }
-  for (const cliff of cliffs) setTile(cliff, 'cliff');
+  for (const brink of brinks) setTile(brink, 'barrier');
   for (let index = 0; index < tiles.length; index++) if (tiles[index] === 'void') elevation[index] = 0;
 
   const map = Array.from({ length: height }, (_, y) =>

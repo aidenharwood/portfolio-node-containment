@@ -159,8 +159,8 @@ export const recipeMethods = (skill: SkillId): Method[] =>
     })
     .filter((method) => Number.isFinite(method.perTick(method.level)));
 
-export const studyMethods = (): Method[] =>
-  farmable().map((creature) => ({
+export const studyMethods = (creatures = farmable()): Method[] =>
+  creatures.map((creature) => ({
     name: `study ${creature.id}`,
     level: creature.level,
     perTick: () => studyExperience(creature, false) / Math.max(REPEAT_STUDY_COOLDOWN_TICKS, (STUDY_TICKS + STUDY_WALK_TICKS) * GATHER_PRACTICAL),
@@ -172,8 +172,8 @@ export function containFight(level: number, creature: CreatureDefinition): Fight
   return { ...fight, ticks: fight.ticks + CONTAIN_TICKS, experience: containmentExperience(creature) };
 }
 
-export const containMethods = (): Method[] =>
-  farmable()
+export const containMethods = (creatures = farmable()): Method[] =>
+  creatures
     .filter((creature) => creature.containment)
     .map((creature) => ({
       name: creature.id,

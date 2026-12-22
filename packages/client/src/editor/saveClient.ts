@@ -1,4 +1,4 @@
-import type { DistrictId, DistrictLayout, LandPlan } from '@containment/shared';
+import type { DistrictId, DistrictLayout } from '@containment/shared';
 
 export type SaveOutcome = { readonly ok: true } | { readonly ok: false; readonly error: string };
 
@@ -14,8 +14,4 @@ async function post(path: string, body: unknown): Promise<SaveOutcome> {
 
 export function saveDistrict(id: DistrictId, layout: DistrictLayout): Promise<SaveOutcome> {
   return post(`/__editor/layouts/${encodeURIComponent(id)}`, layout);
-}
-
-export function saveLand(id: string, plan: LandPlan): Promise<SaveOutcome> {
-  return post(`/__editor/land/${encodeURIComponent(id)}`, plan);
 }

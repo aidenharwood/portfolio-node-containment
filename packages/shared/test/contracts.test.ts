@@ -51,6 +51,20 @@ describe('contract ledger', () => {
     assert.equal(tomorrow.ledger.weekly, first.ledger.weekly);
   });
 
+  test('a contract the game no longer offers makes way for a new one, and the rest of the board stays', () => {
+    const { ledger } = refreshContractLedger(emptyContractLedger(), catalog, 'character-1', MONDAY_NOON, tierOne);
+    const [first, ...others] = ledger.daily!.entries;
+    const kept = others.map((entry) => ({ ...entry, progress: 1 }));
+    const stale: ContractLedger = { ...ledger, daily: { ...ledger.daily!, entries: [{ ...first!, contractId: 'daily:long-gone' }, ...kept] } };
+    const refreshed = refreshContractLedger(stale, catalog, 'character-1', MONDAY_NOON + 60_000, tierOne);
+    assert.deepEqual(refreshed.rolled, ['daily']);
+    const entries = refreshed.ledger.daily!.entries;
+    assert.deepEqual(entries.slice(0, kept.length), kept);
+    assert.equal(entries.length, CONTRACTS_OFFERED.daily);
+    assert.equal(new Set(entries.map(({ contractId }) => contractId)).size, entries.length);
+    for (const { contractId } of entries) assert.ok(catalog.has(contractId), contractId);
+  });
+
   test('a trainee with nothing eligible gets an empty board and no announcement', () => {
     const refreshed = refreshContractLedger(emptyContractLedger(), catalog, 'character-1', MONDAY_NOON, () => false);
     assert.deepEqual(refreshed.rolled, []);

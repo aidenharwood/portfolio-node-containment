@@ -93,12 +93,6 @@ export class CameraRig {
     this.applyViewShift();
   }
 
-  setFar(far: number): void {
-    if (this.camera.far === far) return;
-    this.camera.far = far;
-    this.camera.updateProjectionMatrix();
-  }
-
   shiftView(left: number, up: number): void {
     this.desiredViewShiftX = left;
     this.desiredViewShift = up;

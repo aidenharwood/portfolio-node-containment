@@ -23,24 +23,13 @@ export const ROOF_HUES: Readonly<Record<WallMaterialId, number>> = { wall: 0xaeb
 
 export const HAZARD = { yellow: 0xc99a1c, black: 0x17170f } as const;
 
-export const FACADE_BAND = 0xff8923;
-
-export const TOWER_FACE = {
-  plinth: 0x202435,
-  shop: 0x101427,
-  fascia: 0x16192c,
-  sill: 0x49536c,
+export const WALL_FACE = {
+  litWindow: 0xffd08a,
+  slit: 0x23dcff,
+  band: 0xff8923,
   mullion: 0x1d2238,
   glass: 0x11152b,
 } as const;
 
-export const WALL_FACE = {
-  litWindow: 0xffd08a,
-  slit: 0x23dcff,
-  band: FACADE_BAND,
-} as const;
-
-export const TOWER_GLOWS = [0xffbd72, 0xff893b, 0x48bfff, 0x97e4ff, 0x36d9ff, 0xffba8a, 0xb47aff, 0xff4380, 0x56f4df] as const;
-export const TOWER_SIGNS = [0xff1877, 0x00e0ff, 0xff981a, 0xa553ff, 0x2affe4] as const;
 export const WINDOW_GLOWS = [0xffba69, 0xffb04e, 0xffa040, WALL_FACE.litWindow, 0xff8440, 0x4ec9ff, 0x19d9ff, 0xff3186, 0xd764ff] as const;
 export const ROOFLINE_GLOWS = [0xff1f79, 0x12deff, 0xff9a1a, 0xa044ff] as const;

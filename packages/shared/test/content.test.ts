@@ -15,15 +15,15 @@ test('a melee creature attack cannot declare a projectile', () => {
   assert.ok(findContentIssues({ ...FIXTURE_CONTENT, creatures }).some((issue) => issue.startsWith(`creature ${creature.id}`) && issue.includes('projectile')));
 });
 
-test('every piece of gear and medicine has a recipe fed from tier-appropriate sources', () => {
+test('every piece of gear and medicine has a recipe fed from sources somewhere in the world', () => {
   const withoutMaul = new Map(FIXTURE_CONTENT.recipes);
   withoutMaul.delete('fabricator:heavy-maul');
   assert.ok(findContentIssues({ ...FIXTURE_CONTENT, recipes: withoutMaul }).some((issue) => issue.startsWith('item heavy-maul') && issue.includes('crafting recipe')));
 
   const field = FIXTURE_CONTENT.districts.get('fx-field');
   assert.ok(field);
-  const deepField = new Map([...FIXTURE_CONTENT.districts, ['fx-field', { ...field, tier: 3 }]]);
-  assert.ok(findContentIssues({ ...FIXTURE_CONTENT, districts: deepField }).some((issue) => issue.includes('tier 3')));
+  const strippedField = new Map([...FIXTURE_CONTENT.districts, ['fx-field', { ...field, objects: [], creatures: [] }]]);
+  assert.ok(findContentIssues({ ...FIXTURE_CONTENT, districts: strippedField }).some((issue) => issue.includes('has no source in any district')));
 
   const underLevelled = new Map(FIXTURE_CONTENT.recipes);
   const rifle = FIXTURE_CONTENT.recipes.get('fabricator:long-rifle');

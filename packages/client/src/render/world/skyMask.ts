@@ -47,7 +47,7 @@ export class SkyMask {
     this.centreZ = z;
     this.originX = Math.round(x) - SKY_MASK_SIZE / 2;
     this.originZ = Math.round(z) - SKY_MASK_SIZE / 2;
-    const layout = ownedLayoutOf(level, level.scene);
+    const layout = ownedLayoutOf(level, level.layout);
     const point = { x: 0, y: 0 };
     for (let row = 0; row < SKY_MASK_SIZE; row++) {
       for (let column = 0; column < SKY_MASK_SIZE; column++) {

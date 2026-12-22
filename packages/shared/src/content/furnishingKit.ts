@@ -6,12 +6,12 @@ import { registerPrefabs, type DressingTheme, type Prefab } from './prefabs/inde
 
 export interface FurnishingKit {
   readonly objects: readonly WorldObjectDefinition[];
-  readonly prefabs: readonly Prefab[];
+  readonly prefabs?: readonly Prefab[];
   readonly signatures: Readonly<Partial<Record<DressingTheme, readonly WorldObjectId[]>>>;
 }
 
 export function registerFurnishingKit(kit: FurnishingKit): void {
   registerDressingObjects(kit.objects);
-  registerPrefabs(kit.prefabs);
+  if (kit.prefabs) registerPrefabs(kit.prefabs);
   registerRoomSignatures(kit.signatures);
 }

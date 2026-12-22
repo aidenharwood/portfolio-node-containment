@@ -5,7 +5,7 @@ import {
   AMBER, BLUE, bolted, cable, chevronRow, cooler, CRIMSON, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, RUST, skin, slide, SOFT, south, STEEL, STONE, TEAL, under, west, WOOD, type Hue, type Neon, type Pair,
 } from '../scenery.ts';
 import { fitted, mark, script, scriptWidth, type ScriptOptions } from '../signage.ts';
-import { crown, lump, OAK, trunk, TUFT } from './growth.ts';
+import { crown, lump, OAK } from './growth.ts';
 import { blink, both, buzz, diceOf, flicker, pick, prop, rise, slide as drift, sway, turns, type Moving, type PropDesign, type PropMotion } from './kit.ts';
 import { beacon, lampPost, paper, payPad, plate, readout, steam } from './parts.ts';
 import { bike, vend } from './streetside.ts';
@@ -46,18 +46,6 @@ const bollard = prop((b) => {
   hull(b, [ringAt(0, 0.56, 0, 0.085), ringAt(0, 0.64, 0, 0.085)], () => lit('cyan'));
   hull(b, [ringAt(0, 0.64, 0, 0.115), ringAt(0, 0.72, 0, 0.115), ringAt(0, 0.77, 0, 0.07)], byFacing(SOFT), [of('graphiteDeep'), of('steel')]);
   hull(b, [ringAt(0, 0.24, 0, 0.112), ringAt(0, 0.34, 0, 0.11)], byFacing(AMBER));
-});
-
-const milestone = prop((b, _moving, variant) => {
-  const dice = diceOf(variant * 31 + 5);
-  const nudge = (): number => dice(-0.03, 0.03);
-  moulded(b, [[-0.24, 0], [0.24, 0], [0.22 + nudge(), 0.5], [0.12 + nudge(), 0.74 + nudge()], [-0.08 + nudge(), 0.8 + nudge()], [-0.21 + nudge(), 0.6]], -0.1, 0.1, 0.03, STONE);
-  for (const panel of [south(0, 0.44, 0.1), north(0, 0.44, -0.1)]) {
-    script(b, panel, String(3 + variant * 4), { size: 0.2, weight: 0.032, lift: LIFT }, of('stoneDeep'));
-    ribbon(b, panel, [[-0.13, -0.17], [-0.06, -0.13], [0.0, -0.19], [0.06, -0.14], [0.13, -0.17]], 0.014, of('ink'), { lift: LIFT });
-  }
-  hull(b, lump(dice, [0.2, 0, 0.08], [0.12, 0.12, 0.12], 5, TUFT), byFacing({ face: of('moss'), top: of('leafLight'), under: of('leafDeep'), side: of('leafDeep') }), [null, of('leafLight')]);
-  hull(b, lump(dice, [-0.18, 0, 0.11], [0.09, 0.08, 0.09], 5, TUFT), byFacing({ face: of('moss'), top: of('leafLight'), under: of('leafDeep'), side: of('leafDeep') }), [null, of('leafLight')]);
 });
 
 const streetBench = prop((b) => {
@@ -116,20 +104,6 @@ const dumpster = prop((b, _moving, variant) => {
   b.at({ x: 0.47, y: 0.98, z: -0.38, pitch: -1.05 }, () => slab(b, [-0.45, 0, 0], [0.45, 0.05, 0.78], 0.015, slabLook(SOFT)));
   for (const [x, z, size] of [[0.26, 0.1, 0.2], [0.6, 0.02, 0.24], [0.42, 0.22, 0.16]] as const) crown(b, dice, [x, 1.0, z], [size, size * 0.72, size], ['graphiteLight', 'graphite', 'graphiteDeep'], 6);
   b.at({ x: 0.76, y: 0.98, z: 0.22, roll: -0.5, yaw: 0.4 }, () => slab(b, [-0.12, 0, -0.02], [0.12, 0.34, 0.02], 0, { front: of('straw'), back: of('strawDeep'), side: of('strawDeep'), top: of('cream') }));
-});
-
-const streetTree = prop((b, _moving, variant) => {
-  const dice = diceOf(variant * 29 + 3);
-  moulded(b, [[-0.42, 0], [0.42, 0], [0.48, 0.5], [-0.48, 0.5]], -0.44, 0.44, 0.04, ENAMEL);
-  for (const panel of [south(0, 0.2, 0.44), north(0, 0.2, -0.44)]) glint(b, panel, [0, 0], [0.62, 0.03], 'cyan');
-  patch(b, floor(0, 0.5, 0), [0, 0], [0.76, 0.72], of('barkDeep'), LIFT);
-  const top: Point = [dice(-0.12, 0.12), 1.9, dice(-0.1, 0.1)];
-  trunk(b, [0, 0.48, 0], top, 0.08);
-  for (const x of [-0.26, 0.26]) pipe(b, [[x, 0.5, -0.24], [x, 1.3, -0.2]], { radius: 0.018, sides: 4, paint: of('steelLight') });
-  pipe(b, [[-0.26, 1.2, -0.2], [0, 1.2, 0.02], [0.26, 1.2, -0.2]], { radius: 0.014, sides: 3, paint: of('rubber') });
-  crown(b, dice, [top[0], 2.3, top[2]], [0.62, 0.5, 0.58], OAK, 7);
-  crown(b, dice, [top[0] + 0.32, 2.08, top[2] + 0.2], [0.36, 0.3, 0.36], OAK, 6);
-  crown(b, dice, [top[0] - 0.34, 2.14, top[2] - 0.12], [0.36, 0.32, 0.34], OAK, 6);
 });
 
 const utilityPole = prop((b, moving, variant) => {
@@ -308,23 +282,6 @@ const streetStall = prop((b, moving, variant) => {
   crown(b, dice, [-0.74, 0.12, 0.62], [0.12, 0.13, 0.1], ['graphiteLight', 'graphite', 'graphiteDeep'], 5);
 });
 
-const marketStall = prop((b, moving) => {
-  booth(b, { stripes: ['tealDeep', 'moss'], neon: 'lime', dim: 'dimGreen', trim: RUST });
-  b.at({ y: 2.04, z: 0.03, pitch: 0.2 }, () => script(b, floor(0, 0.03, 0.06), 'LIN', { size: 0.62, weight: 0.12, lift: LIFT * 2 }, of('ink')));
-  const dice = diceOf(41);
-  for (let straw = 0; straw < 12; straw++) {
-    const angle = (straw / 12) * Math.PI * 2;
-    b.at({ x: 0.36 + Math.cos(angle) * 0.18, y: TOP + 0.02, z: 0.08 + Math.sin(angle) * 0.14, yaw: -angle + 0.6, roll: dice(0.2, 0.7) }, () => slab(b, [-0.03, 0, -0.02], [0.2, 0.04, 0.02], 0, of(straw % 2 ? 'straw' : 'strawDeep')));
-  }
-  disc(b, floor(0.36, TOP, 0.08), 0.17, 8, of('barkDeep'), LIFT);
-  for (const [x, z] of [[0.3, 0.06], [0.42, 0.1]] as const) glint(b, floor(x, TOP + 0.03, z), [0, 0], [0.03, 0.03], 'amber');
-  b.at({ x: -0.5, y: TOP, z: 0.06, yaw: 0.3 }, () => cuboid(b, [0, 0, 0], [0.4, 0.2, 0.3], 0, WOOD));
-  b.at({ x: -0.62, y: 0.06, z: 0.6, yaw: -0.4, roll: 0.5 }, () => cuboid(b, [0, 0.03, 0], [0.32, 0.2, 0.26], 0, WOOD));
-  for (const [x, z] of [[-0.3, 0.64], [0.1, 0.68], [0.5, 0.62]] as const) fruit(b, [x, 0, z], 0.055, x > 0 ? 'crimson' : 'hazard');
-  lantern(b, [-0.8, 1.42, 0.54], 'lime', 0.09);
-  moving([0.36, TOP + 0.02, 0.08], drift('y', 0.012, 2.4), (part) => crown(part, diceOf(9), [0, 0.05, 0], [0.1, 0.07, 0.08], ['bark', 'barkDeep', 'barkDeep'], 6));
-});
-
 const checkpointBarrier = prop((b, moving) => {
   cuboid(b, [-0.36, 0, 0], [0.34, 0.1, 0.42], 0.025, DARK);
   moulded(b, chamfered([-0.36, 0.55], [0.26, 0.9], 0.05), -0.14, 0.14, 0.03, ENAMEL);
@@ -500,7 +457,7 @@ const noticeBoard = prop((b, _moving, variant) => {
   for (const [x, y, hue] of [[0.2, 0.28, 'crimson'], [0.18, -0.1, 'hazard'], [-0.18, -0.18, 'tealLight']] as const) patch(b, slide(board, x, y, LIFT * 2), [0, 0], [0.035, 0.035], of(hue), LIFT * 2);
 });
 
-const directorateSign = prop((b, moving) => {
+const siteSign = prop((b, moving) => {
   cuboid(b, [0, 0, 0], [0.86, 0.09, 0.4], 0.03, DARK);
   for (const x of [-0.36, 0.36]) slab(b, [x - 0.04, 0.09, -0.05], [x + 0.04, 1.8, 0.05], 0, slabLook(STEEL));
   moulded(b, chamfered([0, 1.24], [0.94, 1.1], 0.06), -0.06, 0.06, 0.02, ENAMEL);
@@ -709,25 +666,6 @@ const mooringPost = prop((b) => {
   for (const [x, z] of [[-0.24, -0.24], [0.24, -0.24], [0.24, 0.24], [-0.24, 0.24]] as const) disc(b, floor(x, 0.1, z), 0.045, 6, of('steelLight'), LIFT);
 });
 
-const quayLantern = prop((b, moving) => {
-  cuboid(b, [0, 0, 0], [0.42, 0.12, 0.42], 0.04, GREY);
-  hull(b, [ringAt(0, 0.12, 0, 0.1), ringAt(0, 1.1, 0, 0.07)], byFacing(WOOD));
-  for (const y of [0.24, 0.92]) hoop(b, floor(0, y, 0), [0.05, 0.105], 0.07, 8, { face: of('steel'), outer: of('steel'), inner: of('graphite') });
-  slab(b, [-0.2, 1.1, -0.2], [0.2, 1.17, 0.2], 0.02, slabLook(DARK));
-  for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) slab(b, [x * 0.16 - 0.02, 1.17, z * 0.16 - 0.02], [x * 0.16 + 0.02, 1.56, z * 0.16 + 0.02], 0, { side: of('graphite'), front: of('graphite'), back: of('graphite') });
-  slab(b, [-0.14, 1.19, -0.14], [0.14, 1.52, 0.14], 0, { front: pane('straw', 0.36), back: pane('straw', 0.36), side: pane('straw', 0.36) });
-  const oil: Finish = { face: of('straw'), top: of('straw'), under: of('strawDeep'), side: of('strawDeep') };
-  const layers = [ringAt(0, 1.46, 0, 0.32), ringAt(0, 1.54, 0, 0.27), ringAt(0, 1.55, 0, 0.29), ringAt(0, 1.66, 0, 0.21), ringAt(0, 1.67, 0, 0.23), ringAt(0, 1.86, 0, 0.06)];
-  hull(b, layers, (facing, band) => (band % 2 ? of('barkDeep') : byFacing(oil)(facing)), [of('barkDeep'), of('straw')]);
-  for (const x of [-0.1, 0.12]) patch(b, panelAt([x, 1.51, 0.3], [0, 0.4, 1]), [0, 0], [0.05, 0.06], of('rust'), 0.012);
-  pipe(b, curve([[0, 1.88, 0], [0.06, 1.98, 0], [0.12, 1.9, 0]], 2), { radius: 0.016, sides: 4, paint: of('steelLight') });
-  barrel(b, [0, 1.17, 0], [0, 1.25, 0], [[0, 0.07, of('ochre')], [1, 0.05, of('ochre')]], { sides: 6, end: of('graphite') });
-  moving([0, 1.25, 0], both(flicker(0.8), sway('x', 0.16, 0.9, 1)), (part) => {
-    hull(part, [ringAt(0, 0, 0, 0.04), ringAt(0, 0.08, 0.01, 0.07), ringAt(0, 0.24, 0.05, 0.012)], () => lit('amber'));
-    hull(part, [ringAt(0, 0, 0.03, 0.03), ringAt(0, 0.05, 0.045, 0.045), ringAt(0, 0.15, 0.07, 0.01)], () => lit('warm'));
-  });
-});
-
 function shirt(b: ModelBuilder, hue: Hue, wide: number, tall: number): void {
   const cut: Outline = [[-wide * 0.3, 0], [-wide * 0.5, -tall * 0.16], [-wide * 0.62, -tall * 0.42], [-wide * 0.44, -tall * 0.48], [-wide * 0.32, -tall * 0.3], [-wide * 0.34, -tall], [wide * 0.34, -tall], [wide * 0.32, -tall * 0.3], [wide * 0.44, -tall * 0.48], [wide * 0.62, -tall * 0.42], [wide * 0.5, -tall * 0.16], [wide * 0.3, 0]];
   const parts: readonly Outline[] = [[cut[0]!, cut[1]!, cut[4]!, cut[5]!, cut[6]!, cut[7]!, cut[10]!, cut[11]!], [cut[1]!, cut[2]!, cut[3]!, cut[4]!], [cut[7]!, cut[8]!, cut[9]!, cut[10]!]];
@@ -785,60 +723,10 @@ const exchangePost = prop((b, moving) => {
   moving([0.34, 1.69, 0.2], blink(1.8), (part) => beacon(part, [0, 0, 0], 'amber', 0.035));
 });
 
-const contractBoard = prop((b, moving) => {
-  const board = bolted(b, onWall(0, 1.3), [0, 0], [0.96, 1.36], 0.1, 0.03, SOFT);
-  patch(b, board, [0, -0.1], [0.84, 1.02], of('graphiteDeep'), LIFT);
-  const head = bolted(b, board, [0, 0.54], [0.92, 0.28], 0.05, 0.02, AMBER);
-  mark(b, head, 'directorate', { x: -0.33, size: 0.15, weight: 0.034, lift: LIFT }, of('graphiteDeep'));
-  script(b, head, 'WORK', { x: 0.12, size: fitted('WORK', 0.46, 0.13), lift: LIFT }, of('graphiteDeep'));
-  slab(b, [-0.52, 1.98, WALL], [0.52, 2.03, WALL + 0.22], 0, slabLook(DARK));
-  glint(b, under(0, 1.98, WALL + 0.17), [0, 0], [0.8, 0.05], 'warm', 0);
-  for (let row = 0; row < 3; row++) for (let column = 0; column < 3; column++) {
-    if (row === 1 && column === 1) continue;
-    const urgent = (row * 3 + column) % 4 === 2;
-    const sheet = slide(board, -0.27 + column * 0.27, 0.22 - row * 0.32, LIFT);
-    patch(b, sheet, [0, 0], [0.22, 0.27], of('cream'), LIFT);
-    patch(b, sheet, [0, 0.1], [0.22, 0.06], of(urgent ? 'crimson' : 'hazard'), LIFT * 2);
-    for (const y of [0.02, -0.04, -0.1]) patch(b, sheet, [-0.02, y], [y < -0.09 ? 0.1 : 0.15, 0.018], of('graphite'), LIFT * 2);
-  }
-  moving([0, 1.2, WALL + 0.11], blink(1.4, 0, -0.55), (part) => {
-    const sheet = south(0, 0, 0);
-    patch(part, sheet, [0, 0], [0.22, 0.27], lit('red'), LIFT);
-    patch(part, sheet, [0, 0.03], [0.045, 0.12], of('ink'), LIFT * 2);
-    patch(part, sheet, [0, -0.08], [0.045, 0.045], of('ink'), LIFT * 2);
-  });
-});
-
-const whenOnTime = (phase: number, wanted: boolean): PropMotion => (part, time, seed) => {
-  part.visible = Math.sin(time * 0.37 + seed + phase) > 0.35 !== wanted;
-};
-
-const ROUTES = [['HALCYON', '4'], ['KESTREL', '2'], ['TALLOW', '1'], ['VESPER', '6']] as const;
-
-const departureBoard = prop((b, moving) => {
-  const board = bolted(b, onWall(0, 1.46), [0, 0], [2.9, 1.12], 0.18, 0.04, DARK);
-  patch(b, board, [0, 0], [2.74, 0.96], of('glass'), LIFT);
-  patch(b, board, [0, 0.4], [2.74, 0.16], lit('dimCyan'), LIFT * 2);
-  mark(b, board, 'arrow', { x: -1.24, y: 0.4, size: 0.09, weight: 0.024, lift: LIFT * 3 }, lit('cold'));
-  script(b, board, 'SPAN TRANSIT', { x: -0.42, y: 0.4, size: 0.095, lift: LIFT * 3 }, lit('cold'));
-  slab(b, [-1.48, 2.02, WALL], [1.48, 2.07, WALL + 0.3], 0, slabLook(SOFT));
-  for (const x of [-1.2, 1.2]) slab(b, [x - 0.05, 0.74, WALL], [x + 0.05, 0.92, WALL + 0.1], 0, slabLook(STEEL));
-  for (const [row, [name, gate]] of ROUTES.entries()) {
-    const y = 0.2 - row * 0.185;
-    script(b, board, name, { x: -1.28 + scriptWidth(name, 0.11) / 2, y, size: 0.11, lift: LIFT * 2 }, lit('cyan'));
-    script(b, board, gate, { x: 0.16, y, size: 0.11, lift: LIFT * 2 }, lit('amber'));
-    patch(b, board, [0, y - 0.092], [2.64, 0.008], lit('night'), LIFT * 2);
-  }
-  const spells = (word: string, phase: number, wanted: boolean, neon: Neon, y: number): void => moving([0.86, 1.46 + y, WALL + 0.18], whenOnTime(phase, wanted), (part) => script(part, south(0, 0, 0), word, { size: 0.11, lift: LIFT * 2 }, lit(neon)));
-  for (const [row] of ROUTES.entries()) {
-    const y = 0.2 - row * 0.185;
-    spells('ON TIME', row * 1.7, true, 'green', y);
-    spells('HELD', row * 1.7, false, 'red', y);
-  }
-});
-
 export const ROADSIDE = {
-  streetLamp, pathLight, bollard, milestone, streetBench, litterBin, vendingMachine, dumpster, streetTree, utilityPole, parkedCar, foodStall, streetStall, marketStall, checkpointBarrier, steamVent,
-  neonSign: tubeSign('pink', 'dimPink', EATS), neonSignCyan: tubeSign('cyan', 'dimCyan', [...EATS.slice(2), ...EATS.slice(0, 2)]), neonSignAcid: tubeSign('lime', 'dimGreen', [...EATS.slice(4), ...EATS.slice(0, 4)]), barSign: tubeSign('pink', 'dimPink', BARS),
-  floodMast, holoBillboard, burnBarrel, shopAwning, securityCamera, noticeBoard, directorateSign, trashBags, parkedBike, bladeSign, acUnit, wallVent, rollShutter, holoPanel, cableRun, mooringPost, quayLantern, washingLine, exchangePost, contractBoard, departureBoard,
+  streetLamp, pathLight, bollard, streetBench, litterBin, vendingMachine, dumpster, utilityPole, parkedCar, foodStall, streetStall, checkpointBarrier,
+  steamVent, neonSign: tubeSign('pink', 'dimPink', EATS), neonSignCyan: tubeSign('cyan', 'dimCyan', [...EATS.slice(2), ...EATS.slice(0, 2)]),
+  neonSignAcid: tubeSign('lime', 'dimGreen', [...EATS.slice(4), ...EATS.slice(0, 4)]), barSign: tubeSign('pink', 'dimPink', BARS), floodMast,
+  holoBillboard, burnBarrel, shopAwning, securityCamera, noticeBoard, trashBags, parkedBike, bladeSign, acUnit, wallVent, rollShutter, holoPanel,
+  cableRun, mooringPost, washingLine, exchangePost, siteSign,
 } as const satisfies Partial<Readonly<Record<WorldObjectModel, PropDesign>>>;

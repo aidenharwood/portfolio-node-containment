@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { addItem, countItem, createDefaultDraft, CURRENCY_ITEM_ID, type CharacterRecord } from '@containment/shared';
+import { addItem, countItem, createDefaultDraft, CURRENCY_ITEM_ID, type CharacterRecord, type MarketOrder } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { inRoom, createHarness, at, levelPoint, RecordingSink, localInRoom, CONTENT } from './support/testHarness.ts';
 
@@ -71,7 +71,7 @@ describe('market', () => {
     assert.deepEqual(harness.sink.last('market.state')?.orders, []);
   });
 
-  test('an outpost mailbox collects and withdraws orders but cannot post them', () => {
+  test('a collection window collects and withdraws orders but cannot post them', () => {
     const harness = createHarness({ prepare: atExchange });
     harness.interactWithObject('hub-exchange');
     harness.send({ type: 'market.place', side: 'sell', itemId: 'scrap-alloy', price: 5, quantity: 10 });
@@ -89,9 +89,16 @@ describe('market', () => {
     assert.deepEqual(harness.sink.last('market.state')?.orders, []);
   });
 
-  test('an outpost mailbox only connects from a regional outpost', () => {
-    const harness = createHarness({ prepare: (record) => ({ ...atExchange(record), location: inRoom('fx-field', 'safehouse') }) });
-    harness.gameplay.openMarket(harness.player, 'collect');
-    assert.equal(harness.sink.last('market.opened'), undefined);
+  test('goods the game no longer knows are set aside when their order is collected, and the scrip is paid', () => {
+    const waiting = { id: 'old-order', ownerId: 'character-1', side: 'buy' as const, itemId: 'harbour-token', price: 4, quantity: 6, filled: 6, open: false, sequence: 1, uncollectedItems: 6, uncollectedScrip: 9 };
+    const saved = new Map([[waiting.id, waiting as MarketOrder]]);
+    const market = { load: () => [...saved.values()], save: (order: MarketOrder) => void saved.set(order.id, order), remove: (orderId: string) => void saved.delete(orderId) };
+    const harness = createHarness({ market, prepare: (record) => ({ ...atExchange(record), id: 'character-1' }) });
+    const before = countItem(harness.player.record.inventory, CURRENCY_ITEM_ID);
+    harness.interactWithObject('hub-exchange');
+    harness.send({ type: 'market.collect', orderId: null });
+    assert.equal(countItem(harness.player.record.inventory, CURRENCY_ITEM_ID), before + 9);
+    assert.deepEqual(harness.player.record.setAside, [{ itemId: 'harbour-token', quantity: 6 }]);
+    assert.equal(saved.size, 0);
   });
 });

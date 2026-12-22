@@ -8,7 +8,6 @@ import { buildFloorScatter } from './floorScatter.ts';
 import { groundAt } from './ground.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import { isStaticDecor, meshObject, objectKey, objectSeed, objectVariant, type MeshedObject, type ObjectFacts, type ObjectMeshes } from './objectMeshes.ts';
-import { STEP_HEIGHT } from './worldScale.ts';
 
 export interface IndexedPlacement {
   readonly placement: ObjectPlacement;
@@ -50,8 +49,7 @@ export function objectModelOrigin(placement: ObjectPlacement, definition: WorldO
   return { x: placement.position.x + (width - 1) / 2, z: placement.position.y + (height - 1) / 2 };
 }
 
-export const objectGround = (layout: TileLayout, placement: ObjectPlacement): number =>
-  placement.datum === undefined ? groundAt(layout, placement.position.x, placement.position.y) : placement.datum * STEP_HEIGHT;
+export const objectGround = (layout: TileLayout, { position }: ObjectPlacement): number => groundAt(layout, position.x, position.y);
 
 export const decorBandOf = (lastRow: number, region: TileRect): number => {
   const bands = bandsOf(region);
@@ -152,7 +150,7 @@ export interface ObjectsOrder {
 
 export function buildChunkObjects({ level, content, region, decals, held }: ObjectsOrder, shelf: MeshShelf): ChunkObjects {
   const placements = placementsIn(level, region);
-  const merger = new DecorMerger(region, level.scene);
+  const merger = new DecorMerger(region, level.layout);
   const skip = new Set(held);
   const models = new Map<string, ReceivedObject>();
   for (const { placement, index } of placements) {
@@ -170,7 +168,7 @@ export function buildChunkObjects({ level, content, region, decals, held }: Obje
     const meshes = merger.take(band);
     return meshes ? [{ band, meshes }] : [];
   });
-  const scatter = hasStructure(level.scene, region) ? scatterMeshes(ownedLayoutOf(level, level.scene), region, occupiedTiles(placements, content), decals) : EMPTY;
+  const scatter = hasStructure(level.layout, region) ? scatterMeshes(ownedLayoutOf(level, level.layout), region, occupiedTiles(placements, content), decals) : EMPTY;
   return { scatter, decor, models: [...models.values()] };
 }
 

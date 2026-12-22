@@ -10,7 +10,7 @@ import { buildFieldLightGrid, clearFieldLights, FIELD_LIGHT_LIMIT, fieldLightFad
 import { lighten } from './voxel/palette.ts';
 import { SkyDome } from './sky/skyDome.ts';
 import { createSkyLook, skyLookFor } from './sky/skyLook.ts';
-import { airShapeFor, createAirShape, setAir, setAirFocus } from './sky/air.ts';
+import { airDensityFor, setAir, setAirFocus } from './sky/air.ts';
 import { sceneColorOf } from './sky/toneCurve.ts';
 import type { BlendedAmbience } from './world/ambienceBlend.ts';
 import { setBeamWeather } from './world/lightBeams.ts';
@@ -221,9 +221,6 @@ export function shadowFrameFor(half: number): ShadowFrame {
   return { standoff, far: 2 * standoff };
 }
 
-const PREPARE_POLL_MS = 30;
-const PREPARE_LIMIT_MS = 6000;
-
 export class SceneLook {
   readonly renderer: WebGLRenderer;
   private readonly composer: EffectComposer;
@@ -250,8 +247,6 @@ export class SceneLook {
   private activeFieldLights: FieldLight[] = [];
   private survey = false;
   private lastAmbience: BlendedAmbience | null = null;
-  private reach: number | null = null;
-  private readonly air = createAirShape();
   private readonly hazeColor = new Color();
   private readonly mistColor = new Color();
   private readonly snappedFocus = new Vector3();
@@ -301,12 +296,6 @@ export class SceneLook {
     blend.blendDst = OneFactor;
     blend.blendSrcAlpha = ZeroFactor;
     blend.blendDstAlpha = OneFactor;
-  }
-
-  async prepare(root: Object3D, scene: Scene, camera: Camera): Promise<void> {
-    this.warm(root, scene, camera);
-    const programs = this.renderer.info.programs as readonly { isReady(): boolean }[] | null;
-    for (let waited = 0; waited < PREPARE_LIMIT_MS && programs?.some((program) => !program.isReady()); waited += PREPARE_POLL_MS) await new Promise((resolve) => setTimeout(resolve, PREPARE_POLL_MS));
   }
 
   warm(root: Object3D, scene: Scene, camera: Camera): void {
@@ -392,11 +381,6 @@ export class SceneLook {
     setFieldHd(on);
   }
 
-  reachTo(reach: number | null): void {
-    this.reach = reach;
-    if (this.lastAmbience) this.applyAmbience(this.lastAmbience);
-  }
-
   setSurvey(on: boolean): void {
     this.survey = on;
     if (this.lastAmbience) this.applyAmbience(this.lastAmbience);
@@ -411,8 +395,8 @@ export class SceneLook {
     this.hemisphere.intensity = light.fill;
     this.keyLight.color.copy(light.key);
     this.keyLight.intensity = light.sun;
-    airShapeFor(ambience, nightOf(ambience.darkness), this.reach, this.air);
-    this.fog.density = this.survey ? 0 : this.air.density * LEGACY_FOG_SHARE;
+    const airDensity = airDensityFor(ambience, nightOf(ambience.darkness));
+    this.fog.density = this.survey ? 0 : airDensity * LEGACY_FOG_SHARE;
     const groundFog = this.survey ? 0 : Math.min(GROUND_FOG_LIMIT, Math.max(0, (ambience.haze - 1) * GROUND_FOG_PER_HAZE + ambience.weather.mist * GROUND_FOG_PER_MIST));
     nightLookFor(this.survey ? 0 : ambience.darkness, this.nightLook);
     this.hotCore.value = this.nightLook.hotCore;
@@ -430,7 +414,7 @@ export class SceneLook {
     sceneColorOf(this.skyLook.horizon, BASE_EXPOSURE, this.background);
     sceneColorOf(this.skyLook.haze, BASE_EXPOSURE, this.hazeColor);
     this.fog.color.copy(this.hazeColor);
-    setAir(this.air, this.hazeColor, this.background, this.survey ? 0 : 1);
+    setAir(airDensity, this.hazeColor, this.background, this.survey ? 0 : 1);
     if (this.survey) {
       this.hemisphere.intensity = SURVEY_AMBIENT;
       this.keyLight.intensity = SURVEY_KEY;
@@ -477,10 +461,6 @@ export class SceneLook {
     const darkness = this.survey ? 0 : (this.lastAmbience?.darkness ?? 0);
     const night = 1 + darkness * nightOf(darkness) * NIGHT_BLOOM_LIFT;
     this.bloom.strength = MathUtils.clamp(BLOOM_STRENGTH * scale, BLOOM_STRENGTH_RANGE.minimum, BLOOM_STRENGTH_RANGE.maximum) * night * this.glowStrength;
-  }
-
-  get lightEdge(): number {
-    return this.assignedLights.edge;
   }
 
   resetLights(): void {

@@ -17,8 +17,6 @@ const baseDistrict = (overrides: Partial<DistrictDefinition> = {}): DistrictDefi
   id: 'test-yard',
   name: 'Test Yard',
   subtitle: '',
-  tier: 1,
-  region: 'fx-home',
   map: plan.map,
   rooms: plan.rooms,
   exits: plan.exits,
@@ -34,7 +32,6 @@ const contentWith = (district: DistrictDefinition, worldObjects: ReadonlyMap<str
   const level: LevelDefinition = {
     id: 'test-level',
     name: 'Test',
-    kind: 'floor',
     depth: 0,
     districts: [{ districtId: district.id, origin: { x: 3, y: 4 } }],
     connectors: [],

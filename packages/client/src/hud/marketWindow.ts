@@ -160,18 +160,18 @@ export class MarketWindow {
     );
   }
 
-  private renderOrder(order: MarketOrder): HTMLElement | null {
+  private renderOrder(order: MarketOrder): HTMLElement {
     const item = GAME_CONTENT.items.get(order.itemId);
-    if (!item) return null;
+    const name = item?.name ?? 'Discontinued stock';
     const waiting = [
-      order.uncollectedItems > 0 && `${order.uncollectedItems.toLocaleString()} × ${item.name}`,
+      order.uncollectedItems > 0 && `${order.uncollectedItems.toLocaleString()} × ${name}`,
       order.uncollectedScrip > 0 && `${order.uncollectedScrip.toLocaleString()} scrip`,
     ].filter(Boolean).join(' · ');
     const status = order.open ? `${order.filled.toLocaleString()} / ${order.quantity.toLocaleString()} filled` : remainingQuantity(order) === 0 ? 'Complete' : 'Cancelled';
-    const row = h('li', { className: `market-order rarity-${item.rarity}${order.open ? '' : ' closed'}` },
-      h('img', { className: 'shop-icon', src: itemIconUrl(item), alt: '' }),
+    const row = h('li', { className: `market-order rarity-${item?.rarity ?? 'standard'}${order.open ? '' : ' closed'}` },
+      item && h('img', { className: 'shop-icon', src: itemIconUrl(item), alt: '' }),
       h('div', { className: 'market-order-text' },
-        h('span', { className: 'shop-name' }, h('span', { className: `market-side ${order.side}` }, order.side), ' ', item.name),
+        h('span', { className: 'shop-name' }, h('span', { className: `market-side ${order.side}` }, order.side), ' ', name),
         h('span', { className: 'market-order-detail' }, h('span', { className: 'shop-price' }, order.price.toLocaleString()), ' each · ', status),
         h('progress', { className: 'market-progress', max: order.quantity, value: order.filled }),
         waiting && h('span', { className: 'market-waiting' }, `Ready to collect: ${waiting}`),
@@ -181,7 +181,8 @@ export class MarketWindow {
         order.open && h('button', { className: 'button ghost small', type: 'button', onclick: () => this.connection.send({ type: 'market.cancel', orderId: order.id }) }, 'Cancel'),
       ),
     );
-    attachItemTooltip(row.querySelector('img')!, () => item);
+    const icon = row.querySelector('img');
+    if (icon && item) attachItemTooltip(icon, () => item);
     return row;
   }
 

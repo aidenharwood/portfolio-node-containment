@@ -1,11 +1,10 @@
 import { TILE_KINDS, type ResolvedLevel } from '@containment/shared';
 import { BufferAttribute, BufferGeometry, Color, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { receiveFieldLights } from '../voxel/fieldLights.ts';
-import { darken, mix } from '../voxel/palette.ts';
-import { DEFAULT_LAND } from './landPalette.ts';
-import { rockFace } from './levelVoxels.ts';
+import { darken, mix, noise3 } from '../voxel/palette.ts';
+import { LAND } from './landPalette.ts';
 import { smoothNoise } from './noise.ts';
-import { TILE_RESOLUTION, WALL_HEIGHT, ZONE_VOXEL_SIZE } from './worldScale.ts';
+import { WALL_HEIGHT, ZONE_VOXEL_SIZE } from './worldScale.ts';
 
 const MARGIN = 60;
 const RISE_FROM = 5;
@@ -21,8 +20,9 @@ const CUT_REACH = 9;
 const DIAGONAL = Math.SQRT2;
 const BED = -0.3;
 const BED_SHADE = 0.15;
+const STRATUM_ROWS = 5;
 
-export const isEnclosedLevel = (level: ResolvedLevel): boolean => !level.definition.land && level.definition.depth < 0;
+export const isEnclosedLevel = (level: ResolvedLevel): boolean => level.definition.depth < 0;
 
 const cutUniforms = {
   rockCutFrom: { value: new Vector3() },
@@ -83,6 +83,13 @@ class Quads {
     geometry.computeBoundingSphere();
     return geometry;
   }
+}
+
+function strataAt(tx: number, vy: number, ty: number): number {
+  const band = Math.floor(vy / STRATUM_ROWS + smoothNoise(tx, ty, 9, 311) * 2);
+  const shade = noise3(band, Math.floor(tx / 3), Math.floor(ty / 3), 313);
+  if (shade < 0.3) return LAND.rockDark;
+  return shade > 0.82 ? LAND.rockLight : LAND.rock;
 }
 
 export interface EnclosingRock {
@@ -153,7 +160,7 @@ export function buildEnclosingRock(level: ResolvedLevel): EnclosingRock {
   const tint = new Color(level.ambience.tint).getHex();
   const shade = new Color();
   const colorOf = (tx: number, vy: number, ty: number, side: boolean): Color => {
-    const base = rockFace(tx * TILE_RESOLUTION, vy, ty * TILE_RESOLUTION, DEFAULT_LAND, false);
+    const base = strataAt(tx, vy, ty);
     shade.setHex(mix(darken(base, ROCK_DARKEN), tint, ROCK_TINT));
     return side ? shade.multiplyScalar(SIDE_SHADE) : shade;
   };
