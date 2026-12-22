@@ -152,6 +152,8 @@ export interface LowpolyMaterials {
   readonly solid: MeshLambertMaterial;
   readonly actor: MeshLambertMaterial;
   readonly glass: MeshLambertMaterial;
+  readonly fadedSolid: MeshLambertMaterial;
+  readonly fadedGlass: MeshLambertMaterial;
   readonly glow: Material;
   readonly actorGlow: Material;
   readonly terrain: (groundLayers: readonly number[]) => MeshLambertMaterial;
@@ -162,6 +164,8 @@ export function createLowpolyMaterials(library: TextureLibrary): LowpolyMaterial
     solid: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true })), library, null),
     actor: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true }), ACTOR_FILL), library, null),
     glass: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false })), library, null),
+    fadedSolid: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.16, depthWrite: false })), library, null),
+    fadedGlass: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.25, depthWrite: false })), library, null),
     glow: VOXEL_MATERIALS.emissive,
     actorGlow: dimmedGlow(VOXEL_MATERIALS.emissive, ACTOR_GLOW),
     terrain: (groundLayers) => sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true })), library, new Vector4(groundLayers[0] ?? -1, groundLayers[1] ?? -1, groundLayers[2] ?? -1, groundLayers[3] ?? -1)),

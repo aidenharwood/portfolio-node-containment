@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { GAME_CONTENT } from '@containment/shared';
 import { FIXTURE_CONTENT } from '@containment/shared/fixtures';
 import { MeshBasicMaterial, type BufferGeometry } from 'three';
 import { zoneOfLevel } from '../src/editor/previewLevel.ts';
@@ -57,8 +58,14 @@ test('a top sink takes the evenly lit tops and leaves every other face to the me
   for (let at = 0; at < taken.length; at += 2) assert.equal(taken[at], 0x336699);
 });
 
-test('a chunk structure covers each sunk wall top with exactly one textured quad', () => {
-  const structure = runPlan();
+test('a chunk structure covers each sunk rock top with exactly one textured quad', () => {
+  const coast = GAME_CONTENT.levels.get('overworld');
+  assert.ok(coast);
+  const layout = ownedLayoutOf(coast, coast.scene);
+  const crags = { x: 640, y: 320, width: 32, height: 32 };
+  const plan = planChunkStructure(layout, decalsForLevel(coast), crags);
+  for (const step of plan.steps) step();
+  const structure = plan.result();
   assert.ok(structure.wallTops);
   let texelsUsed = 0;
   for (let at = 3; at < structure.wallTops.data.length; at += 4) if (structure.wallTops.data[at] === 255) texelsUsed++;
@@ -81,7 +88,8 @@ test('a packed structure unpacks to the same geometry and bounds', () => {
     assert.deepEqual(Object.keys(theirs.attributes).sort(), Object.keys(ours.attributes).sort());
     assert.deepEqual(theirs.boundingSphere?.radius, ours.boundingSphere?.radius);
   }
-  assert.deepEqual(copy.walls.map((band) => band.parts.count), structure.walls.map((band) => band.parts.count));
+  assert.ok(structure.buildings.some((band) => band.parts.count > 0));
+  for (const key of ['walls', 'buildings'] as const) assert.deepEqual(copy[key].map((band) => band.parts.count), structure[key].map((band) => band.parts.count));
 });
 
 class FakeWorker implements MesherWorker {

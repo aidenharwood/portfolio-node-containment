@@ -1,17 +1,19 @@
 import type { ModelBuilder } from '../builder.ts';
 import { chamfered, decal, louvres, patch, pipe, type Finish, type Panel } from '../hardware.ts';
-import { occupant } from '../props/parts.ts';
+import { openingOf, ribbonWindow, runKey, type WindowRun } from '../glazing.ts';
 import { AMBER, bolted, chevronRow, DARK, ENAMEL, glint, GREY, LIFT, lit, of, screen, slide, SOFT, south, STEEL, under, type Neon, type Pair } from '../scenery.ts';
 import { mark, script } from '../signage.ts';
-import { backing, crown, ink, ledge, moulding, post, skirt, strip, toned, type FaceLayer } from './face.ts';
+import { backing, crown, ink, ledge, moulding, post, skirt, strip, toned, type FaceLayer, type Opening } from './face.ts';
+
+type Build = (b: ModelBuilder) => void;
 
 const CLEAN: Finish = { ...ENAMEL, face: toned('paintwork') };
 const [LOWER, UPPER]: readonly Pair[] = [[0.82, 1.04], [1.96, 0.78]];
 
-function frame(b: ModelBuilder): void {
+function frame(b: ModelBuilder, opening: Opening | null = null): void {
   skirt(b, 0.27, 0.1, DARK);
   strip(b, 0.17, 0.028, 0.1, 'amber');
-  backing(b, 0.27, 2.4, of('graphite'));
+  backing(b, 0.27, 2.4, of('graphite'), opening);
   moulding(b, [[0, 2.4], [0.26, 2.4], [0.26, 2.54], [0.22, 2.54], [0.22, 2.46], [0, 2.46]], STEEL);
   patch(b, under(0, 2.4, 0.18), [0, 0], [0.8, 0.07], lit('cold'), LIFT);
   for (const [z, y, radius, hue] of [[0.05, 2.54, 0.045, 'hazard'], [0.15, 2.52, 0.032, 'steelLight']] as const) pipe(b, [[-0.5, y, z], [0.5, y, z]], { radius, sides: 4, paint: of(hue) });
@@ -84,17 +86,6 @@ const MODULES = {
       patch(b, face, [-0.07, -0.22], [0.24, 0.03], of('enamelDark'), LIFT);
     }
   },
-  window: (b) => {
-    frame(b);
-    lower(b);
-    const box = bolted(b, south(0, 1.86, 0), [0, 0], [1.0, 1.0], 0.1, 0.04, DARK);
-    patch(b, box, [0, 0], [0.94, 0.82], lit('dimCyan'), LIFT);
-    patch(b, box, [0, -0.35], [0.94, 0.12], of('glass'), LIFT * 2);
-    glint(b, box, [0.26, 0.1], [0.2, 0.14], 'cyan', LIFT * 2);
-    patch(b, box, [0.26, 0.02], [0.03, 0.02], of('glass'), LIFT * 2);
-    occupant(b, box, -0.14, -0.41, LIFT * 3);
-    for (const x of [-0.47, 0.47]) patch(b, box, [x, 0], [0.04, 0.82], of('graphite'), LIFT * 4);
-  },
   screens: (b) => {
     plain(b);
     const box = bolted(b, south(0, 1.94, 0.05), [0, 0], [0.84, 0.62], 0.08, 0.03, DARK);
@@ -124,14 +115,21 @@ export interface FacilitySpot {
   readonly pick: number;
   readonly run: number;
   readonly detail: number;
+  readonly window: WindowRun | null;
   readonly code: string;
 }
 
 const layer = (name: string, build: (b: ModelBuilder) => void): FaceLayer[] => [{ key: `facility:${name}`, build }];
 
-export function facilityFace({ pick, run, detail, code }: FacilitySpot): FaceLayer[] {
-  if (run < 0.1) return layer('lockers', MODULES.lockers);
-  if (run < 0.17) return layer('window', MODULES.window);
+const lookout = (window: WindowRun): Build => (b) => {
+  frame(b, openingOf('ribbon', window));
+  lower(b);
+  ribbonWindow(window, true, STEEL, false)(b);
+};
+
+export function facilityFace({ pick, run, detail, window, code }: FacilitySpot): FaceLayer[] {
+  if (window) return layer(`lookout${runKey(window)}`, lookout(window));
+  if (run < 0.12) return layer('lockers', MODULES.lockers);
   if (pick < 0.4) return layer('plain', MODULES.plain);
   if (pick < 0.55) return layer('split', MODULES.split);
   if (pick < 0.65) return layer('labelled', MODULES.labelled);

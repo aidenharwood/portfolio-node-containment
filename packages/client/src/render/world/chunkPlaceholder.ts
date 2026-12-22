@@ -1,13 +1,15 @@
 import { TILE_KINDS, isBuildingWall, type RegionId, type TileKindId, type TileRect, type WallMaterialId } from '@containment/shared';
 import { BufferAttribute, BufferGeometry, Color, type Group } from 'three';
-import { FACADE_GROUND_FLOOR, FACADE_PANE, FACADE_STOREY, TOWER_FACE, TOWER_SIGNS, towerBlock, towerFacade, towerPaneGlow, towerSpotAt, wallFacade, type FacadeVoxel, type TowerSpot } from '../far/facadePattern.ts';
+import { FACADE_GROUND_FLOOR, FACADE_PANE, FACADE_ROWS, FACADE_STOREY, TOWER_FACE, TOWER_SIGNS, towerBlock, towerFacade, towerPaneGlow, towerSpotAt, wallFacade, type FacadeVoxel, type TowerSpot } from '../far/facadePattern.ts';
 import { createVoxelObject } from '../voxel/voxelMaterials.ts';
 import { VOXEL_EMPTY } from '../voxel/voxelKinds.ts';
 import { groundTint } from './groundLooks.ts';
 import { landPaletteOf } from './landPalette.ts';
-import { buildTileVolume, facesOutdoors, massingAt, tileBase, TOWER, type Side } from './levelVoxels.ts';
+import { buildTileVolume, massingAt, tileBase, TOWER } from './levelVoxels.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
-import { WALL_PALETTE } from './wallPalette.ts';
+import { blockAt, type Block } from './roofs.ts';
+import { OUTWARD, type Side } from './wallFaces.ts';
+import { ROOF_HUES, ROOF_TRAY, WALL_PALETTE } from './wallPalette.ts';
 import { FLOOR_LAYERS, TILE_RESOLUTION, WALL_LAYERS, ZONE_VOLUME_HEIGHT, ZONE_VOXEL_SIZE } from './worldScale.ts';
 
 interface Tint {
@@ -23,14 +25,21 @@ const FACE_LIFT = 0.004;
 const TINTS = new Map<string, Tint>();
 const NO_TINT: Tint = { red: 0, green: 0, blue: 0, rise: FLOOR_LAYERS };
 const FACE_SIDES: readonly Side[] = ['north', 'south', 'west', 'east'];
-const OUTWARD: Readonly<Record<Side, readonly [number, number]>> = { north: [0, -1], south: [0, 1], west: [-1, 0], east: [1, 0] };
 const scratch = new Color();
+
+const tintOf = (hex: number, rise = 0): Tint => {
+  scratch.setHex(hex);
+  return { red: scratch.r, green: scratch.g, blue: scratch.b, rise };
+};
+
+const layerOf = (height: number): number => Math.round(height * R) + FLOOR_LAYERS;
 
 export function tileTint(kind: TileKindId, region?: RegionId): Tint {
   const key = `${region ?? ''}:${kind}`;
   const cached = TINTS.get(key);
   if (cached) return cached;
   if (kind === 'void') return NO_TINT;
+  if (isBuildingWall(kind)) return tintOf(ROOF_TRAY, FLOOR_LAYERS + FACADE_ROWS);
   if (TILE_KINDS[kind].structure !== 'wall') {
     const ground = new Color(groundTint(kind, landPaletteOf(region)));
     const flat: Tint = { red: ground.r, green: ground.g, blue: ground.b, rise: FLOOR_LAYERS };
@@ -205,77 +214,89 @@ function paintFacades(sinks: FacadeSinks, layout: OwnedLayout, tx: number, ty: n
     }
     return painted;
   }
-  const massing = massingAt(layout, tx, ty);
-  if (massing === 'hull') return painted;
+  if (massingAt(layout, tx, ty) !== 'tower') return painted;
   const base = tileBase(layout, tx, ty);
   const top = base + FLOOR_LAYERS + WALL_LAYERS - 1;
+  const block = towerBlock(tx, ty);
   for (const side of FACE_SIDES) {
     const [dx, dy] = OUTWARD[side];
     const beside = layout.tileAt({ x: tx + dx, y: ty + dy });
-    if (beside === 'void') continue;
     const street = tileBase(layout, tx + dx, ty + dy);
-    if (massing === 'tower') {
-      if (isBuildingWall(beside) && street >= base) continue;
-      const block = towerBlock(tx, ty);
-      painted.add(side);
-      paintFace(sinks, side, tx, ty, street + FLOOR_LAYERS, top, (along, vy) => {
-        const voxel = towerFacade(material, side, along, vy, street, top, block);
-        return isFeature(material, voxel) ? voxel : null;
-      });
-      continue;
-    }
-    if (!facesOutdoors(layout, tx, ty, side)) continue;
+    if (beside === 'void' || (isBuildingWall(beside) && street >= base)) continue;
     painted.add(side);
-    const floor = base + FLOOR_LAYERS;
-    const start = (side === 'north' || side === 'south' ? tx : ty) * R;
-    paintFace(sinks, side, tx, ty, floor, top, (along, vy) => {
-      const lx = along - start;
-      const u = side === 'south' || side === 'west' ? lx : R - 1 - lx;
-      return wallFacade(material, tx, ty, side, vy - floor, u);
+    paintFace(sinks, side, tx, ty, street + FLOOR_LAYERS, top, (along, vy) => {
+      const voxel = towerFacade(material, side, along, vy, street, top, block);
+      return isFeature(material, voxel) ? voxel : null;
     });
   }
   return painted;
 }
 
+function paintWalls(sinks: FacadeSinks, tx: number, ty: number, { material, eaves, storeys }: Block, floorOf: (tx: number, ty: number) => number): Set<Side> {
+  const painted = new Set<Side>();
+  const ground = layerOf(eaves) - FACADE_ROWS;
+  for (const side of FACE_SIDES) {
+    const [dx, dy] = OUTWARD[side];
+    const start = (side === 'north' || side === 'south' ? tx : ty) * R;
+    const mirrored = side === 'north' || side === 'east';
+    const low = floorOf(tx + dx, ty + dy);
+    for (let storey = Math.max(0, Math.floor((low - ground) / FACADE_ROWS)); storey <= storeys; storey++) {
+      const floor = ground + storey * FACADE_ROWS;
+      const spot = { material, tx, ty, side, storey, topmost: storey === storeys };
+      painted.add(side);
+      paintFace(sinks, side, tx, ty, Math.max(low, floor), floor + FACADE_ROWS, (along, vy) => wallFacade(spot, vy - floor, mirrored ? R - 1 - (along - start) : along - start));
+    }
+  }
+  return painted;
+}
+
+interface Standing {
+  readonly spot: TowerSpot | null;
+  readonly block: Block | null;
+}
+
+const DECK = tintOf(TOWER.deck);
+const GLASS = tintOf(TOWER_FACE.glass);
+
 export function buildChunkPlaceholder(layout: OwnedLayout, region: TileRect): Group | null {
   const solid = new QuadSink();
   const sinks: FacadeSinks = { solid, glow: new QuadSink() };
-  const spots = new Map<number, TowerSpot | null>();
-  const spotOf = (tx: number, ty: number): TowerSpot | null => {
+  const seen = new Map<number, Standing>();
+  const standingAt = (tx: number, ty: number): Standing => {
     const key = ty * layout.width + tx;
-    const known = spots.get(key);
-    if (known !== undefined) return known;
-    const spot = isBuildingWall(layout.tileAt({ x: tx, y: ty })) ? towerSpotAt(layout, tx, ty) : null;
-    spots.set(key, spot);
-    return spot;
+    const known = seen.get(key);
+    if (known) return known;
+    const kind = layout.tileAt({ x: tx, y: ty });
+    const spot = isBuildingWall(kind) ? towerSpotAt(layout, tx, ty) : null;
+    const block = spot ? null : blockAt(layout, { x: tx, y: ty });
+    const standing = { spot, block };
+    seen.set(key, standing);
+    return standing;
   };
   const floorOf = (tx: number, ty: number): number => {
     const kind = layout.tileAt({ x: tx, y: ty });
     if (kind === 'void') return 0;
-    const spot = spotOf(tx, ty);
+    const { spot, block } = standingAt(tx, ty);
+    if (block) return layerOf(block.eaves) + block.storeys * FACADE_ROWS;
     return spot ? spot.roof + 1 : tileBase(layout, tx, ty) + tileTint(kind, layout.regionAt?.({ x: tx, y: ty })).rise;
   };
   const topOf = (tx: number, ty: number): number | null => (layout.tileAt({ x: tx, y: ty }) === 'void' ? null : (floorOf(tx, ty) - FLOOR_LAYERS) * ZONE_VOXEL_SIZE);
-  const deck = scratch.setHex(TOWER.deck);
-  const deckTint: Tint = { red: deck.r, green: deck.g, blue: deck.b, rise: 0 };
-  const glass = scratch.setHex(TOWER_FACE.glass);
-  const glassTint: Tint = { red: glass.r, green: glass.g, blue: glass.b, rise: 0 };
   const quad = (corners: readonly Corner[], normal: Corner, tint: Tint, shade: number): void => solid.quad(corners, normal, tint.red * shade, tint.green * shade, tint.blue * shade);
   for (let ty = region.y; ty < region.y + region.height; ty++) {
     for (let tx = region.x; tx < region.x + region.width; tx++) {
       const top = topOf(tx, ty);
       if (top === null) continue;
       const kind = layout.tileAt({ x: tx, y: ty });
-      const tint = tileTint(kind, layout.regionAt?.({ x: tx, y: ty }));
-      const spot = spotOf(tx, ty);
-      const facades = isBuildingWall(kind) ? paintFacades(sinks, layout, tx, ty, kind, spot, floorOf) : null;
-      const face = isBuildingWall(kind) && !spot ? scratch.setHex(WALL_PALETTE[kind].body) : null;
-      const faceTint: Tint | null = spot ? glassTint : face ? { red: face.r, green: face.g, blue: face.b, rise: tint.rise } : null;
+      const { spot, block } = standingAt(tx, ty);
+      const own = tileTint(kind, layout.regionAt?.({ x: tx, y: ty }));
+      const tint = spot ? DECK : block ? tintOf(ROOF_HUES[block.material]) : own;
+      const facades = block ? paintWalls(sinks, tx, ty, block, floorOf) : isBuildingWall(kind) ? paintFacades(sinks, layout, tx, ty, kind, spot, floorOf) : null;
+      const face = spot ? GLASS : block ? tintOf(WALL_PALETTE[block.material].body) : isBuildingWall(kind) ? tintOf(WALL_PALETTE[kind].body) : null;
       const west = tx - 0.5;
       const east = tx + 0.5;
       const north = ty - 0.5;
       const south = ty + 0.5;
-      quad([[west, top, north], [west, top, south], [east, top, south], [east, top, north]], [0, 1, 0], spot ? deckTint : tint, 1);
+      quad([[west, top, north], [west, top, south], [east, top, south], [east, top, north]], [0, 1, 0], tint, 1);
       const sides: readonly [Side, number, number, readonly [readonly [number, number], readonly [number, number]], Corner][] = [
         ['east', tx + 1, ty, [[east, north], [east, south]], [1, 0, 0]],
         ['west', tx - 1, ty, [[west, south], [west, north]], [-1, 0, 0]],
@@ -285,8 +306,8 @@ export function buildChunkPlaceholder(layout: OwnedLayout, region: TileRect): Gr
       for (const [side, nx, ny, [[ax, az], [bx, bz]], normal] of sides) {
         const below = topOf(nx, ny) ?? 0;
         if (below >= top) continue;
-        const lit = faceTint && facades?.has(side);
-        quad([[ax, below, az], [ax, top, az], [bx, top, bz], [bx, below, bz]], normal, lit ? faceTint : tint, lit ? 1 : SIDE_SHADE);
+        const lit = face && facades?.has(side);
+        quad([[ax, below, az], [ax, top, az], [bx, top, bz], [bx, below, bz]], normal, face ?? tint, lit ? 1 : SIDE_SHADE);
       }
     }
   }

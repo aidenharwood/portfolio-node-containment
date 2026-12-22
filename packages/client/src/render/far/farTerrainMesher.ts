@@ -1,8 +1,9 @@
 import { CHUNK_SIZE, TILE_KIND_IDS, TILE_KINDS } from '@containment/shared';
-import { FLOOR_LAYERS, STEP_HEIGHT, TILE_RESOLUTION, WALL_LAYERS, ZONE_VOXEL_SIZE } from '../world/worldScale.ts';
-import { facadeStyleOf, type TowerSpot } from './facadePattern.ts';
+import type { Block } from '../world/roofs.ts';
+import { FLOOR_LAYERS, STEP_HEIGHT, TILE_RESOLUTION, ZONE_VOXEL_SIZE } from '../world/worldScale.ts';
+import { BUILT_CROWN, FACADE_ROWS, facadeStyleOf, type TowerSpot } from './facadePattern.ts';
 import type { Rgb } from './farPalette.ts';
-import { VOID_KIND, type SceneRaster } from './sceneRaster.ts';
+import { kindIndexOf, VOID_KIND, type SceneRaster } from './sceneRaster.ts';
 
 export const FAR_SINK = 0.25;
 export const FAR_SEA_FLOOR = -1;
@@ -41,6 +42,8 @@ export interface FarCellSource {
   sideOf(kind: number, tx: number, ty: number, top: Readonly<Rgb>, out: Rgb): void;
   moodAt(tx: number, ty: number): number;
   towerAt?(tx: number, ty: number): TowerSpot | null;
+  blockAt?(tx: number, ty: number): Block | null;
+  roofOf?(block: Block, out: Rgb): void;
 }
 
 export interface FarRect {
@@ -110,7 +113,7 @@ export function coarsenRows(source: FarCellSource, cells: FarCells, fromRow: num
       let sea = 0;
       let walkable = 0;
       let wallTop = 0;
-      let tower: TowerSpot | null = null;
+      let rise: readonly [number, number, number, number] | null = null;
       let low = Infinity;
       const x0 = cells.x + column * size;
       const y0 = cells.y + row * size;
@@ -126,6 +129,20 @@ export function coarsenRows(source: FarCellSource, cells: FarCells, fromRow: num
           tiles++;
           const height = Math.min(MAX_HEIGHT_STEPS - 1, raster.heights[index] as number);
           low = Math.min(low, height * STEP_HEIGHT + (source.topOffsets[kind] as number) - (source.slack[kind] as number));
+          const block = source.blockAt?.(x0 + dx, y0 + dy);
+          if (block) {
+            const style = kindIndexOf(block.material);
+            const tileTop = block.eaves + (block.storeys * FACADE_ROWS) / TILE_RESOLUTION - (source.topOffsets[style] as number);
+            source.roofOf?.(block, tile);
+            walls++;
+            wallCounts[style]!++;
+            if (tileTop > wallTop) {
+              wallTop = tileTop;
+              rise = block.storeys > 0 ? [Math.round(block.eaves * TILE_RESOLUTION) + 1, 0, block.storeys, BUILT_CROWN] : null;
+            }
+            for (let channel = 0; channel < 3; channel++) wallColor[channel]! += tile[channel] as number;
+            continue;
+          }
           const structure = STRUCTURE[kind];
           if (structure === 'liquid' && height === 0) {
             sea++;
@@ -136,10 +153,10 @@ export function coarsenRows(source: FarCellSource, cells: FarCells, fromRow: num
             walls++;
             wallCounts[kind]!++;
             const spot = FACADE_STYLES[kind] && source.towerAt ? source.towerAt(x0 + dx, y0 + dy) : null;
-            const tileTop = spot ? (spot.roof - FLOOR_LAYERS - WALL_LAYERS + 1) * ZONE_VOXEL_SIZE : height * STEP_HEIGHT + (raster.rises[index] as number) * ZONE_VOXEL_SIZE;
+            const tileTop = spot ? (spot.roof - FLOOR_LAYERS - FACADE_ROWS + 1) * ZONE_VOXEL_SIZE : height * STEP_HEIGHT + (raster.rises[index] as number) * ZONE_VOXEL_SIZE;
             if (tileTop > wallTop) {
               wallTop = tileTop;
-              tower = spot;
+              rise = spot ? [spot.top, spot.street + FLOOR_LAYERS, (spot.roof - spot.top) / TILE_RESOLUTION, spot.crown] : null;
             }
             for (let channel = 0; channel < 3; channel++) wallColor[channel]! += tile[channel] as number;
           } else {
@@ -175,7 +192,7 @@ export function coarsenRows(source: FarCellSource, cells: FarCells, fromRow: num
       }
       cells.moods[at] = source.moodAt(centreX, centreY);
       cells.styles[at] = wallCell ? (FACADE_STYLES[kind] as number) : 0;
-      if (wallCell && tower) cells.towers.set([tower.top, tower.street + FLOOR_LAYERS, (tower.roof - tower.top) / TILE_RESOLUTION, tower.crown], at * 4);
+      if (wallCell && rise) cells.towers.set(rise, at * 4);
     }
   }
 }

@@ -1,8 +1,9 @@
 import { GAME_CONTENT, TILE_KIND_IDS, type GameContent, type ObjectPlacement, type RegionId, type ResolvedLevel, type TileKindId, type TilePoint, type WorldObjectDefinition, type WorldObjectId, type ZoneAmbience } from '@containment/shared';
 import { SLOPED } from '../world/ground.ts';
+import { blockAt, type Block } from '../world/roofs.ts';
 import { STEP_HEIGHT } from '../world/worldScale.ts';
 import { towerSpotAt, type TowerSpot } from './facadePattern.ts';
-import { farSideColor, farTileColor, farTopOffset } from './farPalette.ts';
+import { farRoofColor, farSideColor, farTileColor, farTopOffset } from './farPalette.ts';
 import { emptyFarLights, farGlowOf, farLightModels, farLightTransfer, placeFarLights, type FarLightBatch } from './farLights.ts';
 import { farPropModels, farPropTransfer, MODEL_VARIANTS, placeFarProps, propSilhouette, type FarPropBatch } from './farProps.ts';
 import { ownedLayoutOf } from '../world/chunkStructure.ts';
@@ -30,6 +31,7 @@ export interface FarLevel {
   readonly worldObjects: ReadonlyMap<WorldObjectId, WorldObjectDefinition>;
   indoorsAt(point: TilePoint): boolean;
   towerAt(point: TilePoint): TowerSpot | null;
+  blockAt(point: TilePoint): Block | null;
 }
 
 export function farLevelOf(level: ResolvedLevel, content: GameContent = GAME_CONTENT): FarLevel {
@@ -43,6 +45,7 @@ export function farLevelOf(level: ResolvedLevel, content: GameContent = GAME_CON
     worldObjects: content.worldObjects,
     indoorsAt: (point) => indoors?.(point) ?? false,
     towerAt: (point) => (owned ? towerSpotAt(owned, point.x, point.y) : null),
+    blockAt: (point) => (owned ? blockAt(owned, point) : null),
   };
 }
 
@@ -76,6 +79,12 @@ export function planFarBuild(level: FarLevel, raster: SceneRaster, cell: FarCell
       point.y = ty;
       return level.towerAt(point);
     },
+    blockAt: (tx: number, ty: number): Block | null => {
+      point.x = tx;
+      point.y = ty;
+      return level.blockAt(point);
+    },
+    roofOf: ({ material }: Block, out: [number, number, number]) => void farRoofColor(material, out),
     moodAt: (tx: number, ty: number): number => {
       point.x = tx;
       point.y = ty;

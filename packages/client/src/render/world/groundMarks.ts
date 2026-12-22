@@ -8,7 +8,7 @@ import { dominantAt, FLOOR, glassSheet } from './groundLooks.ts';
 import { letter } from './groundLetters.ts';
 import { besideKind, type OwnedLayout } from './ownedLayout.ts';
 import type { GroundSheets, Paint, Spot } from './surfaceSheet.ts';
-import type { Frontage } from './wayfinding.ts';
+import { ACCENTS, type Frontage } from './wayfinding.ts';
 import { TILE_RESOLUTION } from './worldScale.ts';
 
 interface Box {
@@ -242,7 +242,7 @@ function markApron(sheets: GroundSheets, { sign, center, door }: Frontage): void
   }
   sheets.rect(x - 5.9, z + 6.86, x + 5.9, z + 6.98, AMBER, 2);
   if (sign.number) letter(sheets, sign.number, x - 4.2, z + 1.5, 1.7, IVORY, 2);
-  sheets.rect(x - 5.2, z + 2.76, x - 3.15, z + 2.98, { hex: sign.accent, lit: true }, 2);
+  sheets.rect(x - 5.2, z + 2.76, x - 3.15, z + 2.98, { hex: ACCENTS[sign.accent], lit: true }, 2);
   const hatch = { x0: x + 3.1, z0: z + 0.75, x1: x + 5.3, z1: z + 1.8 };
   for (let sum = 0.1; sum < 3.2; sum += 0.5) band(sheets, hatch, sum, sum + 0.24, IVORY, 2);
 }

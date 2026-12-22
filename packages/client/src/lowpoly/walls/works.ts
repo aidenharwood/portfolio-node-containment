@@ -1,8 +1,9 @@
 import type { ModelBuilder } from '../builder.ts';
-import { barrel, chamfered, decal, disc, hoop, louvres, patch, pipe, ribbon, type Finish } from '../hardware.ts';
-import { bolted, cross, cuboid, DARK, ENAMEL, floor, glint, GREY, LIFT, lit, of, run, screen, slide, SOFT, south, STEEL, type Neon } from '../scenery.ts';
+import { barrel, decal, disc, hoop, louvres, patch, pipe, ribbon, type Finish } from '../hardware.ts';
+import { bolted, cross, cuboid, DARK, ENAMEL, glint, GREY, LIFT, lit, of, run, slide, SOFT, south, STEEL, type Neon } from '../scenery.ts';
 import { script } from '../signage.ts';
-import { backing, crown, GLOWING, ink, ledge, moulding, post, SHINE, skirt, toned, type FaceLayer } from './face.ts';
+import { backing, crown, GLOWING, ink, ledge, moulding, post, SHINE, skirt, toned, type FaceLayer, type Opening } from './face.ts';
+import { openingOf, ribbonWindow, runKey, type WindowRun } from '../glazing.ts';
 
 type Build = (b: ModelBuilder) => void;
 
@@ -15,12 +16,16 @@ const lampStrip = (b: ModelBuilder, y: number): void => {
   patch(b, south(-0.04, y + 0.07, 0.05), [0, 0], [0.78, 0.06], SHINE, LIFT);
 };
 
-const flood: Build = (b) => {
+const flood = (b: ModelBuilder, opening: Opening | null): void => {
   skirt(b, 0.5, 0.09, DARK);
   patch(b, south(0, 0.36, 0.09), [0, 0], [1, 0.05], GLOWING, LIFT);
-  backing(b, 0.5, 2.8, of('graphiteDeep'));
-  bolted(b, south(0, 1.16, 0), [0, 0], [0.97, 1.18], 0.05, 0.025, PLATED);
-  bolted(b, south(0, 2.02, 0), [0, 0], [0.97, 0.46], 0.05, 0.025, PLATED);
+  backing(b, 0.5, 2.8, of('graphiteDeep'), opening);
+  if (opening) {
+    bolted(b, south(0, 0.95, 0), [0, 0], [0.97, 0.76], 0.05, 0.025, PLATED);
+  } else {
+    bolted(b, south(0, 1.16, 0), [0, 0], [0.97, 1.18], 0.05, 0.025, PLATED);
+    bolted(b, south(0, 2.02, 0), [0, 0], [0.97, 0.46], 0.05, 0.025, PLATED);
+  }
   moulding(b, [[0, 0.5], [0.055, 0.5], [0.055, 0.72], [0.052, 0.78]], of('tealDeep'));
   lampStrip(b, 2.34);
   crown(b, 2.72, 0.09, STEEL);
@@ -63,13 +68,13 @@ const FLOOD: Readonly<Record<string, Build>> = {
   },
 };
 
-const clinic: Build = (b) => {
+const clinic = (b: ModelBuilder, opening: Opening | null): void => {
   skirt(b, 0.2, 0.06, DARK);
-  backing(b, 0.2, 2.8, of('graphite'));
+  backing(b, 0.2, 2.8, of('graphite'), opening);
   bolted(b, south(0, 0.66, 0), [0, 0], [0.98, 0.88], 0.045, 0.02, GLAZED);
   ledge(b, 1.12, 0.08, 0.05, SOFT);
   patch(b, south(0, 1.16, 0.05), [0, 0], [1, 0.03], GLOWING, LIFT);
-  bolted(b, south(0, 1.76, 0), [0, 0], [0.98, 1.1], 0.045, 0.02, CLEAN);
+  if (!opening) bolted(b, south(0, 1.76, 0), [0, 0], [0.98, 1.1], 0.045, 0.02, CLEAN);
   lampStrip(b, 2.34);
   crown(b, 2.72, 0.08, ENAMEL);
 };
@@ -113,10 +118,13 @@ export interface WorksSpot {
   readonly pick: number;
   readonly detail: number;
   readonly accent: number;
+  readonly window: WindowRun | null;
 }
 
-export function worksFace(clinical: boolean, { along, pick, detail, accent }: WorksSpot): FaceLayer[] {
-  const layers: FaceLayer[] = [{ key: clinical ? 'clinic' : 'flood', build: clinical ? clinic : flood, glow: accent }];
+export function worksFace(clinical: boolean, { along, pick, detail, accent, window }: WorksSpot): FaceLayer[] {
+  const hole = window && openingOf('ribbon', window);
+  const layers: FaceLayer[] = [{ key: `${clinical ? 'clinic' : 'flood'}:${window ? runKey(window) : ''}`, build: (b) => (clinical ? clinic : flood)(b, hole), glow: accent }];
+  if (window) return [...layers, { key: `lookout:${clinical}:${runKey(window)}`, build: ribbonWindow(window, true, clinical ? ENAMEL : STEEL, false) }];
   if (!clinical && ((along % 4) + 4) % 4 === 0) return [...layers, { key: 'flood:rib', build: FLOOD.rib! }];
   if (pick >= 0.6) return layers;
   const sets = clinical ? CLINIC : FLOOD;

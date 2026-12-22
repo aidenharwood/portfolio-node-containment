@@ -19,7 +19,7 @@ export const FACILITY_WALL = { body: 0x29374b, cap: 0x46546a, kick: 0x0d1421, tr
 
 export const ROOF_TRAY = 0x3c4044;
 
-export const INTERIOR_PLASTER = 0x7d766a;
+export const ROOF_HUES: Readonly<Record<WallMaterialId, number>> = { wall: 0xaeb4b2, cladding: 0x4a5568, blockwork: 0x3a3f4a, brick: 0x4a5068 };
 
 export const HAZARD = { yellow: 0xc99a1c, black: 0x17170f } as const;
 
@@ -34,13 +34,9 @@ export const TOWER_FACE = {
   glass: 0x11152b,
 } as const;
 
-export const SHOP_DISPLAY = { reflection: 0x314466, shade: 0.47, silhouette: 0.86 } as const;
-
 export const WALL_FACE = {
   litWindow: 0xffd08a,
-  darkWindow: 0x11182a,
   slit: 0x23dcff,
-  sill: 0x7c8996,
   band: FACADE_BAND,
 } as const;
 

@@ -1,7 +1,7 @@
 import type { ModelBuilder, Paint } from '../builder.ts';
 import { colourOf } from '../colour.ts';
-import { byFacing, decal, patch, slab, slabLook, type Finish, type Panel } from '../hardware.ts';
-import { bolted, DARK, glint, LIFT, of, skin, south, type Neon, type Pair } from '../scenery.ts';
+import { byFacing, slab, slabLook, type Finish } from '../hardware.ts';
+import { glint, LIFT, of, skin, south, type Neon, type Pair } from '../scenery.ts';
 
 export const WALL_TOP = 3;
 export const FACE_INSET = 0.06;
@@ -22,11 +22,27 @@ export function moulding(b: ModelBuilder, profile: Profile, look: Finish | Paint
     const [z0, y0] = profile[step - 1]!;
     const [z1, y1] = profile[step]!;
     const reach = Math.hypot(z1 - z0, y1 - y0) || 1;
-    b.quad([from, y0, z0], [to, y0, z0], [to, y1, z1], [from, y1, z1], paintFor ? paintFor([0, (z0 - z1) / reach, (y1 - y0) / reach]) : (look as Paint));
+    b.quad([from, y0, z0], [to, y0, z0], [to, y1, z1], [from, y1, z1], { ...(paintFor ? paintFor([0, (z0 - z1) / reach, (y1 - y0) / reach]) : (look as Paint)), flat: true });
   }
 }
 
-export const backing = (b: ModelBuilder, from: number, to: number, paint: Paint): void => moulding(b, [[0, from], [0, to]], paint);
+export interface Opening {
+  readonly from: number;
+  readonly to: number;
+  readonly sill: number;
+  readonly head: number;
+  readonly cuts: readonly [topLeft: number, topRight: number, lowRight: number, lowLeft: number];
+}
+
+export function backing(b: ModelBuilder, from: number, to: number, paint: Paint, opening: Opening | null = null): void {
+  if (!opening || opening.head <= from || opening.sill >= to) return moulding(b, [[0, from], [0, to]], paint);
+  const sill = Math.max(from, opening.sill);
+  const head = Math.min(to, opening.head);
+  if (sill > from) moulding(b, [[0, from], [0, sill]], paint);
+  if (head < to) moulding(b, [[0, head], [0, to]], paint);
+  if (opening.from > -0.5) moulding(b, [[0, sill], [0, head]], paint, -0.5, opening.from);
+  if (opening.to < 0.5) moulding(b, [[0, sill], [0, head]], paint, opening.to, 0.5);
+}
 
 export const crown = (b: ModelBuilder, from: number, out: number, look: Finish): void => {
   moulding(b, [[0, from], [out, from], [out, WALL_TOP - 0.04], [out - 0.04, WALL_TOP], [out - RIM_WIDTH, WALL_TOP], [out - RIM_WIDTH, WALL_TOP - TRAY_DROP]], look);
@@ -49,21 +65,7 @@ export function post(b: ModelBuilder, half: number, look: Finish, base = 0.3, ne
 
 export const toned = (texture: Parameters<typeof skin>[0], repeat = 1): Paint => skin(texture, 'white', repeat);
 
-export const sheeted = (texture: Parameters<typeof skin>[0], look: Finish = DARK): Finish => ({ ...look, face: toned(texture) });
-
-export const board = (b: ModelBuilder, at: Pair, size: Pair, out = 0.05, look: Finish = DARK, lift = 0) => bolted(b, south(at[0], at[1], lift), [0, 0], size, out, Math.min(0.025, out / 2), look);
-
 export const ink = of('graphiteDeep');
 
 export const SHINE: Paint = { colour: colourOf('#ffffff'), glow: true };
 export const GLOWING: Paint = { colour: colourOf('#8c8c8c'), glow: true };
-
-export function window(b: ModelBuilder, panel: Panel, [wide, tall]: Pair, awake: boolean): void {
-  patch(b, panel, [0, 0], [wide, tall], awake ? GLOWING : of('glass'), LIFT);
-  if (awake) patch(b, panel, [0, tall / 2 - 0.05], [wide, 0.1], SHINE, LIFT * 2);
-  else decal(b, panel, [[-wide * 0.34, -tall * 0.5], [-wide * 0.12, -tall * 0.5], [wide * 0.34, tall * 0.5], [wide * 0.12, tall * 0.5]], of('sheen'), LIFT * 2);
-}
-
-export function slats(b: ModelBuilder, panel: Panel, [wide, tall]: Pair, count: number, paint: Paint = ink): void {
-  for (let slat = 0; slat < count; slat++) patch(b, panel, [0, tall / 2 - 0.05 - slat * 0.1], [wide, 0.045], paint, LIFT * 3);
-}

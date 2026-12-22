@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { ResolvedLevel, TileKindId, TilePoint } from '@containment/shared';
 import { FIXTURE_CONTENT } from '@containment/shared/fixtures';
 import { zoneOfLevel } from '../src/editor/previewLevel.ts';
-import { NEON_RUN, rooflineNeonGlow } from '../src/render/world/levelVoxels.ts';
+import { NEON_RUN, rooflineNeonGlow } from '../src/render/world/wallFaces.ts';
 import { FACING_STEP, mountsIn, planWallLighting } from '../src/render/world/wallLights.ts';
 import type { ActiveZone } from '../src/state/worldState.ts';
 

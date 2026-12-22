@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type TileKindId, type WallMaterialId } from '@containment/shared';
-import { rooflineGlow, towerBlock, towerFacade, towerSpotAt, wallFacade, windowGlow, type FacadeVoxel } from '../src/render/far/facadePattern.ts';
+import { WALL_TOP } from '../src/lowpoly/walls/face.ts';
+import { FACADE_ROWS, towerBlock, towerFacade, towerSpotAt, wallFacade, type FacadeVoxel } from '../src/render/far/facadePattern.ts';
 import { buildChunkPlaceholder } from '../src/render/world/chunkPlaceholder.ts';
-import { buildTileVolume, litWindowGlow, rooflineNeonGlow, towerFace, type Side } from '../src/render/world/levelVoxels.ts';
+import { windowAt } from '../src/render/world/buildingWalls.ts';
+import { buildTileVolume, towerFace } from '../src/render/world/levelVoxels.ts';
 import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
+import { litWindowGlow, type Side } from '../src/render/world/wallFaces.ts';
 import { TILE_RESOLUTION } from '../src/render/world/worldScale.ts';
+import { planOf } from './support/rays.ts';
 import { VOXEL_EMISSIVE, VOXEL_EMPTY } from '../src/render/voxel/voxelKinds.ts';
 import type { DenseVolume } from '../src/render/voxel/denseVolume.ts';
 import { Mesh } from 'three';
@@ -23,24 +27,6 @@ function towerLayout(material: WallMaterialId): OwnedLayout {
     tileAt: ({ x, y }) => (x < 0 || y < 0 || x >= 16 || y >= 16 ? 'void' : inside(x, y) ? material : 'asphalt'),
     heightAt: ({ x, y }) => (inside(x, y) ? RAISED : STREET),
     interiorAt: () => false,
-  };
-}
-
-function rowLayout(material: WallMaterialId, side: Side = 'south'): OwnedLayout {
-  const across = side === 'north' || side === 'south';
-  const outside = side === 'south' || side === 'east' ? 1 : -1;
-  return {
-    width: 16,
-    height: 16,
-    tileAt: ({ x, y }): TileKindId => {
-      if (x < 0 || y < 0 || x >= 16 || y >= 16) return 'void';
-      const line = across ? y : x;
-      const run = across ? x : y;
-      if (line === 4 && run >= 2 && run < 14) return material;
-      return (line - 4) * outside > 0 ? 'asphalt' : 'concrete';
-    },
-    heightAt: () => STREET,
-    interiorAt: ({ x, y }) => ((across ? y : x) - 4) * outside < 0,
   };
 }
 
@@ -91,33 +77,32 @@ for (const material of ['cladding', 'blockwork', 'brick'] as const) {
   });
 }
 
-for (const material of ['cladding', 'brick', 'wall'] as const) {
-  test(`the wall facade mirror matches the painted windows, neon and bands of a ${material} building on every side`, () => {
-    const floor = STREET * 4 + 2;
+const HALL: Readonly<Record<WallMaterialId, string>> = { wall: '#', cladding: 'C', blockwork: 'Q', brick: 'K' };
+const hallOf = (material: WallMaterialId): OwnedLayout => {
+  const wall = HALL[material];
+  return planOf(['P'.repeat(16), `P${wall.repeat(14)}P`, ...Array.from({ length: 6 }, () => `P${wall}${'-'.repeat(12)}${wall}P`), `P${wall.repeat(14)}P`, 'P'.repeat(16)]);
+};
+
+for (const material of ['cladding', 'blockwork', 'brick', 'wall'] as const) {
+  test(`a distant ${material} wall has its windows where the near wall has them, framed and never showing a figure`, () => {
+    const layout = hallOf(material);
+    let windows = 0;
     for (const side of ['north', 'south', 'east', 'west'] as const) {
-      const across = side === 'north' || side === 'south';
-      const volume = buildTileVolume(rowLayout(material, side), across ? { x: 2, y: 4, width: 12, height: 1 } : { x: 4, y: 2, width: 1, height: 12 });
-      const plane = 4 * R + (side === 'south' || side === 'east' ? R - 1 : 0);
-      let features = 0;
-      let glowing = 0;
-      for (let run = 3; run < 13; run++) {
-        const [tx, ty] = across ? [run, 4] : [4, run];
-        for (let step = 0; step < R; step++) {
-          const u = side === 'south' || side === 'west' ? step : R - 1 - step;
-          for (let h = 2; h < 15; h++) {
-            const mirror = wallFacade(material, tx, ty, side, h, u);
-            if (!mirror) continue;
-            features++;
-            if (mirror.emissive) glowing++;
-            const along = run * R + step;
-            const painted = across ? paintedAt(volume, side, along, floor + h, plane) : paintedAt(volume, side, plane, floor + h, along);
-            assert.deepEqual(painted, mirror, `${side} face of ${tx},${ty} at u ${u}, h ${h}`);
-          }
-        }
+      for (let run = 2; run < 7; run++) {
+        const [tx, ty] = side === 'north' ? [run, 1] : side === 'south' ? [run, 8] : side === 'west' ? [1, run] : [14, run];
+        const spot = { material, tx, ty, side, storey: 0, topmost: true };
+        const pane = wallFacade(spot, 14, 4);
+        const near = windowAt(layout, tx, ty, side);
+        assert.equal(pane !== null, near !== null, `${side} ${tx},${ty}`);
+        if (!near) continue;
+        windows++;
+        const looks = new Set<FacadeVoxel | null>();
+        for (let u = 2; u < 6; u++) for (let row = 11; row < 15; row++) looks.add(wallFacade(spot, row, u));
+        assert.equal(looks.size, 1, `${side} ${tx},${ty} is one even pane`);
+        assert.equal(pane?.emissive, material !== 'wall' && litWindowGlow(material, tx, ty, side) !== null);
       }
-      assert.ok(features > 40, `${side} has facade features`);
-      assert.ok(glowing > 0, `${side} windows glow`);
     }
+    assert.ok(windows >= 6, String(windows));
   });
 }
 
@@ -143,19 +128,6 @@ test('the tower facade mirror matches the near tower face all the way up a tall 
   assert.ok(lit > compared * 0.04 && lit < compared * 0.4, `${lit} of ${compared} lit`);
 });
 
-test('the window and roofline glows agree with the near painter everywhere', () => {
-  for (const material of ['cladding', 'blockwork', 'brick', 'wall'] as const) {
-    for (const side of ['north', 'south', 'east', 'west'] as const) {
-      for (let tx = 0; tx < 60; tx += 3) {
-        for (let ty = 0; ty < 60; ty += 5) {
-          assert.equal(windowGlow(material, tx, ty, side), litWindowGlow(material, tx, ty, side));
-          assert.equal(rooflineGlow(material, tx, ty, side), rooflineNeonGlow(material, tx, ty, side));
-        }
-      }
-    }
-  }
-});
-
 test('chunk placeholders light the windows of towers and buildings', () => {
   const layer = (group: ReturnType<typeof buildChunkPlaceholder>, name: string) => group?.children.find((child): child is Mesh => child instanceof Mesh && child.name === name) ?? null;
   const tower = buildChunkPlaceholder(towerLayout('cladding'), { x: 0, y: 0, width: 16, height: 16 });
@@ -175,8 +147,16 @@ test('chunk placeholders light the windows of towers and buildings', () => {
   let lifted = 0;
   for (let at = 0; at < glows.count; at++) if (glows.getY(at) > (spot.top + 8) / TILE_RESOLUTION) lifted++;
   assert.ok(lifted > 40, 'lit panes run up the shell above the old block');
-  const row = buildChunkPlaceholder(rowLayout('brick'), { x: 0, y: 0, width: 16, height: 16 });
-  assert.ok(layer(row, 'emissive'), 'a lit building placeholder has an emissive layer');
+  for (const material of ['wall', 'brick', 'blockwork', 'cladding'] as const) {
+    const hall = buildChunkPlaceholder(hallOf(material), { x: 0, y: 0, width: 16, height: 10 });
+    assert.ok(layer(hall, 'emissive'), `a lit ${material} building placeholder has an emissive layer`);
+    const shell = layer(hall, 'solid')?.geometry.getAttribute('position');
+    assert.ok(shell);
+    let tallest = -Infinity;
+    for (let at = 0; at < shell.count; at++) tallest = Math.max(tallest, shell.getY(at));
+    assert.ok(Math.abs(tallest - WALL_TOP) < 1e-4, `${material} stand-in is ${tallest} tall`);
+  }
+  assert.equal(FACADE_ROWS / TILE_RESOLUTION, WALL_TOP);
   const plain = buildChunkPlaceholder({ width: 8, height: 8, tileAt: () => 'grass', heightAt: () => 1 }, { x: 0, y: 0, width: 8, height: 8 });
   assert.equal(layer(plain, 'emissive'), null);
 });

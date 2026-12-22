@@ -1,7 +1,7 @@
 import { isOutdoorFloor, TILE_KINDS, type TileKindId } from '@containment/shared';
-import { darken, jitter, lighten, mix } from '../voxel/palette.ts';
+import { lighten } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE, VOXEL_SOLID } from '../voxel/voxelKinds.ts';
-import { FACADE_BAND, FACILITY_WALL, HAZARD, INTERIOR_PLASTER, ROOF_TRAY, WALL_PALETTE } from './wallPalette.ts';
+import { FACADE_BAND, HAZARD } from './wallPalette.ts';
 import { TILE_RESOLUTION, WALL_LAYERS } from './worldScale.ts';
 
 const R = TILE_RESOLUTION;
@@ -90,37 +90,13 @@ export interface DoorVoxel {
   readonly kind: typeof VOXEL_SOLID | typeof VOXEL_EMISSIVE;
 }
 
-export interface DoorSpot {
-  readonly along: number;
-  readonly across: number;
-}
-
-export const doorSpot = (door: Doorway, lx: number, lz: number): DoorSpot => ({
-  along: door.along * R + (door.alongX ? lx : lz),
-  across: door.across * R + (door.alongX ? lz : lx),
-});
-
 export const DOOR_OPENING = 13;
 
 const TOP = WALL_LAYERS - 1;
 
 const DOOR = {
-  lit: 0x14e4ff,
   amber: 0xff9834,
-  status: 0x3af4ce,
-  deck: 0x2a364b,
-  deckSeam: 0x1c2332,
-  groove: 0x0b1014,
-  rail: 0x6f7c86,
-  stone: 0x857e72,
-  stoneDark: 0x6f695f,
-  concrete: 0x6a6e70,
-  precast: 0x8c8f91,
-  steel: 0x2b3a44,
   steelLight: 0x55656c,
-  stud: 0x5e6c74,
-  plate: 0x46525a,
-  rivet: 0x3d5464,
   pylon: 0x2a3038,
   apron: 0x4c4f52,
   post: 0x6a6e70,
@@ -131,129 +107,9 @@ const glow = (color: number): DoorVoxel => ({ color, kind: VOXEL_EMISSIVE });
 
 const hazard = (index: number): DoorVoxel => solid(index % 2 === 0 ? HAZARD.yellow : HAZARD.black);
 
-const span = (door: Doorway): number => door.width * R;
-const reach = (door: Doorway): number => door.depth * R;
-const fromJamb = (door: Doorway, along: number): number => Math.min(along, span(door) - 1 - along);
-const fromCentre = (door: Doorway, along: number): number => Math.abs(along - (span(door) - 1) / 2);
-
 export function doorGround(door: Doorway): TileKindId {
   for (const kind of [door.before, door.after]) if (isOutdoorFloor(kind) && kind !== 'water') return kind;
   return 'paving';
-}
-
-interface HeaderPalette {
-  readonly outdoor: (along: number, h: number, grain: number) => number;
-  readonly indoor: (along: number, h: number, grain: number) => number;
-  readonly core: number;
-  readonly cap: number;
-}
-
-const brickCourse = (along: number, h: number, grain: number): number => {
-  const offset = (h % 2) * 2;
-  return (along + offset) % 4 === 0 ? WALL_PALETTE.brick.joint : jitter(WALL_PALETTE.brick.body, 0.05, grain);
-};
-
-const blockCourse = (along: number, h: number, grain: number): number => {
-  const offset = (Math.floor(h / 3) % 2) * 2;
-  return h % 3 === 0 || (along + offset) % 4 === 0 ? WALL_PALETTE.blockwork.joint : jitter(WALL_PALETTE.blockwork.body, 0.02, grain);
-};
-
-const plaster = (_along: number, _h: number, grain: number): number => jitter(INTERIOR_PLASTER, 0.03, grain);
-
-const claddingRib = (along: number): number => (along % 2 === 0 ? WALL_PALETTE.cladding.joint : WALL_PALETTE.cladding.body);
-
-const HEADERS: Readonly<Record<'brick' | 'blockwork' | 'cladding' | 'bulkhead', HeaderPalette>> = {
-  brick: { outdoor: brickCourse, indoor: plaster, core: darken(WALL_PALETTE.brick.body, 0.35), cap: WALL_PALETTE.brick.cap },
-  blockwork: { outdoor: blockCourse, indoor: plaster, core: darken(WALL_PALETTE.blockwork.body, 0.35), cap: WALL_PALETTE.blockwork.cap },
-  cladding: { outdoor: claddingRib, indoor: claddingRib, core: DOOR.steel, cap: WALL_PALETTE.cladding.cap },
-  bulkhead: {
-    outdoor: (_along, _h, grain) => jitter(WALL_PALETTE.wall.body, 0.015, grain),
-    indoor: (_along, _h, grain) => jitter(FACILITY_WALL.body, 0.025, grain),
-    core: FACILITY_WALL.body,
-    cap: FACILITY_WALL.cap,
-  },
-};
-
-const tray = (cap: number): number => mix(darken(cap, 0.15), ROOF_TRAY, 0.25);
-
-const HEADER_BOTTOM: Readonly<Record<'brick' | 'blockwork' | 'cladding' | 'bulkhead', number>> = {
-  brick: DOOR_OPENING,
-  blockwork: DOOR_OPENING,
-  cladding: DOOR_OPENING - 1,
-  bulkhead: DOOR_OPENING,
-};
-
-const CHAMFER = 3;
-
-export function frameVoxel(door: Doorway, spot: DoorSpot, h: number, grain: number): DoorVoxel | null {
-  const style = door.style;
-  if (style === 'seam' || style === 'fence' || style === 'barrier') return null;
-  const { along, across } = spot;
-  const depth = reach(door);
-  const jamb = fromJamb(door, along);
-  const faceBefore = across === 0;
-  const faceAfter = across === depth - 1;
-  const face = faceBefore || faceAfter;
-  const outdoor = (faceBefore && isOutdoorFloor(door.before)) || (faceAfter && isOutdoorFloor(door.after));
-  const palette = HEADERS[style];
-  const bottom = style === 'bulkhead' ? HEADER_BOTTOM.bulkhead - Math.max(0, CHAMFER - jamb) : HEADER_BOTTOM[style];
-  if (h < bottom) {
-    return null;
-  }
-  if (h === TOP) return face ? solid(jitter(lighten(palette.cap, 0.06), 0.02, grain)) : null;
-  if (h === TOP - 1 && !face) return solid(jitter(tray(palette.cap), 0.03, grain));
-  switch (style) {
-    case 'bulkhead': {
-      if (h === bottom) return face ? glow(DOOR.lit) : solid(FACILITY_WALL.trim);
-      if (face && h === DOOR_OPENING + 1 && fromCentre(door, along) < 1) return glow(outdoor ? DOOR.amber : DOOR.status);
-      break;
-    }
-    case 'brick': {
-      if (h === bottom) return solid(jitter(face ? DOOR.stone : DOOR.stoneDark, 0.03, grain));
-      break;
-    }
-    case 'blockwork': {
-      if (h <= bottom + 1) return solid(jitter(h === bottom && face ? darken(DOOR.precast, 0.12) : DOOR.precast, 0.02, grain));
-      break;
-    }
-    case 'cladding': {
-      if (h === bottom && face) return hazard(Math.floor(along / 2));
-      if (h === bottom + 1 && face && jamb > 1) return glow(DOOR.lit);
-      if (outdoor && h === bottom + 2 && fromCentre(door, along) < 1) return glow(DOOR.amber);
-      break;
-    }
-  }
-  if (!face) return solid(palette.core);
-  return solid((outdoor ? palette.outdoor : palette.indoor)(along, h, grain));
-}
-
-export type JambKind = 'brick' | 'blockwork' | 'cladding' | 'wall';
-
-export function revealVoxel(kind: JambKind, h: number, u: number, grain: number): DoorVoxel {
-  const arris = u === 0 || u === R - 1;
-  switch (kind) {
-    case 'brick': {
-      if (h <= 1) return solid(jitter(DOOR.stoneDark, 0.03, grain));
-      return solid(brickCourse(u, h, grain));
-    }
-    case 'blockwork': {
-      if (h <= 1) return solid(jitter(DOOR.precast, 0.02, grain));
-      return solid(blockCourse(u, h, grain));
-    }
-    case 'cladding': {
-      if (arris) return solid(DOOR.steelLight);
-      if (u === R / 2 && h % 4 === 2) return solid(DOOR.rivet);
-      return solid(jitter(DOOR.steel, 0.02, grain));
-    }
-    case 'wall': {
-      if (h <= 1) return solid(FACILITY_WALL.kick);
-      if (arris) return solid(FACILITY_WALL.trim);
-      if (h === 2 || h === DOOR_OPENING - 3) return solid(WALL_PALETTE.wall.body);
-      if (u === 1 || u === R - 2) return h === 7 ? glow(DOOR.amber) : solid(DOOR.groove);
-      if (u >= R / 2 - 1 && u <= R / 2 && h >= 3 && h <= DOOR_OPENING - 4) return glow(DOOR.lit);
-      return solid(jitter(FACILITY_WALL.body, 0.025, grain));
-    }
-  }
 }
 
 export function seamPylonVoxel(h: number, u: number, depth: number): DoorVoxel {
