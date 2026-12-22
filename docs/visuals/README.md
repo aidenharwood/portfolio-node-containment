@@ -26,9 +26,9 @@ Colour and silhouette have to work at phone scale without reading the lettering.
 ## Where the look lives
 
 - Interface colours are in [tokens.css](../../packages/client/src/styles/tokens.css). Use the condensed type for headings and controls, and the monospaced face for readings, logs and instructions.
-- Props are in [lowpoly/props](../../packages/client/src/lowpoly/props/index.ts), walls, doors and roofs in [lowpoly/walls](../../packages/client/src/lowpoly/walls/face.ts), windows in [glazing.ts](../../packages/client/src/lowpoly/glazing.ts), and creatures in [the bestiary](../../packages/client/src/lowpoly/bestiary/index.ts).
+- Every model is built from code in [packages/client/models](../../packages/client/models/bake/index.ts): props in [props](../../packages/client/models/props/index.ts), walls, doors and roofs in [walls](../../packages/client/models/walls/face.ts), windows in [glazing.ts](../../packages/client/models/walls/glazing.ts), and creatures in [the bestiary](../../packages/client/models/bestiary/index.ts).
 - People's clothes are in [wardrobe.ts](../../packages/client/src/lowpoly/wardrobe.ts). A piece of equipment replaces the uniform in its slot, and has to read as the same item on the ground, on the character and in a small inventory icon.
-- Open [the model viewer](http://localhost:5173/lowpoly.html) while `npm run dev` runs to see the models on their own.
+- Open [the cache browser](http://localhost:5173/cache.html) while `npm run dev` runs to see any model, texture or animation on its own.
 
 | W1 quarantine entrance | Containment vessel |
 | --- | --- |

@@ -150,15 +150,6 @@ export function crc32(bytes: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-export function nameHash(name: string): number {
-  let hash = 0x811c9dc5;
-  for (const character of name.toLowerCase()) {
-    hash ^= character.codePointAt(0)!;
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return hash >>> 0;
-}
-
 export function packNibbles(values: ArrayLike<number>): Uint8Array {
   const packed = new Uint8Array(Math.ceil(values.length / 2));
   for (let index = 0; index < values.length; index++) packed[index >> 1]! |= (values[index]! & 0x0f) << ((index & 1) * 4);

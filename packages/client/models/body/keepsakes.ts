@@ -222,5 +222,3 @@ export const KEEPSAKES = {
   wristPad: { key: 'wrist pad', slot: 'secondary', hides: [], build: wristPad },
   feather: { key: 'feather', slot: 'head', hides: [], build: feather },
 } as const satisfies Readonly<Record<string, Keepsake>>;
-
-export type KeepsakeName = keyof typeof KEEPSAKES;

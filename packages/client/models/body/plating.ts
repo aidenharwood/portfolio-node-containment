@@ -83,55 +83,9 @@ export function inlay(rows: readonly Row[], column: number, from: number, to: nu
 export const AHEAD: Point = [0, 0, 1];
 export const BEHIND: Point = [0, 0, -1];
 
-export function stud(b: ModelBuilder, centre: Point, across: number, tall: number, depth: number, rim: GearTone, core: GearTone, facing: 1 | -1 = 1): void {
-  const [x, y, z] = centre;
-  const outline: readonly (readonly [number, number])[] = [[-0.5, -1], [0.5, -1], [1, 0], [0.5, 1], [-0.5, 1], [-1, 0]];
-  const ring = (scale: number, lift: number): Row => outline.map(([u, v]): Point => [x + u * across * scale, y + v * tall * scale, z + facing * lift]);
-  const base = ring(1, 0);
-  const face = ring(0.62, depth);
-  b.newSurface();
-  base.forEach((corner, index) => {
-    const next = (index + 1) % base.length;
-    b.facet([corner, base[next]!, face[next]!, face[index]!], [corner[0] + base[next]![0] - 2 * x, corner[1] + base[next]![1] - 2 * y, facing * 0.5], gearPaint(rim, { flat: true }));
-  });
-  b.facet(face, [0, 0, facing], gearPaint(core, { flat: true }));
-  b.newSurface();
-}
-
 export function strip(b: ModelBuilder, left: Row, right: Row, tone: GearTone, outward: Point): void {
   b.newSurface();
   for (let index = 0; index + 1 < left.length; index++) b.facet([left[index]!, right[index]!, right[index + 1]!, left[index + 1]!], outward, gearPaint(tone, { priority: 1 }));
-  b.newSurface();
-}
-
-export interface CrateTones {
-  readonly front: GearTone;
-  readonly side: GearTone;
-  readonly top: GearTone;
-}
-
-export function crate(b: ModelBuilder, [x, y, z]: Point, [across, tall, deep]: Point, tones: CrateTones): void {
-  const [left, right, top, far] = [x - across / 2, x + across / 2, y + tall, z + deep];
-  b.newSurface();
-  const face = (points: Row, outward: Point, tone: GearTone): ModelBuilder => b.facet(points, outward, gearPaint(tone, { flat: true }));
-  face([[left, y, far], [right, y, far], [right, top, far], [left, top, far]], [0, 0, 1], tones.front);
-  face([[left, y, z], [right, y, z], [right, top, z], [left, top, z]], [0, 0, -1], tones.front);
-  face([[right, y, z], [right, y, far], [right, top, far], [right, top, z]], [1, 0, 0], tones.side);
-  face([[left, y, z], [left, y, far], [left, top, far], [left, top, z]], [-1, 0, 0], tones.side);
-  face([[left, top, z], [right, top, z], [right, top, far], [left, top, far]], [0, 1, 0], tones.top);
-  face([[left, y, z], [right, y, z], [right, y, far], [left, y, far]], [0, -1, 0], tones.side);
-  b.newSurface();
-}
-
-export function rod(b: ModelBuilder, from: Point, to: Point, start: number, end: number, tone: GearTone): void {
-  const ring = ([x, y, z]: Point, radius: number): Row => [[x + radius, y, z], [x, y, z + radius], [x - radius, y, z], [x, y, z - radius]];
-  const [low, high] = [ring(from, start), ring(to, end)];
-  b.newSurface();
-  low.forEach((corner, index) => {
-    const next = (index + 1) % low.length;
-    b.facet([corner, low[next]!, high[next]!, high[index]!], [(corner[0] + low[next]![0]) / 2 - from[0], 0, (corner[2] + low[next]![2]) / 2 - from[2]], gearPaint(tone));
-  });
-  b.facet(high, [0, 1, 0], gearPaint(tone));
   b.newSurface();
 }
 
@@ -139,9 +93,6 @@ export function gripOf(body: Frame): Point {
   const wrist = wristSeam(body);
   return [-(wrist[ARM.outer]![0] + wrist[ARM.inner]![0]) / 2, 111, wrist[ARM.outer]![2]];
 }
-
-export const shoulderFit = (body: Frame): ((point: Point) => Point) => (body.physique === 'male' ? (point) => point : ([x, y, z]) => [18 + (x - 20) * 0.88, y - 2, z * 0.9]);
-export const shoulderRow = (body: Frame, row: Row): Row => row.map(shoulderFit(body));
 
 export const headFit = (body: Frame): ((point: Point) => Point) => (body.physique === 'male' ? (point) => point : ([x, y, z]) => [x * 0.95, 196 + (y - 196) * 0.96, z * 0.95]);
 export const headLine = (body: Frame, row: Row): Row => row.map(headFit(body));

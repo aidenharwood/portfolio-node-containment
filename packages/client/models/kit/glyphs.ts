@@ -92,8 +92,6 @@ export function lettersOf(text: string): Glyph[] {
   });
 }
 
-export const textWidth = (text: string, gap = 1): number => lettersOf(text).reduce((sum, glyph) => sum + glyphWidth(glyph), 0) + gap * Math.max(0, text.length - 1);
-
 export function textCells(text: string, gap = 1): GlyphCell[] {
   const cells: GlyphCell[] = [];
   let cursor = 0;
@@ -118,10 +116,3 @@ export function glyphOutline(glyph: Glyph): GlyphCell[] {
   const on = new Set(glyphCells(glyph).map((cell) => cell.x + ',' + cell.y));
   return glyphCells(glyph).filter((cell) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !on.has(cell.x + (dx as number) + ',' + (cell.y + (dy as number)))));
 }
-
-export function glyphInterior(glyph: Glyph): GlyphCell[] {
-  const outline = new Set(glyphOutline(glyph).map((cell) => cell.x + ',' + cell.y));
-  return glyphCells(glyph).filter((cell) => !outline.has(cell.x + ',' + cell.y));
-}
-
-export const columnHeight = (glyphs: readonly Glyph[], gap = 1): number => glyphs.reduce((sum, glyph) => sum + glyph.length, 0) + gap * Math.max(0, glyphs.length - 1);

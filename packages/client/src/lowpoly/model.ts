@@ -34,8 +34,3 @@ export function recolour(model: ModelData, swaps: ReadonlyMap<number, number>): 
   if (swaps.size === 0) return model;
   return { ...model, colour: model.colour.map((value) => swaps.get(value) ?? value) };
 }
-
-export function retexture(model: ModelData, swaps: ReadonlyMap<number, number>): ModelData {
-  if (swaps.size === 0) return model;
-  return { ...model, texture: model.texture.map((value) => swaps.get(value) ?? value) };
-}

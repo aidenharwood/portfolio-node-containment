@@ -59,6 +59,14 @@ export class Library {
     return look;
   }
 
+  get propNames(): readonly string[] {
+    return [...this.props.keys()];
+  }
+
+  get creatureNames(): readonly string[] {
+    return [...this.creatures.keys()];
+  }
+
   creature(name: string): Creature {
     const creature = this.creatures.get(name);
     if (!creature) throw new Error(`the content cache has no creature called "${name}"`);

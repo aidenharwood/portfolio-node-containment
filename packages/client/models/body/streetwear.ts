@@ -391,5 +391,3 @@ export const GARMENTS = {
   helmet: { key: 'hard hat', slot: 'head', hides: ['hair'], build: helmet },
   breacherHelmet: { key: 'breacher helmet', slot: 'head', hides: ['hair'], build: breacherHelmet },
 } as const satisfies Readonly<Record<string, Garment>>;
-
-export type GarmentName = keyof typeof GARMENTS;

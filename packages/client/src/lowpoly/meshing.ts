@@ -3,7 +3,6 @@ import { linearOf } from './colour.ts';
 import { FACE_FLAT, FACE_GLOW, NO_TEXTURE, OPAQUE, UNITS_PER_TILE, faceCountOf, vertexCountOf, type ModelData } from './model.ts';
 
 export const NO_LAYER = -1;
-export const SPLAT_LAYER = -2;
 export const PRIORITY_LIFT = 1 / 256;
 const MITRE_LIMIT = 2;
 const SAME_PLANE = 0.999;
@@ -203,40 +202,7 @@ export function bakeStandingShade(mesh: ModelMesh): void {
     colour.needsUpdate = true;
   }
 }
-
-const normalMatrix = new Matrix3();
 const point = new Vector3();
-
-export function poseMesh(mesh: ModelMesh, model: ModelData, poses: readonly (Matrix4 | null | undefined)[]): void {
-  for (const part of [mesh.solid, mesh.glow, mesh.glass]) {
-    if (!part) continue;
-    const position = part.geometry.getAttribute('position') as BufferAttribute;
-    const normal = part.geometry.getAttribute('normal') as BufferAttribute;
-    const positions = position.array as Float32Array;
-    const normals = normal.array as Float32Array;
-    let group = -1;
-    let pose: Matrix4 | null | undefined = null;
-    for (let index = 0; index < part.source.length; index++) {
-      const next = model.group[part.source[index]!]!;
-      if (next !== group) {
-        group = next;
-        pose = poses[group];
-        if (pose) normalMatrix.getNormalMatrix(pose);
-      }
-      const at = index * 3;
-      if (!pose) {
-        positions.set(part.restPosition.subarray(at, at + 3), at);
-        normals.set(part.restNormal.subarray(at, at + 3), at);
-        continue;
-      }
-      point.fromArray(part.restPosition, at).applyMatrix4(pose).toArray(positions, at);
-      point.fromArray(part.restNormal, at).applyMatrix3(normalMatrix).normalize().toArray(normals, at);
-    }
-    position.needsUpdate = true;
-    normal.needsUpdate = true;
-    part.geometry.computeBoundingSphere();
-  }
-}
 
 export function bakeFormShade(mesh: ModelMesh, model: ModelData, poses: readonly (Matrix4 | null | undefined)[] = []): void {
   const turns = poses.map((pose) => (pose ? new Matrix3().getNormalMatrix(pose) : null));
