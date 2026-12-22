@@ -33,6 +33,7 @@ const FLASH_MAX_GAP = 55;
 
 export interface SkyTest {
   isOpen(x: number, z: number): boolean;
+  surfaceAt?(x: number, z: number): number;
 }
 
 export interface WeatherFrame {
@@ -216,8 +217,12 @@ class Precipitation implements WeatherSystem {
         this.y[index]! -= speed * pass.step;
         this.x[index]! += sway * pass.step;
         if (this.y[index]! <= 0) {
-          this.ripple(this.x[index]!, this.z[index]!);
-          this.respawn(index, pass, false);
+          const [x, z] = [this.x[index]!, this.z[index]!];
+          const surface = Math.min(0, this.sky.surfaceAt ? this.sky.surfaceAt(x, z) - (pass.frame.ground ?? 0) : 0);
+          if (this.y[index]! <= surface) {
+            this.ripple(x, surface, z);
+            this.respawn(index, pass, false);
+          }
         }
       }
       const base = index * 6;
@@ -236,13 +241,13 @@ class Precipitation implements WeatherSystem {
     this.ageRipples(pass.step);
   }
 
-  private ripple(x: number, z: number): void {
+  private ripple(x: number, y: number, z: number): void {
     if (this.style.splash <= 0 || Math.random() > 0.3 || !this.sky.isOpen(x, z)) return;
     const index = this.nextRipple;
     this.nextRipple = (this.nextRipple + 1) % this.rippleAge.length;
     this.rippleAge[index] = 0;
     this.ripplePositions[index * 3] = x;
-    this.ripplePositions[index * 3 + 1] = 0.1;
+    this.ripplePositions[index * 3 + 1] = y + 0.1;
     this.ripplePositions[index * 3 + 2] = z;
   }
 

@@ -119,6 +119,7 @@ export type WorldObjectModel =
   | 'quayLantern'
   | 'mooringPost'
   | 'liftDoor'
+  | 'stairsUp' | 'stairs' | 'stairsDown' | 'ladderUp' | 'ladder' | 'ladderDown' | 'liftCabin'
   | 'allotmentBed'
   | 'washer'
   | 'chimney'
@@ -256,6 +257,7 @@ export interface WorldObjectDefinition {
   readonly model: WorldObjectModel;
   readonly blocksMovement: boolean;
   readonly deck?: boolean;
+  readonly opensFloor?: boolean;
   readonly footprint?: { readonly width: number; readonly height: number };
   readonly furnishing?: FurnishingProfile;
   readonly door?: DoorDefinition;

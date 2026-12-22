@@ -1,4 +1,4 @@
-import { MAX_TERRAIN_HEIGHT, TILE_KINDS, type TileKindId, type TileLayout } from '@containment/shared';
+import { MAX_TERRAIN_HEIGHT, STOREY_STEPS, TILE_KINDS, type TileKindId, type TileLayout } from '@containment/shared';
 import type { Vector3 } from 'three';
 import { noise3 } from '../voxel/palette.ts';
 import { trackPieceAt, trackRise } from './trackPieces.ts';
@@ -150,7 +150,8 @@ export function groundAt(layout: TileLayout, x: number, y: number): number {
 
 const RAY_STEP = 0.1;
 const REFINE_STEPS = 8;
-const HIGHEST_GROUND = (MAX_TERRAIN_HEIGHT + 0.5) * STEP_HEIGHT;
+const TALLEST_STACK = 12;
+const HIGHEST_GROUND = (MAX_TERRAIN_HEIGHT + TALLEST_STACK * STOREY_STEPS + 0.5) * STEP_HEIGHT;
 
 export function rayGround(layout: TileLayout, origin: Vector3, direction: Vector3, out: Vector3): Vector3 | null {
   if (direction.y > -1e-6) return null;

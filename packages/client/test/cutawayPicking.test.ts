@@ -18,7 +18,7 @@ test('a cutaway tower cannot intercept the scanner, ground or a near miss', () =
   const objects=new Map([tower,scanner].map(view=>[view.instanceId,view]));
   const renderer=Object.assign(Object.create(GameRenderer.prototype), {
     canvas:{clientWidth:390,clientHeight:740}, cameraRig:{camera:new PerspectiveCamera(40,390/740)},
-    raycaster:new Raycaster(), zone:{objects}, entities:new Map(), groundItems:{pickables:()=>[]},
+    raycaster:new Raycaster(), street:{objects}, upper:null, entities:new Map(), groundItems:{pickables:()=>[]},
     world:{groundItems:new Map(),walkTargetFor:(tile:unknown)=>tile},
     groundHit:()=>new Vector3(0,-9,-2), project:()=>({x:195,y:370,visible:true}),
   });

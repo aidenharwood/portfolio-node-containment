@@ -1,7 +1,8 @@
 import type { BufferAttribute, BufferGeometry } from 'three';
 import { BufferAttribute as Attribute } from 'three';
 import { ModelBuilder } from '../../lowpoly/builder.ts';
-import { bakeStandingShade, meshModel, type MeshPart } from '../../lowpoly/meshing.ts';
+import { bakeStandingShade, meshModel, type MeshPart, type ModelMesh } from '../../lowpoly/meshing.ts';
+import type { ModelData } from '../../lowpoly/model.ts';
 import { SURFACES } from '../../lowpoly/surfaces.ts';
 import { weld } from '../../lowpoly/weld.ts';
 
@@ -73,17 +74,38 @@ function stampPart(part: MeshPart | null): StampPart | null {
   };
 }
 
-export function stampOf(key: string, build: StampBuild): Stamp {
+function kept(key: string, make: () => Stamp): Stamp {
   const known = STAMPS.get(key);
   if (known) return known;
-  const b = new ModelBuilder();
-  build(b);
-  const mesh = meshModel(b.build());
-  if (mesh.solid) annotate(mesh.solid, false);
-  if (mesh.glow) annotate(mesh.glow, true);
-  if (mesh.glass) annotate(mesh.glass, true);
-  bakeStandingShade(mesh);
-  const stamp: Stamp = { solid: stampPart(mesh.solid), emissive: stampPart(mesh.glow), glass: stampPart(mesh.glass) };
+  const stamp = make();
   STAMPS.set(key, stamp);
   return stamp;
 }
+
+const partsOf = (mesh: ModelMesh): Stamp => {
+  bakeStandingShade(mesh);
+  return { solid: stampPart(mesh.solid), emissive: stampPart(mesh.glow), glass: stampPart(mesh.glass) };
+};
+
+export const stampOf = (key: string, build: StampBuild): Stamp =>
+  kept(key, () => {
+    const b = new ModelBuilder();
+    build(b);
+    const mesh = meshModel(b.build());
+    if (mesh.solid) annotate(mesh.solid, false);
+    if (mesh.glow) annotate(mesh.glow, true);
+    if (mesh.glass) annotate(mesh.glass, true);
+    return partsOf(mesh);
+  });
+
+const LAYERS = ['solid', 'glow', 'glass'] as const;
+
+export const stampOfModel = (key: string, model: ModelData): Stamp =>
+  kept(key, () => {
+    const mesh = meshModel(model);
+    for (const layer of LAYERS) {
+      const geometry = mesh[layer]?.geometry;
+      geometry?.setAttribute('notes', new Attribute(new Float32Array(geometry.getAttribute('position').count * 2), 2));
+    }
+    return partsOf(mesh);
+  });

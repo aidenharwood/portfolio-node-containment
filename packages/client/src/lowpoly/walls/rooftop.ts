@@ -72,6 +72,15 @@ const skylight: Build = (b) => {
   outlined(b, floor(0, tall, 0), [0, 0], [0.86, 0.86], 0.08, 0.03, lit('dimCyan'), LIFT);
 };
 
+export const well: Build = (b) => {
+  const [half, deep] = [SKYLIGHT_HALF + 0.02, 1.4];
+  for (const [ax, az, bx, bz] of [[-half, -half, half, -half], [half, -half, half, half], [half, half, -half, half], [-half, half, -half, -half]] as const) {
+    b.quad([ax, -deep, az], [bx, -deep, bz], [bx, 0, bz], [ax, 0, az], { ...of('graphite'), flat: true });
+  }
+  b.quad([-half, -deep, half], [half, -deep, half], [half, -deep, -half], [-half, -deep, -half], of('graphiteLight'));
+  glint(b, floor(0, -deep, 0), [0, 0], [0.5, 0.06], 'dimWarm');
+};
+
 const hatch: Build = (b) => {
   slab(b, [-0.36, 0, -0.36], [0.36, 0.16, 0.36], 0.02, slabLook(SOFT, { bottom: null }));
   slab(b, [-0.3, 0.16, -0.3], [0.3, 0.21, 0.3], 0.015, slabLook(AMBER, { bottom: null }));

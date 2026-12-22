@@ -1,13 +1,12 @@
 import { isBuildingWall, TILE_KINDS, type TileKindId, type TileLayout, type TileRect, type WallMaterialId } from '@containment/shared';
 import { DenseVolume, RaisedCanvas, type VoxelCanvas } from '../voxel/denseVolume.ts';
 import { darken, jitter, mix, noise3 } from '../voxel/palette.ts';
-import { VOXEL_EMISSIVE, VOXEL_GLASS, VOXEL_SOLID, } from '../voxel/voxelKinds.ts';
-import { gatePostVoxel, seamPylonVoxel } from './doorways.ts';
+import { VOXEL_EMISSIVE, VOXEL_GLASS, VOXEL_SOLID } from '../voxel/voxelKinds.ts';
 import { dominantLand, landSpotOf, type LandPalette } from './landPalette.ts';
 import { ramp, smoothNoise } from './noise.ts';
 import { OUTWARD, SIDES, SIDE_SALT, type Side } from './wallFaces.ts';
 import { besideKind, type OwnedLayout } from './ownedLayout.ts';
-import { HAZARD, TOWER_FACE, TOWER_GLOWS, TOWER_SIGNS, WALL_FACE, WALL_PALETTE, } from './wallPalette.ts';
+import { TOWER_FACE, TOWER_GLOWS, TOWER_SIGNS, WALL_FACE, WALL_PALETTE } from './wallPalette.ts';
 import { fillBox, type VoxelPut } from './rooftopProps.ts';
 import { FLOOR_LAYERS, STEP_VOXELS, TILE_RESOLUTION, WALL_LAYERS, ZONE_VOLUME_HEIGHT } from './worldScale.ts';
 
@@ -17,20 +16,11 @@ const FLOOR = 1;
 
 const COLORS = {
   subfloor: 0x0d1418,
-  hazardYellow: HAZARD.yellow,
-  hazardBlack: HAZARD.black,
   glass: 0x8feaff,
   glassFrame: 0x33434e,
   needles: 0x3a3022,
-  fencePost: 0x6a6e70,
-  fenceWire: 0x9aa2a6,
-  barrier: 0x4c4f52,
-  barrierDark: 0x3a3d40,
-  barrierCap: 0x5e6266,
-  barrierLamp: 0xffb24a,
 } as const;
 
-type Axis = 'x' | 'y';
 const even = (value: number): boolean => ((value % 2) + 2) % 2 === 0;
 
 const isWallKind = (kind: TileKindId): boolean => TILE_KINDS[kind].structure === 'wall';
@@ -90,8 +80,6 @@ export function paintTileRows(volume: DenseVolume, layout: OwnedLayout, region: 
       else if (kind === 'rock') paintRock(canvas, layout, tx, ty, palette);
       else if (kind === 'cliff') paintCliff(canvas, layout, tx, ty, palette);
       else if (kind === 'trees') paintTrees(canvas, layout, tx, ty);
-      else if (kind === 'fence') paintFence(canvas, layout, tx, ty);
-      else if (kind === 'barrier') paintBarrier(canvas, layout, tx, ty);
       else if (kind === 'glass') paintGlass(canvas, tx, ty);
     }
   }
@@ -130,32 +118,7 @@ function paintCliff(volume: VoxelCanvas, layout: OwnedLayout, tx: number, ty: nu
       }
     }
   }
-  paintSeamPylons(volume, layout, tx, ty);
 }
-
-function doorSides(layout: OwnedLayout, tx: number, ty: number): Set<Side> {
-  const sides = new Set<Side>();
-  for (const side of SIDES) {
-    const [dx, dy] = OUTWARD[side];
-    if (besideKind(layout, tx, ty, tx + dx, ty + dy) === 'door') sides.add(side);
-  }
-  return sides;
-}
-
-function faceDepth(side: Side, lx: number, lz: number): number {
-  switch (side) {
-    case 'north':
-      return lz;
-    case 'south':
-      return R - 1 - lz;
-    case 'west':
-      return lx;
-    case 'east':
-      return R - 1 - lx;
-  }
-}
-
-const faceAlong = (side: Side, lx: number, lz: number): number => (side === 'north' || side === 'south' ? lx : lz);
 
 function openSides(layout: OwnedLayout, tx: number, ty: number): Set<Side> {
   const open = new Set<Side>();
@@ -485,40 +448,6 @@ function paintRock(volume: VoxelCanvas, layout: OwnedLayout, tx: number, ty: num
       }
     }
   }
-  paintSeamPylons(volume, layout, tx, ty);
-}
-
-function paintSeamPylons(volume: VoxelCanvas, layout: OwnedLayout, tx: number, ty: number): void {
-  for (const side of doorSides(layout, tx, ty)) {
-    for (let lz = 0; lz < R; lz++) {
-      for (let lx = 0; lx < R; lx++) {
-        const depth = faceDepth(side, lx, lz);
-        if (depth > 1) continue;
-        for (let h = 0; h < WALL_LAYERS; h++) {
-          const pylon = seamPylonVoxel(h, faceAlong(side, lx, lz), depth);
-          volume.set(tx * R + lx, FLOOR_LAYERS + h, ty * R + lz, pylon.color, pylon.kind);
-        }
-      }
-    }
-  }
-}
-
-function paintGatePosts(volume: VoxelCanvas, layout: OwnedLayout, tx: number, ty: number, style: 'fence' | 'barrier', clearing = false): void {
-  const middle = R / 2;
-  for (const side of doorSides(layout, tx, ty)) {
-    for (let lz = 0; lz < R; lz++) {
-      for (let lx = 0; lx < R; lx++) {
-        const along = faceAlong(side, lx, lz);
-        const reach = style === 'barrier' ? 2 : 1;
-        if (clearing && faceDepth(side, lx, lz) <= 1) for (let h = 0; h < WALL_LAYERS; h++) volume.clear(tx * R + lx, FLOOR_LAYERS + h, ty * R + lz);
-        if (faceDepth(side, lx, lz) > 1 || along < middle - reach || along >= middle + reach) continue;
-        for (let h = 0; h < WALL_LAYERS; h++) {
-          const post = gatePostVoxel(style, h);
-          if (post) volume.set(tx * R + lx, FLOOR_LAYERS + h, ty * R + lz, post.color, post.kind);
-        }
-      }
-    }
-  }
 }
 
 const WOODS = {
@@ -577,69 +506,6 @@ function paintTrees(volume: VoxelCanvas, layout: OwnedLayout, tx: number, ty: nu
       if ((edge || clearing) && fromCrown > 2.2 && noise3(vx, vz, 3, 151) > 0.72) volume.set(vx, FLOOR_LAYERS, vz, WOODS.fern);
     }
   }
-  paintGatePosts(volume, layout, tx, ty, 'fence', true);
-}
-
-function paintBarrier(volume: VoxelCanvas, layout: OwnedLayout, tx: number, ty: number): void {
-  paintGround(volume, tx, ty, COLORS.barrierDark, 151);
-  const open = openSides(layout, tx, ty);
-  const lamp = noise3(tx, ty, 0, 157) > 0.7;
-  for (let lz = 0; lz < R; lz++) {
-    for (let lx = 0; lx < R; lx++) {
-      const vx = tx * R + lx;
-      const vz = ty * R + lz;
-      const outer = outerSide(lx, lz, open);
-      for (let h = 0; h < WALL_LAYERS; h++) {
-        const vy = FLOOR_LAYERS + h;
-        if (h === WALL_LAYERS - 1) {
-          volume.set(vx, vy, vz, COLORS.barrierCap);
-          continue;
-        }
-        if (!outer) {
-          volume.set(vx, vy, vz, COLORS.barrierDark);
-          continue;
-        }
-        if (outer.u === 0) {
-          volume.set(vx, vy, vz, darken(COLORS.barrier, 0.25));
-          continue;
-        }
-        if (h === 3 || h === 4) {
-          volume.set(vx, vy, vz, (outer.u + h) % 4 < 2 ? COLORS.hazardYellow : COLORS.hazardBlack);
-          continue;
-        }
-        if (lamp && h === WALL_LAYERS - 3 && outer.u >= 3 && outer.u <= 4) {
-          volume.set(vx, vy, vz, COLORS.barrierLamp, VOXEL_EMISSIVE);
-          continue;
-        }
-        volume.set(vx, vy, vz, jitter(COLORS.barrier, 0.03, smoothNoise(vx + vz, vy, 3, 163)));
-      }
-    }
-  }
-  paintGatePosts(volume, layout, tx, ty, 'barrier');
-}
-
-function fenceAxis(layout: OwnedLayout, tx: number, ty: number): Axis {
-  const isFence = (x: number, y: number): boolean => besideKind(layout, tx, ty, x, y) === 'fence';
-  return isFence(tx - 1, ty) || isFence(tx + 1, ty) ? 'x' : 'y';
-}
-
-function paintFence(volume: VoxelCanvas, layout: OwnedLayout, tx: number, ty: number): void {
-  const axis = fenceAxis(layout, tx, ty);
-  for (let along = 0; along < R; along++) {
-    const lx = axis === 'x' ? along : 3;
-    const lz = axis === 'x' ? 3 : along;
-    for (let h = 0; h < WALL_LAYERS - 4; h++) {
-      const vy = FLOOR_LAYERS + h;
-      const post = along === 0;
-      if (post) {
-        volume.set(tx * R + lx, vy, ty * R + lz, COLORS.fencePost);
-        continue;
-      }
-      const top = h === WALL_LAYERS - 5;
-      if (top || (along + h) % 3 === 0) volume.set(tx * R + lx, vy, ty * R + lz, top ? COLORS.fencePost : COLORS.fenceWire);
-    }
-  }
-  paintGatePosts(volume, layout, tx, ty, 'fence');
 }
 
 function inwardStep(side: Side): [number, number] {

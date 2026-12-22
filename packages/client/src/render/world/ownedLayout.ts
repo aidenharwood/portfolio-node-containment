@@ -1,6 +1,16 @@
-import type { RegionId, TileKindId, TileLayout, TilePoint } from '@containment/shared';
+import type { RegionId, TileKindId, TileLayout, TilePoint, WorldObjectModel } from '@containment/shared';
 import type { RegionAt } from './landPalette.ts';
 import type { Frontage } from './wayfinding.ts';
+
+export interface Fitting {
+  readonly model: WorldObjectModel;
+  readonly variant: number;
+  readonly tile: TilePoint;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly turn: 0 | 1 | 2 | 3;
+}
 
 export interface OwnedLayout extends TileLayout {
   readonly ownerAt?: (point: TilePoint) => string | undefined;
@@ -15,6 +25,8 @@ export interface OwnedLayout extends TileLayout {
   readonly storey?: number;
   readonly beneath?: OwnedLayout;
   readonly above?: readonly OwnedLayout[];
+  readonly opensAt?: (point: TilePoint) => boolean;
+  readonly fittings?: readonly Fitting[];
 }
 
 export const besideKind = (layout: OwnedLayout, tx: number, ty: number, x: number, y: number): TileKindId => {

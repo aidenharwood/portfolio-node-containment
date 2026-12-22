@@ -1,7 +1,8 @@
 import { isBuildingWall, isOutdoorFloor, TILE_KINDS, type Facing, type ResolvedArea, type TilePoint, type ZoneLight } from '@containment/shared';
-import type { ActiveZone } from '../../state/worldState.ts';
+import type { DrawnZone } from '../../state/worldState.ts';
 import { noise3 } from '../voxel/palette.ts';
 import { ownedLayoutOf } from './chunkStructure.ts';
+import { storeysOver } from './roofs.ts';
 import { litWindowGlow, NEON_RUN, rooflineNeonGlow, type Side } from './wallFaces.ts';
 import { ACCENTS } from './wayfinding.ts';
 
@@ -52,11 +53,11 @@ export interface Mount {
   readonly facing: Facing;
 }
 
-export function indoorsOf(zone: ActiveZone): (point: TilePoint) => boolean {
+export function indoorsOf(zone: DrawnZone): (point: TilePoint) => boolean {
   return ownedLayoutOf(zone.definition, zone.layout).interiorAt ?? ((point) => !isOutdoorFloor(zone.layout.tileAt(point)));
 }
 
-export function mountsIn(zone: ActiveZone, area: Pick<ResolvedArea, 'rect' | 'districtId'>, occupied: ReadonlySet<string>): Mount[] {
+export function mountsIn(zone: DrawnZone, area: Pick<ResolvedArea, 'rect' | 'districtId'>, occupied: ReadonlySet<string>): Mount[] {
   const tile = (x: number, y: number) => zone.layout.tileAt({ x, y });
   const indoors = indoorsOf(zone);
   const owners = zone.definition.layout;
@@ -75,7 +76,7 @@ export function mountsIn(zone: ActiveZone, area: Pick<ResolvedArea, 'rect' | 'di
   return mounts;
 }
 
-export function planWallLighting(zone: ActiveZone): WallLighting {
+export function planWallLighting(zone: DrawnZone): WallLighting {
   const occupied = new Set(zone.definition.objects.map((placement) => `${placement.position.x},${placement.position.y}`));
   const areas = [...zone.definition.areas].sort((a, b) => a.rect.width * a.rect.height - b.rect.width * b.rect.height);
   const mountsByArea = areas.map((area) => mountsIn(zone, area, occupied));
@@ -137,8 +138,9 @@ export function planWallLighting(zone: ActiveZone): WallLighting {
 
 const hexColor = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
 
-function facadeSpills(zone: ActiveZone, existing: readonly FillLight[]): FillLight[] {
+function facadeSpills(zone: DrawnZone, existing: readonly FillLight[]): FillLight[] {
   const { layout } = zone;
+  const owned = ownedLayoutOf(zone.definition, layout);
   const indoors = indoorsOf(zone);
   const nightGain = (point: TilePoint): number => 1 + NIGHT_SPILL_GAIN * Math.min(1, Math.max(0, (zone.definition.ambienceAt(point).darkness - NIGHT_SPILL_FROM) / NIGHT_SPILL_SPAN));
   const runs = new Map<string, { readonly color: number; readonly positions: TilePoint[] }>();
@@ -147,19 +149,20 @@ function facadeSpills(zone: ActiveZone, existing: readonly FillLight[]): FillLig
     for (let tx = 0; tx < layout.width; tx++) {
       const material = layout.tileAt({ x: tx, y: ty });
       if (!isBuildingWall(material)) continue;
+      const topmost = storeysOver(owned, { x: tx, y: ty }) === 0;
       for (const side of WINDOW_SIDES) {
         const step = FACING_STEP[side];
         const position = { x: tx + step.x, y: ty + step.y };
         const outside = layout.tileAt(position);
         if (!TILE_KINDS[outside].walkable || outside === 'door' || indoors(position)) continue;
-        const neon = rooflineNeonGlow(material, tx, ty, side);
+        const neon = topmost ? rooflineNeonGlow(material, tx, ty, side) : null;
         if (neon !== null) {
           const key = step.x === 0 ? `${side}:${Math.floor(tx / NEON_RUN)}:${ty}` : `${side}:${tx}:${Math.floor(ty / NEON_RUN)}`;
           const run = runs.get(key) ?? { color: neon, positions: [] };
           run.positions.push(position);
           runs.set(key, run);
         }
-        const glow = litWindowGlow(material, tx, ty, side);
+        const glow = litWindowGlow(material, tx, ty, side, owned.storey);
         if (glow !== null) windows.push({ position, glow });
       }
     }

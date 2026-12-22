@@ -1,7 +1,7 @@
 import { isBuildingWall, type TileRect } from '@containment/shared';
 import type { Point } from '../../lowpoly/builder.ts';
 import { TEXTURE } from '../../lowpoly/surfaces.ts';
-import { chimney, gutter, lampString, ridge, ROOF_KIT, ROOF_TRIMS, signBoard, signWidth, solarArray, type RoofPiece } from '../../lowpoly/walls/rooftop.ts';
+import { chimney, gutter, lampString, ridge, ROOF_KIT, ROOF_TRIMS, signBoard, signWidth, solarArray, well, type RoofPiece } from '../../lowpoly/walls/rooftop.ts';
 import { noise3 } from '../voxel/palette.ts';
 import type { BatchSheet, Sheeting, StampPlace, Turn } from './batchSheet.ts';
 import { FACE_OUT, SKINS, toneOf } from './buildingWalls.ts';
@@ -38,23 +38,27 @@ const VERGE: Sheeting = { layer: -1, colour: inkOn(0x20242c, -1) };
 const ridgeStamp = stampOf('roof ridge', ridge);
 const gutterStamp = stampOf('roof gutter', gutter);
 const chimneyStamp = stampOf('roof chimney', chimney);
+const skylightWell = stampOf('skylight well', well);
 
 export interface RoofScope {
   readonly region: TileRect;
   readonly covered?: (x: number, y: number) => boolean;
+  readonly sealed?: boolean;
 }
 
 class RoofLayer {
   readonly into: BatchSheet;
   readonly building: RoofBuilding;
   readonly region: TileRect;
+  readonly sealed: boolean;
   private readonly width: number;
   private readonly covered: (x: number, y: number) => boolean;
 
-  constructor(into: BatchSheet, layout: OwnedLayout, building: RoofBuilding, { region, covered = () => false }: RoofScope) {
+  constructor(into: BatchSheet, layout: OwnedLayout, building: RoofBuilding, { region, covered = () => false, sealed = false }: RoofScope) {
     this.into = into;
     this.building = building;
     this.region = region;
+    this.sealed = sealed;
     this.width = layout.width;
     this.covered = covered;
   }
@@ -147,6 +151,7 @@ function flatRoof(roof: RoofLayer, style: FlatStyle): void {
     const piece = kit.get(`${x},${y}`);
     if (piece) into.stamp(stampOf(`roof ${style} ${piece.key}`, piece.build), { ...at, turn: Math.floor(noise3(x, y, 3, 467) * 4) as Turn });
     if (!piece?.opens) into.polygon([[x - 0.5, deck, y + 0.5], [x + 0.5, deck, y + 0.5], [x + 0.5, deck, y - 0.5], [x - 0.5, deck, y - 0.5]], UP, DECKS[style]);
+    else if (roof.sealed) into.stamp(skylightWell, at);
     const edges = SIDES.map((side) => !roof.holds(x + OUTWARD[side][0], y + OUTWARD[side][1]));
     edges.forEach((edge, index) => {
       const turn = index as Turn;

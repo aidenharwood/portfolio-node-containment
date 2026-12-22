@@ -1,6 +1,8 @@
-import { isOutdoorFloor, TILE_KINDS, type ResolvedLevel, type TileKindId } from '@containment/shared';
+import { isOutdoorFloor, TILE_KINDS, type ResolvedLevel, type TileKindId, type TilePoint } from '@containment/shared';
 import { DataTexture, NearestFilter, RGFormat, UnsignedByteType } from 'three';
 import { ownedLayoutOf } from './chunkStructure.ts';
+import type { OwnedLayout } from './ownedLayout.ts';
+import { STEP_HEIGHT } from './worldScale.ts';
 
 export const SKY_MASK_SIZE = 128;
 const REBUILD_DISTANCE = 16;
@@ -8,6 +10,18 @@ const OPEN = 255;
 const HEIGHT_LIMIT = 255;
 
 const openGround = (kind: TileKindId): boolean => kind !== 'door' && (isOutdoorFloor(kind) || TILE_KINDS[kind].walkable);
+
+const highestPlaneAt = (layout: OwnedLayout, point: TilePoint): OwnedLayout => {
+  let plane = layout;
+  while (plane.beneath && plane.tileAt(point) === 'void') plane = plane.beneath;
+  return plane;
+};
+
+function underSky(plane: OwnedLayout, point: TilePoint): boolean {
+  const kind = plane.tileAt(point);
+  if (!(plane.interiorAt ? openGround(kind) && !plane.interiorAt(point) : isOutdoorFloor(kind))) return false;
+  return !plane.above?.some((over) => over.tileAt(point) !== 'void');
+}
 
 export class SkyMask {
   readonly data = new Uint8Array(SKY_MASK_SIZE * SKY_MASK_SIZE * 2);
@@ -33,28 +47,35 @@ export class SkyMask {
     this.centreZ = z;
     this.originX = Math.round(x) - SKY_MASK_SIZE / 2;
     this.originZ = Math.round(z) - SKY_MASK_SIZE / 2;
-    const { scene } = level;
-    const interiorAt = ownedLayoutOf(level, scene).interiorAt;
+    const layout = ownedLayoutOf(level, level.scene);
     const point = { x: 0, y: 0 };
     for (let row = 0; row < SKY_MASK_SIZE; row++) {
       for (let column = 0; column < SKY_MASK_SIZE; column++) {
         point.x = this.originX + column;
         point.y = this.originZ + row;
-        const kind = scene.tileAt(point);
-        const open = interiorAt ? openGround(kind) && !interiorAt(point) : isOutdoorFloor(kind);
+        const plane = highestPlaneAt(layout, point);
         const at = (row * SKY_MASK_SIZE + column) * 2;
-        this.data[at] = open ? OPEN : 0;
-        this.data[at + 1] = Math.min(HEIGHT_LIMIT, Math.max(0, scene.heightAt(point)));
+        this.data[at] = underSky(plane, point) ? OPEN : 0;
+        this.data[at + 1] = Math.min(HEIGHT_LIMIT, Math.max(0, plane.heightAt(point)));
       }
     }
     this.texture.needsUpdate = true;
     return true;
   }
 
-  isOpen(x: number, z: number): boolean {
+  private texelAt(x: number, z: number): number | null {
     const column = Math.floor(x + 0.5) - this.originX;
     const row = Math.floor(z + 0.5) - this.originZ;
-    if (column < 0 || row < 0 || column >= SKY_MASK_SIZE || row >= SKY_MASK_SIZE) return false;
-    return this.data[(row * SKY_MASK_SIZE + column) * 2]! > 0;
+    return column < 0 || row < 0 || column >= SKY_MASK_SIZE || row >= SKY_MASK_SIZE ? null : (row * SKY_MASK_SIZE + column) * 2;
+  }
+
+  isOpen(x: number, z: number): boolean {
+    const texel = this.texelAt(x, z);
+    return texel !== null && this.data[texel]! > 0;
+  }
+
+  surfaceAt(x: number, z: number): number {
+    const texel = this.texelAt(x, z);
+    return texel === null ? 0 : this.data[texel + 1]! * STEP_HEIGHT;
   }
 }

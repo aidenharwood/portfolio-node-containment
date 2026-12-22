@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GAME_CONTENT, MEGASTRUCTURE_DROP, objectFootprintSize, type WorldObjectDefinition, type WorldObjectModel } from '@containment/shared';
+import { GAME_CONTENT, MEGASTRUCTURE_DROP, objectFootprintSize, STOREY_STEPS, type WorldObjectDefinition, type WorldObjectModel } from '@containment/shared';
 import { Object3D } from 'three';
 import { faceCountOf, UNITS_PER_TILE, type ModelData } from '../src/lowpoly/model.ts';
 import { PROPS } from '../src/lowpoly/props/index.ts';
@@ -8,8 +8,9 @@ import type { Prop, PropDesign, PropPart } from '../src/lowpoly/props/kit.ts';
 import { outlineOf, propGlow, propHeight } from '../src/lowpoly/props/outline.ts';
 import { GROWTH } from '../src/lowpoly/props/growth.ts';
 import { farPropKindOf } from '../src/render/far/farProps.ts';
-import { meshObject } from '../src/render/world/objectMeshes.ts';
+import { meshObject, propMeshes } from '../src/render/world/objectMeshes.ts';
 import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
+import { hitsBetween } from './support/rays.ts';
 
 const VARIANTS = 8;
 const OVERHANG = 0.4;
@@ -33,7 +34,8 @@ const DECK_DEPTH = 1.5;
 const SINK = 0.04;
 const FENCE_LINE = [-1.26, -0.7] as const;
 
-function depthAllowed({ model, deck }: WorldObjectDefinition): number {
+function depthAllowed({ model, deck, opensFloor }: WorldObjectDefinition): number {
+  if (opensFloor) return STOREY_STEPS * STEP_HEIGHT + SINK;
   if (FOUNDATIONS.has(model)) return MEGASTRUCTURE_DROP * STEP_HEIGHT + SINK;
   return deck ? DECK_DEPTH + SINK : SINK;
 }
@@ -166,6 +168,20 @@ test('nothing that should hang on a wall hangs in the air', () => {
       if (!object || object.furnishing?.mount !== 'free' || !hung.has(object.model)) continue;
       const beside = [[0, -1], [1, 0], [0, 1], [-1, 0]].some(([dx, dy]) => level.layout.tileAt({ x: position.x + dx!, y: position.y + dy! }) === 'wall');
       assert.ok(beside, instanceId + ' hangs in the air');
+    }
+  }
+});
+
+test('a flight of stairs is one and the same on the storey it leaves and the storey it reaches', () => {
+  const storey = STOREY_STEPS * STEP_HEIGHT;
+  const solidOf = (model: WorldObjectModel) => propMeshes(PROPS[model](0).base).solid;
+  const surface = (model: WorldObjectModel, from: number, x: number, z: number): number | undefined => hitsBetween(solidOf(model), [x, from, z], [x, from - storey - 0.5, z])[0]?.[1];
+  for (const [above, open] of [['stairs', [0.5]], ['stairsDown', [-0.5, 0.5]]] as const) {
+    for (const x of open) {
+      for (const z of [-1.2, -0.3, 0.2, 0.7, 1.2]) {
+        const [leaving, arriving] = [surface('stairsUp', storey + 0.05, x, z), surface(above, 0.05, x, z)];
+        assert.ok(leaving !== undefined && arriving !== undefined && Math.abs(leaving - storey - arriving) < 0.02, `${above} meets the flight below at ${x},${z}: ${leaving} and ${arriving}`);
+      }
     }
   }
 });

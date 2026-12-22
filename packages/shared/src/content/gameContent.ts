@@ -3,6 +3,7 @@ import { BLINK_QUEST, BLINK_DIALOGUES } from './span/quests/longBlink.ts';
 import { PIN, LOOP, IMPLANT_RECIPES, WAKE_STRIP, WAKE_RECIPE, CLINIC_CREATURES } from './span/spill.ts';
 import { FLOODLINE, SPILL, MERIDIAN_LEVELS, UNIT_THIRTEEN } from './span/meridian.ts';
 import { WASH_QUEST, WASH_DIALOGUES, NIGHT_PATCH, NIGHT_PATCH_RECIPE } from './span/quests/rinseRow.ts';
+import { CLIMB_OBJECTS } from './climbs.ts';
 import { FLOODLINE_DIALOGUES, LAST_PASSENGER, meridianQuest, coastDialogue } from './span/quests/meridian.ts';
 import { SHIPPED_CONTEXT } from './levels/shippedContext.ts';
 import type { StartingKit } from '../character/startingKit.ts';
@@ -108,7 +109,7 @@ function meridianStory(value: unknown): unknown {
 
 function buildGameContent(): GameContent {
   const districts = indexById([...SPAN_DISTRICTS.map((district) => ({ ...district, subtitle: corporateName(district.subtitle) })), ...MERIDIAN_DISTRICTS]);
-  const kit = [STORAGE_LOCKER, ...CITY_KIT_OBJECTS, ...LANDMARK_OBJECTS, ...TRANSIT_OBJECTS, ...SPAN_KIT.objects, ...WILD_KIT.objects, ...MEGASTRUCTURE_KIT.objects, ...SPAN_LIFTS, ...SPAN_RELICS, ...WARD_SPOTS, ...WARD_STATIONS, ...SPAN_QUEST_OBJECTS];
+  const kit = [STORAGE_LOCKER, ...CLIMB_OBJECTS, ...CITY_KIT_OBJECTS, ...LANDMARK_OBJECTS, ...TRANSIT_OBJECTS, ...SPAN_KIT.objects, ...WILD_KIT.objects, ...MEGASTRUCTURE_KIT.objects, ...SPAN_LIFTS, ...SPAN_RELICS, ...WARD_SPOTS, ...WARD_STATIONS, ...SPAN_QUEST_OBJECTS];
   const installed = buildInstallations(meridianKit(kit, districts.get(SPAWN_DISTRICT_ID)!.anchors!.start!));
   const assemblies: ReadonlyMap<AssemblyId, AssemblyDefinition> = indexById([...ASSEMBLIES, ...TRANSIT_ASSEMBLIES, ...installed.assemblies]);
   const levelIndex: LevelIndex = buildLevelIndex([OVERWORLD, ...BELOW_LEVELS, ...MERIDIAN_LEVELS.map((recipe) => recipe(SHIPPED_CONTEXT))], districts, assemblies);

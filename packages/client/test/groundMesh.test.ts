@@ -329,3 +329,17 @@ test('litter lies on the ground, off the tiles that are taken', () => {
   const bare = buildFloorScatter(layout, whole(layout), () => true);
   assert.equal(bare.solid, null);
 });
+
+test('a floor stops at the hole a stairway leaves in it, and lies closed everywhere else', () => {
+  const room = Array.from({ length: 5 }, () => Array.from({ length: 6 }, (): TileKindId => 'boards'));
+  const open = ({ x, y }: TilePoint): boolean => (x === 2 || x === 3) && y >= 1 && y <= 3;
+  const layout: OwnedLayout = { ...layoutOf(room), aloft: true, storey: 1, opensAt: open };
+  const triangles = trianglesOf(buildGround(layout, whole(layout)).solid);
+  for (let y = 0; y < 5; y++) {
+    for (let x = 0; x < 6; x++) {
+      for (const [dx, dy] of [[0, 0], [0.4, 0.4], [-0.4, 0.4], [-0.4, -0.4]] as const) {
+        assert.equal(heightsUnder(triangles, x + dx, y + dy).length > 0, !open({ x, y }), `the floor at ${x + dx},${y + dy}`);
+      }
+    }
+  }
+});

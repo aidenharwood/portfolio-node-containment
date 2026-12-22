@@ -350,7 +350,7 @@ export function markGround(sheets: GroundSheets, layout: OwnedLayout, region: Ti
   for (let ty = region.y; ty < region.y + region.height; ty++) {
     for (let tx = region.x; tx < region.x + region.width; tx++) {
       const kind = layout.tileAt({ x: tx, y: ty });
-      if (TILE_KINDS[kind].structure !== 'floor') continue;
+      if (TILE_KINDS[kind].structure !== 'floor' || layout.opensAt?.({ x: tx, y: ty })) continue;
       if (kind === 'door') markThreshold(sheets, layout, tx, ty);
       else if (city) markCity(sheets, layout, kind, tx, ty);
       else if (kind === 'plating') markPlating(sheets, layout, tx, ty);
