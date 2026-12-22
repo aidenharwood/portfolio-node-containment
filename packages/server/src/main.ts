@@ -1,6 +1,5 @@
-import { Kitefall } from './kitefall.ts';
 import { createServer } from 'node:http';
-import { buildGameContent, findContentIssues, GAME_CONTENT, type GameContent, type Realm } from '@containment/shared';
+import { findContentIssues, GAME_CONTENT } from '@containment/shared';
 import { AccountRepository } from './auth/accountRepository.ts';
 import { AuthService } from './auth/authService.ts';
 import { LoginThrottle } from './auth/loginThrottle.ts';
@@ -16,8 +15,7 @@ import { openDatabase } from './persistence/database.ts';
 import { MarketRepository } from './persistence/marketRepository.ts';
 import { startTickTimer } from './tickTimer.ts';
 
-const original = buildGameContent('span');
-const contentIssues = [...findContentIssues(original), ...findContentIssues(GAME_CONTENT)];
+const contentIssues = findContentIssues(GAME_CONTENT);
 if (contentIssues.length > 0) {
   console.error('Game content failed validation:\n' + contentIssues.map((issue) => `  - ${issue}`).join('\n'));
   process.exit(1);
@@ -28,26 +26,16 @@ const database = openDatabase(config.databasePath);
 
 const sessions = new SessionRepository(database, config.sessionLifetimeMs);
 const auth = new AuthService(new AccountRepository(database), sessions, new LoginThrottle());
-function openRealm(realm: Realm, content: GameContent) {
-  const characters = new CharacterService(new CharacterRepository(database, content, realm), content, config.maxCharactersPerAccount);
-  const gameplay = new Gameplay(content, characters, {
-    tickMs: config.tickMs,
-    autosaveIntervalMs: config.autosaveIntervalMs,
-    market: new MarketRepository(database, realm),
-  });
-  const router = new MessageRouter(auth, characters, gameplay, new Kitefall(database));
-  return { router, gameplay };
-}
-
-const span = openRealm('span', original);
-const breakwater = openRealm('breakwater', GAME_CONTENT);
-const httpServer = createServer(createStaticFileHandler(config.clientDistPath));
-attachWebSocketGateway(httpServer, span.router, breakwater.router);
-
-const stopTicking = startTickTimer(config.tickMs, () => {
-  span.gameplay.tick();
-  breakwater.gameplay.tick();
+const characters = new CharacterService(new CharacterRepository(database, GAME_CONTENT), GAME_CONTENT, config.maxCharactersPerAccount);
+const gameplay = new Gameplay(GAME_CONTENT, characters, {
+  tickMs: config.tickMs,
+  autosaveIntervalMs: config.autosaveIntervalMs,
+  market: new MarketRepository(database),
 });
+const httpServer = createServer(createStaticFileHandler(config.clientDistPath));
+attachWebSocketGateway(httpServer, new MessageRouter(auth, characters, gameplay));
+
+const stopTicking = startTickTimer(config.tickMs, () => gameplay.tick());
 sessions.purgeExpired();
 
 httpServer.listen(config.port, () => {
@@ -56,8 +44,7 @@ httpServer.listen(config.port, () => {
 
 function shutdown(): void {
   stopTicking();
-  span.gameplay.saveAll();
-  breakwater.gameplay.saveAll();
+  gameplay.saveAll();
   database.close();
   process.exit(0);
 }

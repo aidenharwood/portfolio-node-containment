@@ -1,4 +1,3 @@
-import type { Realm } from '@containment/shared';
 import { emptyContractLedger, maxIntegrityFor, normalizeAppearance, normalizeSkills, settleHoldings, type AccountId, type FriendEntry, type CharacterId, type CharacterRecord, type EquipmentState, type GameContent, type ItemId, type ItemStack } from '@containment/shared';
 import { withStartingQuest } from './characterFactory.ts';
 import { restoreLocation, storeLocation } from './storedLocation.ts';
@@ -31,25 +30,23 @@ function parseRecord(json: string, content: GameContent): CharacterRecord {
 }
 
 export class CharacterRepository {
-  private readonly table: 'characters' | 'breakwater_characters';
   private readonly database: Database;
   private readonly content: GameContent;
 
-  constructor(database: Database, content: GameContent, realm: Realm = 'span') {
-    this.table = realm === 'breakwater' ? 'breakwater_characters' : 'characters';
+  constructor(database: Database, content: GameContent) {
     this.database = database;
     this.content = content;
   }
 
   listForAccount(accountId: AccountId): CharacterRecord[] {
     const rows = this.database
-      .prepare(`SELECT record FROM ${this.table} WHERE account_id = ? ORDER BY created_at`)
+      .prepare(`SELECT record FROM breakwater_characters WHERE account_id = ? ORDER BY created_at`)
       .all(accountId) as { record: string }[];
     return rows.map((row) => parseRecord(row.record, this.content));
   }
 
   countForAccount(accountId: AccountId): number {
-    const row = this.database.prepare(`SELECT COUNT(*) AS total FROM ${this.table} WHERE account_id = ?`).get(accountId) as {
+    const row = this.database.prepare(`SELECT COUNT(*) AS total FROM breakwater_characters WHERE account_id = ?`).get(accountId) as {
       total: number;
     };
     return row.total;
@@ -57,34 +54,34 @@ export class CharacterRepository {
 
   findOwned(accountId: AccountId, characterId: CharacterId): CharacterRecord | null {
     const row = this.database
-      .prepare(`SELECT record FROM ${this.table} WHERE id = ? AND account_id = ?`)
+      .prepare(`SELECT record FROM breakwater_characters WHERE id = ? AND account_id = ?`)
       .get(characterId, accountId) as { record: string } | undefined;
     return row ? parseRecord(row.record, this.content) : null;
   }
 
   findEntryByName(name: string): FriendEntry | null {
-    const row = this.database.prepare(`SELECT id, name FROM ${this.table} WHERE name = ?`).get(name) as { id: string; name: string } | undefined;
+    const row = this.database.prepare(`SELECT id, name FROM breakwater_characters WHERE name = ?`).get(name) as { id: string; name: string } | undefined;
     return row ? { characterId: row.id, name: row.name } : null;
   }
 
   isNameTaken(name: string): boolean {
-    return this.database.prepare(`SELECT 1 FROM ${this.table} WHERE name = ?`).get(name) !== undefined;
+    return this.database.prepare(`SELECT 1 FROM breakwater_characters WHERE name = ?`).get(name) !== undefined;
   }
 
   insert(record: CharacterRecord): void {
     this.database
-      .prepare(`INSERT INTO ${this.table} (id, account_id, name, record, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`)
+      .prepare(`INSERT INTO breakwater_characters (id, account_id, name, record, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`)
       .run(record.id, record.accountId, record.name, this.serialize(record), record.createdAt, Date.now());
   }
 
   delete(accountId: AccountId, characterId: CharacterId): boolean {
-    const result = this.database.prepare(`DELETE FROM ${this.table} WHERE id = ? AND account_id = ?`).run(characterId, accountId);
+    const result = this.database.prepare(`DELETE FROM breakwater_characters WHERE id = ? AND account_id = ?`).run(characterId, accountId);
     return Number(result.changes) > 0;
   }
 
   save(record: CharacterRecord): void {
     this.database
-      .prepare(`UPDATE ${this.table} SET record = ?, updated_at = ? WHERE id = ?`)
+      .prepare(`UPDATE breakwater_characters SET record = ?, updated_at = ? WHERE id = ?`)
       .run(this.serialize(record), Date.now(), record.id);
   }
 

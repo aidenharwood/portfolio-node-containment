@@ -4,7 +4,6 @@ import { facilityPoints, facilityTile, paintFacilityRoute } from './facilityMap.
 import { MAP_AMBER, MAP_CYAN, MAP_TILES } from './mapPalette.ts';
 import { heightShade, shadeHex } from './heightShade.ts';
 import {
-  CLIENT_REALM,
   FLOODLINE,
   innermostArea,
   countItem,
@@ -223,7 +222,7 @@ export class WorldMap {
       this.element,
       h('header', { className: 'world-map-bar' },
         h('div', { className: 'world-map-title' },
-          h('h3', {}, CLIENT_REALM === 'breakwater' ? (transit ? 'New Meridian Transit' : 'New Meridian') : (transit ? 'Span Transit' : 'The Span')),
+          h('h3', {}, transit ? 'New Meridian Transit' : 'New Meridian'),
           h('p', { className: 'world-map-hint' }, hint),
         ),
         this.levelPicker(shown, objectives),

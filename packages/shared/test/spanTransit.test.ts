@@ -1,21 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findTramIssues, buildGameContent, GAME_CONTENT, isStationKnown, tramStops, type TilePoint } from '../src/index.ts';
+import { findTramIssues, GAME_CONTENT, isStationKnown, tramStops, type TilePoint } from '../src/index.ts';
 
-const original = buildGameContent('span');
-const network = original.tram;
+const network = GAME_CONTENT.tram;
+const CITY_STATIONS = ['spill-station', 'floodline-station'];
 
-test('the Span Transit runs the Ring Line and the Spindle Funicular through six terminals', () => {
-  assert.deepEqual([...network.lines.keys()], ['ring-line', 'spindle-funicular']);
-  assert.equal(network.stations.size, 6);
-  assert.deepEqual(findTramIssues(original), []);
+test('two coast lines and the Night Express run through six coast terminals and two in the city', () => {
+  assert.deepEqual([...network.lines.keys()], ['ring-line', 'spindle-funicular', 'night-express']);
+  assert.equal(network.stations.size, 8);
   assert.deepEqual(findTramIssues(GAME_CONTENT), []);
-  for (const station of network.stations.values()) assert.equal(station.levelId, 'overworld', station.id);
+  for (const station of network.stations.values()) assert.equal(station.levelId, CITY_STATIONS.includes(station.id) ? 'floodline' : 'overworld', station.id);
 });
 
-test('a recruit knows only Kestrel Commons until they walk into another terminal', () => {
+test('a recruit knows only Lantern Quay and Floodline until they walk into another terminal', () => {
   const known = [...network.stations.keys()].filter((stationId) => isStationKnown(network, stationId, () => false));
-  assert.deepEqual(known, ['kestrel-commons-station']);
+  assert.deepEqual(known, ['kestrel-commons-station', 'floodline-station']);
+});
+
+test('the Night Express joins the city to the coast', () => {
+  assert.equal(tramStops(network, 'floodline-station', 'kestrel-commons-station'), 1);
+  assert.equal(tramStops(network, 'spill-station', 'kestrel-commons-station'), 2);
 });
 
 test('the Choir changes between the Ring Line and the Funicular', () => {

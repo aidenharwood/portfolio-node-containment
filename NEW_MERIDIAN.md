@@ -2,9 +2,9 @@
 
 MCorp runs the water, the trams and the agency that decides whether a person exists. In Block 12, twelve flats share a ration scanner. Tonight it recognises thirteen tenants. The last one has your eyes.
 
-[Play New Meridian](https://containment.aidenharwood.uk/?world=meridian) · [Play the original Span](https://containment.aidenharwood.uk/?world=span)
+[Play New Meridian](https://containment.aidenharwood.uk/)
 
-![Floodline at street level](packages/client/public/meridian.webp)
+![Floodline at street level](docs/visuals/meridian/street.webp)
 
 ## A city you can cross on foot
 
@@ -48,7 +48,7 @@ Return to Block 12 and run the same scan again. The tenant count changes. Nia un
 
 Four cargo launches circle Floodline between the channel markers. The far bank and moving vessels are scenery. Board the riverbus at the south pier to travel.
 
-The Outer Reach is the pre-existing coast, accessible during city construction. The original Span keeps its own roster and market. Retired surface locations resume at Block 12. Existing waterworks quest steps, personal seals, equipment, skills and coast progress carry over. Former Breakwater links still open New Meridian.
+The Outer Reach is the pre-existing coast, accessible during city construction. Retired surface locations resume at Block 12. Existing waterworks quest steps, personal seals, equipment, skills and coast progress carry over. New Meridian is the only world, so old `?world=` links all open it. Its operatives and orders are stored in the `breakwater_characters` and `breakwater_orders` tables. The `characters`, `market_orders` and `kitefall` tables hold saves from the retired Span and Kitefall worlds; nothing reads them, and no migration drops them.
 
 ## Playable now · The Spill
 

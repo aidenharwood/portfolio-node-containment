@@ -1,6 +1,7 @@
 import type { CharacterAppearance, Uniform } from '../../character/appearance.ts';
 import type { DialogueDefinition } from '../../dialogue/dialogue.ts';
 import type { ShopDefinition } from '../../economy/shop.ts';
+import type { NpcId } from '../../ids.ts';
 import type { NpcDefinition } from '../../world/entities.ts';
 import type { RegionDefinition } from '../../world/region.ts';
 import { NIGHT_PATCH } from './quests/rinseRow.ts';
@@ -163,11 +164,9 @@ const cityResidents = [...RESIDENTS, ...neighbours].map(resident => {
   const shop = localShops[resident.id];
   return shop ? { ...resident, shop } : resident;
 });
-export const MERIDIAN_NPCS = cityResidents.map(npc);
-export const MERIDIAN_BASE_DIALOGUES = cityResidents.map(say);
-export const SPAN_NPCS: readonly NpcDefinition[] = RESIDENTS.map(npc);
-
-export const SPAN_BASE_DIALOGUES: readonly DialogueDefinition[] = RESIDENTS.map(say);
+export const MERIDIAN_NPCS: readonly NpcDefinition[] = cityResidents.map(npc);
+export const MERIDIAN_BASE_DIALOGUES: readonly DialogueDefinition[] = cityResidents.map(say);
+export const COAST_RESIDENT_IDS: readonly NpcId[] = RESIDENTS.map(({ id }) => id);
 
 type Listing = readonly [itemId: string, price: number, afterQuest?: string];
 
@@ -184,7 +183,7 @@ const RATIONS: readonly Listing[] = [['rag-bundle', 4], ['smoked-eel', 8], ['gre
 
 const scrapArmoury = store('kestrel-armoury', 'Salvage Works', 'Scrap issue. Earn the rest.', [['scrap-shock-baton', 30], ['scrap-monoblade', 45], ['scrap-power-hammer', 60], ['scrap-coil-pistol', 40], ['scrap-pulse-carbine', 60], ['scrap-psi-focus', 40], ['scrap-helmet', 40], ['scrap-carapace', 70], ['scav-hood', 30], ['static-crown', 40]]);
 
-export const SPAN_SHOPS: readonly ShopDefinition[] = [
+const COAST_SHOPS: readonly ShopDefinition[] = [
   CONTRACTS_OFFICE,
   store('kestrel-stores', 'Fish Exchange', 'Sign for it.', [...RATIONS, ['scrap-metal', 4], ['scrap-shock-baton', 30], ['scrap-coil-pistol', 40], ['scrap-psi-focus', 40]]),
   scrapArmoury,
@@ -226,7 +225,7 @@ export const SPAN_REGIONS: readonly RegionDefinition[] = [
 // The nearby counter is cheaper than a pre-packed dose. BOLT accepts
 // materials only, so equipment still goes to Bo for appraisal.
 export const MERIDIAN_SHOPS: readonly ShopDefinition[] = [
-  ...SPAN_SHOPS,
+  ...COAST_SHOPS,
   store('pin-optics', 'PIN · Ro’s optics', 'One careful owner. Keep dry for 24 hours.', [['steady-pin',32],['copper-wire',9]],false),
   store('loop-audio', 'LOOP · Jax’s implants', 'Cash only. No serials. No voices.', [['quiet-loop',32],['scrap-plating',11]],false),
   store('night-doses', 'Night dispensary', 'Night stock requires clearance from Bed 08.', [
