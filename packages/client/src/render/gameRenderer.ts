@@ -843,7 +843,7 @@ export class GameRenderer {
     } else if (hover.kind === 'object') {
       const origin = objectModelOrigin(hover.placement, hover.definition);
       ring.position.set(origin.x, this.groundOf(hover.placement.position.x, hover.placement.position.y) + 0.025, origin.z);
-      ring.scale.setScalar(1.45 * (hover.definition.modelScale ?? 1));
+      ring.scale.setScalar(Math.hypot(hover.definition.footprint?.width ?? 1, hover.definition.footprint?.height ?? 1));
       ring.visible = true;
     } else {
       ring.position.set(hover.tile.x, this.groundOf(hover.tile.x, hover.tile.y) + 0.025, hover.tile.y);

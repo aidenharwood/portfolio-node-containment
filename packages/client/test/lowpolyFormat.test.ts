@@ -13,7 +13,8 @@ import { meshModel, PRIORITY_LIFT } from '../src/lowpoly/meshing.ts';
 import { faceCountOf, FACE_FLAT, FACE_GLOW, UNITS_PER_TILE, vertexCountOf, type ModelData } from '../src/lowpoly/model.ts';
 import { changedGroups, Pack, PackWriter } from '../src/lowpoly/pack.ts';
 import { streetTerrain } from '../src/lowpoly/places.ts';
-import { SAMPLE_GROUNDS, SAMPLE_OBJECTS, SAMPLE_TEXTURES } from '../src/lowpoly/samples.ts';
+import { SAMPLE_GROUNDS, SAMPLE_OBJECTS } from '../src/lowpoly/samples.ts';
+import { SURFACES } from '../src/lowpoly/surfaces.ts';
 import { HUMANOID } from '../src/lowpoly/figure.ts';
 import { ANIMATION_SAMPLES } from '../src/lowpoly/stance.ts';
 import { decodeTerrain, encodeTerrain, shapeForCorners } from '../src/lowpoly/terrain.ts';
@@ -172,7 +173,7 @@ test('config records come back from their bytes', () => {
   const objects = encodeObjects(SAMPLE_OBJECTS);
   assert.deepEqual(encodeObjects(decodeObjects(objects)), objects);
   assert.deepEqual(decodeObjects(objects).map((object) => object.name), SAMPLE_OBJECTS.map((object) => object.name));
-  for (const texture of SAMPLE_TEXTURES) {
+  for (const texture of SURFACES) {
     const bytes = encodeTexture(texture);
     assert.deepEqual(encodeTexture(decodeTexture(bytes)), bytes, texture.name);
   }

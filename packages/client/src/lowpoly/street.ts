@@ -267,7 +267,7 @@ const PODS: readonly (readonly (Neon | null)[])[] = [
   ['dimCyan', 'dimWarm', null, 'dimPink'],
 ];
 
-function pod(b: ModelBuilder, [x, y]: Pair, z: number, glow: Neon | null, seed: number): void {
+export function pod(b: ModelBuilder, [x, y]: Pair, z: number, glow: Neon | null, seed: number): void {
   moulded(b, chamfered([x, y], [1.06, 1.06], 0.2), z, z + 0.34, 0.07, seed % 3 === 0 ? PLUM : seed % 3 === 1 ? GREY : BLUE);
   const face = south(x, y, z + 0.34);
   decal(b, face, chamfered([0, 0.05], [0.76, 0.62], 0.15), glow ? lit(glow) : of('glass'), LIFT);
@@ -281,7 +281,7 @@ function pod(b: ModelBuilder, [x, y]: Pair, z: number, glow: Neon | null, seed: 
   patch(b, face, [0, -0.4], [0.42, 0.045], of('graphiteDeep'), LIFT);
 }
 
-function roller(b: ModelBuilder, panel: Panel, [wide, tall]: Pair, hue: Parameters<typeof skin>[1]): void {
+export function roller(b: ModelBuilder, panel: Panel, [wide, tall]: Pair, hue: Parameters<typeof skin>[1]): void {
   patch(b, quarter(panel), [0, 0], [tall, wide], skin('corrugated', hue, 1), LIFT);
   patch(b, panel, [0, -tall / 2 + 0.05], [wide, 0.1], of('graphiteDeep'), LIFT * 2);
 }

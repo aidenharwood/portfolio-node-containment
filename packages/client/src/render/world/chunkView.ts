@@ -30,6 +30,7 @@ import { LiquidSurface, STILLWATER_WATER, WATER_PALETTE } from './liquidSurface.
 import { decalsForLevel } from './floorDecals.ts';
 import { BEAM_GEOMETRY, createLightBeam } from './lightBeams.ts';
 import { DecorMerger, OBJECT_FACING_YAW, objectGround, objectModelOrigin, occupiedTiles, scatterMeshes, type ChunkObjects, type IndexedPlacement } from './chunkObjects.ts';
+import { OBJECT_MATERIALS } from './objectMaterials.ts';
 import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectAnimation, type ObjectFacts } from './objectMeshes.ts';
 import { freezeMatrices } from './frozenMatrices.ts';
 import { releaseArraysOnUpload } from './releasedArrays.ts';
@@ -132,7 +133,7 @@ const PICK_PROXY_MATERIAL = new MeshBasicMaterial({ visible: false });
 const PICK_PROXY_MIN_HEIGHT = 0.9;
 const PICK_PROXY_PAD = 0.15;
 const UP = new Vector3(0, 1, 0);
-const SHADOW_MIN_VOXELS = 3;
+const SHADOW_MIN_HEIGHT = 0.18;
 const SCONCE_MESH_CACHE = new Map<boolean, VoxelMeshes>();
 
 export class ChunkView {
@@ -421,15 +422,15 @@ export class ChunkView {
     group.position.set(origin.x, ground, origin.z);
     group.scale.setScalar(scale);
     group.rotation.y = OBJECT_FACING_YAW[placement.facing ?? 'south'];
-    group.add(createVoxelObject(parts.base));
+    group.add(createVoxelObject(parts.base, { materials: OBJECT_MATERIALS }));
     const animated = parts.animated.flatMap((meshes, at) => {
-      const part = createVoxelObject(meshes, { castShadow: false });
+      const part = createVoxelObject(meshes, { castShadow: false, materials: OBJECT_MATERIALS });
       group.add(part);
       const animate = animations[at];
       return animate ? [{ part, animate }] : [];
     });
     group.userData.pick = { kind: 'object', instanceId: placement.instanceId };
-    const height = facts.heightVoxels * MODEL_VOXEL_SIZE * scale;
+    const height = facts.height * scale;
     if (definition.interactions.length > 0) group.add(this.pickProxy(definition, height, scale));
 
     const objectiveRing = new Mesh(OBJECTIVE_RING_GEOMETRY, this.ringMaterial);
@@ -451,12 +452,11 @@ export class ChunkView {
 
   private addFootprint(definition: WorldObjectDefinition, facts: ObjectFacts, placement: ObjectPlacement, origin: { x: number; z: number }, ground: number, scale: number): void {
     const box = facts.footing;
-    if (!box || definition.door || facts.heightVoxels < SHADOW_MIN_VOXELS) return;
+    if (!box || definition.door || facts.height < SHADOW_MIN_HEIGHT) return;
     const yaw = OBJECT_FACING_YAW[placement.facing ?? 'south'];
-    const size = MODEL_VOXEL_SIZE * scale;
-    const centre = new Vector3((box.min[0] + box.max[0]) / 2, 0, (box.min[2] + box.max[2]) / 2).multiplyScalar(size).applyAxisAngle(UP, yaw);
-    const across = (box.max[0] - box.min[0]) * size;
-    const along = (box.max[2] - box.min[2]) * size;
+    const centre = new Vector3((box.min[0] + box.max[0]) / 2, 0, (box.min[1] + box.max[1]) / 2).multiplyScalar(scale).applyAxisAngle(UP, yaw);
+    const across = (box.max[0] - box.min[0]) * scale;
+    const along = (box.max[1] - box.min[1]) * scale;
     const turned = Math.abs(Math.sin(yaw)) > 0.5;
     this.footprints.push({ x: origin.x + centre.x, y: ground, z: origin.z + centre.z, width: turned ? along : across, depth: turned ? across : along });
   }
@@ -464,7 +464,7 @@ export class ChunkView {
   private addObjectLight(definition: WorldObjectDefinition, placement: ObjectPlacement, origin: { x: number; z: number }, ground: number, facts: ObjectFacts, scale: number, seed: number): void {
     const { glow } = facts;
     if (!definition.light && !glow) return;
-    const local = glow ? new Vector3(...glow.centre) : new Vector3(0, facts.heightVoxels * MODEL_VOXEL_SIZE + 0.2, 0);
+    const local = glow ? new Vector3(...glow.centre) : new Vector3(0, facts.height + 0.2, 0);
     const position = local.multiplyScalar(scale).applyAxisAngle(UP, OBJECT_FACING_YAW[placement.facing ?? 'south']).add(new Vector3(origin.x, ground, origin.z));
     if (definition.light) {
       this.lights.push({ position, color: hex(definition.light.color), intensity: definition.light.intensity, radius: definition.light.radius, flicker: definition.light.flicker ?? false, seed });
@@ -477,7 +477,7 @@ export class ChunkView {
   private buildDecor(band: number): void {
     const merged = this.received ? this.received.decor.find((entry) => entry.band === band)?.meshes : this.decor.take(band);
     if (!merged) return;
-    const decor = createVoxelObject(merged);
+    const decor = createVoxelObject(merged, { materials: OBJECT_MATERIALS });
     decor.name = 'decor';
     this.root.add(decor);
   }

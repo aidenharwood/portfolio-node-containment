@@ -1,5 +1,6 @@
 import type { WorldObjectModel } from '@containment/shared';
 import type { Object3D } from 'three';
+import type { DesignedModel } from '../../lowpoly/props/index.ts';
 import { jitter, noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE } from '../voxel/voxelKinds.ts';
 import { VoxelModel } from '../voxel/voxelModel.ts';
@@ -34,6 +35,8 @@ const placeholder: ObjectBuilder = () => {
   return { base: model, animated: [], heightVoxels: PLACEHOLDER_HEIGHT + 1 };
 };
 
-const BUILDERS: Readonly<Record<WorldObjectModel, ObjectBuilder>> = { placeholder, ...CITY_BUILDERS, ...TRANSIT_BUILDERS, ...MEGA_BUILDERS, ...NATURE_BUILDERS, ...STREET_BUILDERS, ...CONTAINMENT_BUILDERS, ...QUEST_PROP_BUILDERS };
+type VoxelObjectModel = Exclude<WorldObjectModel, DesignedModel>;
 
-export const buildObjectModel = (model: WorldObjectModel, seed: number): ObjectModelParts => BUILDERS[model](seed);
+const BUILDERS: Readonly<Record<VoxelObjectModel, ObjectBuilder>> = { placeholder, ...CITY_BUILDERS, ...TRANSIT_BUILDERS, ...MEGA_BUILDERS, ...NATURE_BUILDERS, ...STREET_BUILDERS, ...CONTAINMENT_BUILDERS, ...QUEST_PROP_BUILDERS };
+
+export const buildObjectModel = (model: WorldObjectModel, seed: number): ObjectModelParts => BUILDERS[model as VoxelObjectModel](seed);
