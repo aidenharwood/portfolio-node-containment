@@ -1,12 +1,12 @@
 import type { TilePoint } from '@containment/shared';
-import type { Neon } from '../../lowpoly/scenery.ts';
-import { signWidth } from '../../lowpoly/walls/rooftop.ts';
+import { spaced } from '../../lowpoly/lettering.ts';
+import { SIGN_LETTER } from '../../lowpoly/wallSet.ts';
 import type { Turn } from './batchSheet.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import type { RoofBuilding } from './roofs.ts';
 import { exposureAt, OUTWARD, SIDES } from './wallFaces.ts';
 
-export const SIGN_LIGHTS = { cyan: 0x12daff, pink: 0xff217d, amber: 0xff9c26, violet: 0x9c52ff } as const satisfies Partial<Record<Neon, number>>;
+export const SIGN_LIGHTS = { cyan: 0x12daff, pink: 0xff217d, amber: 0xff9c26, violet: 0x9c52ff } as const;
 
 export type SignNeon = keyof typeof SIGN_LIGHTS;
 
@@ -27,6 +27,9 @@ interface Front {
 
 const NEONS = Object.keys(SIGN_LIGHTS) as readonly SignNeon[];
 const MARGIN = 0.3;
+const BORDER = 0.4;
+
+export const signWidth = (text: string): number => spaced(text, SIGN_LETTER).width + BORDER;
 
 function nameOf({ places = [] }: OwnedLayout, { bounds }: RoofBuilding): string | null {
   let name: string | null = null;

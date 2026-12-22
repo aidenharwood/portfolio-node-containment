@@ -24,11 +24,6 @@ export interface ModelMesh {
   readonly triangles: number;
 }
 
-export interface MeshOptions {
-  readonly textured?: boolean;
-  readonly textureColour?: (texture: number) => number | undefined;
-}
-
 const FORM_LIGHT = new Vector3(-0.3, 0.72, 0.62).normalize();
 const FORM_AMBIENT = 0.72;
 const FORM_CONTRAST = 0.29;
@@ -124,8 +119,7 @@ export function textureCoordinates(model: ModelData, face: number): Float32Array
   return coordinates;
 }
 
-export function meshModel(model: ModelData, options: MeshOptions = {}): ModelMesh {
-  const textured = options.textured ?? true;
+export function meshModel(model: ModelData, textured = true): ModelMesh {
   const faces = faceCountOf(model);
   const faceNormal = faceNormals(model);
   const vertexNormal = smoothNormals(model, faceNormal);
@@ -133,7 +127,6 @@ export function meshModel(model: ModelData, options: MeshOptions = {}): ModelMes
   const buckets: Record<MeshLayer, number[]> = { solid: [], glow: [], glass: [] };
   for (let face = 0; face < faces; face++) buckets[layerOf(model, face)].push(face);
   const colour = new Color();
-  const tint = new Color();
   const build = (layer: MeshLayer): MeshPart | null => {
     const chosen = buckets[layer];
     if (chosen.length === 0) return null;
@@ -152,10 +145,8 @@ export function meshModel(model: ModelData, options: MeshOptions = {}): ModelMes
       const length = Math.hypot(nx, ny, nz) || 1;
       const lift = model.priority[face]! * PRIORITY_LIFT;
       const texture = model.texture[face]!;
-      const average = texture !== NO_TEXTURE ? options.textureColour?.(texture) : undefined;
       const sampled = textured && texture !== NO_TEXTURE && layer !== 'glow';
       linearOf(model.colour[face]!, colour);
-      if (!sampled && average !== undefined) colour.multiply(linearOf(average, tint));
       const uv = sampled ? textureCoordinates(model, face) : null;
       [model.a[face]!, model.b[face]!, model.c[face]!].forEach((vertex, corner) => {
         const at = slot * 3 + corner;

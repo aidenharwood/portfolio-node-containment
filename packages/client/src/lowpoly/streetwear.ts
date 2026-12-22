@@ -1,14 +1,15 @@
-import { mainSwaps } from './armour.ts';
-import { fist, footRow, sculpt, shaftRow, SLOT, type Tone } from './body.ts';
-import type { ModelBuilder, Paint, Point } from './builder.ts';
+import { SLOT } from './gearColours.ts';
+import type { Point } from './model.ts';
+import { JOINT } from './joints.ts';
+import { fist, footRow, shaftRow, type Tone } from './body.ts';
+import type { ModelBuilder, Paint } from './builder.ts';
 import { block, boxRing, casing, FRAME, hose, METAL, mount, OUTWARD, PALE, prism, toneBy, turned } from './cladding.ts';
-import { colourOf } from './colour.ts';
-import type { ColourSwaps, GearDefinition } from './config.ts';
+import type { EquipmentSlot } from '@containment/shared';
+import type { Covered } from './wearing.ts';
 import { earpiece, respirator } from './features.ts';
-import { ARM, armholeSeam, armRow, FRAMES, JOINT, LEG, legRow, limbOf, moved, shoulderRing, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Physique, type Row } from './frame.ts';
+import { ARM, armholeSeam, armRow, LEG, legRow, limbOf, moved, shoulderRing, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Row } from './frame.ts';
 import { barrel, curve, drawn, louvres, panelAt, patch, pipe, plate, spot, type Panel } from './hardware.ts';
-import type { ModelData } from './model.ts';
-import { AHEAD, BEHIND, GEAR_COLOUR, gearPaint, gripOf, headFit, headLine, onFront, type GearTone } from './plating.ts';
+import { AHEAD, BEHIND, gearPaint, gripOf, headFit, headLine, onFront, type GearTone } from './plating.ts';
 
 type Dye = { readonly slot: Tone } | GearTone;
 
@@ -366,8 +367,8 @@ function breacherHelmet(b: ModelBuilder, body: Frame): void {
 
 export interface Garment {
   readonly key: string;
-  readonly slot: GearDefinition['slot'];
-  readonly hides: GearDefinition['hides'];
+  readonly slot: EquipmentSlot;
+  readonly hides: readonly Covered[];
   readonly build: (b: ModelBuilder, body: Frame) => void;
 }
 
@@ -392,36 +393,3 @@ export const GARMENTS = {
 } as const satisfies Readonly<Record<string, Garment>>;
 
 export type GarmentName = keyof typeof GARMENTS;
-
-const NAMES = Object.keys(GARMENTS) as GarmentName[];
-const GARMENT_MODEL_BASE = 400;
-const GARMENT_BASE = 200;
-
-const garmentModel = (name: GarmentName, physique: Physique): number => GARMENT_MODEL_BASE + NAMES.indexOf(name) * 2 + (physique === 'female' ? 1 : 0);
-
-export const GARMENT_MODELS: readonly { readonly id: number; readonly name: string; readonly build: () => ModelData }[] = NAMES.flatMap((name) =>
-  (['male', 'female'] as const).map((physique) => ({ id: garmentModel(name, physique), name: `${GARMENTS[name].key} (${physique})`, build: () => sculpt((b) => GARMENTS[name].build(b, FRAMES[physique])) })),
-);
-
-interface Issue {
-  readonly name: GarmentName;
-  readonly glow: string;
-  readonly main?: string;
-}
-
-const WARDROBE = {
-  courier: [{ name: 'visor', glow: '#ffae2e' }, { name: 'shell', glow: '#ffae2e' }, { name: 'slingBag', glow: '#ffae2e', main: '#c0661c' }, { name: 'runners', glow: '#ffae2e' }],
-  medic: [{ name: 'medicCoat', glow: '#ff288f' }, { name: 'medPack', glow: '#ff288f' }, { name: 'runners', glow: '#ff288f' }],
-  fixer: [{ name: 'cutJacket', glow: '#c2f53a' }, { name: 'chromeArm', glow: '#c2f53a' }, { name: 'runners', glow: '#c2f53a' }],
-  guard: [{ name: 'cap', glow: '#35d6ff' }, { name: 'guardVest', glow: '#35d6ff', main: '#c8a21c' }, { name: 'runners', glow: '#35d6ff' }],
-} as const satisfies Readonly<Record<string, readonly Issue[]>>;
-
-const issues = Object.values(WARDROBE).flat() as readonly Issue[];
-
-export const GARMENT_DEFINITIONS: readonly GearDefinition[] = issues.map(({ name, glow, main }, index) => {
-  const { key, slot: worn, hides } = GARMENTS[name];
-  const recolour: ColourSwaps = [[GEAR_COLOUR.glow, colourOf(glow)], ...(main ? mainSwaps(main) : [])];
-  return { id: GARMENT_BASE + index, name: key, slot: worn, model: garmentModel(name, 'male'), femaleModel: garmentModel(name, 'female'), hides, recolour };
-});
-
-export const garmentsOf = (role: keyof typeof WARDROBE): readonly number[] => (WARDROBE[role] as readonly Issue[]).map((issue) => GARMENT_BASE + issues.indexOf(issue));

@@ -1,9 +1,12 @@
-import { fist, footRow, shaftRow, SLOT, trouserLegs } from './body.ts';
-import type { ModelBuilder, Point } from './builder.ts';
-import { ARM, armholeSeam, armRow, JOINT, LEG, legRow, limbOf, moved, shoulderRing, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Row } from './frame.ts';
+import { fist, footRow, shaftRow, trouserLegs } from './body.ts';
+import type { Point } from './model.ts';
+import { JOINT } from './joints.ts';
+import { SLOT } from './gearColours.ts';
+import type { ModelBuilder } from './builder.ts';
+import { ARM, armholeSeam, armRow, LEG, legRow, limbOf, moved, shoulderRing, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Row } from './frame.ts';
 import { barrel, curve, drawn, louvres, panelAt, patch, pipe, plate, stencil } from './hardware.ts';
 import { AHEAD, BEHIND, gearPaint, gripOf, headLine, inlay, loop, mix, shell, strip, type GearTone } from './plating.ts';
-import { armShift, boxRing, BRIGHT, toneBy, casing, chevrons, CLOTH, FRAME, hose, METAL, mount, OUTWARD, PALE, panelOn, cladLook, prism, SHELL, shifted, turned } from './cladding.ts';
+import { armShift, boxRing, BRIGHT, casing, chevrons, cladLook, CLOTH, FRAME, hose, METAL, mount, OUTWARD, PALE, panelOn, prism, SHELL, shifted, toneBy, turned } from './cladding.ts';
 
 export function hood(b: ModelBuilder, body: Frame): void {
   const line = (row: Row): Row => headLine(body, row);

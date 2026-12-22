@@ -1,20 +1,11 @@
-import {
-  ACESFilmicToneMapping,
-  DirectionalLight,
-  Group,
-  HemisphereLight,
-  PerspectiveCamera,
-  PointLight,
-  Scene,
-  SRGBColorSpace,
-  WebGLRenderer,
-} from 'three';
+import { ACESFilmicToneMapping, DirectionalLight, Group, HemisphereLight, PerspectiveCamera, PointLight, Scene, SRGBColorSpace, WebGLRenderer } from 'three';
+import { FIXED_COLOUR, GEAR_COLOUR } from '../lowpoly/gearColours.ts';
 import type { CharacterAppearance, ItemId } from '@containment/shared';
 import { CharacterRig } from './actors/characterRig.ts';
+import { library } from '../cache/library.ts';
 import { colourOf } from '../lowpoly/colour.ts';
 import { recolour } from '../lowpoly/model.ts';
-import { pedestalModel } from '../lowpoly/pedestal.ts';
-import { FIXED_COLOUR, GEAR_COLOUR } from '../lowpoly/plating.ts';
+import { PIECE } from '../lowpoly/wallSet.ts';
 import { plainModel } from './plainModel.ts';
 
 export interface PortraitSubject {
@@ -148,6 +139,8 @@ const PEDESTAL_LIGHT = '#13d4e8';
 const PEDESTAL_REAR = '#ff237d';
 
 const buildPedestal = (): Group =>
-  plainModel(recolour(pedestalModel(), new Map([[GEAR_COLOUR.glow, colourOf(PEDESTAL_LIGHT)], [FIXED_COLOUR.signal, colourOf(PEDESTAL_REAR)]])), { castShadow: false, receiveShadow: false });
+  plainModel(recolour(library().piece(PIECE.pedestal), new Map([[GEAR_COLOUR.glow, colourOf(PEDESTAL_LIGHT)], [FIXED_COLOUR.signal, colourOf(PEDESTAL_REAR)]])), { castShadow: false, receiveShadow: false });
 
-export const portraitStudio = new PortraitStudio();
+let studio: PortraitStudio | null = null;
+
+export const portraitStudio = (): PortraitStudio => (studio ??= new PortraitStudio());

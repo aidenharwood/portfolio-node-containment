@@ -1,10 +1,10 @@
 import type { ModelBuilder, Paint } from '../builder.ts';
+import { DOOR_HEAD, type WallStyle } from '../wallSet.ts';
 import { patch, slab, slabLook, type Finish } from '../hardware.ts';
 import { AMBER, bolted, chevronRow, cross, DARK, ENAMEL, floor, glint, GREY, LIFT, lit, of, SOFT, south, STEEL, STONE, type Neon } from '../scenery.ts';
 import { backing, crown, ink, ledge } from './face.ts';
 
-export const DOOR_HEAD = 2.25;
-export const JAMB_WIDTH = 0.08;
+const JAMB_WIDTH = 0.08;
 
 type Build = (b: ModelBuilder) => void;
 
@@ -68,7 +68,7 @@ const plaque: Build = (b) => {
 
 const wardCross: Build = (b) => cross(b, south(0, 2.62, 0), [0, 0], 0.26, of('teal'));
 
-export const DOOR_LOOKS = {
+export const DOOR_LOOKS: Readonly<Record<WallStyle, DoorLook>> = {
   cladding: { lintel: STEEL, wall: of('graphite'), rim: STEEL, rimOut: 0.07, jamb: STEEL, light: 'cyan', mark: plaque },
   blockwork: { lintel: STONE, wall: of('graphiteLight'), rim: STONE, rimOut: 0.07, jamb: STONE, light: 'warm' },
   brick: { lintel: STONE, wall: of('rustDeep'), rim: STONE, rimOut: 0.08, jamb: STONE, light: 'warm' },
@@ -78,5 +78,5 @@ export const DOOR_LOOKS = {
   clinic: { lintel: ENAMEL, wall: of('enamelDark'), rim: ENAMEL, rimOut: 0.08, jamb: ENAMEL, light: 'green', mark: wardCross },
   home: { lintel: DARK, wall: of('enamelDark'), rim: SOFT, rimOut: 0.06, jamb: DARK },
   shop: { lintel: DARK, wall: of('graphite'), rim: SOFT, rimOut: 0.06, jamb: DARK, light: 'pink' },
-} as const satisfies Readonly<Record<string, DoorLook>>;
+};
 

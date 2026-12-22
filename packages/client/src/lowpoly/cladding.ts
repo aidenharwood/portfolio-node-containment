@@ -1,4 +1,5 @@
-import type { ModelBuilder, Paint, Point } from './builder.ts';
+import type { ModelBuilder, Paint } from './builder.ts';
+import type { Point } from './model.ts';
 import { cross, dot, facingOf, fitting, hull, less, panelOf, pipe, plate, plateLook, slab, slabLook, spot, times, type Finish, type Panel, type PlateLook, type SlabLook, type Turning } from './hardware.ts';
 import type { Frame, Row } from './frame.ts';
 import { gearPaint, loop, mix, shell, type GearTone, type Shade } from './plating.ts';

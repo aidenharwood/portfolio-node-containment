@@ -1,9 +1,9 @@
+import type { CLINIC_FITTINGS, FLOOD_FITTINGS } from '../wallSet.ts';
 import type { ModelBuilder } from '../builder.ts';
 import { barrel, decal, disc, hoop, louvres, patch, pipe, ribbon, type Finish } from '../hardware.ts';
 import { bolted, cross, cuboid, DARK, ENAMEL, glint, GREY, LIFT, lit, of, run, slide, SOFT, south, STEEL, type Neon } from '../scenery.ts';
 import { script } from '../signage.ts';
-import { backing, crown, GLOWING, ink, ledge, moulding, post, SHINE, skirt, toned, type FaceLayer, type Opening } from './face.ts';
-import { openingOf, ribbonWindow, runKey, type WindowRun } from '../glazing.ts';
+import { backing, crown, GLOWING, ink, ledge, moulding, post, SHINE, skirt, toned, type Opening } from './face.ts';
 
 type Build = (b: ModelBuilder) => void;
 
@@ -16,7 +16,7 @@ const lampStrip = (b: ModelBuilder, y: number): void => {
   patch(b, south(-0.04, y + 0.07, 0.05), [0, 0], [0.78, 0.06], SHINE, LIFT);
 };
 
-const flood = (b: ModelBuilder, opening: Opening | null): void => {
+export const floodShell = (b: ModelBuilder, opening: Opening | null): void => {
   skirt(b, 0.5, 0.09, DARK);
   patch(b, south(0, 0.36, 0.09), [0, 0], [1, 0.05], GLOWING, LIFT);
   backing(b, 0.5, 2.8, of('graphiteDeep'), opening);
@@ -31,7 +31,7 @@ const flood = (b: ModelBuilder, opening: Opening | null): void => {
   crown(b, 2.72, 0.09, STEEL);
 };
 
-const FLOOD: Readonly<Record<string, Build>> = {
+export const FLOOD_BUILDS: Readonly<Record<(typeof FLOOD_FITTINGS)[number] | 'rib', Build>> = {
   rib: (b) => {
     cuboid(b, [0, 0, 0.02], [0.26, 2.98, 0.2], 0.03, SOFT);
     glint(b, south(0, 1.4, 0.12), [0, 0], [0.06, 1.2], 'cold');
@@ -68,7 +68,7 @@ const FLOOD: Readonly<Record<string, Build>> = {
   },
 };
 
-const clinic = (b: ModelBuilder, opening: Opening | null): void => {
+export const clinicShell = (b: ModelBuilder, opening: Opening | null): void => {
   skirt(b, 0.2, 0.06, DARK);
   backing(b, 0.2, 2.8, of('graphite'), opening);
   bolted(b, south(0, 0.66, 0), [0, 0], [0.98, 0.88], 0.045, 0.02, GLAZED);
@@ -79,7 +79,7 @@ const clinic = (b: ModelBuilder, opening: Opening | null): void => {
   crown(b, 2.72, 0.08, ENAMEL);
 };
 
-const CLINIC: Readonly<Record<string, Build>> = {
+export const CLINIC_BUILDS: Readonly<Record<(typeof CLINIC_FITTINGS)[number], Build>> = {
   rail: (b) => {
     pipe(b, [[-0.5, 0.95, 0.13], [0.5, 0.95, 0.13]], { radius: 0.03, sides: 5, paint: of('steelLight') });
     for (const x of [-0.3, 0.3]) cuboid(b, [x, 0.92, 0.07], [0.05, 0.05, 0.14], 0, STEEL);
@@ -112,25 +112,5 @@ const CLINIC: Readonly<Record<string, Build>> = {
     louvres(b, bolted(b, south(0, 2.12, 0.045), [0, 0], [0.5, 0.2], 0.03, 0.01, SOFT), [0, 0], [0.4, 0.12], 2, ink, LIFT);
   },
 };
-
-export interface WorksSpot {
-  readonly along: number;
-  readonly pick: number;
-  readonly detail: number;
-  readonly accent: number;
-  readonly window: WindowRun | null;
-}
-
-export function worksFace(clinical: boolean, { along, pick, detail, accent, window }: WorksSpot): FaceLayer[] {
-  const hole = window && openingOf('ribbon', window);
-  const layers: FaceLayer[] = [{ key: `${clinical ? 'clinic' : 'flood'}:${window ? runKey(window) : ''}`, build: (b) => (clinical ? clinic : flood)(b, hole), glow: accent }];
-  if (window) return [...layers, { key: `lookout:${clinical}:${runKey(window)}`, build: ribbonWindow(window, true, clinical ? ENAMEL : STEEL, false) }];
-  if (!clinical && ((along % 4) + 4) % 4 === 0) return [...layers, { key: 'flood:rib', build: FLOOD.rib! }];
-  if (pick >= 0.6) return layers;
-  const sets = clinical ? CLINIC : FLOOD;
-  const names = Object.keys(sets).filter((name) => name !== 'rib');
-  const name = names[Math.min(names.length - 1, Math.floor(detail * names.length))]!;
-  return [...layers, { key: `${clinical ? 'clinic' : 'flood'}:${name}`, build: sets[name]! }];
-}
 
 export const worksPost = (clinical: boolean): Build => (b) => post(b, 0.13, clinical ? GREY : DARK, 0.5, clinical ? null : 'cyan');

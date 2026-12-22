@@ -1,13 +1,13 @@
+import type { HOME_FITTINGS, SHOP_FITTINGS } from '../wallSet.ts';
 import type { ModelBuilder } from '../builder.ts';
 import { chamfered, decal, louvres, patch, pipe, slab, type Finish } from '../hardware.ts';
 import { paper } from '../props/parts.ts';
 import { bolted, cuboid, DARK, glint, GREY, LIFT, lit, of, outlined, screen, slide, SOFT, south, STEEL, under, type Hue } from '../scenery.ts';
 import { script } from '../signage.ts';
-import { ALONE, casement, openingOf, type OpeningName } from '../glazing.ts';
-import { backing, crown, ink, ledge, post, skirt, toned, type FaceLayer, type Opening } from './face.ts';
+import { backing, crown, ink, ledge, post, skirt, toned, type Opening } from './face.ts';
 
 type Build = (b: ModelBuilder) => void;
-export type RoomKind = 'home' | 'shop';
+type RoomKind = 'home' | 'shop';
 
 const GOODS: readonly (readonly [number, number, number, Hue])[] = [[-0.36, 0.14, 0.22, 'crimson'], [-0.2, 0.1, 0.16, 'enamelDeep'], [-0.02, 0.18, 0.13, 'tealLight'], [0.18, 0.09, 0.24, 'hazardDeep'], [0.34, 0.14, 0.18, 'blueLight']];
 
@@ -19,7 +19,7 @@ const shelfOf = (b: ModelBuilder, y: number, look: Finish, turned: boolean, shif
   }
 };
 
-const HOME: Readonly<Record<string, Build>> = {
+export const HOME_BUILDS: Readonly<Record<(typeof HOME_FITTINGS)[number], Build>> = {
   frames: (b) => {
     for (const [x, y, wide, tall, hue] of [[-0.2, 1.66, 0.36, 0.46, 'blueDeep'], [0.24, 1.56, 0.28, 0.3, 'rustDeep']] as const) {
       const frame = bolted(b, south(x, y, 0), [0, 0], [wide, tall], 0.035, 0.012, DARK);
@@ -59,7 +59,7 @@ const HOME: Readonly<Record<string, Build>> = {
   },
 };
 
-const SHOP: Readonly<Record<string, Build>> = {
+export const SHOP_BUILDS: Readonly<Record<(typeof SHOP_FITTINGS)[number], Build>> = {
   rack: (b) => {
     shelfOf(b, 1.1, STEEL, false);
     shelfOf(b, 1.52, STEEL, true);
@@ -91,7 +91,7 @@ const SHOP: Readonly<Record<string, Build>> = {
   vents: (b) => louvres(b, bolted(b, south(0, 1.9, 0), [0, 0], [0.76, 0.44], 0.05, 0.02, DARK), [0, 0], [0.62, 0.32], 4, of('graphiteLight'), LIFT),
 };
 
-const habShell = (b: ModelBuilder, opening: Opening | null): void => {
+export const homeShell = (b: ModelBuilder, opening: Opening | null): void => {
   skirt(b, 0.18, 0.04, DARK);
   backing(b, 0.18, 0.96, of('graphite'));
   for (const x of [-0.25, 0.25]) bolted(b, south(x, 0.57, 0), [0, 0], [0.47, 0.7], 0.035, 0.025, SOFT);
@@ -104,7 +104,7 @@ const habShell = (b: ModelBuilder, opening: Opening | null): void => {
   crown(b, 2.8, 0.06, SOFT);
 };
 
-const shopfit = (b: ModelBuilder, opening: Opening | null): void => {
+export const shopShell = (b: ModelBuilder, opening: Opening | null): void => {
   skirt(b, 0.2, 0.05, DARK);
   backing(b, 0.2, 2.8, toned('paintwork'), opening);
   if (!opening) {
@@ -116,25 +116,6 @@ const shopfit = (b: ModelBuilder, opening: Opening | null): void => {
   glint(b, south(0, 2.47, 0.04), [0, 0], [1, 0.05], 'pink', LIFT);
   crown(b, 2.8, 0.06, SOFT);
 };
-
-export interface RoomSpot {
-  readonly pick: number;
-  readonly detail: number;
-  readonly opening: OpeningName | null;
-}
-
-export function roomFace(kind: RoomKind, { pick, detail, opening }: RoomSpot): FaceLayer[] {
-  const hole = opening && openingOf(opening, ALONE, true);
-  const layers: FaceLayer[] = [{ key: `room:${kind}:${opening}`, build: (b) => (kind === 'home' ? habShell : shopfit)(b, hole) }];
-  const sets = kind === 'home' ? HOME : SHOP;
-  const names = Object.keys(sets);
-  if (opening) layers.push({ key: `room:casement:${opening}`, build: casement(opening, SOFT) });
-  else if (pick < (kind === 'home' ? 0.5 : 0.7)) {
-    const name = names[Math.min(names.length - 1, Math.floor(detail * names.length))]!;
-    layers.push({ key: `room:${kind}:${name}`, build: sets[name]! });
-  }
-  return layers;
-}
 
 export const ROOM_POSTS: Readonly<Record<RoomKind, Build>> = {
   home: (b) => post(b, 0.09, DARK, 0.2),

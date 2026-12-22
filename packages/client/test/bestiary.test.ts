@@ -7,6 +7,7 @@ import { strikeAt, type CreatureDesign, type Moment } from '../src/lowpoly/besti
 import { FACE_GLOW, faceCountOf, OPAQUE, UNITS_PER_TILE, vertexCountOf, type ModelData } from '../src/lowpoly/model.ts';
 import { jointMatrices, Pose } from '../src/lowpoly/pose.ts';
 import { CreatureRig } from '../src/render/actors/creatureRig.ts';
+import './support/cache.ts';
 
 const STILL: Moment = { time: 0, travelled: 0, pace: 0, strike: 0, hurt: 0, dying: 0 };
 const LOWEST = -0.06;

@@ -1,13 +1,13 @@
 import { isBuildingWall, TILE_KINDS, type TilePoint, type TileRect } from '@containment/shared';
-import type { Point } from '../../lowpoly/builder.ts';
-import { slabEdge } from '../../lowpoly/walls/edges.ts';
+import type { Point } from '../../lowpoly/model.ts';
+import { PIECE } from '../../lowpoly/wallSet.ts';
 import type { BatchSheet, Sheeting, Turn } from './batchSheet.ts';
 import { layWall } from './buildingWalls.ts';
 import { cityLook } from './cityGround.ts';
 import { layDoorway } from './doorFrames.ts';
 import { isEdge, layEdge, parapetStyleAt } from './edgePieces.ts';
 import { layGlass } from './glassWalls.ts';
-import { groundKindAt, hardLook, naturalColour, naturalOf, NATURAL_SLOT, GROUND_LAYERS } from './groundLooks.ts';
+import { GROUND_LAYERS, groundKindAt, hardLook, NATURAL_SLOT, naturalColour, naturalOf } from './groundLooks.ts';
 import type { Fitting, OwnedLayout } from './ownedLayout.ts';
 import { layRoof } from './roofMesh.ts';
 import { roofPlanOf } from './roofs.ts';
@@ -149,7 +149,7 @@ export function layShell(into: BatchSheet, street: OwnedLayout, storey: number, 
       if (!standing) continue;
       const style = parapetStyleAt(plane, x, y);
       SIDES.forEach((side, turn) => {
-        if (plane.tileAt({ x: x + OUTWARD[side][0], y: y + OUTWARD[side][1] }) === 'void') into.stamp(stampOf(`slab edge ${style}`, slabEdge(style)), { x, y: base, z: y, turn: turn as Turn, out: 0.5 });
+        if (plane.tileAt({ x: x + OUTWARD[side][0], y: y + OUTWARD[side][1] }) === 'void') into.stamp(stampOf(PIECE.slabEdge(style)), { x, y: base, z: y, turn: turn as Turn, out: 0.5 });
       });
     }
   }

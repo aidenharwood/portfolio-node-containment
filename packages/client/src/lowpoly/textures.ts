@@ -1,7 +1,6 @@
-import { ByteReader, ByteWriter } from '../cache/bytes.ts';
-import { colourOf, srgbBytesOf } from './colour.ts';
+import { srgbBytesOf } from './colour.ts';
+import { TEXTURE_HEIGHTS, TEXTURE_SIZE } from './textureIds.ts';
 
-export const TEXTURE_SIZE = 128;
 export const RAMP_LEVELS = 16;
 const LEVELLING_PASSES = 3;
 
@@ -26,7 +25,7 @@ export interface TextureDefinition {
 export interface TextureSprite {
   readonly ramp: readonly (readonly [number, number, number])[];
   readonly levels: Uint8Array;
-  readonly height: Uint8Array;
+  readonly heights: Uint8Array;
 }
 
 const fract = (value: number): number => value - Math.floor(value);
@@ -393,17 +392,17 @@ function rampOf(keys: readonly number[]): (readonly [number, number, number])[] 
 
 export function paintSprite(definition: TextureDefinition): TextureSprite {
   const levels = new Uint8Array(TEXTURE_SIZE * TEXTURE_SIZE);
-  const height = new Uint8Array(TEXTURE_SIZE * TEXTURE_SIZE);
+  const heights = new Uint8Array(TEXTURE_SIZE * TEXTURE_SIZE);
   for (let y = 0; y < TEXTURE_SIZE; y++) {
     for (let x = 0; x < TEXTURE_SIZE; x++) {
       const [shadeValue, heightValue] = sample(definition.pattern, (x + 0.5) / TEXTURE_SIZE, (y + 0.5) / TEXTURE_SIZE, definition.seed);
       const index = y * TEXTURE_SIZE + x;
       levels[index] = Math.round(clamp01(shadeValue) * (RAMP_LEVELS - 1));
-      height[index] = Math.round(clamp01(heightValue) * 255);
+      heights[index] = Math.round(clamp01(heightValue) * TEXTURE_HEIGHTS);
     }
   }
   const ramp = rampOf(definition.keys);
-  return { ramp: definition.mean === undefined ? ramp : levelled(ramp, levels, definition.mean), levels, height };
+  return { ramp: definition.mean === undefined ? ramp : levelled(ramp, levels, definition.mean), levels, heights };
 }
 
 const linearOfByte = (byte: number): number => (byte <= 10 ? byte / 255 / 12.92 : ((byte / 255 + 0.055) / 1.055) ** 2.4);
@@ -420,61 +419,4 @@ function levelled(ramp: TextureSprite['ramp'], levels: Uint8Array, mean: number)
     }
   }
   return linear.map((stop) => [byteOfLinear(stop[0]), byteOfLinear(stop[1]), byteOfLinear(stop[2])] as const);
-}
-
-export function spriteRgba(sprite: TextureSprite): Uint8Array {
-  const rgba = new Uint8Array(sprite.levels.length * 4);
-  sprite.levels.forEach((level, index) => {
-    const colour = sprite.ramp[level]!;
-    rgba[index * 4] = colour[0];
-    rgba[index * 4 + 1] = colour[1];
-    rgba[index * 4 + 2] = colour[2];
-    rgba[index * 4 + 3] = sprite.height[index]!;
-  });
-  return rgba;
-}
-
-export function averageColour(sprite: TextureSprite): number {
-  const counts = new Array<number>(RAMP_LEVELS).fill(0);
-  for (const level of sprite.levels) counts[level]!++;
-  const total = sprite.levels.length;
-  const channel = (slot: 0 | 1 | 2) => Math.round(counts.reduce((sum, count, level) => sum + count * sprite.ramp[level]![slot], 0) / total);
-  const hex = (channel(0) << 16) | (channel(1) << 8) | channel(2);
-  return colourOf(hex);
-}
-
-const SCROLL_STEPS = 256;
-const REPEAT_STEPS = 16;
-const MEAN_STEPS = 100;
-
-export function encodeTexture(definition: TextureDefinition): Uint8Array {
-  const writer = new ByteWriter();
-  writer.varint(definition.id);
-  writer.byte(TEXTURE_PATTERNS.indexOf(definition.pattern));
-  writer.varint(definition.seed);
-  writer.byte(definition.keys.length);
-  for (const key of definition.keys) writer.u16(key);
-  writer.varint(Math.round(definition.tilesPerRepeat * REPEAT_STEPS));
-  writer.signed(Math.round((definition.scroll?.[0] ?? 0) * SCROLL_STEPS));
-  writer.signed(Math.round((definition.scroll?.[1] ?? 0) * SCROLL_STEPS));
-  writer.byte(Math.round((definition.mean ?? 0) * MEAN_STEPS));
-  const name = new TextEncoder().encode(definition.name);
-  writer.varint(name.length);
-  writer.append(name);
-  return writer.finish();
-}
-
-export function decodeTexture(bytes: Uint8Array): TextureDefinition {
-  const reader = new ByteReader(bytes);
-  const id = reader.varint();
-  const pattern = TEXTURE_PATTERNS[reader.byte()];
-  if (!pattern) throw new Error('unknown texture pattern');
-  const seed = reader.varint();
-  const keys = Array.from({ length: reader.byte() }, () => reader.u16());
-  const tilesPerRepeat = reader.varint() / REPEAT_STEPS;
-  const scrollU = reader.signed() / SCROLL_STEPS;
-  const scrollV = reader.signed() / SCROLL_STEPS;
-  const mean = reader.byte() / MEAN_STEPS;
-  const name = new TextDecoder().decode(reader.take(reader.varint()));
-  return { id, name, pattern, seed, keys, tilesPerRepeat, ...(scrollU !== 0 || scrollV !== 0 ? { scroll: [scrollU, scrollV] as const } : {}), ...(mean > 0 ? { mean } : {}) };
 }

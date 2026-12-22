@@ -5,7 +5,7 @@ import { CreatureRig } from '../render/actors/creatureRig.ts';
 import type { EntityRig } from '../render/actors/entityRig.ts';
 import { playPart } from '../lowpoly/partMotion.ts';
 import { layeredObject } from '../render/surface/materials.ts';
-import { OBJECT_MATERIALS } from '../render/world/objectMaterials.ts';
+import { worldMaterials } from '../render/world/objectMaterials.ts';
 import { OBJECT_LIBRARY } from '../render/world/objectMeshes.ts';
 import type { PaletteEntry } from './editController.ts';
 
@@ -25,9 +25,9 @@ const objectGroup = (definition: WorldObjectDefinition, facing: Facing = 'south'
   const { base, animated } = OBJECT_LIBRARY.meshesOf(definition.model, 0);
   const parts = OBJECT_LIBRARY.partsOf(definition.model, 0);
   const group = new Group();
-  group.add(layeredObject(base, { materials: OBJECT_MATERIALS }));
+  group.add(layeredObject(base, { materials: worldMaterials().objects }));
   parts.forEach((part, index) => {
-    const shape = layeredObject(animated[index]!, { castShadow: false, materials: OBJECT_MATERIALS });
+    const shape = layeredObject(animated[index]!, { castShadow: false, materials: worldMaterials().objects });
     playPart(part, shape, 0, 0);
     group.add(shape);
   });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { WALL_TOP } from '../src/lowpoly/wallSet.ts';
 import { GAME_CONTENT, type ResolvedLevel, type WallMaterialId } from '@containment/shared';
-import { WALL_TOP } from '../src/lowpoly/walls/face.ts';
 import { BatchSheet } from '../src/render/world/batchSheet.ts';
 import { ownedLayoutOf, packStructure, planChunkStructure, unpackStructure } from '../src/render/world/chunkStructure.ts';
 import { decalsForLevel } from '../src/render/world/floorDecals.ts';
@@ -10,6 +10,7 @@ import { layRoof, type RoofScope } from '../src/render/world/roofMesh.ts';
 import { blockAt, roofPlanOf, segmentHitsBox, storeysOver, type RoofBuilding } from '../src/render/world/roofs.ts';
 import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
 import { Cast, planOf } from './support/rays.ts';
+import './support/cache.ts';
 
 const LETTER: Readonly<Record<WallMaterialId, string>> = { wall: '#', cladding: 'C', blockwork: 'Q', brick: 'K' };
 const PLAN = ['gggggggggggggggg', 'gWWWWWWWWWWgfffg', 'gW--------Wgf:fg', 'gW--------Wgf:fg', 'gW--------Wgf:fg', 'gW--------WgfDfg', 'gWWWWDDWWWWggggg', 'gggggggggggggggg'];

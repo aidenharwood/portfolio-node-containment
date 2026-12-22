@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { WorldObjectModel } from '@containment/shared';
+import { PHYSIQUES, type WorldObjectModel } from '@containment/shared';
 import { Archive, ArchiveWriter } from '../src/cache/archive.ts';
+import { builtPiece, HUMAN_CLIPS, PIECES } from '../models/people.ts';
+import { PIECES as PIECES_OF_THE_CITY } from '../models/pieces.ts';
 import { library } from '../src/cache/library.ts';
 import { decode, encode, flag, kinds, list, maybe, oneOf, real, record, row, signed, text, whole } from '../src/cache/schema.ts';
+import { HUMANOID } from '../src/lowpoly/figure.ts';
+import { clipOf, type Clip } from '../src/lowpoly/pose.ts';
 import { PROPS } from '../src/lowpoly/props/index.ts';
 import { propGlow, propHeight } from '../src/lowpoly/props/outline.ts';
+import { SURFACES } from '../src/lowpoly/surfaces.ts';
+import { TEXTURE } from '../src/lowpoly/textureIds.ts';
+import { paintSprite } from '../src/lowpoly/textures.ts';
+import { ALONE, STREET_MATERIALS, WINDOW_RUNS } from '../src/lowpoly/wallSet.ts';
+import { corporateFace, facilityFace, roomFace, streetFace, worksFace } from '../src/render/world/wallChoice.ts';
 import './support/cache.ts';
 
 test('a record comes back exactly as it was written', () => {
@@ -58,4 +67,39 @@ test('the cache holds every object of the world as it was designed, in all of it
       assert.equal(look.glow?.color, propGlow(built)?.color);
     }
   }
+});
+
+test('every texture is stored as it was painted, under the number the ground and the models use for it', () => {
+  assert.equal(library().textures.length, SURFACES.length);
+  for (const recipe of SURFACES) {
+    const [painted, stored] = [paintSprite(recipe), library().textures[recipe.id]!];
+    assert.equal(TEXTURE[library().archive.groups('textures')[recipe.id]!.name as keyof typeof TEXTURE] ?? recipe.id, recipe.id);
+    assert.deepEqual([stored.ramp, stored.levels, stored.heights], [painted.ramp, painted.levels, painted.heights], recipe.name);
+    assert.equal(stored.tilesPerRepeat, recipe.tilesPerRepeat);
+  }
+});
+
+test('the cache dresses people in the pieces that were built for them, and moves them with the same clips', () => {
+  for (const piece of PIECES) for (const physique of PHYSIQUES) assert.deepEqual(library().model(library().wearable(piece.key).models[physique]), builtPiece(piece, physique), piece.key);
+  const plain = ({ length, loop, durations, poses }: Clip) => ({ length, loop, durations, poses: poses.map(({ turns, shifts }) => [...turns, ...shifts].map((value) => value + 0)) });
+  for (const [name, build] of Object.entries(HUMAN_CLIPS)) assert.deepEqual(plain(library().clip('humanoid', name)), plain(clipOf(build(), HUMANOID)), name);
+});
+
+test('every piece a wall, a roof, a fence or the harbour asks for is in the cache as it was built', () => {
+  for (const [name, build] of PIECES_OF_THE_CITY) assert.deepEqual(library().piece(name), build(), name);
+  const shares = [0, 0.05, 0.2, 0.35, 0.5, 0.58, 0.61, 0.7, 0.78, 0.83, 0.88, 0.92, 0.96, 0.999];
+  const faces = shares.flatMap((pick) => shares.flatMap((detail) => {
+    const street = [null, 0xffffff].flatMap((glow) => [true, false].map((hollow) => ({ pick, detail, hollow, glow, neon: glow })));
+    return [
+      ...street.flatMap((spot) => [...STREET_MATERIALS.flatMap((material) => [null, ALONE].flatMap((window) => streetFace(material, { ...spot, window }))), ...[null, ...WINDOW_RUNS].flatMap((window) => corporateFace({ ...spot, window }))]),
+      ...[null, ...WINDOW_RUNS].flatMap((window) => [
+        ...shares.flatMap((run) => facilityFace({ pick, detail, window, run, code: run })),
+        ...(['flood', 'clinic'] as const).flatMap((style) => [0, 1].flatMap((along) => worksFace(style, { along, pick, detail, accent: 0xffffff, window }))),
+      ]),
+      ...(['home', 'shop'] as const).flatMap((style) => ([null, 'shop', 'hab'] as const).flatMap((opening) => roomFace(style, { pick, detail, opening }))),
+    ];
+  }));
+  const asked = new Set(faces.map(({ piece }) => piece));
+  for (const piece of asked) assert.ok(PIECES_OF_THE_CITY.has(piece), piece);
+  assert.ok(asked.size > 110, `${asked.size} pieces of wall`);
 });

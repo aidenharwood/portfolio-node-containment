@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { DOOR_HEAD, WALL_TOP } from '../src/lowpoly/wallSet.ts';
 import { GAME_CONTENT, isBuildingWall, PLAYER_SCALE, type ResolvedLevel, type WallMaterialId } from '@containment/shared';
-import { WALL_TOP } from '../src/lowpoly/walls/face.ts';
-import { DOOR_HEAD } from '../src/lowpoly/walls/doorway.ts';
 import { BatchSheet } from '../src/render/world/batchSheet.ts';
 import { layWall, windowAt, type WallOptions } from '../src/render/world/buildingWalls.ts';
 import { ownedLayoutOf } from '../src/render/world/chunkStructure.ts';
@@ -10,6 +9,7 @@ import { layDoorway } from '../src/render/world/doorFrames.ts';
 import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
 import { OUTWARD, SIDES, type Side } from '../src/render/world/wallFaces.ts';
 import { Cast, planOf, type Vec } from './support/rays.ts';
+import './support/cache.ts';
 
 const LETTER: Readonly<Record<WallMaterialId, string>> = { wall: '#', cladding: 'C', blockwork: 'Q', brick: 'K' };
 const MATERIALS = Object.keys(LETTER) as WallMaterialId[];

@@ -1,9 +1,8 @@
 import type { WorldObjectModel } from '@containment/shared';
-import type { ModelBuilder, Paint, Point } from '../builder.ts';
+import type { Point } from '../model.ts';
+import type { ModelBuilder, Paint } from '../builder.ts';
 import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, slabLook, type Finish, type Outline, type Panel } from '../hardware.ts';
-import {
-  AMBER, BLUE, bolted, cable, chevronRow, cooler, CRIMSON, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, RUST, skin, slide, SOFT, south, STEEL, STONE, TEAL, under, west, WOOD, type Hue, type Neon, type Pair,
-} from '../scenery.ts';
+import { AMBER, BLUE, bolted, cable, chevronRow, cooler, CRIMSON, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, RUST, skin, slide, SOFT, south, STEEL, STONE, TEAL, under, west, WOOD, type Hue, type Neon, type Pair } from '../scenery.ts';
 import { fitted, mark, script, scriptWidth, type ScriptOptions } from '../signage.ts';
 import { crown, lump, OAK } from './growth.ts';
 import { blink, both, buzz, diceOf, drift, flicker, pick, prop, rise, sway, turns, type Moving, type PropDesign } from './kit.ts';

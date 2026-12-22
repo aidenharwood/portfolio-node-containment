@@ -1,4 +1,5 @@
-import type { ModelBuilder, Paint, Point } from '../builder.ts';
+import type { ModelBuilder, Paint } from '../builder.ts';
+import type { Point } from '../model.ts';
 import type { Row } from '../frame.ts';
 import { barrel, byFacing, decal, disc, hoop, hull, panelAt, patch, pipe, slab, type Finish } from '../hardware.ts';
 import { cable, cuboid, floor, GREY, hatchTape, LIFT, lit, of, RUST, skin, slide, south, STEEL, STONE, type Hue, type Pair } from '../scenery.ts';

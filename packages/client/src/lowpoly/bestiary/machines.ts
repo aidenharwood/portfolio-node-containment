@@ -1,4 +1,5 @@
-import type { ModelBuilder, Point } from '../builder.ts';
+import type { ModelBuilder } from '../builder.ts';
+import type { Point } from '../model.ts';
 import { barrel, decal, disc, panelAt, patch, plate, ribbon, slabLook, stencil, symbol, type Finish, type Outline, type Panel } from '../hardware.ts';
 import { creature, crisp, cube, each, ease, gem, knock, limb, loft, over, shine, strideAt, tint, wave, type Act } from './kit.ts';
 

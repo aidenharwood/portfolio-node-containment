@@ -1,11 +1,11 @@
-import type { ModelBuilder, Point } from '../builder.ts';
+import type { ModelBuilder } from '../builder.ts';
+import type { Point } from '../model.ts';
 import { barrel, byFacing, chamfered, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, symbol, type Finish, type Outline, type Panel } from '../hardware.ts';
 import { AMBER, bolted, cable, cooler, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, ringAt, run, RUST, screen, skin, slide, SOFT, south, STEEL, TEAL, under, west, type Hue, type Neon, type Pair } from '../scenery.ts';
 import { mark, script } from '../signage.ts';
-import { roller } from '../street.ts';
 import { carcass, parapet, windowOf } from './housing.ts';
 import { blink, both, diceOf, drift, prop, spin, sway, throb, wink, type PropDesign } from './kit.ts';
-import { aerial, beacon, occupant, payPad, plate, readout, roofUnit, stack, steam, tank } from './parts.ts';
+import { aerial, beacon, occupant, payPad, plate, readout, roller, roofUnit, stack, steam, tank } from './parts.ts';
 import { doorway, storeys } from './scale.ts';
 
 function shopfront(b: ModelBuilder, [x0, x1]: Pair, y: number, z: number, tall: number, { trim, sign, size, neon, edge, look = DARK, at = 0, weight = size * 0.17 }: { readonly trim: Neon; readonly sign: string; readonly size: number; readonly neon: Neon; readonly edge: Neon; readonly look?: Finish; readonly at?: number; readonly weight?: number }): Panel {

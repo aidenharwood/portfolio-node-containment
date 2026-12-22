@@ -1,7 +1,8 @@
-import type { ModelBuilder, Point } from '../builder.ts';
+import type { ModelBuilder } from '../builder.ts';
+import type { Point } from '../model.ts';
 import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, type Finish } from '../hardware.ts';
-import { AMBER, bolted, BLUE, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, of, outlined, pane, ringAt, run, screen, skin, slide, SOFT, south, STEEL, under, west, type Hue, type Neon } from '../scenery.ts';
-import { script, mark } from '../signage.ts';
+import { AMBER, BLUE, bolted, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, of, outlined, pane, ringAt, run, screen, skin, slide, SOFT, south, STEEL, under, west, type Hue, type Neon } from '../scenery.ts';
+import { mark, script } from '../signage.ts';
 import { blink, both, drift, flicker, glideIn, heartbeat, onceUsed, press, prop, spin, sway, type PropDesign } from './kit.ts';
 import { aerial, beacon, readout } from './parts.ts';
 import { doorway } from './scale.ts';

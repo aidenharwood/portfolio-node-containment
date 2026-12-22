@@ -1,11 +1,9 @@
 import { Vector3 } from 'three';
+import type { Grip } from './handling.ts';
+import { JOINT } from './joints.ts';
 import type { Animation } from './animation.ts';
 import { cycle, Figure, FULL_TURN, LEFT, RIFLE_TILT, RIGHT, turned } from './figure.ts';
-import { JOINT, PIVOT, SIDES } from './frame.ts';
-
-export type Grip = 'none' | 'blade' | 'heavy' | 'staff' | 'rifle';
-
-export const ANIMATION = { walk: 0, idle: 1, walkHeavy: 2, idleHeavy: 3, walkRifle: 4, idleRifle: 5, walkStaff: 6, idleStaff: 7, run: 8, runHeavy: 9, runRifle: 10, runStaff: 11, walkBlade: 12, runBlade: 13 } as const;
+import { PIVOT, SIDES } from './frame.ts';
 
 function shoulderHammer(figure: Figure, lift: number): void {
   const shaft = new Vector3(-0.35, 0.9, -0.3).normalize();
@@ -98,9 +96,6 @@ const RUN: readonly Stride[] = [
 
 const RUN_BOB = [-9, -13, -9, -2, -9, -13, -9, -2] as const;
 
-export const WALK_CYCLE_TILES = 0.92;
-export const RUN_CYCLE_TILES = 1.9;
-
 function trailStaff(figure: Figure, lift: number): void {
   figure.wield(RIGHT, [-38, 128 + lift, 8], [0.06, 0.48, 0.87], [-0.6, -0.4, -1]);
 }
@@ -140,26 +135,3 @@ export const idleCycle = (grip: Grip): Animation =>
     figure.swing(RIGHT, -0.08, 0.18 + 0.02 * breath, 0.36 + 0.03 * breath, 0.12);
     hold(figure, grip, false, breath);
   });
-
-export interface AnimationSample {
-  readonly id: number;
-  readonly name: string;
-  readonly build: () => Animation;
-}
-
-export const ANIMATION_SAMPLES: readonly AnimationSample[] = [
-  { id: ANIMATION.walk, name: 'walk', build: () => walkCycle('none') },
-  { id: ANIMATION.idle, name: 'idle', build: () => idleCycle('none') },
-  { id: ANIMATION.walkHeavy, name: 'walk (heavy weapon)', build: () => walkCycle('heavy') },
-  { id: ANIMATION.idleHeavy, name: 'idle (heavy weapon)', build: () => idleCycle('heavy') },
-  { id: ANIMATION.walkRifle, name: 'walk (rifle)', build: () => walkCycle('rifle') },
-  { id: ANIMATION.idleRifle, name: 'idle (rifle)', build: () => idleCycle('rifle') },
-  { id: ANIMATION.walkStaff, name: 'walk (staff)', build: () => walkCycle('staff') },
-  { id: ANIMATION.idleStaff, name: 'idle (staff)', build: () => idleCycle('staff') },
-  { id: ANIMATION.run, name: 'run', build: () => runCycle('none') },
-  { id: ANIMATION.runHeavy, name: 'run (heavy weapon)', build: () => runCycle('heavy') },
-  { id: ANIMATION.runRifle, name: 'run (rifle)', build: () => runCycle('rifle') },
-  { id: ANIMATION.runStaff, name: 'run (staff)', build: () => runCycle('staff') },
-  { id: ANIMATION.walkBlade, name: 'walk (blade)', build: () => walkCycle('blade') },
-  { id: ANIMATION.runBlade, name: 'run (blade)', build: () => runCycle('blade') },
-];

@@ -1,9 +1,11 @@
 import type { EquipmentSlot } from '@containment/shared';
+import type { Point } from './model.ts';
+import { JOINT } from './joints.ts';
 import { HEADS } from './body.ts';
-import type { ModelBuilder, Point } from './builder.ts';
+import type { ModelBuilder } from './builder.ts';
 import { block, FRAME, METAL, mount, OUTWARD, PALE, prism, SHELL, toneBy, turned } from './cladding.ts';
-import type { KitSlot } from './config.ts';
-import { ARM, armRow, JOINT, torsoFront, torsoRow, torsoSeam, type Frame, type Row } from './frame.ts';
+import type { Covered } from './wearing.ts';
+import { ARM, armRow, torsoFront, torsoRow, torsoSeam, type Frame, type Row } from './frame.ts';
 import { barrel, curve, disc, drawn, panelAt, patch, pipe, symbol } from './hardware.ts';
 import { AHEAD, BEHIND, gearPaint, gripOf, headFit, type GearTone } from './plating.ts';
 
@@ -12,7 +14,7 @@ type Build = (b: ModelBuilder, body: Frame) => void;
 export interface Keepsake {
   readonly key: string;
   readonly slot: EquipmentSlot;
-  readonly hides: readonly KitSlot[];
+  readonly hides: readonly Covered[];
   readonly build: Build;
 }
 

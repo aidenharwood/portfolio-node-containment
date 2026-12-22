@@ -1,9 +1,9 @@
 import { sculpt } from './body.ts';
-import type { ModelBuilder, Point } from './builder.ts';
+import type { ModelBuilder } from './builder.ts';
 import { prism } from './cladding.ts';
 import type { Row } from './frame.ts';
 import { disc, panelAt } from './hardware.ts';
-import type { ModelData } from './model.ts';
+import type { ModelData, Point } from './model.ts';
 import { gearPaint } from './plating.ts';
 
 const SIDES = 24;

@@ -1,4 +1,4 @@
-import type { Point } from '../builder.ts';
+import type { Point } from '../model.ts';
 import { disc, panelAt, patch, plate, slabLook } from '../hardware.ts';
 import { clear, creature, crisp, cube, each, gem, knock, limb, loft, over, shine, tint, type Slice } from './kit.ts';
 

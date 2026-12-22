@@ -5,6 +5,7 @@ import type { BufferGeometry } from 'three';
 import { decalBlocksScatter } from '../src/render/world/floorDecals.ts';
 import { buildGround } from '../src/render/world/groundMesh.ts';
 import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
+import './support/cache.ts';
 
 const SIZE = 16;
 const FLOOR: OwnedLayout = { width: SIZE, height: SIZE, tileAt: ({ x, y }) => (x >= 0 && y >= 0 && x < SIZE && y < SIZE ? 'terrazzo' : 'void'), heightAt: () => 0 };

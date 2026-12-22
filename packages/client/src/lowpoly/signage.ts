@@ -77,13 +77,9 @@ function strokesOf(letter: string): readonly Stroke[] {
   return strokes;
 }
 
-export interface Letter {
-  readonly strokes: readonly Outline[];
-  readonly advance: number;
-}
+export const LETTERS = Object.keys(STROKES);
 
-export const lettersOf = (text: string): readonly Letter[] =>
-  [...text].map((letter) => (letter === ' ' ? { strokes: [], advance: SPACE } : { strokes: strokesOf(letter), advance: widthOf(strokesOf(letter)) + GAP }));
+export const FONT = { rise: RISE, gap: GAP, space: SPACE, letters: LETTERS.map((char) => ({ char, width: widthOf(strokesOf(char)), strokes: strokesOf(char) })) };
 
 export function script(b: ModelBuilder, panel: Panel, text: string, options: ScriptOptions, paint: Paint): void {
   const { x = 0, y = 0, size, weight = size * 0.17, stacked = false, lift = 0, depth = 0, side } = options;

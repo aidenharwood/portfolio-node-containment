@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { RUN_CYCLE_TILES, WALK_CYCLE_TILES } from '../src/lowpoly/handling.ts';
+import { JOINT } from '../src/lowpoly/joints.ts';
 import { Vector3 } from 'three';
 import { GAME_CONTENT, type AttackMotion, type CharacterAppearance } from '@containment/shared';
 import { footRow } from '../src/lowpoly/body.ts';
-import { FRAMES, JOINT } from '../src/lowpoly/frame.ts';
-import { RUN_CYCLE_TILES, WALK_CYCLE_TILES } from '../src/lowpoly/stance.ts';
+import { FRAMES } from '../src/lowpoly/frame.ts';
 import { CharacterRig, type CharacterPose } from '../src/render/actors/characterRig.ts';
 import { STEP_PHASE_PER_TILE } from '../src/render/actors/entityRig.ts';
 import { ATTACK_CONTACT } from '../src/state/attackTiming.ts';
+import './support/cache.ts';
 
 const APPEARANCE = { physique: 'male', bodyType: 'average', height: 1, skinTone: '#c48a62', hairStyle: 'crop', hairColor: '#3b2618', eyeColor: '#3d6e9c', faceMark: 'none', augment: 'none' } as CharacterAppearance;
 const MOTIONS = Object.keys(ATTACK_CONTACT) as AttackMotion[];

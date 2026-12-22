@@ -1,6 +1,6 @@
 import type { ItemDefinition } from '@containment/shared';
 import { Box3, type Group, Vector3 } from 'three';
-import { itemModel, type ItemView } from '../../lowpoly/items/index.ts';
+import { itemModel, type ItemView } from '../../lowpoly/items.ts';
 import type { PlainModelOptions } from '../plainModel.ts';
 import { plainModel } from '../plainModel.ts';
 

@@ -1,10 +1,10 @@
-import type { ModelBuilder, Paint, Point } from '../builder.ts';
+import type { ModelBuilder, Paint } from '../builder.ts';
+import type { Point } from '../model.ts';
 import { byFacing, chamfered, decal, disc, hull, louvres, patch, pipe, slab, type Outline, type Panel } from '../hardware.ts';
 import { BLUE, bolted, cable, cooler, cuboid, DARK, east, glint, GREY, hatchTape, LIFT, lit, north, of, outlined, run, RUST, skin, slide, SOFT, south, STEEL, under, west, type Hue, type Neon, type Pair } from '../scenery.ts';
 import { script } from '../signage.ts';
-import { pod, roller } from '../street.ts';
 import { blink, diceOf, pick, prop, sway, type Dice, type PropDesign } from './kit.ts';
-import { aerial, beacon, boots, occupant, paper, plate, railing, roofUnit, rungs, stack, tank } from './parts.ts';
+import { aerial, beacon, boots, occupant, paper, plate, pod, railing, roller, roofUnit, rungs, stack, tank } from './parts.ts';
 import { doorway, storeys } from './scale.ts';
 
 export function carcass(b: ModelBuilder, min: Point, max: Point, bevel: number, wall: Paint, edge: Hue, roof: Paint = of('graphite')): void {

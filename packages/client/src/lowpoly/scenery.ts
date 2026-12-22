@@ -1,8 +1,9 @@
-import type { ModelBuilder, Paint, Point } from './builder.ts';
+import type { ModelBuilder, Paint } from './builder.ts';
+import type { Point } from './model.ts';
+import { TEXTURE } from './textureIds.ts';
 import { colourOf } from './colour.ts';
 import type { Row } from './frame.ts';
-import { TEXTURE } from './surfaces.ts';
-import { barrel, chamfered, decal, drawn, fitting, hoop, hull, byFacing, panelAt, patch, pipe, plateLook, ribbon, sag, slab, slabLook, spot, sum, times, type Finish, type Outline, type Panel, type SlabLook } from './hardware.ts';
+import { barrel, byFacing, chamfered, decal, drawn, fitting, hoop, hull, panelAt, patch, pipe, plateLook, ribbon, sag, slab, slabLook, spot, sum, times, type Finish, type Outline, type Panel, type SlabLook } from './hardware.ts';
 
 export const HUE = {
   enamel: colourOf('#bcc5c9'),

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GAME_CONTENT, type ItemDefinition } from '@containment/shared';
-import { itemModel } from '../src/lowpoly/items/index.ts';
-import { ITEM_SHAPES } from '../src/lowpoly/items/shapes.ts';
+import { library } from '../src/cache/library.ts';
+import { itemModel } from '../src/lowpoly/items.ts';
 import { FACE_GLOW, faceCountOf, type ModelData } from '../src/lowpoly/model.ts';
+import './support/cache.ts';
 
 const FACES_AT_MOST = 1600;
 const LINES: Readonly<Record<string, readonly string[]>> = {
@@ -40,7 +41,7 @@ test('every item has a model with some body to it, within its triangle budget', 
 });
 
 test('everything that is not worn has a shape of its own', () => {
-  for (const item of items) if (!item.equipment) assert.ok(ITEM_SHAPES[item.icon], `${item.id} uses the ${item.icon} icon`);
+  for (const item of items) if (!item.equipment) assert.ok(library().named(`item/${item.icon}`), `${item.id} uses the ${item.icon} icon`);
 });
 
 test('items that share a shape are told apart by colour', () => {

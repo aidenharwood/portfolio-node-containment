@@ -4,6 +4,7 @@ import type { ResolvedLevel } from '@containment/shared';
 import { FIXTURE_CONTENT as GAME_CONTENT } from '@containment/shared/fixtures';
 import { actorsOf } from '../src/editor/actorSpecs.ts';
 import { previewLevel } from '../src/editor/previewLevel.ts';
+import './support/cache.ts';
 
 test('every npc placement becomes an actor with its appearance and gear', () => {
   const level = previewLevel(GAME_CONTENT, 'fx-hub');

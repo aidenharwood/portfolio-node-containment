@@ -1,7 +1,8 @@
 import { STOREY_STEPS } from '@containment/shared';
-import type { ModelBuilder, Paint, Point } from '../builder.ts';
+import type { Point } from '../model.ts';
+import type { ModelBuilder, Paint } from '../builder.ts';
 import { decal, louvres, patch, pipe, slab, slabLook } from '../hardware.ts';
-import { AMBER, bolted, chevronRow, DARK, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, north, of, pane, skin, SOFT, south, STEEL, under, east, west, type Neon, type Pair } from '../scenery.ts';
+import { AMBER, bolted, chevronRow, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, north, of, pane, skin, SOFT, south, STEEL, under, west, type Neon, type Pair } from '../scenery.ts';
 import { prop, pump, type Moving, type PropDesign } from './kit.ts';
 import { doorway } from './scale.ts';
 import { mark, script } from '../signage.ts';

@@ -1,34 +1,33 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import type { Point } from './model.ts';
+import { JOINT } from './joints.ts';
 import { ANGLE_STEPS, type Animation, type JointPose, type Keyframe, type Skeleton } from './animation.ts';
-import type { Point } from './builder.ts';
-import { JOINT, limbOf, PIVOT, SIDES, type Side } from './frame.ts';
-
-export const SKELETON_HUMANOID = 0;
+import { limbOf, PIVOT, SIDES, type Side } from './frame.ts';
 
 export const sided = (side: Side, [x, y, z]: Point): Point => [side * x, y, z];
 
 export const HUMANOID: Skeleton = {
   joints: [
-    { parent: -1, pivot: PIVOT.pelvis, groups: [JOINT.pelvis] },
-    { parent: JOINT.pelvis, pivot: PIVOT.chest, groups: [JOINT.chest] },
-    { parent: JOINT.chest, pivot: PIVOT.head, groups: [JOINT.head] },
+    { parent: -1, pivot: PIVOT.pelvis },
+    { parent: JOINT.pelvis, pivot: PIVOT.chest },
+    { parent: JOINT.chest, pivot: PIVOT.head },
     ...SIDES.flatMap((side) => {
       const limb = limbOf(side);
       return [
-        { parent: JOINT.chest, pivot: sided(side, PIVOT.shoulder), groups: [limb.upperArm] },
-        { parent: limb.upperArm, pivot: sided(side, PIVOT.elbow), groups: [limb.forearm] },
-        { parent: limb.forearm, pivot: sided(side, PIVOT.wrist), groups: [limb.hand] },
+        { parent: JOINT.chest, pivot: sided(side, PIVOT.shoulder) },
+        { parent: limb.upperArm, pivot: sided(side, PIVOT.elbow) },
+        { parent: limb.forearm, pivot: sided(side, PIVOT.wrist) },
       ];
     }),
     ...SIDES.flatMap((side) => {
       const limb = limbOf(side);
       return [
-        { parent: JOINT.pelvis, pivot: sided(side, PIVOT.hip), groups: [limb.thigh] },
-        { parent: limb.thigh, pivot: sided(side, PIVOT.knee), groups: [limb.shin] },
-        { parent: limb.shin, pivot: sided(side, PIVOT.ankle), groups: [limb.foot] },
+        { parent: JOINT.pelvis, pivot: sided(side, PIVOT.hip) },
+        { parent: limb.thigh, pivot: sided(side, PIVOT.knee) },
+        { parent: limb.shin, pivot: sided(side, PIVOT.ankle) },
       ];
     }),
-    { parent: JOINT.chest, pivot: PIVOT.drape, groups: [JOINT.drape] },
+    { parent: JOINT.chest, pivot: PIVOT.drape },
   ],
 };
 
@@ -209,7 +208,7 @@ export function cycle(count: number, duration: number, build: (figure: Figure, f
     build(figure, frame);
     frames.push({ duration, joints: figure.poses });
   }
-  return { skeleton: SKELETON_HUMANOID, loop: true, frames };
+  return { loop: true, frames };
 }
 
 export type Key = readonly [at: number, build: (figure: Figure) => void];
@@ -223,5 +222,5 @@ export function track(keys: readonly Key[]): Animation {
     build(figure);
     frames.push({ duration: Math.round(((keys[index + 1]?.[0] ?? at) - at) * TRACK_SPAN), joints: figure.poses });
   });
-  return { skeleton: SKELETON_HUMANOID, loop: false, frames };
+  return { loop: false, frames };
 }

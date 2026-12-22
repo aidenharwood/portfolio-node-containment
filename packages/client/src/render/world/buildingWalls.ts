@@ -1,14 +1,6 @@
 import { isBuildingWall, type TileKindId, type WallMaterialId } from '@containment/shared';
-import type { ModelBuilder, Paint } from '../../lowpoly/builder.ts';
-import { slab, slabLook, type Finish } from '../../lowpoly/hardware.ts';
-import { ALONE, type WindowRun } from '../../lowpoly/glazing.ts';
-import { DARK, GREY, of, SOFT, STEEL, STONE } from '../../lowpoly/scenery.ts';
-import { SURFACE_MEAN, TEXTURE } from '../../lowpoly/surfaces.ts';
-import { facilityFace, facilityPost } from '../../lowpoly/walls/facility.ts';
-import { backing, crown, FACE_INSET, ink, RIM_WIDTH, toned, TRAY_DROP, WALL_TOP, type FaceLayer } from '../../lowpoly/walls/face.ts';
-import { ROOM_POSTS, roomFace } from '../../lowpoly/walls/rooms.ts';
-import { corporateFace, corporatePost, STREET_POSTS, streetFace, windowIn, type StreetMaterial } from '../../lowpoly/walls/street.ts';
-import { worksFace, worksPost } from '../../lowpoly/walls/works.ts';
+import { SURFACE_MEAN, TEXTURE } from '../../lowpoly/textureIds.ts';
+import { ALONE, FACE_INSET, PIECE, type OpeningName, type ParapetStyle, type WallStyle, type WindowRun } from '../../lowpoly/wallSet.ts';
 import { noise3 } from '../surface/tint.ts';
 import type { BatchSheet, StampPlace, Turn } from './batchSheet.ts';
 import { zoneAccent } from './cityGround.ts';
@@ -16,14 +8,11 @@ import type { OwnedLayout } from './ownedLayout.ts';
 import { roofPlanOf } from './roofs.ts';
 import { stampOf } from './stamps.ts';
 import { rgbOf, scaled, type Rgb } from './surfaceSheet.ts';
+import { corporateFace, facilityFace, roomFace, streetFace, worksFace, type FaceLayer } from './wallChoice.ts';
 import { alongOf, exposureAt, inRibbon, isWindowed, litWindowGlow, OUTWARD, rooflineNeonGlow, SIDE_SALT, SIDES, type Exposure, type Side } from './wallFaces.ts';
 import { STEP_HEIGHT } from './worldScale.ts';
 
 export const FACE_OUT = 0.5 - FACE_INSET;
-
-export type WallStyle = StreetMaterial | 'corporate' | 'facility' | 'flood' | 'clinic' | 'home' | 'shop';
-
-type Build = (b: ModelBuilder) => void;
 
 const inks = (...hexes: string[]): readonly Rgb[] => hexes.map((hex) => scaled(rgbOf(Number.parseInt(hex.slice(1), 16)), 1 / SURFACE_MEAN));
 
@@ -39,65 +28,7 @@ const TONES: Readonly<Record<WallStyle, readonly Rgb[]>> = {
   shop: inks('#4b5060', '#54495c', '#46565a', '#5a4e48'),
 };
 
-const POSTS: Readonly<Record<WallStyle, Build>> = {
-  ...STREET_POSTS,
-  ...ROOM_POSTS,
-  corporate: corporatePost,
-  facility: facilityPost,
-  flood: worksPost(false),
-  clinic: worksPost(true),
-};
-
-const BACKS: Readonly<Record<WallStyle, Paint>> = {
-  cladding: toned('sheeting'),
-  blockwork: toned('blocks'),
-  brick: toned('brick'),
-  corporate: of('graphite'),
-  facility: of('graphite'),
-  flood: of('graphiteDeep'),
-  clinic: of('graphite'),
-  home: toned('paintwork'),
-  shop: toned('sheeting'),
-};
-
-export const SKINS: Readonly<Record<StreetMaterial | 'corporate', number>> = { cladding: TEXTURE.sheeting, blockwork: TEXTURE.blocks, brick: TEXTURE.brick, corporate: TEXTURE.paintwork };
-
-const RIMS: Readonly<Record<WallStyle, Finish>> = {
-  cladding: STEEL,
-  blockwork: STONE,
-  brick: STONE,
-  corporate: SOFT,
-  facility: SOFT,
-  flood: STEEL,
-  clinic: GREY,
-  home: SOFT,
-  shop: SOFT,
-};
-
-const TRAY_AT = WALL_TOP - TRAY_DROP;
-const RIM_OUT = 0.08;
-const FACILITY_CODES = ['B1', 'S4', '07', 'A2', 'K9', 'L3'] as const;
-
-const sheet = (y: number, paint: Paint): Build => (b) => void b.quad([-0.5, y, 0.5], [0.5, y, 0.5], [0.5, y, -0.5], [-0.5, y, -0.5], paint);
-
-export const wallTray = stampOf('wall tray', sheet(TRAY_AT, of('graphite')));
-const cap = stampOf('wall cap', (b) => backing(b, 0, TRAY_AT, ink));
-const blind = stampOf('wall blind', (b) => {
-  backing(b, 0, WALL_TOP - 0.14, of('graphiteDeep'));
-  crown(b, WALL_TOP - 0.14, 0.02, DARK);
-});
-
-export const revealOf = (style: WallStyle) => stampOf(`reveal ${style}`, (b) => backing(b, 0, TRAY_AT, BACKS[style]));
-
-const fillerOf = (style: WallStyle) =>
-  stampOf(`filler ${style}`, (b) => {
-    const [near, far] = [-FACE_INSET, 0];
-    b.quad([near, 0, far], [far, 0, near], [far, WALL_TOP, near], [near, WALL_TOP, far], BACKS[style]);
-    const reach = RIM_WIDTH - RIM_OUT + FACE_INSET;
-    slab(b, [-reach, TRAY_AT, -reach], [0, WALL_TOP, 0], 0, slabLook(RIMS[style], { bottom: null }));
-  });
-
-const postOf = (style: WallStyle) => stampOf(`post ${style}`, POSTS[style]);
+export const SKINS: Readonly<Record<ParapetStyle, number>> = { cladding: TEXTURE.sheeting, blockwork: TEXTURE.blocks, brick: TEXTURE.brick, corporate: TEXTURE.paintwork };
 
 const shareOf = (seed: number, count: number): number => Math.min(count - 1, Math.floor(noise3(seed % 1021, Math.floor(seed / 1021), 7, 829) * count));
 
@@ -153,6 +84,8 @@ export function windowAt(layout: OwnedLayout, tx: number, ty: number, side: Side
   return { left: joins(-1), right: joins(1) };
 }
 
+const openingIn = (material: WallMaterialId): OpeningName => (material === 'wall' ? 'ribbon' : material === 'cladding' ? 'shop' : 'hab');
+
 function layersOf({ layout, material, style, side, tx, ty, topmost, hollow }: FaceSpot): FaceLayer[] {
   const storey = layout.storey ?? 0;
   const salt = SIDE_SALT[side] + storey * 8;
@@ -162,13 +95,13 @@ function layersOf({ layout, material, style, side, tx, ty, topmost, hollow }: Fa
   const window = windowAt(layout, tx, ty, side);
   switch (style) {
     case 'facility':
-      return facilityFace({ pick, detail, window, run: noise3(Math.floor(along / 3), side === 'south' || side === 'north' ? ty : tx, salt, 11), code: FACILITY_CODES[Math.floor(noise3(Math.floor(tx / 16), Math.floor(ty / 16), 0, 12) * FACILITY_CODES.length)] ?? 'B1' });
+      return facilityFace({ pick, detail, window, run: noise3(Math.floor(along / 3), side === 'south' || side === 'north' ? ty : tx, salt, 11), code: noise3(Math.floor(tx / 16), Math.floor(ty / 16), 0, 12) });
     case 'flood':
     case 'clinic':
-      return worksFace(style === 'clinic', { along, pick, detail, window, accent: zoneAccent(style === 'clinic', tx, ty) });
+      return worksFace(style, { along, pick, detail, window, accent: zoneAccent(style === 'clinic', tx, ty) });
     case 'home':
     case 'shop':
-      return roomFace(style, { pick, detail, opening: window && windowIn(material) });
+      return roomFace(style, { pick, detail, opening: window && openingIn(material) });
     default: {
       const neon = topmost ? rooflineNeonGlow(material, tx, ty, side) : null;
       const spot = { pick, detail, window, hollow, glow: litWindowGlow(material, tx, ty, side, storey), neon };
@@ -178,7 +111,7 @@ function layersOf({ layout, material, style, side, tx, ty, topmost, hollow }: Fa
 }
 
 export function layFace(into: BatchSheet, layers: readonly FaceLayer[], place: StampPlace): void {
-  for (const { key, build, glow } of layers) into.stamp(stampOf(`face ${key}`, build), glow === undefined ? place : { ...place, glow: rgbOf(glow) });
+  for (const { piece, glow } of layers) into.stamp(stampOf(piece), glow === undefined ? place : { ...place, glow: rgbOf(glow) });
 }
 
 export interface WallOptions {
@@ -198,16 +131,16 @@ export function layWall(into: BatchSheet, layout: OwnedLayout, tx: number, ty: n
   });
   const outer = besides.find(({ exposure }) => exposure === 'air')?.style;
   const inner = besides.find(({ exposure }) => exposure === 'room')?.style;
-  into.stamp(wallTray, at);
+  into.stamp(stampOf(PIECE.tray), at);
   besides.forEach(({ exposure, style }, index) => {
     const turn = index as Turn;
     const side = SIDES[index] as Side;
     if (outsideOnly && exposure !== 'air' && exposure !== 'jamb') return;
-    if (exposure === 'shut') into.stamp(cap, { ...at, turn, out: 0.5 });
-    else if (exposure === 'blind') into.stamp(blind, { ...at, turn, out: FACE_OUT });
+    if (exposure === 'shut') into.stamp(stampOf(PIECE.cap), { ...at, turn, out: 0.5 });
+    else if (exposure === 'blind') into.stamp(stampOf(PIECE.blind), { ...at, turn, out: FACE_OUT });
     else if (exposure === 'jamb') {
       const jamb = outer ?? inner ?? styleOf(layout, material, 'room', 'void');
-      into.stamp(revealOf(jamb), { ...at, turn, out: 0.5, tone: toneOf(jamb, seed) });
+      into.stamp(stampOf(PIECE.reveal(jamb)), { ...at, turn, out: 0.5, tone: toneOf(jamb, seed) });
     } else layFace(into, layersOf({ layout, material, style, side, tx, ty, topmost, hollow: outsideOnly }), { ...at, turn, out: FACE_OUT, along: alongOf(side, tx, ty), tone: toneOf(style, seed) });
   });
   for (let corner = 0; corner < 4; corner++) {
@@ -216,7 +149,7 @@ export function layWall(into: BatchSheet, layout: OwnedLayout, tx: number, ty: n
     const facing = [first, second].map(({ exposure }) => exposure);
     if (facing.every((exposure) => exposure === 'air' || exposure === 'room' || exposure === 'blind')) {
       const post = facing.includes('air') ? outer : facing.includes('room') ? inner : undefined;
-      if (post && (!outsideOnly || facing.includes('air'))) into.stamp(postOf(post), { ...at, turn, side: FACE_OUT, out: FACE_OUT, tone: toneOf(post, seed) });
+      if (post && (!outsideOnly || facing.includes('air'))) into.stamp(stampOf(PIECE.post(post)), { ...at, turn, side: FACE_OUT, out: FACE_OUT, tone: toneOf(post, seed) });
       continue;
     }
     if (facing.some((exposure) => exposure !== 'shut')) continue;
@@ -226,6 +159,6 @@ export function layWall(into: BatchSheet, layout: OwnedLayout, tx: number, ty: n
     const exposure = exposureAt(layout, diagonal.x, diagonal.y);
     if (exposure !== 'air' && (exposure !== 'room' || outsideOnly)) continue;
     const style = styleOf(layout, material, exposure, layout.tileAt(diagonal));
-    into.stamp(fillerOf(style), { ...at, turn, side: 0.5, out: 0.5, tone: toneOf(style, seed) });
+    into.stamp(stampOf(PIECE.filler(style)), { ...at, turn, side: 0.5, out: 0.5, tone: toneOf(style, seed) });
   }
 }

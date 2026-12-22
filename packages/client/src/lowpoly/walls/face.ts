@@ -1,18 +1,9 @@
+import { RIM_WIDTH, TRAY_DROP, WALL_TOP } from '../wallSet.ts';
 import type { ModelBuilder, Paint } from '../builder.ts';
 import { colourOf } from '../colour.ts';
 import { byFacing, slab, slabLook, type Finish } from '../hardware.ts';
 import { glint, LIFT, of, skin, south, type Neon, type Pair } from '../scenery.ts';
 
-export const WALL_TOP = 3;
-export const FACE_INSET = 0.06;
-export const RIM_WIDTH = 0.2;
-export const TRAY_DROP = 0.07;
-
-export interface FaceLayer {
-  readonly key: string;
-  readonly build: (b: ModelBuilder) => void;
-  readonly glow?: number;
-}
 
 export type Profile = readonly Pair[];
 

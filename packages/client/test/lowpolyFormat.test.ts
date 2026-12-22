@@ -1,24 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Matrix4, Vector3 } from 'three';
-import { decodeAnimation, decodeSkeleton, encodeAnimation, encodeSkeleton, posesByGroup, sampleAnimation, turnsToSteps, type Animation, type Skeleton } from '../src/lowpoly/animation.ts';
-import { GEAR_DEFINITIONS } from '../src/lowpoly/armour.ts';
-import { KIT_DEFINITIONS } from '../src/lowpoly/body.ts';
-import { ModelBuilder, type Point } from '../src/lowpoly/builder.ts';
-import { APPEARANCES } from '../src/lowpoly/cast.ts';
+import { HUMAN_CLIPS } from '../models/people.ts';
+import { decode, encode } from '../src/cache/schema.ts';
+import { ANIMATION, SKELETON, turnsToSteps, type Animation, type Skeleton } from '../src/lowpoly/animation.ts';
+import { ModelBuilder } from '../src/lowpoly/builder.ts';
 import { decodeModel, encodeModel } from '../src/lowpoly/codec.ts';
 import { colourOf, hueOf, lightnessOf, packColour, saturationOf, shade } from '../src/lowpoly/colour.ts';
-import { decodeAppearances, decodeGear, decodeKits, decodeObjects, decodeSurfaces, encodeAppearances, encodeGear, encodeKits, encodeObjects, encodeSurfaces } from '../src/lowpoly/config.ts';
-import { meshModel, PRIORITY_LIFT } from '../src/lowpoly/meshing.ts';
-import { faceCountOf, FACE_FLAT, FACE_GLOW, UNITS_PER_TILE, vertexCountOf, type ModelData } from '../src/lowpoly/model.ts';
-import { changedGroups, Pack, PackWriter } from '../src/lowpoly/pack.ts';
-import { streetTerrain } from '../src/lowpoly/places.ts';
-import { SAMPLE_GROUNDS, SAMPLE_OBJECTS } from '../src/lowpoly/samples.ts';
-import { SURFACES } from '../src/lowpoly/surfaces.ts';
 import { HUMANOID } from '../src/lowpoly/figure.ts';
-import { ANIMATION_SAMPLES } from '../src/lowpoly/stance.ts';
-import { decodeTerrain, encodeTerrain, shapeForCorners } from '../src/lowpoly/terrain.ts';
-import { decodeTexture, encodeTexture } from '../src/lowpoly/textures.ts';
+import { meshModel, PRIORITY_LIFT } from '../src/lowpoly/meshing.ts';
+import { FACE_FLAT, FACE_GLOW, faceCountOf, UNITS_PER_TILE, vertexCountOf, type ModelData, type Point } from '../src/lowpoly/model.ts';
+import { clipOf, jointMatrices, Pose, sampleClip } from '../src/lowpoly/pose.ts';
 
 const plain = (model: ModelData) => Object.fromEntries(Object.entries(model).map(([key, values]) => [key, [...(values as ArrayLike<number>)]]));
 
@@ -127,91 +119,31 @@ test('raised faces that meet at an angle rise together, each by its full step', 
   assert.ok([...places.values()].every((found) => found.size === 1), 'a shared corner is lifted to one place');
 });
 
-test('a pack serves each group, refuses a corrupted one and names what changed', async () => {
-  const bytes = await new PackWriter().add(0, 1, 'one', new Uint8Array([1, 2, 3])).add(0, 5, 'five', new Uint8Array(200).fill(7)).add(3, 0, 'tail', new Uint8Array([9])).build();
-  const pack = new Pack(bytes);
-  assert.deepEqual([...(await pack.read(0, 5))], new Array(200).fill(7));
-  assert.equal(pack.entryNamed(0, 'five')?.id, 5);
-  await assert.rejects(pack.read(0, 2), /no group 2/);
-  const broken = bytes.slice();
-  broken[broken.length - 1] ^= 0xff;
-  await assert.rejects(new Pack(broken).read(3, 0), /CRC/);
-  const next = new Pack(await new PackWriter().add(0, 1, 'one', new Uint8Array([1, 2, 3])).add(0, 5, 'five', new Uint8Array(200).fill(8)).add(0, 9, 'nine', new Uint8Array([4])).build());
-  assert.deepEqual(changedGroups(pack.indices.get(0), next.indices.get(0)!), [5, 9]);
-  assert.deepEqual(changedGroups(undefined, next.indices.get(0)!), [1, 5, 9]);
-});
-
-test('a terrain square comes back from its bytes with its objects in reading order', () => {
-  const square = streetTerrain();
-  const back = decodeTerrain(encodeTerrain(square));
-  assert.equal(back.size, square.size);
-  assert.deepEqual([...back.heights], [...square.heights]);
-  assert.deepEqual([...back.ground], [...square.ground]);
-  assert.deepEqual([...back.overlay], [...square.overlay]);
-  assert.deepEqual([...back.shape], [...square.shape]);
-  assert.deepEqual(back.objects, [...square.objects].sort((left, right) => left.z - right.z || left.x - right.x));
-});
-
-test('the corners a surface covers pick the tile shape that edges it', () => {
-  assert.equal(shapeForCorners(0), null);
-  assert.deepEqual(shapeForCorners(0b1111), { shape: 'full', rotation: 0 });
-  assert.deepEqual(shapeForCorners(0b0100), { shape: 'corner', rotation: 2 });
-  assert.deepEqual(shapeForCorners(0b1110), { shape: 'chamfer', rotation: 2 });
-  assert.deepEqual(shapeForCorners(0b1110, 'diagonal'), { shape: 'diagonal', rotation: 2 });
-  assert.deepEqual(shapeForCorners(0b0011), { shape: 'half', rotation: 0 });
-  assert.deepEqual(shapeForCorners(0b0110), { shape: 'half', rotation: 1 });
-  assert.deepEqual(shapeForCorners(0b1001), { shape: 'half', rotation: 3 });
-  assert.deepEqual(shapeForCorners(0b0101), { shape: 'full', rotation: 0 });
-});
-
-test('config records come back from their bytes', () => {
-  assert.deepEqual(decodeKits(encodeKits(KIT_DEFINITIONS)), KIT_DEFINITIONS);
-  assert.deepEqual(decodeGear(encodeGear(GEAR_DEFINITIONS)), GEAR_DEFINITIONS);
-  assert.deepEqual(decodeAppearances(encodeAppearances(APPEARANCES)), APPEARANCES);
-  const surfaces = encodeSurfaces(SAMPLE_GROUNDS);
-  assert.deepEqual(encodeSurfaces(decodeSurfaces(surfaces)), surfaces);
-  const objects = encodeObjects(SAMPLE_OBJECTS);
-  assert.deepEqual(encodeObjects(decodeObjects(objects)), objects);
-  assert.deepEqual(decodeObjects(objects).map((object) => object.name), SAMPLE_OBJECTS.map((object) => object.name));
-  for (const texture of SURFACES) {
-    const bytes = encodeTexture(texture);
-    assert.deepEqual(encodeTexture(decodeTexture(bytes)), bytes, texture.name);
-  }
-});
-
 test('skeletons and animations come back from their bytes', () => {
-  assert.deepEqual(decodeSkeleton(encodeSkeleton(HUMANOID)), HUMANOID);
-  for (const sample of ANIMATION_SAMPLES) {
-    const animation = sample.build();
-    const bytes = encodeAnimation(animation);
-    const back = decodeAnimation(bytes);
-    assert.deepEqual(encodeAnimation(back), bytes, sample.name);
-    assert.deepEqual(back.frames.map((frame) => frame.duration), animation.frames.map((frame) => frame.duration));
+  assert.deepEqual(decode(SKELETON, encode(SKELETON, HUMANOID)), HUMANOID);
+  for (const [name, build] of Object.entries(HUMAN_CLIPS)) {
+    const animation = build();
+    const back = decode(ANIMATION, encode(ANIMATION, animation));
+    assert.equal(back.loop, animation.loop, name);
+    assert.deepEqual(back.frames.map(({ duration }) => duration), animation.frames.map(({ duration }) => duration), name);
+    animation.frames.forEach(({ joints }, index) => {
+      for (const [joint, pose] of joints) assert.deepEqual(back.frames[index]!.joints.get(joint) ?? [0, 0, 0, 0, 0, 0], pose.map((value) => value + 0), `${name} frame ${index}`);
+    });
   }
 });
 
 test('a pose turns each joint about its pivot after its parent', () => {
-  const skeleton: Skeleton = {
-    joints: [
-      { parent: -1, pivot: [0, 0, 0], groups: [0] },
-      { parent: 0, pivot: [128, 0, 0], groups: [1, 2] },
-    ],
-  };
+  const skeleton: Skeleton = { joints: [{ parent: -1, pivot: [0, 0, 0] }, { parent: 0, pivot: [128, 0, 0] }] };
   const animation: Animation = {
-    skeleton: 0,
     loop: true,
     frames: [
       { duration: 100, joints: new Map([[1, [0, turnsToSteps(0.25), 0, 0, 0, 0] as const]]) },
       { duration: 100, joints: new Map([[0, [0, 0, 0, 0, 128, 0] as const], [1, [0, turnsToSteps(0.25), 0, 0, 0, 0] as const]]) },
     ],
   };
-  const joints: Matrix4[] = [];
-  sampleAnimation(animation, skeleton, 100, joints);
-  const tip = new Vector3(2, 0, 0).applyMatrix4(joints[1]!);
+  const clip = clipOf(animation, skeleton);
+  const at = (milliseconds: number): Matrix4[] => jointMatrices(skeleton, sampleClip(clip, milliseconds, new Pose(2)), []);
+  const tip = new Vector3(2, 0, 0).applyMatrix4(at(100)[1]!);
   assert.ok(tip.distanceTo(new Vector3(1, 1, -1)) < 1e-6, `${tip.toArray()}`);
-  sampleAnimation(animation, skeleton, 50, joints);
-  assert.ok(Math.abs(new Vector3().applyMatrix4(joints[0]!).y - 0.5) < 1e-6);
-  const poses = posesByGroup(skeleton, joints);
-  assert.equal(poses[2], joints[1]);
-  assert.equal(poses[0], joints[0]);
+  assert.ok(Math.abs(new Vector3().applyMatrix4(at(50)[0]!).y - 0.5) < 1e-6);
 });

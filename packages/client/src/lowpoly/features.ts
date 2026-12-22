@@ -1,8 +1,11 @@
 import type { Augment, FaceMark } from '@containment/shared';
-import { HEADS, SLOT, type Tone } from './body.ts';
-import type { ModelBuilder, Point } from './builder.ts';
+import type { Point } from './model.ts';
+import { JOINT } from './joints.ts';
+import { SLOT } from './gearColours.ts';
+import { HEADS, type Tone } from './body.ts';
+import type { ModelBuilder } from './builder.ts';
 import { block, clad, FRAME, METAL, mount, onHull, OUTWARD, PALE, turned, type Place } from './cladding.ts';
-import { JOINT, type Frame, type Row } from './frame.ts';
+import type { Frame, Row } from './frame.ts';
 import { barrel, curve, panelAt, patch, pipe } from './hardware.ts';
 import { AHEAD, gearPaint, headFit, type GearTone } from './plating.ts';
 

@@ -1,24 +1,29 @@
 import { isBuildingWall, type TileRect } from '@containment/shared';
-import type { Point } from '../../lowpoly/builder.ts';
-import { TEXTURE } from '../../lowpoly/surfaces.ts';
-import { chimney, gutter, ridge, ROOF_KIT, ROOF_TRIMS, signBoard, solarArray, well, type RoofPiece } from '../../lowpoly/walls/rooftop.ts';
+import type { Point } from '../../lowpoly/model.ts';
+import { TEXTURE } from '../../lowpoly/textureIds.ts';
+import { spaced } from '../../lowpoly/lettering.ts';
+import { PIECE, roofPitch, SIGN_END, SIGN_LETTER, type RoofFitting, type RoofStyle } from '../../lowpoly/wallSet.ts';
 import { noise3 } from '../surface/tint.ts';
 import type { BatchSheet, Sheeting, StampPlace, Turn } from './batchSheet.ts';
 import { FACE_OUT, SKINS, toneOf } from './buildingWalls.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import type { RoofBuilding } from './roofs.ts';
-import { signOf } from './signs.ts';
+import { SIGN_LIGHTS, signOf, signWidth } from './signs.ts';
 import { stampOf } from './stamps.ts';
-import { inkOn } from './surfaceSheet.ts';
+import { inkOn, rgbOf } from './surfaceSheet.ts';
 import { OUTWARD, SIDES } from './wallFaces.ts';
 import { ROOF_HUES } from './wallPalette.ts';
 
-type FlatStyle = keyof typeof ROOF_KIT;
 type Spot = readonly [x: number, y: number];
 
 const DECK = 0.05;
 const SKIRT_FROM = 0.07;
-const PITCH = { base: 0.1, steepest: 0.5, tallest: 2.6, eave: 0.15, verge: 0.1 } as const;
+const PITCH = { base: 0.1, eave: 0.15, verge: 0.1 } as const;
+const KIT: Readonly<Record<RoofStyle, readonly RoofFitting[]>> = {
+  corporate: ['plant', 'vent', 'dish', 'mast', 'vent'],
+  cladding: ['cooler', 'water', 'whip', 'cooler', 'vent'],
+  blockwork: ['skylight', 'hatch', 'skylight', 'flues', 'whip'],
+};
 const KIT_SPACING = 2;
 const LEAST_KIT = 1;
 const TILES_PER_KIT = 30;
@@ -28,18 +33,13 @@ const SOLAR = 0.45;
 const SIGN_OUT = 0.56;
 const UP: Point = [0, 1, 0];
 
-const DECKS: Readonly<Record<FlatStyle, Sheeting>> = {
+const DECKS: Readonly<Record<RoofStyle, Sheeting>> = {
   corporate: { layer: TEXTURE.paintwork, colour: inkOn(ROOF_HUES.wall, TEXTURE.paintwork) },
   cladding: { layer: TEXTURE.sheeting, colour: inkOn(ROOF_HUES.cladding, TEXTURE.sheeting) },
   blockwork: { layer: TEXTURE.membrane, colour: inkOn(ROOF_HUES.blockwork, TEXTURE.membrane) },
 };
 const TILES: Sheeting = { layer: TEXTURE.shingles, colour: inkOn(ROOF_HUES.brick, TEXTURE.shingles) };
 const VERGE: Sheeting = { layer: -1, colour: inkOn(0x20242c, -1) };
-
-const ridgeStamp = stampOf('roof ridge', ridge);
-const gutterStamp = stampOf('roof gutter', gutter);
-const chimneyStamp = stampOf('roof chimney', chimney);
-const skylightWell = stampOf('skylight well', well);
 
 export interface RoofScope {
   readonly region: TileRect;
@@ -119,7 +119,7 @@ function skirts(roof: RoofLayer): void {
   }
 }
 
-function kitSpots(roof: RoofLayer, style: FlatStyle): ReadonlyMap<string, RoofPiece> {
+function kitSpots(roof: RoofLayer, style: RoofStyle): ReadonlyMap<string, RoofFitting> {
   const free: { readonly x: number; readonly y: number; readonly rank: number }[] = [];
   for (const [x, y] of roof.tiles(true)) {
     let clear = true;
@@ -128,9 +128,9 @@ function kitSpots(roof: RoofLayer, style: FlatStyle): ReadonlyMap<string, RoofPi
   }
   free.sort((a, b) => a.rank - b.rank);
   const wanted = LEAST_KIT + Math.floor(free.length / TILES_PER_KIT + roof.hash(11) * 1.5);
-  const chosen = new Map<string, RoofPiece>();
+  const chosen = new Map<string, RoofFitting>();
   const taken: Spot[] = [];
-  const kit = ROOF_KIT[style];
+  const kit = KIT[style];
   for (const { x, y } of free) {
     if (taken.length >= wanted) break;
     if (taken.some(([ox, oy]) => Math.max(Math.abs(ox - x), Math.abs(oy - y)) < KIT_SPACING)) continue;
@@ -140,23 +140,21 @@ function kitSpots(roof: RoofLayer, style: FlatStyle): ReadonlyMap<string, RoofPi
   return chosen;
 }
 
-function flatRoof(roof: RoofLayer, style: FlatStyle): void {
+function flatRoof(roof: RoofLayer, style: RoofStyle): void {
   const { into, building } = roof;
   const deck = building.eaves + DECK;
-  const trim = ROOF_TRIMS[style];
-  const parapet = stampOf(`parapet ${style}`, trim.parapet);
-  const corner = stampOf(`parapet corner ${style}`, trim.corner);
+  const [coping, corner] = [stampOf(PIECE.coping(style)), stampOf(PIECE.copingCorner(style))];
   const kit = kitSpots(roof, style);
   for (const [x, y] of roof.tiles()) {
     const at: StampPlace = { x, y: deck, z: y };
-    const piece = kit.get(`${x},${y}`);
-    if (piece) into.stamp(stampOf(`roof ${style} ${piece.key}`, piece.build), { ...at, turn: Math.floor(noise3(x, y, 3, 467) * 4) as Turn });
-    if (!piece?.opens) into.polygon([[x - 0.5, deck, y + 0.5], [x + 0.5, deck, y + 0.5], [x + 0.5, deck, y - 0.5], [x - 0.5, deck, y - 0.5]], UP, DECKS[style]);
-    else if (roof.sealed) into.stamp(skylightWell, at);
+    const fitting = kit.get(`${x},${y}`);
+    if (fitting) into.stamp(stampOf(PIECE.roofFitting(fitting)), { ...at, turn: Math.floor(noise3(x, y, 3, 467) * 4) as Turn });
+    if (fitting !== 'skylight') into.polygon([[x - 0.5, deck, y + 0.5], [x + 0.5, deck, y + 0.5], [x + 0.5, deck, y - 0.5], [x - 0.5, deck, y - 0.5]], UP, DECKS[style]);
+    else if (roof.sealed) into.stamp(stampOf(PIECE.skylightWell), at);
     const edges = SIDES.map((side) => !roof.holds(x + OUTWARD[side][0], y + OUTWARD[side][1]));
     edges.forEach((edge, index) => {
       const turn = index as Turn;
-      if (edge) into.stamp(parapet, { ...at, turn, out: 0.5 });
+      if (edge) into.stamp(coping, { ...at, turn, out: 0.5 });
       const next = edges[(index + 1) % 4]!;
       const [ax, ay] = OUTWARD[SIDES[index]!];
       const [bx, by] = OUTWARD[SIDES[(index + 1) % 4]!];
@@ -172,7 +170,7 @@ function pitchedRoof(roof: RoofLayer): void {
   const span = alongX ? height : width;
   const start = alongX ? near : left;
   const half = span / 2;
-  const pitch = Math.min(PITCH.steepest, PITCH.tallest / half);
+  const pitch = roofPitch(span);
   const base = building.eaves + PITCH.base;
   const rise = (across: number): number => base + Math.min(across, span - across) * pitch;
   const place = (along: number, across: number): readonly [number, number] => (alongX ? [along, start - 0.5 + across] : [start - 0.5 + across, along]);
@@ -214,18 +212,18 @@ function pitchedRoof(roof: RoofLayer): void {
       roof.upright(place(along - 0.5, wall), place(along + 0.5, wall), facing(0, way), [building.eaves - SKIRT_FROM, building.eaves - SKIRT_FROM, rise(wall), rise(wall)], brick);
       if (!downhill[side]) return;
       const turn = (alongX ? (way > 0 ? 0 : 2) : way > 0 ? 1 : 3) as Turn;
-      into.stamp(gutterStamp, { x, y: rise(way < 0 ? c0 : c1) + 0.02, z: y, turn, out: 0.5 + PITCH.eave });
+      into.stamp(stampOf(PIECE.gutter), { x, y: rise(way < 0 ? c0 : c1) + 0.02, z: y, turn, out: 0.5 + PITCH.eave });
     });
     const clear = !crosses && !ends[0] && !ends[1] && !eaves[0] && !eaves[1];
     const downward = across < half ? -1 : 1;
     if (clear && noise3(Math.floor(along / SOLAR_RUN), downward, building.id % 991, 471) < SOLAR) {
       const turn = (alongX ? (downward > 0 ? 0 : 2) : downward > 0 ? 1 : 3) as Turn;
-      into.stamp(stampOf(`solar ${pitch.toFixed(3)}`, solarArray(pitch)), { x, y: rise(across + 0.5), z: y, turn });
+      into.stamp(stampOf(PIECE.solar(pitch)), { x, y: rise(across + 0.5), z: y, turn });
     }
     const crowned = crosses || across === half;
     if (crowned) {
       const [rx, rz] = place(along, half);
-      into.stamp(ridgeStamp, { x: rx, y: rise(half), z: rz, turn: alongX ? 0 : 1 });
+      into.stamp(stampOf(PIECE.ridge), { x: rx, y: rise(half), z: rz, turn: alongX ? 0 : 1 });
     }
   }
   if (roof.hash(7) >= CHIMNEYS || span < 5) return;
@@ -233,7 +231,7 @@ function pitchedRoof(roof: RoofLayer): void {
   const along = (alongX ? left : near) + (roof.hash(8) < 0.5 ? 1 : reach - 2);
   const across = Math.floor(half) + 1;
   const [x, z] = place(along, across + 0.5);
-  if (roof.within(Math.round(x), Math.round(z)) && holds(along, across)) into.stamp(chimneyStamp, { x, y: rise(across + 1), z, turn: alongX ? 0 : 1, tone: brick.colour });
+  if (roof.within(Math.round(x), Math.round(z)) && holds(along, across)) into.stamp(stampOf(PIECE.chimney), { x, y: rise(across + 1), z, turn: alongX ? 0 : 1, tone: brick.colour });
 }
 
 function nameSign(roof: RoofLayer, layout: OwnedLayout): void {
@@ -241,7 +239,15 @@ function nameSign(roof: RoofLayer, layout: OwnedLayout): void {
   const sign = signOf(layout, building);
   if (!sign || !roof.within(sign.door.x, sign.door.y)) return;
   const { text, neon, turn, x, z } = sign;
-  into.stamp(stampOf(`sign ${neon} ${text}`, signBoard(text, neon)), { x, y: building.eaves + DECK, z, turn, out: SIGN_OUT });
+  const place = { x, y: building.eaves + DECK, z, turn, out: SIGN_OUT, glow: rgbOf(SIGN_LIGHTS[neon]) };
+  const { letters, width } = spaced(text, SIGN_LETTER);
+  const half = signWidth(text) / 2;
+  into.stamp(stampOf(PIECE.signBoard), { ...place, stretch: half * 2 - SIGN_END });
+  for (const side of [-1, 1]) {
+    into.stamp(stampOf(PIECE.signEnd), { ...place, side: side * (half - SIGN_END / 2) });
+    into.stamp(stampOf(PIECE.signPost), { ...place, side: side * (half - 0.24) });
+  }
+  for (const { char, letter, at } of letters) if (letter) into.stamp(stampOf(PIECE.signLetter(char)), { ...place, side: at - width / 2 });
 }
 
 export function layRoof(into: BatchSheet, layout: OwnedLayout, building: RoofBuilding, scope: RoofScope): void {

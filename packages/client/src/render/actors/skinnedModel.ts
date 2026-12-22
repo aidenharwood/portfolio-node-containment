@@ -34,7 +34,7 @@ export interface SkinnedLayer {
 }
 
 export function skinLayers(model: ModelData, stance: readonly Matrix4[], reach: Sphere = PERSON_REACH): readonly SkinnedLayer[] {
-  const mesh = meshModel(model, { textured: false });
+  const mesh = meshModel(model, false);
   bakeFormShade(mesh, model, stance);
   return LAYERS.flatMap((layer) => {
     const part = mesh[layer];

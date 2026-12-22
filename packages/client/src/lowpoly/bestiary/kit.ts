@@ -1,11 +1,11 @@
 import { Matrix4, Vector3 } from 'three';
 import type { Skeleton } from '../animation.ts';
 import { sculpt } from '../body.ts';
-import type { ModelBuilder, Paint, Point } from '../builder.ts';
+import type { ModelBuilder, Paint } from '../builder.ts';
 import { colourOf } from '../colour.ts';
 import type { Row } from '../frame.ts';
 import { barrel, cross, dot, less, middleOf, pipe, slab, sum, times, unit, type SlabLook } from '../hardware.ts';
-import { UNITS_PER_TILE, type ModelData } from '../model.ts';
+import { UNITS_PER_TILE, type ModelData, type Point } from '../model.ts';
 import { addShift, addTurn, jointMatrix, Pose } from '../pose.ts';
 
 export const FULL = Math.PI * 2;
@@ -164,7 +164,7 @@ export function creature<K extends string>(spec: CreatureSpec<K>): CreatureDesig
     if (index === undefined) throw new Error(`no joint named ${name}`);
     return index;
   };
-  const skeleton: Skeleton = { joints: names.map((name, index) => ({ parent: spec.bones[name][0] === null ? -1 : jointOf(spec.bones[name][0] as K), pivot: spec.bones[name][1], groups: [index] })) };
+  const skeleton: Skeleton = { joints: names.map((name, index) => ({ parent: spec.bones[name][0] === null ? -1 : jointOf(spec.bones[name][0] as K), pivot: spec.bones[name][1] })) };
   skeleton.joints.forEach(({ parent }, index) => {
     if (parent >= index) throw new Error(`${names[index]} must come after the joint it hangs from`);
   });

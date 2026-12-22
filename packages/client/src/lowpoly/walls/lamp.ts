@@ -1,9 +1,9 @@
+import { LAMP_HEIGHT } from '../wallSet.ts';
 import type { ModelBuilder } from '../builder.ts';
+import { WALL_TOP } from '../wallSet.ts';
 import { barrel, pipe, slab, slabLook } from '../hardware.ts';
 import { bolted, cuboid, DARK, glint, lit, of, SOFT, south, STEEL } from '../scenery.ts';
-import { WALL_TOP } from './face.ts';
 
-export const LAMP_HEIGHT = 1.56;
 const TUBES = [-0.075, 0.075] as const;
 
 export const wallLamp = (failing: boolean) => (b: ModelBuilder): void => {

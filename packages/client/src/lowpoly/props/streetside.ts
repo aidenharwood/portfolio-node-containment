@@ -1,4 +1,5 @@
-import type { ModelBuilder, Point } from '../builder.ts';
+import type { ModelBuilder } from '../builder.ts';
+import type { Point } from '../model.ts';
 import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, symbol, type Finish, type Outline, type Panel } from '../hardware.ts';
 import { AMBER, bolted, cable, chevronRow, CRIMSON, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, screen, skin, slide, SOFT, south, STEEL, TEAL, turnedProfile, west, type Hue, type Neon } from '../scenery.ts';
 import { mark, script } from '../signage.ts';

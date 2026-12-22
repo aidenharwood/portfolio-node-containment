@@ -1,9 +1,11 @@
 import { fist, footRow, shaftRow, trouserLegs } from './body.ts';
-import type { ModelBuilder, Point } from './builder.ts';
-import { ARM, armholeSeam, armRow, JOINT, limbOf, moved, shoulderRing, torsoRow, wristSeam, type Frame, type Row } from './frame.ts';
+import type { Point } from './model.ts';
+import { JOINT } from './joints.ts';
+import type { ModelBuilder } from './builder.ts';
+import { ARM, armholeSeam, armRow, limbOf, moved, shoulderRing, torsoRow, wristSeam, type Frame, type Row } from './frame.ts';
 import { barrel, curve, drawn, louvres, panelAt, panelOf, patch, plate, spot, stencil, symbol } from './hardware.ts';
 import { AHEAD, BEHIND, gearPaint, gripOf, headLine, loop, mix, shell, type GearTone } from './plating.ts';
-import { armShift, boxRing, BRIGHT, toneBy, casing, chevrons, clad, FRAME, hose, mount, OUTWARD, PALE, panelOn, cladLook, prism, SHELL, shifted, suitFit, turned } from './cladding.ts';
+import { armShift, boxRing, BRIGHT, casing, chevrons, clad, cladLook, FRAME, hose, mount, OUTWARD, PALE, panelOn, prism, SHELL, shifted, suitFit, toneBy, turned } from './cladding.ts';
 
 export function helmet(b: ModelBuilder, body: Frame): void {
   const line = (row: Row): Row => headLine(body, row);

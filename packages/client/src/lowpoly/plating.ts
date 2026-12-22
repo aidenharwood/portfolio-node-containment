@@ -1,37 +1,7 @@
-import type { ModelBuilder, Paint, Point } from './builder.ts';
-import { colourOf } from './colour.ts';
+import { FIXED_COLOUR, GEAR_COLOUR } from './gearColours.ts';
+import type { Point } from './model.ts';
+import type { ModelBuilder, Paint } from './builder.ts';
 import { ARM, wristSeam, type Fit, type Frame, type Row } from './frame.ts';
-
-export const GEAR_COLOUR = {
-  edge: colourOf('#c4d0dc'),
-  light: colourOf('#9fb0c2'),
-  main: colourOf('#8496aa'),
-  deep: colourOf('#66778a'),
-  dark: colourOf('#4b596a'),
-  clothLight: colourOf('#505c6e'),
-  cloth: colourOf('#38424f'),
-  clothDeep: colourOf('#262d37'),
-  glow: colourOf('#ff9c34'),
-} as const;
-
-export const FIXED_COLOUR = {
-  rubber: colourOf('#1d1f23'),
-  steel: colourOf('#5c646c'),
-  steelLight: colourOf('#868e96'),
-  strap: colourOf('#3e3428'),
-  graphite: colourOf('#2b3036'),
-  graphiteLight: colourOf('#414951'),
-  graphiteDeep: colourOf('#16191d'),
-  glass: colourOf('#0b1016'),
-  sheen: colourOf('#33475a'),
-  ink: colourOf('#dfe4e6'),
-  hazard: colourOf('#e08a12'),
-  copper: colourOf('#b06a3c'),
-  coat: colourOf('#aab3b8'),
-  coatLight: colourOf('#c6cdd0'),
-  coatDeep: colourOf('#7b858c'),
-  signal: colourOf('#ff2d3c'),
-} as const;
 
 const COLOUR = { ...GEAR_COLOUR, ...FIXED_COLOUR } as const;
 

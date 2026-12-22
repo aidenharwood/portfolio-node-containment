@@ -1,3 +1,4 @@
+import { ALONE, type HAB_WINDOWS, type OpeningName, type SCENES, type SHOP_WINDOWS, type WindowRun } from './wallSet.ts';
 import type { ModelBuilder, Paint } from './builder.ts';
 import { colourOf } from './colour.ts';
 import { glyphCells, KANA } from './glyphs.ts';
@@ -15,21 +16,11 @@ interface Shape {
   readonly cuts: Opening['cuts'];
 }
 
-const SHAPES = {
+const SHAPES: Readonly<Record<OpeningName, Shape>> = {
   shop: { half: 0.43, sill: 0.82, head: 2.2, cuts: [0, 0.26, 0, 0.26] },
   hab: { half: 0.34, sill: 1.02, head: 2.12, cuts: [0.15, 0.15, 0.15, 0.15] },
   ribbon: { half: 0.44, sill: 1.31, head: 2.3, cuts: [0, 0, 0.2, 0.2] },
-} as const satisfies Readonly<Record<string, Shape>>;
-
-export type OpeningName = keyof typeof SHAPES;
-
-export interface WindowRun {
-  readonly left: boolean;
-  readonly right: boolean;
-}
-
-export const ALONE: WindowRun = { left: false, right: false };
-export const runKey = ({ left, right }: WindowRun): string => `${left ? '<' : '['}${right ? '>' : ']'}`;
+};
 
 export function openingOf(name: OpeningName, { left, right }: WindowRun = ALONE, seenFromInside = false): Opening {
   const { half, sill, head, cuts } = SHAPES[name];
@@ -202,7 +193,7 @@ const shop = (b: ModelBuilder, awake: boolean, trim: LightTrim = 'ring'): void =
 
 const SILL = SHAPES.shop.sill;
 
-export const SHOP_WINDOWS: Readonly<Record<string, (b: ModelBuilder, awake: boolean) => void>> = {
+export const SHOP_WINDOW_BUILDS: Readonly<Record<(typeof SHOP_WINDOWS)[number], (b: ModelBuilder, awake: boolean) => void>> = {
   goods: (b, awake) => {
     shop(b, awake);
     goodsOn(b, SILL, false);
@@ -246,7 +237,7 @@ const hab = (b: ModelBuilder, look: Finish, awake: boolean, trim: LightTrim = 'c
   return opening;
 };
 
-export const HAB_WINDOWS: Readonly<Record<string, (b: ModelBuilder, look: Finish, awake: boolean) => void>> = {
+export const HAB_WINDOW_BUILDS: Readonly<Record<(typeof HAB_WINDOWS)[number], (b: ModelBuilder, look: Finish, awake: boolean) => void>> = {
   hood: (b, look, awake) => {
     const opening = hab(b, look, awake, 'sill');
     hood(b, opening, DARK, 0.2, awake ? SHINE : null);
@@ -312,7 +303,7 @@ const box = (b: ModelBuilder, [x0, y0, z0]: readonly [number, number, number], [
 
 const BACK = -1.7;
 
-const SCENES: Readonly<Record<string, Build>> = {
+const SCENE_BUILDS: Readonly<Record<(typeof SCENES)[number], Build>> = {
   screens: (b) => {
     for (const [x, y, wide, tall, look] of [[-0.8, 1.5, 0.5, 0.42, BRIGHT], [-0.24, 1.42, 0.62, 0.54, WARM], [0.44, 1.56, 0.36, 0.3, MIDDLE], [0.44, 1.2, 0.36, 0.3, BRIGHT], [-0.8, 1.14, 0.5, 0.28, MIDDLE]] as const) box(b, [x, y, BACK + 0.04], [x + wide, y + tall, BACK + 0.1], look!, SHADE);
     box(b, [-0.8, 0.62, BACK + 0.1], [0.8, 0.74, BACK + 0.66], NEAR!, DIM);
@@ -349,14 +340,12 @@ const SCENES: Readonly<Record<string, Build>> = {
   },
 };
 
-export const SCENE_NAMES: readonly string[] = Object.keys(SCENES);
-
-export const backroom = (scene: string, awake: boolean): Build => (b) => {
+export const backroom = (scene: (typeof SCENES)[number] | null): Build => (b) => {
   const [front, wide, low, high] = [-WALL_HALF, 0.94, 0.02, 2.7];
-  const [back, side, ground] = awake ? [MIDDLE!, DIM!, SHADE!] : [of('blueDeep'), of('graphiteDeep'), ink];
+  const [back, side, ground] = scene ? [MIDDLE!, DIM!, SHADE!] : [of('blueDeep'), of('graphiteDeep'), ink];
   b.quad([-wide, low, BACK], [wide, low, BACK], [wide, high, BACK], [-wide, high, BACK], flat(back));
   b.quad([-wide, low, front], [wide, low, front], [wide, low, BACK], [-wide, low, BACK], flat(ground));
   b.quad([-wide, low, front], [-wide, low, BACK], [-wide, high, BACK], [-wide, high, front], flat(side));
   b.quad([wide, low, BACK], [wide, low, front], [wide, high, front], [wide, high, BACK], flat(side));
-  if (awake) SCENES[scene]!(b);
+  if (scene) SCENE_BUILDS[scene](b);
 };

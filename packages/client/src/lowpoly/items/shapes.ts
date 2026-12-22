@@ -1,13 +1,14 @@
 import type { ItemIconShape } from '@containment/shared';
-import type { ModelBuilder, Paint, Point } from '../builder.ts';
-import { colourOf, shade } from '../colour.ts';
+import { ModelBuilder, type Paint } from '../builder.ts';
+import { ITEM_SLOTS, type TintSlots } from '../itemTint.ts';
+import type { ModelData, Point } from '../model.ts';
 import { barrel, byFacing, chamfered, curve, disc, hoop, hull, patch, pipe, plate, plateLook, ribbon, slab, slabLook, type Finish, type Panel } from '../hardware.ts';
 import { diceOf } from '../props/kit.ts';
 import { lump, spike } from '../props/growth.ts';
 import { cross, cuboid, DARK, floor, glint, hatchTape, LIFT, lit, moulded, of, pane, slide, SOFT, south, STEEL, west, type Pair } from '../scenery.ts';
 import { mark } from '../signage.ts';
 
-export interface Tint {
+interface Tint {
   readonly body: Finish;
   readonly trim: Finish;
   readonly bodyGlow: Paint;
@@ -16,17 +17,14 @@ export interface Tint {
 
 type ItemShape = (b: ModelBuilder, tint: Tint) => void;
 
-const finishOf = (hex: string): Finish => {
-  const colour = colourOf(hex);
-  return { face: { colour }, top: { colour: shade(colour, 0.07) }, under: { colour: shade(colour, -0.11) }, side: { colour: shade(colour, -0.06) } };
-};
+const finishOf = ({ face, top, under, side }: TintSlots): Finish => ({ face: { colour: face }, top: { colour: top }, under: { colour: under }, side: { colour: side } });
 
-export const tintOf = (primary: string, secondary: string): Tint => ({
-  body: finishOf(primary),
-  trim: finishOf(secondary),
-  bodyGlow: { colour: colourOf(primary), glow: true },
-  trimGlow: { colour: colourOf(secondary), glow: true },
-});
+const SLOTS: Tint = {
+  body: finishOf(ITEM_SLOTS.body),
+  trim: finishOf(ITEM_SLOTS.trim),
+  bodyGlow: { colour: ITEM_SLOTS.body.face, glow: true },
+  trimGlow: { colour: ITEM_SLOTS.trim.face, glow: true },
+};
 
 const TURN = Math.PI * 2;
 const around = (count: number, radius: number, turn = 0): readonly Pair[] =>
@@ -301,7 +299,15 @@ const implant: ItemShape = (b, { body, trimGlow }) => {
   for (const x of [-0.14, 0, 0.14]) cuboid(b, [x, 0.8, 0], [0.07, 0.08, 0.1], 0, SOFT);
 };
 
-export const ITEM_SHAPES: Readonly<Partial<Record<ItemIconShape, ItemShape>>> = {
+const SHAPES: Readonly<Partial<Record<ItemIconShape, ItemShape>>> = {
   bowl, cell, coil, credits, dish, eel, fibre, flower, gel, keycard, leaf, loaf, moss, panel, pie, plating, rotor, scanner, scrap, servo, shard, sheet, tin,
   vial, implant,
 };
+
+function itemShape(shape: ItemShape): ModelData {
+  const b = new ModelBuilder();
+  shape(b, SLOTS);
+  return b.build();
+}
+
+export const ITEM_MODELS: ReadonlyMap<string, () => ModelData> = new Map(Object.entries(SHAPES).map(([icon, shape]) => [icon, () => itemShape(shape)]));

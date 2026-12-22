@@ -1,14 +1,13 @@
+import { PARAPET_OUT, PARAPET_TALL, SIGN_END, SIGN_LETTER, SIGN_TALL, type RoofFitting, type RoofStyle } from '../wallSet.ts';
 import type { ModelBuilder } from '../builder.ts';
 import { barrel, decal, disc, hoop, louvres, patch, pipe, slab, slabLook, type Finish } from '../hardware.ts';
 import { aerial, beacon, roofUnit, stack, tank } from '../props/parts.ts';
-import { AMBER, bolted, cuboid, DARK, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, of, outlined, pane, SOFT, south, STEEL, STONE, type Neon } from '../scenery.ts';
+import { AMBER, bolted, cuboid, DARK, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, of, outlined, pane, SOFT, south, STEEL, STONE } from '../scenery.ts';
 import { script, scriptWidth } from '../signage.ts';
-import { ink, toned } from './face.ts';
+import { ink, SHINE, toned } from './face.ts';
 
 type Build = (b: ModelBuilder) => void;
 
-export const PARAPET_TALL = 0.36;
-export const PARAPET_OUT = 0.04;
 const PARAPET_IN = -0.16;
 const COPING = 0.06;
 
@@ -18,18 +17,18 @@ const parapet = (look: Finish, coping: Finish, trim?: Build): Build => (b) => {
   trim?.(b);
 };
 
-export interface RoofTrim {
+interface RoofTrim {
   readonly parapet: Build;
   readonly corner: Build;
 }
 
 const corner = (look: Finish): Build => (b) => slab(b, [-0.12, -0.04, -0.12], [0.12, PARAPET_TALL + 0.03, 0.12], 0.02, slabLook(look, { bottom: null }));
 
-export const ROOF_TRIMS = {
+export const ROOF_TRIMS: Readonly<Record<RoofStyle, RoofTrim>> = {
   corporate: { parapet: parapet(DARK, ENAMEL, (b) => hatchTape(b, south(0, 0.13, PARAPET_OUT - 0.02), [0, 0], [1, 0.16])), corner: corner(ENAMEL) },
   cladding: { parapet: parapet(SOFT, STEEL), corner: corner(STEEL) },
   blockwork: { parapet: parapet(STONE, STONE), corner: corner(STONE) },
-} as const satisfies Readonly<Record<string, RoofTrim>>;
+};
 
 const vent: Build = (b) => {
   cuboid(b, [0, 0, 0], [0.46, 0.34, 0.46], 0.03, SOFT);
@@ -60,7 +59,7 @@ const dish: Build = (b) => {
   });
 };
 
-export const SKYLIGHT_HALF = 0.36;
+const SKYLIGHT_HALF = 0.36;
 
 const skylight: Build = (b) => {
   const [rim, tall] = [0.5, 0.2];
@@ -96,17 +95,7 @@ const waterTank: Build = (b) => tank(b, [0, 0, 0], 0.52, 1.5);
 const mast: Build = (b) => aerial(b, [0, 0, 0], 2.2, 'red', 3);
 const whip: Build = (b) => aerial(b, [0, 0, 0], 1.5, 'cyan', 2);
 
-export interface RoofPiece {
-  readonly key: string;
-  readonly build: Build;
-  readonly opens?: boolean;
-}
-
-export const ROOF_KIT = {
-  corporate: [{ key: 'plant', build: plant }, { key: 'vent', build: vent }, { key: 'dish', build: dish }, { key: 'mast', build: mast }, { key: 'vent', build: vent }],
-  cladding: [{ key: 'cooler', build: cooler }, { key: 'water', build: waterTank }, { key: 'whip', build: whip }, { key: 'cooler', build: cooler }, { key: 'vent', build: vent }],
-  blockwork: [{ key: 'skylight', build: skylight, opens: true }, { key: 'hatch', build: hatch }, { key: 'skylight', build: skylight, opens: true }, { key: 'flues', build: flues }, { key: 'whip', build: whip }],
-} as const satisfies Readonly<Record<string, readonly RoofPiece[]>>;
+export const ROOF_FITTING_BUILDS: Readonly<Record<RoofFitting, Build>> = { plant, vent, dish, mast, cooler, water: waterTank, whip, skylight, hatch, flues };
 
 export const ridge: Build = (b) => slab(b, [-0.6, -0.08, -0.11], [0.6, 0.07, 0.11], 0.03, slabLook({ face: of('graphite'), top: of('graphiteLight'), under: ink, side: ink }, { side: null, bottom: null }));
 
@@ -128,17 +117,17 @@ export const chimney: Build = (b) => {
   for (const x of [-0.16, 0.16]) barrel(b, [x, 1.46, 0], [x, 1.76, 0], [[0, 0.1, of('rust')], [1, 0.08, of('rustDeep')]], { sides: 6, end: ink });
 };
 
-const SIGN_TALL = 0.86;
-const LETTER = 0.5;
+const [SIGN_FOOT, SIGN_TOP] = [0.2, 0.2 + SIGN_TALL];
 
-export const signWidth = (text: string): number => scriptWidth(text, LETTER) + 0.4;
+export const signPost: Build = (b) => cuboid(b, [0, 0, -0.14], [0.09, SIGN_TALL * 0.9, 0.09], 0, STEEL);
 
-export const signBoard = (text: string, neon: Neon): Build => (b) => {
-  const wide = signWidth(text);
-  const half = wide / 2;
-  for (const x of [-half + 0.24, half - 0.24]) cuboid(b, [x, 0, -0.14], [0.09, SIGN_TALL * 0.9, 0.09], 0, STEEL);
-  slab(b, [-half, 0.2, -0.1], [half, 0.2 + SIGN_TALL, 0], 0.03, DARK);
-  const face = south(0, 0.2 + SIGN_TALL / 2, 0);
-  for (const y of [-1, 1]) patch(b, face, [0, y * (SIGN_TALL / 2 - 0.06)], [wide - 0.16, 0.03], lit(neon), LIFT);
-  script(b, face, text, { x: 0, y: 0, size: LETTER, weight: 0.085, lift: LIFT }, lit(neon));
+export const signBoard: Build = (b) => {
+  slab(b, [-0.5, SIGN_FOOT, -0.1], [0.5, SIGN_TOP, 0], 0, slabLook(DARK, { side: null }));
+  for (const y of [SIGN_FOOT + 0.06, SIGN_TOP - 0.06]) patch(b, south(0, y, 0), [0, 0], [1, 0.03], SHINE, LIFT);
+};
+
+export const signEnd: Build = (b) => slab(b, [-SIGN_END / 2, SIGN_FOOT - 0.02, -0.12], [SIGN_END / 2, SIGN_TOP + 0.02, 0.02], 0.02, slabLook(STEEL));
+
+export const signLetter = (letter: string): Build => (b) => {
+  script(b, south(0, (SIGN_FOOT + SIGN_TOP) / 2, 0), letter, { x: scriptWidth(letter, SIGN_LETTER) / 2, size: SIGN_LETTER, weight: 0.085, lift: LIFT }, SHINE);
 };

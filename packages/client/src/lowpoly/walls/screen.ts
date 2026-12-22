@@ -1,7 +1,7 @@
 import type { ModelBuilder } from '../builder.ts';
+import { DOOR_HEAD } from '../wallSet.ts';
 import { decal, patch, slab, slabLook } from '../hardware.ts';
 import { DARK, glint, LIFT, of, pane, south, STEEL } from '../scenery.ts';
-import { DOOR_HEAD } from './doorway.ts';
 import { ink } from './face.ts';
 
 type Build = (b: ModelBuilder) => void;

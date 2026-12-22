@@ -6,6 +6,8 @@ export const OWN_MAPPING = -1;
 export const OPAQUE = 255;
 export const PRIORITY_LEVELS = 16;
 
+export type Point = readonly [number, number, number];
+
 export interface ModelData {
   readonly x: Int16Array;
   readonly y: Int16Array;

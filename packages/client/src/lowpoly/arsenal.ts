@@ -1,8 +1,10 @@
 import type { WeaponKind } from '@containment/shared';
+import type { Point } from './model.ts';
+import { JOINT } from './joints.ts';
 import { Euler, Vector3 } from 'three';
-import type { ModelBuilder, Point } from './builder.ts';
+import type { ModelBuilder } from './builder.ts';
 import { block, BRIGHT, chevrons, FRAME, hose, METAL, PALE, prism, SHELL, toneBy, turned, type Cladding } from './cladding.ts';
-import { JOINT, type Frame, type Row } from './frame.ts';
+import type { Frame, Row } from './frame.ts';
 import { barrel, curve, disc, drawn, hoop, louvres, panelAt, patch, pipe, ribbon, sag, stencil, type Outline, type Panel } from './hardware.ts';
 import { AHEAD, gearPaint, gripOf } from './plating.ts';
 import { PLANTED_ROLL, RIFLE_TILT } from './figure.ts';

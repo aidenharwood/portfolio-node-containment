@@ -1,11 +1,10 @@
 import { BufferAttribute, BufferGeometry } from 'three';
-import type { Point } from '../../lowpoly/builder.ts';
+import type { Point } from '../../lowpoly/model.ts';
 import { standingShade } from '../../lowpoly/meshing.ts';
-import { SURFACES } from '../../lowpoly/surfaces.ts';
 import type { SurfaceLayer } from '../surface/materials.ts';
 import type { BatchLayer, BatchParts, IndexRange } from './fadeBatch.ts';
 import type { Stamp, StampPart } from './stamps.ts';
-import type { Rgb } from './surfaceSheet.ts';
+import { repeatsPerTile, type Rgb } from './surfaceSheet.ts';
 
 export type Turn = 0 | 1 | 2 | 3;
 
@@ -16,6 +15,7 @@ export interface StampPlace {
   readonly turn?: Turn;
   readonly side?: number;
   readonly out?: number;
+  readonly stretch?: number;
   readonly along?: number;
   readonly tone?: Rgb;
   readonly glow?: Rgb;
@@ -34,7 +34,6 @@ const SINE = [0, 1, 0, -1] as const;
 const ALONG_WRAP = 96;
 const PLAIN: Rgb = [1, 1, 1];
 const HIGH = 9;
-const TILES_PER_REPEAT = new Map(SURFACES.map((surface) => [surface.id, surface.tilesPerRepeat] as const));
 const FIRST_VERTICES = 512;
 const GLASS_GAIN = 2.2;
 
@@ -104,7 +103,7 @@ class SheetLayer {
     const turned = cross[0] * facing[0] + cross[1] * facing[1] + cross[2] * facing[2] < 0;
     const reach = (Math.hypot(...cross) || 1) * (turned ? -1 : 1);
     const normal: Point = [cross[0] / reach, cross[1] / reach, cross[2] / reach];
-    const share = 1 / (TILES_PER_REPEAT.get(layer) ?? 1);
+    const share = repeatsPerTile(layer);
     const shade = standingShade(normal[1], Math.sqrt(Math.max(0, 1 - normal[1] * normal[1])), HIGH);
     const start = this.reserve(points.length, (points.length - 2) * 3);
     points.forEach(([x, y, z], corner) => {
@@ -124,7 +123,7 @@ class SheetLayer {
     }
   }
 
-  add(part: StampPart, { x, y, z, turn = 0, side = 0, out = 0, along = 0 }: StampPlace, tint: Rgb): void {
+  add(part: StampPart, { x, y, z, turn = 0, side = 0, out = 0, stretch = 1, along = 0 }: StampPlace, tint: Rgb): void {
     const cosine = COSINE[turn];
     const sine = SINE[turn];
     const start = this.reserve(part.count, part.index.length);
@@ -132,7 +131,7 @@ class SheetLayer {
     for (let vertex = 0; vertex < part.count; vertex++) {
       const from = vertex * 3;
       const to = (start + vertex) * 3;
-      const px = part.positions[from]! + side;
+      const px = part.positions[from]! * stretch + side;
       const pz = part.positions[from + 2]! + out;
       this.put(to, x + px * cosine + pz * sine, y + part.positions[from + 1]!, z - px * sine + pz * cosine);
       const nx = part.normals[from]!;

@@ -1,8 +1,8 @@
 import type { EquipmentSlot, ItemDefinition, ItemIconShape } from '@containment/shared';
-import { ModelBuilder } from '../builder.ts';
-import type { ModelData } from '../model.ts';
-import { wornModelOf } from '../wardrobe.ts';
-import { ITEM_SHAPES, tintOf } from './shapes.ts';
+import { library } from '../cache/library.ts';
+import { itemSwaps } from './itemTint.ts';
+import { recolour, type ModelData } from './model.ts';
+import { wornModelOf } from './wardrobe.ts';
 
 export type ItemView = 'front' | 'back' | 'swung' | 'aimed';
 
@@ -27,12 +27,8 @@ function viewOf(slot: EquipmentSlot, icon: ItemIconShape): ItemView {
 }
 
 export function itemModel(item: ItemDefinition): ItemModel | null {
-  const shape = ITEM_SHAPES[item.icon];
-  if (shape) {
-    const b = new ModelBuilder();
-    shape(b, tintOf(...item.iconColors));
-    return { model: b.build(), view: 'front' };
-  }
+  const shape = library().named(`item/${item.icon}`);
+  if (shape) return { model: recolour(shape, new Map(itemSwaps(...item.iconColors))), view: 'front' };
   const worn = wornModelOf(item.id);
   if (!worn) return null;
   const { slot, model } = worn;

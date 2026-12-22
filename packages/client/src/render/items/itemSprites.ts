@@ -14,7 +14,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
-import type { ItemView } from '../../lowpoly/items/index.ts';
+import type { ItemView } from '../../lowpoly/items.ts';
 import { itemPicture } from './itemPicture.ts';
 
 const SPRITE_PIXELS = 128;

@@ -1,4 +1,4 @@
-import { ByteReader, ByteWriter } from './bytes.ts';
+import { ByteReader, ByteWriter, packNibbles, unpackNibbles } from './bytes.ts';
 
 export interface Codec<T> {
   write(writer: ByteWriter, value: T): void;
@@ -15,8 +15,28 @@ type Row<C extends readonly Codec<unknown>[]> = { readonly [I in keyof C]: Value
 export const whole: Codec<number> = { write: (writer, value) => writer.varint(value), read: (reader) => reader.varint() };
 export const signed: Codec<number> = { write: (writer, value) => writer.signed(value), read: (reader) => reader.signed() };
 export const real: Codec<number> = { write: (writer, value) => writer.f32(value), read: (reader) => reader.f32() };
+export const byte: Codec<number> = { write: (writer, value) => writer.byte(value), read: (reader) => reader.byte() };
 export const text: Codec<string> = { write: (writer, value) => writer.text(value), read: (reader) => reader.text() };
 export const flag: Codec<boolean> = { write: (writer, value) => writer.byte(value ? 1 : 0), read: (reader) => reader.byte() === 1 };
+
+export const bytes: Codec<Uint8Array> = {
+  write: (writer, value) => {
+    writer.varint(value.length);
+    writer.append(value);
+  },
+  read: (reader) => reader.take(reader.varint()),
+};
+
+export const nibbles: Codec<Uint8Array> = {
+  write: (writer, value) => {
+    writer.varint(value.length);
+    writer.append(packNibbles(value));
+  },
+  read: (reader) => {
+    const count = reader.varint();
+    return unpackNibbles(reader.take(Math.ceil(count / 2)), count);
+  },
+};
 
 export const oneOf = <T extends string>(options: readonly T[]): Codec<T> => ({
   write: (writer, value) => {

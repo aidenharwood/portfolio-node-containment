@@ -1,5 +1,5 @@
-import { ModelBuilder, type Point } from '../builder.ts';
-import type { ModelData } from '../model.ts';
+import { ModelBuilder } from '../builder.ts';
+import type { ModelData, Point } from '../model.ts';
 import type { Motion, Move } from '../partMotion.ts';
 import { measuresOf, type Measures } from './scale.ts';
 

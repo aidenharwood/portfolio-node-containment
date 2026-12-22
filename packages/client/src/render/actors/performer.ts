@@ -1,9 +1,8 @@
 import type { WeaponKind } from '@containment/shared';
-import { JOINT } from '../../lowpoly/frame.ts';
-import { HUMANOID } from '../../lowpoly/figure.ts';
-import { attackAnimation, deathAnimation, FAMILY_OF, readyCycle, workAnimation, workCycle, type Family } from '../../lowpoly/motions.ts';
-import { addShift, addTurn, clipOf, mixPose, Pose, sampleClip, type Clip } from '../../lowpoly/pose.ts';
-import { idleCycle, RUN_CYCLE_TILES, runCycle, WALK_CYCLE_TILES, walkCycle, type Grip } from '../../lowpoly/stance.ts';
+import { library } from '../../cache/library.ts';
+import { FAMILY_OF, RUN_CYCLE_TILES, WALK_CYCLE_TILES, type Family, type Grip } from '../../lowpoly/handling.ts';
+import { JOINT, JOINT_COUNT } from '../../lowpoly/joints.ts';
+import { addShift, addTurn, mixPose, Pose, sampleClip, type Clip } from '../../lowpoly/pose.ts';
 import { motionFor, type PoseMotion } from '../../state/attackTiming.ts';
 import { swingCurve } from './entityRig.ts';
 
@@ -16,20 +15,14 @@ const RUN_PACE = 2.5;
 const PACE_EASE = 9;
 const LONGEST_STEP = 0.25;
 
-const UPPER = new Float32Array(HUMANOID.joints.length);
+const UPPER = new Float32Array(JOINT_COUNT);
 for (const joint of [JOINT.chest, JOINT.head, JOINT.upperArmL, JOINT.forearmL, JOINT.handL, JOINT.upperArmR, JOINT.forearmR, JOINT.handR, JOINT.drape]) UPPER[joint] = 1;
 
-const clips = new Map<string, Clip>();
-
-function clip(key: string, build: () => Parameters<typeof clipOf>[0]): Clip {
-  let found = clips.get(key);
-  if (!found) clips.set(key, (found = clipOf(build(), HUMANOID)));
-  return found;
-}
+const clip = (name: string): Clip => library().clip('humanoid', name);
 
 export const gripOfWeapon = (weapon: WeaponKind | null): Grip => (weapon === 'blade' ? 'blade' : GRIP_OF[FAMILY_OF[weapon ?? 'unarmed']]);
 
-export const idleClip = (grip: Grip): Clip => clip(`idle ${grip}`, () => idleCycle(grip));
+export const idleClip = (grip: Grip): Clip => clip(`idle ${grip}`);
 
 export interface Cue {
   readonly time: number;
@@ -47,11 +40,11 @@ const smooth = (share: number): number => share * share * (3 - 2 * share);
 const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 
 export class Performer {
-  readonly shown = new Pose(HUMANOID.joints.length);
-  private readonly target = new Pose(HUMANOID.joints.length);
-  private readonly legs = new Pose(HUMANOID.joints.length);
-  private readonly before = new Pose(HUMANOID.joints.length);
-  private readonly settled = new Pose(HUMANOID.joints.length);
+  readonly shown = new Pose(JOINT_COUNT);
+  private readonly target = new Pose(JOINT_COUNT);
+  private readonly legs = new Pose(JOINT_COUNT);
+  private readonly before = new Pose(JOINT_COUNT);
+  private readonly settled = new Pose(JOINT_COUNT);
   private weapon: WeaponKind | null = null;
   private mode: Mode | null = null;
   private changedAt = -Infinity;
@@ -130,16 +123,16 @@ export class Performer {
     const [grip, millis] = [gripOfWeapon(this.weapon), cue.time * 1000];
     switch (mode) {
       case 'death':
-        sampleClip(clip('death', deathAnimation), cue.dying * 1000, this.target);
+        sampleClip(clip('death'), cue.dying * 1000, this.target);
         return;
       case 'work':
-        sampleClip(clip(`work ${family === 'heavy'}`, () => workAnimation(family === 'heavy')), clamp(cue.attackProgress ?? 0) * 1000, this.target);
+        sampleClip(clip(family === 'heavy' ? 'work heavy' : 'work'), clamp(cue.attackProgress ?? 0) * 1000, this.target);
         return;
       case 'stoop':
-        sampleClip(clip('stoop', workCycle), millis, this.target);
+        sampleClip(clip('stoop'), millis, this.target);
         return;
       case 'ready':
-        sampleClip(clip(`ready ${family}`, () => readyCycle(family)), millis, this.target);
+        sampleClip(clip(`ready ${family}`), millis, this.target);
         return;
       case 'idle':
         sampleClip(idleClip(grip), millis, this.target);
@@ -149,7 +142,7 @@ export class Performer {
         return;
       case 'attack': {
         const motion = cue.attackMotion === null || cue.attackMotion === 'work' ? motionFor(this.weapon) : cue.attackMotion;
-        const swing = clip(`attack ${motion}`, () => attackAnimation(motion));
+        const swing = clip(`attack ${motion}`);
         sampleClip(swing, clamp(cue.attackProgress ?? 0) * swing.length, this.target);
         if (!cue.moving) return;
         this.travel(grip, this.legs);
@@ -158,12 +151,12 @@ export class Performer {
     }
   }
 
-  private readonly walking = new Pose(HUMANOID.joints.length);
+  private readonly walking = new Pose(JOINT_COUNT);
 
   private travel(grip: Grip, into: Pose): void {
     const running = this.running;
-    const run = clip(`run ${grip}`, () => runCycle(grip));
-    const walk = clip(`walk ${grip}`, () => walkCycle(grip));
+    const run = clip(`run ${grip}`);
+    const walk = clip(`walk ${grip}`);
     if (running > 0) sampleClip(run, this.stride * run.length, into);
     if (running >= 1) return;
     sampleClip(walk, this.stride * walk.length, this.walking);

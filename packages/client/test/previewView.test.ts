@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type DistrictDefinition } from '@containment/shared';
+import type { DistrictDefinition } from '@containment/shared';
 import { FIXTURE_CONTENT as GAME_CONTENT } from '@containment/shared/fixtures';
 import { previewLevel, previewZone } from '../src/editor/previewLevel.ts';
 import { previewTarget, settleRequested, SettleWatch, streamFocusOf } from '../src/editor/previewView.ts';

@@ -1,9 +1,8 @@
 import type { WorldObjectModel } from '@containment/shared';
-import type { ModelBuilder, Point } from '../builder.ts';
+import type { Point } from '../model.ts';
+import type { ModelBuilder } from '../builder.ts';
 import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, slab, slabLook, symbol, type Finish, type Outline, type Panel } from '../hardware.ts';
-import {
-  AMBER, BLUE, bolted, cable, chevronRow, CRIMSON, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, RUST, screen, skin, slide, SOFT, south, STEEL, TEAL, turnedProfile, west, type Hue, type Neon, type Pair,
-} from '../scenery.ts';
+import { AMBER, BLUE, bolted, cable, chevronRow, CRIMSON, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, RUST, screen, skin, slide, SOFT, south, STEEL, TEAL, turnedProfile, west, type Hue, type Neon, type Pair } from '../scenery.ts';
 import { fitted, mark, script } from '../signage.ts';
 import { lump } from './growth.ts';
 import { blink, both, diceOf, drift, prop, spin, sway, type PropDesign } from './kit.ts';

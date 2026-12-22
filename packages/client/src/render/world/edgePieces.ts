@@ -1,5 +1,5 @@
 import { TILE_KINDS, type TileKindId } from '@containment/shared';
-import { blockFace, blockTop, fenceArm, fencePost, gatePost, parapetPost, parapetWall, railing, railPost, slabEdge, type ParapetStyle } from '../../lowpoly/walls/edges.ts';
+import { PIECE, RAIL_LIGHTS, type ParapetStyle } from '../../lowpoly/wallSet.ts';
 import { noise3 } from '../surface/tint.ts';
 import type { BatchSheet, StampPlace, Turn } from './batchSheet.ts';
 import { buildingSeedAt, toneOf } from './buildingWalls.ts';
@@ -15,13 +15,7 @@ const PARAPET_AT = 0.39;
 const POST_EVERY = 2;
 const GATE_AT = 0.42;
 const LAMPS = 0.3;
-const RAIL_LIGHTS = ['cyan', 'pink', 'violet', 'cyan'] as const;
 const ARMS: readonly (readonly [Turn, number, number])[] = [[0, 1, 0], [1, 0, -1], [2, -1, 0], [3, 0, 1]];
-
-const railPostStamp = stampOf('rail post', railPost);
-const fencePostStamp = stampOf('fence post', fencePost);
-const fenceArmStamp = stampOf('fence arm', fenceArm);
-const gatePostStamp = stampOf('gate post', gatePost);
 
 export const isEdge = (kind: TileKindId): kind is 'fence' | 'barrier' => kind === 'fence' || kind === 'barrier';
 
@@ -39,12 +33,9 @@ function layBrink(into: BatchSheet, layout: OwnedLayout, kind: 'fence' | 'barrie
   const tone = toneOf(style, seed);
   const solid = kind === 'barrier';
   const out = solid ? PARAPET_AT : RAIL_OUT;
-  const run = solid ? stampOf(`parapet wall ${style}`, parapetWall(style)) : (() => {
-    const light = RAIL_LIGHTS[seed % RAIL_LIGHTS.length]!;
-    return stampOf(`railing ${light}`, railing(light));
-  })();
-  const post = solid ? stampOf(`parapet post ${style}`, parapetPost(style)) : railPostStamp;
-  const ledge = stampOf(`slab edge ${style}`, slabEdge(style));
+  const run = stampOf(solid ? PIECE.parapetWall(style) : PIECE.railing(RAIL_LIGHTS[seed % RAIL_LIGHTS.length]!));
+  const post = stampOf(solid ? PIECE.parapetPost(style) : PIECE.railPost);
+  const ledge = stampOf(PIECE.slabEdge(style));
   const open = SIDES.map((side) => layout.tileAt({ x: tx + OUTWARD[side][0], y: ty + OUTWARD[side][1] }) === 'void');
   open.forEach((edge, index) => {
     const turn = index as Turn;
@@ -69,18 +60,18 @@ function layFence(into: BatchSheet, layout: OwnedLayout, tx: number, ty: number,
   }
   if (!joins.includes(true)) joins[0] = joins[2] = true;
   const straight = joins.filter(Boolean).length === 2 && joins[0] === joins[2];
-  if (!straight || (joins[0] ? tx : ty) % POST_EVERY === 0) into.stamp(fencePostStamp, at);
-  for (const [turn] of ARMS) if (joins[turn]) into.stamp(fenceArmStamp, { ...at, turn });
+  if (!straight || (joins[0] ? tx : ty) % POST_EVERY === 0) into.stamp(stampOf(PIECE.fencePost), at);
+  for (const [turn] of ARMS) if (joins[turn]) into.stamp(stampOf(PIECE.fenceArm), { ...at, turn });
 }
 
 function layBlock(into: BatchSheet, layout: OwnedLayout, tx: number, ty: number, at: StampPlace): void {
-  const open = SIDES.map((side) => layout.tileAt({ x: tx + OUTWARD[side][0], y: ty + OUTWARD[side][1] }) !== 'barrier') as [boolean, boolean, boolean, boolean];
-  into.stamp(stampOf(`block top ${open.join()}`, blockTop(open)), at);
+  const open = SIDES.map((side) => layout.tileAt({ x: tx + OUTWARD[side][0], y: ty + OUTWARD[side][1] }) !== 'barrier');
+  into.stamp(stampOf(PIECE.blockTop(open)), at);
   open.forEach((edge, index) => {
     if (!edge) return;
     const [left, right] = [!open[(index + 3) % 4], !open[(index + 1) % 4]];
     const lamp = noise3(tx, ty, index, 157) < LAMPS;
-    into.stamp(stampOf(`block face ${left} ${right} ${lamp}`, blockFace(left, right, lamp)), { ...at, turn: index as Turn });
+    into.stamp(stampOf(PIECE.blockFace(left, right, lamp)), { ...at, turn: index as Turn });
   });
 }
 
@@ -96,6 +87,6 @@ export function layEdge(into: BatchSheet, layout: OwnedLayout, tx: number, ty: n
 export function layGate(into: BatchSheet, layout: OwnedLayout, door: Doorway, tx: number, ty: number): void {
   const at: StampPlace = { x: tx, y: layout.heightAt({ x: tx, y: ty }) * STEP_HEIGHT, z: ty };
   const turn: Turn = door.alongX ? 0 : 3;
-  if (door.along === 0) into.stamp(gatePostStamp, { ...at, turn, side: -GATE_AT });
-  if (door.along === door.width - 1) into.stamp(gatePostStamp, { ...at, turn, side: GATE_AT });
+  if (door.along === 0) into.stamp(stampOf(PIECE.gatePost), { ...at, turn, side: -GATE_AT });
+  if (door.along === door.width - 1) into.stamp(stampOf(PIECE.gatePost), { ...at, turn, side: GATE_AT });
 }

@@ -12,7 +12,7 @@ export interface PlainModelOptions {
 }
 
 export function plainModel(model: ModelData, { castShadow = true, receiveShadow = true, materials = ACTOR_MATERIALS }: PlainModelOptions = {}): Group {
-  const mesh = meshModel(model, { textured: false });
+  const mesh = meshModel(model, false);
   bakeFormShade(mesh, model);
   const group = new Group();
   for (const layer of LAYERS) {

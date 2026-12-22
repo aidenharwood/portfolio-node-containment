@@ -1,4 +1,5 @@
-import type { ModelBuilder, Point } from '../builder.ts';
+import type { ModelBuilder } from '../builder.ts';
+import type { Point } from '../model.ts';
 import { barrel, panelAt, patch, slab } from '../hardware.ts';
 import { chevronRow, cuboid, DARK, glint, lit, of, pane, slide, south, STEEL, type Hue, type Pair } from '../scenery.ts';
 import { script } from '../signage.ts';

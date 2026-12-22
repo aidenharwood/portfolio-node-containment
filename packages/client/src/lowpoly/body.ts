@@ -1,35 +1,13 @@
-import { ModelBuilder, type Paint, type Point } from './builder.ts';
-import { colourOf } from './colour.ts';
-import type { KitDefinition, KitSlot } from './config.ts';
-import { ARM, armholeSeam, armRow, FRAMES, JOINT, LEG, legRow, limbOf, moved, shoulderRing, thighSeam, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Physique, type Row } from './frame.ts';
-import { UNITS_PER_TILE, type ModelData } from './model.ts';
-
-export const SLOT = {
-  skin: colourOf('#c48a62'),
-  skinDeep: colourOf('#a06c4a'),
-  lips: colourOf('#9a5a44'),
-  eye: colourOf('#241a14'),
-  sclera: colourOf('#cfc8bc'),
-  hair: colourOf('#4a3020'),
-  hairLight: colourOf('#64452e'),
-  hairDeep: colourOf('#2e1c12'),
-  top: colourOf('#4a6c7c'),
-  topLight: colourOf('#6a90a2'),
-  topDeep: colourOf('#36525f'),
-  topTrim: colourOf('#28404c'),
-  under: colourOf('#8e8a80'),
-  legs: colourOf('#3c424c'),
-  legsLight: colourOf('#525a68'),
-  legsDeep: colourOf('#2a2e36'),
-  shoes: colourOf('#4c3626'),
-  shoesLight: colourOf('#6e5440'),
-  shoesDeep: colourOf('#36261a'),
-  sole: colourOf('#1a1614'),
-  belt: colourOf('#241a12'),
-  buckle: colourOf('#8c8f94'),
-} as const;
+import type { HairStyle } from '@containment/shared';
+import { SLOT } from './gearColours.ts';
+import { ModelBuilder, type Paint } from './builder.ts';
+import { JOINT } from './joints.ts';
+import type { BarePart } from './wearing.ts';
+import { ARM, armholeSeam, armRow, LEG, legRow, limbOf, moved, shoulderRing, thighSeam, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Physique, type Row } from './frame.ts';
+import { UNITS_PER_TILE, type ModelData, type Point } from './model.ts';
 
 export type Tone = keyof typeof SLOT;
+type Styled = Exclude<HairStyle, 'shaved'>;
 
 const tone = (name: Tone): Paint => ({ colour: SLOT[name] });
 
@@ -153,8 +131,6 @@ function head(b: ModelBuilder, body: Frame): void {
   b.mirror(() => b.sheet({ rows: [collar, form.nape], groups: [JOINT.chest, JOINT.head], paint: tone('skinDeep') }));
 }
 
-export type HairStyle = 'crop' | 'buzz' | 'long' | 'bun' | 'ridge' | 'undercut' | 'swept' | 'braids';
-
 interface HairForm {
   readonly rows: readonly Row[];
   readonly top: Point;
@@ -169,7 +145,7 @@ const CLIPPED: HairForm = {
   top: [0, 230, -1],
 };
 
-const HAIR: Readonly<Record<HairStyle, HairForm>> = {
+const HAIR_FORMS: Readonly<Record<Styled, HairForm>> = {
   crop: {
     rows: [
       [[0, 220, 16], [5, 221, 15], [10, 219, 11], [13, 216, 5], [13, 208, 2], [13, 210, -3], [10, 204, -9], [0, 203, -11]],
@@ -180,7 +156,7 @@ const HAIR: Readonly<Record<HairStyle, HairForm>> = {
   },
   buzz: CLIPPED,
   undercut: CLIPPED,
-  ridge: {
+  mohawk: {
     rows: [
       [[0, 222, 15], [5, 222, 14], [9, 221, 11], [12, 217, 3], [13, 211, 2], [13, 211, -4], [10, 204, -10], [0, 203, -13]],
       [[0, 227, 12], [5, 226, 12], [10, 225, 8], [13, 221, 2], [13, 219, 0], [13, 219, -5], [11, 219, -12], [0, 218, -15]],
@@ -250,10 +226,10 @@ const CREST: readonly Row[] = [
   [[0, 229, 20], [0, 238, 12], [0, 240, 1], [0, 234, -13], [0, 216, -20]],
 ];
 
-function hair(b: ModelBuilder, style: HairStyle): void {
-  const form = HAIR[style];
+function hair(b: ModelBuilder, style: Styled): void {
+  const form = HAIR_FORMS[style];
   const crown = form.rows.at(-1)!;
-  const shaved = style === 'buzz' || style === 'ridge' || style === 'undercut';
+  const shaved = style === 'buzz' || style === 'mohawk' || style === 'undercut';
   const layer = (band: number): Paint => tone(shaved || band === 0 ? 'hairDeep' : band === 1 ? 'hair' : 'hairLight');
   b.part(JOINT.head, () => {
     b.mirror(() => {
@@ -286,7 +262,7 @@ function hair(b: ModelBuilder, style: HairStyle): void {
       });
     }
     if (style === 'long') b.mirror(() => b.sheet({ rows: FALL, paint: (band, column) => tone(column === 0 ? 'hairLight' : band === 0 || column === 2 ? 'hairDeep' : 'hair'), lining: tone('hairDeep') }));
-    if (style === 'ridge') {
+    if (style === 'mohawk') {
       b.mirror(() => {
         b.sheet({ rows: CREST, paint: (_band, column) => tone(column === 1 || column === 2 ? 'hairLight' : 'hair') });
         b.triangle([0, 219, 15], [3, 220, 15], [0, 229, 20], tone('hairLight'));
@@ -296,27 +272,8 @@ function hair(b: ModelBuilder, style: HairStyle): void {
   });
 }
 
-const BEARD: readonly Row[] = [
-  [[0, 188, 12], [4, 190, 10], [7, 197, 5], [9, 203, 1]],
-  [[0, 190, 17], [4, 192, 15], [9, 200, 9], [10, 206, 2]],
-  [[0, 199, 17], [5, 200, 15], [10, 205, 11], [12, 212, 2]],
-];
-
-function beard(b: ModelBuilder): void {
-  b.part(JOINT.head, () =>
-    b.mirror(() => {
-      b.sheet({ rows: BEARD, paint: (band) => tone(band === 0 ? 'hairDeep' : 'hair') });
-      b.quad([5, 200, 15], [6, 203, 14], [3, 205, 16], [0, 203, 18], tone('hair'));
-      b.triangle([0, 203, 18], [3, 205, 16], [0, 205, 17], tone('hair'));
-    }),
-  );
-}
-
-export type TopStyle = 'tee' | 'jacket';
-
 const SEAM_PAD: Fit = [1, 1, 0, 0, 0, 1, 1];
 const SHIRT_HEM: Fit = [136, 137, 139, 140, 139, 137, 136];
-const JACKET_HEM: Fit = [130, 131, 133, 134, 133, 131, 130];
 const CHEST_BAND = 5;
 
 const raised = (fit: Fit, by: number): Fit => (typeof fit === 'number' ? fit + by : fit.map((level) => level + by));
@@ -338,68 +295,15 @@ function tee(b: ModelBuilder, body: Frame): void {
   });
 }
 
-function jacket(b: ModelBuilder, body: Frame): void {
-  const rows = coat(body, JACKET_HEM, 5);
-  const opening = [0, 0, 0, 0, 0, 4, 6, 6];
-  const edged = rows.map((row, index): Row => {
-    const [front, ...rest] = row as [Point, ...Point[]];
-    const x = opening[index]!;
-    if (x === 0) return row;
-    const next = rest[0]!;
-    const t = Math.min(1, x / Math.max(1e-6, next[0]));
-    return [[x, front[1] + (next[1] - front[1]) * t, front[2] + (next[2] - front[2]) * t + 0.6], ...rest];
-  });
-  const rim = rows.at(-1)!;
-  const chest = JOINT.chest;
-  b.mirror(() => {
-    b.sheet({ rows: edged, groups: COAT_GROUPS, paint: (band, column) => (opensForArm(band, column) ? null : tone(band === 0 || underArm(column) ? 'topDeep' : band === 1 ? 'topTrim' : band === CHEST_BAND ? 'topLight' : 'top')) });
-    b.newSurface();
-    b.part(chest, () => {
-      const inner = (row: number): Row => [torsoFront(body, 0, rows[row]![0]![1], 0), edged[row]![0]!];
-      b.sheet({ rows: [inner(4), inner(5), inner(6), inner(7)], paint: tone('under') });
-      b.newSurface();
-      const lapel = (row: number, width: number): Row => {
-        const [x, y, z] = edged[row]![0]!;
-        return [[x, y, z + 1.6], torsoFront(body, x + width, y, body.physique === 'female' ? 3.6 : 3)];
-      };
-      const broad = body.physique === 'female' ? 4.2 : 7;
-      b.sheet({ rows: [lapel(4, 0), lapel(5, broad), lapel(6, 6), lapel(7, 1)], paint: tone('topTrim') });
-      b.newSurface();
-      const stand = rim.slice(TORSO.flank);
-      b.sheet({ rows: [stand, stand.map(([x, y, z], index): Point => [x * 1.08, y + (index === 0 ? 3 : 5), z * 1.08])], paint: tone('topTrim'), lining: tone('topDeep') });
-      b.newSurface();
-    });
-    const zip = (level: number, lift: number): Row => [torsoFront(body, 0, level, lift), torsoFront(body, 1.4, level, lift)];
-    b.sheet({ rows: [zip(130, 5.6), zip(134, 5), zip(148, 2), zip(158, 1.6)], groups: [JOINT.pelvis, JOINT.pelvis, chest, chest], paint: tone('topTrim') });
-  });
-}
-
-function torso(b: ModelBuilder, body: Frame, style: TopStyle): void {
-  if (style === 'tee') tee(b, body);
-  else jacket(b, body);
-}
-
-export type SleeveStyle = 'short' | 'long';
-
-function arms(b: ModelBuilder, body: Frame, style: SleeveStyle): void {
+function arms(b: ModelBuilder, body: Frame): void {
   b.mirror((side) => {
     const { upperArm, forearm, hand } = limbOf(side);
-    if (style === 'short') {
-      const hem = armRow(body, [165, 164, 162, 161, 162, 164], [3, 3, 2, 2, 2, 3]);
-      const lip = armRow(body, [165, 164, 162, 161, 162, 164], 0);
-      const trim = moved(hem, 0, 3, 0).map(([x, y, z]): Point => [x - 0.4, y, z]);
-      b.sheet({ closed: true, rows: [lip, hem, trim, shoulderRing(body, 1), armholeSeam(body)], groups: [upperArm, upperArm, upperArm, upperArm, JOINT.chest], paint: (band) => tone(band === 0 ? 'topDeep' : band === 1 ? 'topTrim' : 'top') });
-      b.newSurface();
-      b.sheet({ closed: true, rows: [wristSeam(body), armRow(body, 144), armRow(body, 153), armRow(body, [169, 168, 163, 162, 163, 168], -0.5)], groups: [hand, forearm, upperArm, upperArm], paint: tone('skin') });
-      return;
-    }
-    const cuff = armRow(body, 129, 2);
-    b.sheet({
-      closed: true,
-      rows: [wristSeam(body), cuff, armRow(body, 133, 1.6), armRow(body, 144, 1), armRow(body, 153, 1.4), armRow(body, 164, 1), shoulderRing(body, 1), armholeSeam(body)],
-      groups: [hand, forearm, forearm, forearm, upperArm, upperArm, upperArm, JOINT.chest],
-      paint: (band, column) => tone(band === 0 ? 'topDeep' : band === 1 ? 'topTrim' : column >= 2 && column <= 3 ? 'topDeep' : 'top'),
-    });
+    const hem = armRow(body, [165, 164, 162, 161, 162, 164], [3, 3, 2, 2, 2, 3]);
+    const lip = armRow(body, [165, 164, 162, 161, 162, 164], 0);
+    const trim = moved(hem, 0, 3, 0).map(([x, y, z]): Point => [x - 0.4, y, z]);
+    b.sheet({ closed: true, rows: [lip, hem, trim, shoulderRing(body, 1), armholeSeam(body)], groups: [upperArm, upperArm, upperArm, upperArm, JOINT.chest], paint: (band) => tone(band === 0 ? 'topDeep' : band === 1 ? 'topTrim' : 'top') });
+    b.newSurface();
+    b.sheet({ closed: true, rows: [wristSeam(body), armRow(body, 144), armRow(body, 153), armRow(body, [169, 168, 163, 162, 163, 168], -0.5)], groups: [hand, forearm, upperArm, upperArm], paint: tone('skin') });
   });
 }
 
@@ -519,74 +423,17 @@ function shoes(b: ModelBuilder, body: Frame): void {
   );
 }
 
-export interface KitSample {
-  readonly id: number;
-  readonly name: string;
-  readonly slot: KitSlot;
-  readonly build: () => ModelData;
-}
+type Build = (b: ModelBuilder, body: Frame) => void;
 
-export const KIT_MODEL_BASE = 100;
+export const BODY_PARTS: Readonly<Record<BarePart, Build>> = { head, torso: tee, arms, hands: bareHands, legs: (b, body) => trousers(b, body, body.physique === 'male'), feet: shoes };
 
-export const KIT = {
-  headMale: 0,
-  headFemale: 1,
-  hairCrop: 2,
-  hairBuzz: 3,
-  hairRidge: 4,
-  hairLong: 5,
-  hairBun: 6,
-  beard: 7,
-  teeMale: 8,
-  teeFemale: 9,
-  jacketMale: 10,
-  jacketFemale: 11,
-  shortSleevesMale: 12,
-  shortSleevesFemale: 13,
-  longSleevesMale: 14,
-  longSleevesFemale: 15,
-  handsMale: 16,
-  handsFemale: 17,
-  trousersMale: 18,
-  trousersFemale: 19,
-  cargoMale: 20,
-  shoesMale: 21,
-  shoesFemale: 22,
-  hairUndercut: 23,
-  hairSwept: 24,
-  hairBraids: 25,
-} as const;
-
-const { male, female } = FRAMES;
-const kit = (build: (b: ModelBuilder) => void) => () => sculpt(build);
-
-export const KIT_SAMPLES: readonly KitSample[] = [
-  { id: KIT.headMale, name: 'head (male)', slot: 'head', build: kit((b) => head(b, male)) },
-  { id: KIT.headFemale, name: 'head (female)', slot: 'head', build: kit((b) => head(b, female)) },
-  { id: KIT.hairCrop, name: 'hair: cropped', slot: 'hair', build: kit((b) => hair(b, 'crop')) },
-  { id: KIT.hairBuzz, name: 'hair: buzz cut', slot: 'hair', build: kit((b) => hair(b, 'buzz')) },
-  { id: KIT.hairRidge, name: 'hair: ridge', slot: 'hair', build: kit((b) => hair(b, 'ridge')) },
-  { id: KIT.hairLong, name: 'hair: long', slot: 'hair', build: kit((b) => hair(b, 'long')) },
-  { id: KIT.hairBun, name: 'hair: regulation bun', slot: 'hair', build: kit((b) => hair(b, 'bun')) },
-  { id: KIT.beard, name: 'beard', slot: 'jaw', build: kit((b) => beard(b)) },
-  { id: KIT.teeMale, name: 'work shirt (male)', slot: 'torso', build: kit((b) => torso(b, male, 'tee')) },
-  { id: KIT.teeFemale, name: 'work shirt (female)', slot: 'torso', build: kit((b) => torso(b, female, 'tee')) },
-  { id: KIT.jacketMale, name: 'zip jacket (male)', slot: 'torso', build: kit((b) => torso(b, male, 'jacket')) },
-  { id: KIT.jacketFemale, name: 'zip jacket (female)', slot: 'torso', build: kit((b) => torso(b, female, 'jacket')) },
-  { id: KIT.shortSleevesMale, name: 'short sleeves (male)', slot: 'arms', build: kit((b) => arms(b, male, 'short')) },
-  { id: KIT.shortSleevesFemale, name: 'short sleeves (female)', slot: 'arms', build: kit((b) => arms(b, female, 'short')) },
-  { id: KIT.longSleevesMale, name: 'long sleeves (male)', slot: 'arms', build: kit((b) => arms(b, male, 'long')) },
-  { id: KIT.longSleevesFemale, name: 'long sleeves (female)', slot: 'arms', build: kit((b) => arms(b, female, 'long')) },
-  { id: KIT.handsMale, name: 'hands (male)', slot: 'hands', build: kit((b) => bareHands(b, male)) },
-  { id: KIT.handsFemale, name: 'hands (female)', slot: 'hands', build: kit((b) => bareHands(b, female)) },
-  { id: KIT.trousersMale, name: 'trousers (male)', slot: 'legs', build: kit((b) => trousers(b, male, false)) },
-  { id: KIT.trousersFemale, name: 'trousers (female)', slot: 'legs', build: kit((b) => trousers(b, female, false)) },
-  { id: KIT.cargoMale, name: 'cargo trousers (male)', slot: 'legs', build: kit((b) => trousers(b, male, true)) },
-  { id: KIT.shoesMale, name: 'shoes (male)', slot: 'feet', build: kit((b) => shoes(b, male)) },
-  { id: KIT.shoesFemale, name: 'shoes (female)', slot: 'feet', build: kit((b) => shoes(b, female)) },
-  { id: KIT.hairUndercut, name: 'hair: undercut', slot: 'hair', build: kit((b) => hair(b, 'undercut')) },
-  { id: KIT.hairSwept, name: 'hair: swept back', slot: 'hair', build: kit((b) => hair(b, 'swept')) },
-  { id: KIT.hairBraids, name: 'hair: braids', slot: 'hair', build: kit((b) => hair(b, 'braids')) },
-];
-
-export const KIT_DEFINITIONS: readonly KitDefinition[] = KIT_SAMPLES.map((sample) => ({ id: sample.id, name: sample.name, slot: sample.slot, model: KIT_MODEL_BASE + sample.id }));
+export const HAIR: Readonly<Record<Styled, Build>> = {
+  buzz: (b) => hair(b, 'buzz'),
+  crop: (b) => hair(b, 'crop'),
+  undercut: (b) => hair(b, 'undercut'),
+  swept: (b) => hair(b, 'swept'),
+  long: (b) => hair(b, 'long'),
+  braids: (b) => hair(b, 'braids'),
+  bun: (b) => hair(b, 'bun'),
+  mohawk: (b) => hair(b, 'mohawk'),
+};

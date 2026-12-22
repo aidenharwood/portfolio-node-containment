@@ -1,3 +1,4 @@
+import { BLOCK_TALL, FENCE_TALL, RAIL_TALL, type ParapetStyle } from '../wallSet.ts';
 import { PLAYER_SCALE } from '@containment/shared';
 import type { ModelBuilder, Paint } from '../builder.ts';
 import { decal, patch, pipe, slab, slabLook, type Finish } from '../hardware.ts';
@@ -6,9 +7,6 @@ import { ink, toned } from './face.ts';
 
 type Build = (b: ModelBuilder) => void;
 
-export const RAIL_TALL = 0.95;
-export const FENCE_TALL = PLAYER_SCALE.person + 0.2;
-export const BLOCK_TALL = 1.3;
 
 const bothSides = (b: ModelBuilder, build: Build): void => {
   build(b);
@@ -30,8 +28,6 @@ export const railPost: Build = (b) => {
   slab(b, [-0.07, 0, -0.07], [0.07, RAIL_TALL + 0.04, 0.07], 0.02, slabLook(DARK, { bottom: null }));
   glint(b, floor(0, RAIL_TALL + 0.04, 0), [0, 0], [0.06, 0.06], 'cold');
 };
-
-export type ParapetStyle = 'cladding' | 'blockwork' | 'brick' | 'corporate';
 
 const PARAPETS: Readonly<Record<ParapetStyle, { readonly wall: Paint; readonly coping: Finish }>> = {
   cladding: { wall: toned('sheeting'), coping: STEEL },

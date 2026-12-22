@@ -1,5 +1,5 @@
 import { isBuildingWall, type TileKindId, type TilePoint, type TileRect, type WallMaterialId } from '@containment/shared';
-import { WALL_TOP } from '../../lowpoly/walls/face.ts';
+import { WALL_TOP } from '../../lowpoly/wallSet.ts';
 import type { PieceBox } from './batchSheet.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import { STEP_HEIGHT } from './worldScale.ts';

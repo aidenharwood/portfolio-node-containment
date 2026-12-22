@@ -1,8 +1,8 @@
 import { TILE_KINDS, type DecalCell, type TileKindId, type TileRect } from '@containment/shared';
-import { TEXTURE } from '../../lowpoly/surfaces.ts';
+import { TEXTURE } from '../../lowpoly/textureIds.ts';
 import { darken, mix, noise3 } from '../surface/tint.ts';
 import type { MeshLayers } from '../surface/meshLayers.ts';
-import { bedOf, BED_DEPTH, groundAt, isLiquid, pointOf, surfaceOf, type TileSurface } from './ground.ts';
+import { BED_DEPTH, bedOf, groundAt, isLiquid, pointOf, surfaceOf, type TileSurface } from './ground.ts';
 import { earthLook, FLOOR, groundKindAt, hardLook, NATURAL_SLOT, naturalColour, naturalOf, wearAt, type GroundLook, type NaturalKind } from './groundLooks.ts';
 import { markGround } from './groundMarks.ts';
 import type { OwnedLayout } from './ownedLayout.ts';

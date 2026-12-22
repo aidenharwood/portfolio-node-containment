@@ -1,5 +1,5 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
-import { FACE_FLAT, FACE_GLOW, NO_TEXTURE, OPAQUE, OWN_MAPPING, PRIORITY_LEVELS, UNITS_PER_TILE, type ModelData } from './model.ts';
+import { FACE_FLAT, FACE_GLOW, NO_TEXTURE, OPAQUE, OWN_MAPPING, PRIORITY_LEVELS, UNITS_PER_TILE, type ModelData, type Point } from './model.ts';
 
 export interface Paint {
   readonly colour: number;
@@ -11,7 +11,6 @@ export interface Paint {
   readonly priority?: number;
 }
 
-export type Point = readonly [number, number, number];
 
 export interface Placement {
   readonly x?: number;

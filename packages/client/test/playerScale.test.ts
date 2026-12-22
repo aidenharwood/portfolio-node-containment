@@ -7,6 +7,7 @@ import { PROPS } from '../src/lowpoly/props/index.ts';
 import { propHeight } from '../src/lowpoly/props/outline.ts';
 import { doorway, storeys } from '../src/lowpoly/props/scale.ts';
 import { attireFor } from '../src/lowpoly/wardrobe.ts';
+import './support/cache.ts';
 
 const VARIANTS = [0, 1, 2, 3, 4, 5, 6, 7];
 const BUILDINGS = Object.entries(BUILDING_MODELS) as [WorldObjectModel, string][];

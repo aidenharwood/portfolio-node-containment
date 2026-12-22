@@ -1,28 +1,10 @@
-import type { Point } from './builder.ts';
+import { JOINT } from './joints.ts';
+import type { Point } from './model.ts';
 
 export type Side = 1 | -1;
 export type Physique = 'male' | 'female';
 
 export const SIDES: readonly Side[] = [1, -1];
-
-export const JOINT = {
-  pelvis: 0,
-  chest: 1,
-  head: 2,
-  upperArmL: 3,
-  forearmL: 4,
-  handL: 5,
-  upperArmR: 6,
-  forearmR: 7,
-  handR: 8,
-  thighL: 9,
-  shinL: 10,
-  footL: 11,
-  thighR: 12,
-  shinR: 13,
-  footR: 14,
-  drape: 15,
-} as const;
 
 export interface Limb {
   readonly upperArm: number;

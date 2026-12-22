@@ -1,10 +1,9 @@
-import type { ModelBuilder, Paint, Point } from './builder.ts';
+import { SHORE_BAY } from './wallSet.ts';
+import type { Point } from './model.ts';
+import type { ModelBuilder, Paint } from './builder.ts';
 import { barrel, chamfered, hoop, hull, patch, pipe, plate, plateLook, slab, slabLook, type Finish } from './hardware.ts';
 import { diceOf } from './props/kit.ts';
-import {
-  AMBER, BLUE, CRIMSON, cuboid, DARK, east, ENAMEL, floor, glint, GREY, LIFT, lit, moulded, NEON, north, of, OBSIDIAN, pane, PLUM, RUST, skin, slide, SOFT, south,
-  STEEL, STONE, TEAL, under, west, type Hue, type Neon,
-} from './scenery.ts';
+import { AMBER, BLUE, CRIMSON, cuboid, DARK, east, ENAMEL, floor, glint, GREY, LIFT, lit, moulded, NEON, north, OBSIDIAN, of, pane, PLUM, RUST, skin, slide, SOFT, south, STEEL, STONE, TEAL, under, west, type Hue, type Neon } from './scenery.ts';
 import { script } from './signage.ts';
 
 type Build = (b: ModelBuilder) => void;
@@ -84,7 +83,6 @@ export const cargoLaunch = (neon: Neon, hues: readonly [Hue, Hue]): Build => (b)
   cuboid(b, [3.7, 0.76, 0], [0.3, 0.26, 0.3], 0.03, STEEL);
 };
 
-export const SHORE_BAY = 14;
 
 export const shoreQuay: Build = (b) => {
   const half = SHORE_BAY / 2;

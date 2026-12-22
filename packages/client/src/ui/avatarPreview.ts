@@ -58,7 +58,7 @@ export class AvatarPreview {
         this.rig.animate({ moving: this.model.walking, walkPhase: this.walkPhase, time });
       },
     };
-    portraitStudio.register(this.subject);
+    portraitStudio().register(this.subject);
   }
 
   rotate(direction: 1 | -1): void {
@@ -66,7 +66,7 @@ export class AvatarPreview {
   }
 
   dispose(): void {
-    portraitStudio.unregister(this.subject);
+    portraitStudio().unregister(this.subject);
     this.rig.dispose();
   }
 

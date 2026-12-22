@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { TileLayout, TileRect } from '@containment/shared';
 import { LiquidSurface, STILLWATER_WATER } from '../src/render/world/liquidSurface.ts';
 import { FloodlineHarbour } from '../src/render/world/floodlineHarbour.ts';
+import './support/cache.ts';
 
 const level: TileLayout = {
   width:96, height:80,

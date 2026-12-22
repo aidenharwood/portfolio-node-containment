@@ -7,6 +7,7 @@ import { ChunkMesherPool, type MesherWorker, type StructureReply, type Structure
 import { ownedLayoutOf, packStructure, planChunkStructure, unpackStructure, type ChunkStructure } from '../src/render/world/chunkStructure.ts';
 import { ChunkView, chunkRegion } from '../src/render/world/chunkView.ts';
 import { decalsForLevel } from '../src/render/world/floorDecals.ts';
+import './support/cache.ts';
 
 const level = FIXTURE_CONTENT.levels.get('fx-floor');
 assert.ok(level);

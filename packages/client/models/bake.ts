@@ -1,8 +1,16 @@
 import { ArchiveWriter } from '../src/cache/archive.ts';
-import { PROPS as PROP_RECORDS, type PropLook } from '../src/cache/records.ts';
+import { CONFIG, TEXTURE_IMAGE, type PropLook } from '../src/cache/records.ts';
 import { encode } from '../src/cache/schema.ts';
+import { encodeModel } from '../src/lowpoly/codec.ts';
+import { ITEM_MODELS } from '../src/lowpoly/items/shapes.ts';
 import { PROPS } from '../src/lowpoly/props/index.ts';
 import { propGlow, propHeight } from '../src/lowpoly/props/outline.ts';
+import { FONT } from '../src/lowpoly/signage.ts';
+import { SURFACES } from '../src/lowpoly/surfaces.ts';
+import { isLevelled } from '../src/lowpoly/textureIds.ts';
+import { paintSprite } from '../src/lowpoly/textures.ts';
+import { bakePeople } from './people.ts';
+import { PIECES } from './pieces.ts';
 import { ModelShelf } from './shelf.ts';
 
 const PROP_VARIANTS = 8;
@@ -30,9 +38,24 @@ function bakeProps(shelf: ModelShelf) {
   });
 }
 
+function bakeTextures(archive: ArchiveWriter): void {
+  for (const recipe of SURFACES) {
+    const { ramp, levels, heights } = paintSprite(recipe);
+    const image = { tilesPerRepeat: recipe.tilesPerRepeat, scroll: recipe.scroll ?? null, ramp, levels, heights };
+    const layer = archive.add('textures', recipe.name, encode(TEXTURE_IMAGE, image));
+    if (layer !== recipe.id) throw new Error(`the texture "${recipe.name}" is layer ${layer}, but its id is ${recipe.id}`);
+    if (isLevelled(layer) !== (recipe.mean !== undefined)) throw new Error(`the texture "${recipe.name}" is on the wrong side of the levelled ones`);
+  }
+}
+
 export function bakeCache(): Uint8Array {
   const archive = new ArchiveWriter();
   const shelf = new ModelShelf(archive);
-  archive.add('config', 'props', encode(PROP_RECORDS, bakeProps(shelf)));
+  bakeTextures(archive);
+  archive.add('config', 'props', encode(CONFIG.props, bakeProps(shelf)));
+  bakePeople(archive, shelf);
+  for (const [name, build] of PIECES) archive.add('models', `piece/${name}`, encodeModel(build()));
+  archive.add('config', 'font', encode(CONFIG.font, FONT));
+  for (const [icon, build] of ITEM_MODELS) archive.add('models', `item/${icon}`, encodeModel(build()));
   return archive.finish();
 }

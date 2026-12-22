@@ -1,5 +1,6 @@
 import { columnCells, glyphCells, lettersOf, SYMBOLS, textCells, type GlyphCell } from './glyphs.ts';
-import type { ModelBuilder, Paint, Point } from './builder.ts';
+import type { Point } from './model.ts';
+import type { ModelBuilder, Paint } from './builder.ts';
 import type { Row } from './frame.ts';
 
 export const sum = (left: Point, right: Point): Point => [left[0] + right[0], left[1] + right[1], left[2] + right[2]];

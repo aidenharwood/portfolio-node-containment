@@ -1,9 +1,11 @@
+import type { FACILITY_MODULES } from '../wallSet.ts';
 import type { ModelBuilder } from '../builder.ts';
+import type { WindowRun } from '../wallSet.ts';
 import { chamfered, decal, louvres, patch, pipe, type Finish, type Panel } from '../hardware.ts';
-import { openingOf, ribbonWindow, runKey, type WindowRun } from '../glazing.ts';
+import { openingOf, ribbonWindow } from '../glazing.ts';
 import { AMBER, bolted, chevronRow, DARK, ENAMEL, glint, GREY, LIFT, lit, of, screen, slide, SOFT, south, STEEL, under, type Neon, type Pair } from '../scenery.ts';
 import { mark, script } from '../signage.ts';
-import { backing, crown, ink, ledge, moulding, post, skirt, strip, toned, type FaceLayer, type Opening } from './face.ts';
+import { backing, crown, ink, ledge, moulding, post, skirt, strip, toned, type Opening } from './face.ts';
 
 type Build = (b: ModelBuilder) => void;
 
@@ -35,14 +37,14 @@ function plain(b: ModelBuilder): void {
   band(b);
 }
 
-const NOTICES: readonly (readonly [string, string, string])[] = [['DO NOT', 'ANSWER', 'IT'], ['EYES', 'ON THE', 'FLOOR'], ['COUNT', 'YOUR', 'TEAM'], ['NO', 'LONE', 'WORK']];
+export const NOTICES: readonly (readonly [string, string, string])[] = [['DO NOT', 'ANSWER', 'IT'], ['EYES', 'ON THE', 'FLOOR'], ['COUNT', 'YOUR', 'TEAM'], ['NO', 'LONE', 'WORK']];
 
-const coded = (code: string) => (b: ModelBuilder): void => {
+export const coded = (code: string) => (b: ModelBuilder): void => {
   plain(b);
   script(b, south(0, 1.98, 0.055), code, { size: code.length > 2 ? 0.34 : 0.46, weight: 0.075, lift: LIFT }, of('graphite'));
 };
 
-const MODULES = {
+export const MODULE_BUILDS: Readonly<Record<(typeof FACILITY_MODULES)[number], Build>> = {
   plain,
   split: (b) => {
     frame(b);
@@ -101,9 +103,9 @@ const MODULES = {
     chevronRow(b, box, [0, 0.3], 4, [0.23, 0.26], of('hazard'), LIFT);
     louvres(b, box, [0, -0.18], [0.7, 0.42], 5, ink, LIFT);
   },
-} satisfies Record<string, (b: ModelBuilder) => void>;
+};
 
-const noticed = (lines: readonly [string, string, string], neon: Neon | null) => (b: ModelBuilder): void => {
+export const noticed = (lines: readonly [string, string, string], neon: Neon | null) => (b: ModelBuilder): void => {
   plain(b);
   const sign = bolted(b, south(0, 1.96, 0.05), [0, 0], [0.76, 0.6], 0.03, 0.012, neon ? DARK : AMBER);
   if (neon) decal(b, sign, chamfered([0, 0], [0.7, 0.54], 0.06), of('glass'), LIFT);
@@ -111,37 +113,10 @@ const noticed = (lines: readonly [string, string, string], neon: Neon | null) =>
   lines.forEach((line, row) => script(b, sign, line, { y: 0.19 - row * 0.185, size: 0.11, lift: LIFT * 2 }, neon ? lit(neon) : row === 0 ? of('hazard') : ink));
 };
 
-export interface FacilitySpot {
-  readonly pick: number;
-  readonly run: number;
-  readonly detail: number;
-  readonly window: WindowRun | null;
-  readonly code: string;
-}
-
-const layer = (name: string, build: (b: ModelBuilder) => void): FaceLayer[] => [{ key: `facility:${name}`, build }];
-
-const lookout = (window: WindowRun): Build => (b) => {
+export const facilityLookout = (window: WindowRun): Build => (b) => {
   frame(b, openingOf('ribbon', window));
   lower(b);
   ribbonWindow(window, true, STEEL, false)(b);
 };
-
-export function facilityFace({ pick, run, detail, window, code }: FacilitySpot): FaceLayer[] {
-  if (window) return layer(`lookout${runKey(window)}`, lookout(window));
-  if (run < 0.12) return layer('lockers', MODULES.lockers);
-  if (pick < 0.4) return layer('plain', MODULES.plain);
-  if (pick < 0.55) return layer('split', MODULES.split);
-  if (pick < 0.65) return layer('labelled', MODULES.labelled);
-  if (pick < 0.74) return layer('grille', MODULES.grille);
-  if (pick < 0.8) return layer('cabinet', MODULES.cabinet);
-  if (pick < 0.85) return layer('screens', MODULES.screens);
-  if (pick < 0.9) return layer('hazard', MODULES.hazard);
-  if (pick < 0.94) {
-    const index = Math.floor(detail * NOTICES.length * 2);
-    return layer(`notice${index}`, noticed(NOTICES[index % NOTICES.length]!, index < NOTICES.length ? null : 'red'));
-  }
-  return layer(`code ${code}`, coded(code));
-}
 
 export const facilityPost = (b: ModelBuilder): void => post(b, 0.13, DARK, 0.34, 'red');

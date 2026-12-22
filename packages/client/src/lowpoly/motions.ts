@@ -1,25 +1,10 @@
-import type { AttackMotion, WeaponKind } from '@containment/shared';
+import type { AttackMotion } from '@containment/shared';
+import type { Point } from './model.ts';
+import type { Family } from './handling.ts';
+import { JOINT } from './joints.ts';
 import type { Animation } from './animation.ts';
-import type { Point } from './builder.ts';
 import { cycle, LEFT, RIGHT, track, turned, type Figure, type Key } from './figure.ts';
-import { JOINT, limbOf, PIVOT, SIDES } from './frame.ts';
-
-export type Family = 'none' | 'light' | 'pistol' | 'focus' | 'rifle' | 'heavy' | 'staff';
-
-export const FAMILY_OF: Readonly<Record<WeaponKind, Family>> = {
-  unarmed: 'none',
-  knife: 'light',
-  baton: 'light',
-  blade: 'light',
-  maul: 'heavy',
-  polearm: 'staff',
-  pistol: 'pistol',
-  carbine: 'rifle',
-  rifle: 'rifle',
-  scattergun: 'rifle',
-  focus: 'focus',
-  resonator: 'staff',
-};
+import { limbOf, PIVOT, SIDES } from './frame.ts';
 
 interface Brace {
   readonly drop?: number;

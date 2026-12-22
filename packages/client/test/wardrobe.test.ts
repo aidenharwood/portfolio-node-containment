@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { GAME_CONTENT, type CharacterAppearance, type EquipmentSlot, type Uniform } from '@containment/shared';
 import type { ModelData } from '../src/lowpoly/model.ts';
 import { attireFor } from '../src/lowpoly/wardrobe.ts';
+import './support/cache.ts';
 
 const APPEARANCE = { physique: 'male', bodyType: 'average', height: 1, skinTone: '#c48a62', hairStyle: 'crop', hairColor: '#3b2618', eyeColor: '#3d6e9c', faceMark: 'none', augment: 'none' } as CharacterAppearance;
 

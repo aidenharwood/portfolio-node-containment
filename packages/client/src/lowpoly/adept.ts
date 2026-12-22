@@ -1,9 +1,11 @@
 import { fist, footRow, shaftRow, trouserLegs } from './body.ts';
-import type { ModelBuilder, Point } from './builder.ts';
-import { ARM, armholeSeam, armRow, JOINT, legRow, limbOf, moved, shoulderRing, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Row } from './frame.ts';
+import type { Point } from './model.ts';
+import { JOINT } from './joints.ts';
+import type { ModelBuilder } from './builder.ts';
+import { ARM, armholeSeam, armRow, legRow, limbOf, moved, shoulderRing, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Row } from './frame.ts';
 import { barrel, curve, louvres, panelAt, patch, pipe, plate, symbol } from './hardware.ts';
 import { AHEAD, BEHIND, gearPaint, gripOf, headLine, inlay, loop, shell, strip, type GearTone } from './plating.ts';
-import { armShift, block, boxRing, toneBy, casing, FRAME, hose, METAL, mount, OUTWARD, PALE, cladLook, prism, turned } from './cladding.ts';
+import { armShift, block, boxRing, casing, cladLook, FRAME, hose, METAL, mount, OUTWARD, PALE, prism, toneBy, turned } from './cladding.ts';
 
 const NODES: readonly Point[] = [[0, 229, 13], [9, 227, 7], [13, 220, -4], [8, 229, -8]];
 

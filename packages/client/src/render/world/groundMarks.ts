@@ -1,5 +1,5 @@
 import { TILE_KINDS, tileKey, type DecalCell, type FloorDecal, type TileKindId, type TileRect } from '@containment/shared';
-import { TEXTURE } from '../../lowpoly/surfaces.ts';
+import { TEXTURE } from '../../lowpoly/textureIds.ts';
 import { darken, hex, lighten, noise3 } from '../surface/tint.ts';
 import { markCity } from './cityGround.ts';
 import { doorwayAt } from './doorways.ts';
