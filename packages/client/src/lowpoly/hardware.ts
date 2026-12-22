@@ -14,11 +14,13 @@ export const unit = (point: Point): Point => {
 };
 export const middleOf = (row: Row): Point => times(row.reduce<Point>(sum, [0, 0, 0]), 1 / row.length);
 
-export function facingOf(row: Row): Point {
-  let normal: Point = [0, 0, 0];
-  for (let index = 1; index + 1 < row.length; index++) normal = sum(normal, cross(less(row[index]!, row[0]!), less(row[index + 1]!, row[0]!)));
-  return unit(normal);
+function sweptBy(row: Row): Point {
+  let swept: Point = [0, 0, 0];
+  for (let index = 1; index + 1 < row.length; index++) swept = sum(swept, cross(less(row[index]!, row[0]!), less(row[index + 1]!, row[0]!)));
+  return swept;
 }
+
+export const facingOf = (row: Row): Point => unit(sweptBy(row));
 
 export interface Panel {
   readonly centre: Point;
@@ -394,22 +396,19 @@ export type PaintFor = (facing: Point, band: number) => Paint | null;
 
 export function hull(b: ModelBuilder, rings: readonly Row[], paintFor: PaintFor, caps: readonly [Paint | null, Paint | null] = [null, null]): void {
   const middle = middleOf(rings.flat());
-  b.newSurface();
-  const face = (corners: Row, paintOf: (facing: Point) => Paint | null): void => {
-    const normal = facingOf(corners);
-    const facing = times(normal, dot(normal, less(middleOf(corners), middle)) < 0 ? -1 : 1);
-    const paint = paintOf(facing);
-    if (paint) b.facet(corners, facing, { flat: true, ...paint });
+  const faces = rings.slice(0, -1).flatMap((ring, band) => ring.map((from, index) => {
+    const next = (index + 1) % ring.length;
+    return { corners: [from, ring[next]!, rings[band + 1]![next]!, rings[band + 1]![index]!] as Row, band };
+  }));
+  const ends: readonly Row[] = [[...rings[0]!].reverse(), rings.at(-1)!];
+  const volume = [...faces.map(({ corners }) => corners), ...ends].reduce((total, corners) => total + dot(sweptBy(corners), less(middleOf(corners), middle)), 0);
+  const outward = (corners: Row): Point => times(facingOf(corners), volume < 0 ? -1 : 1);
+  const face = (corners: Row, paint: Paint | null): void => {
+    if (paint) b.facet(corners, outward(corners), { flat: true, ...paint });
   };
-  rings.slice(0, -1).forEach((ring, band) => {
-    const above = rings[band + 1]!;
-    ring.forEach((from, index) => {
-      const next = (index + 1) % ring.length;
-      face([from, ring[next]!, above[next]!, above[index]!], (facing) => paintFor(facing, band));
-    });
-  });
-  face(rings[0]!, () => caps[0]);
-  face(rings.at(-1)!, () => caps[1]);
+  b.newSurface();
+  for (const { corners, band } of faces) face(corners, paintFor(outward(corners), band));
+  ends.forEach((corners, index) => face(corners, caps[index]!));
   b.newSurface();
 }
 

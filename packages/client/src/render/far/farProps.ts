@@ -1,5 +1,7 @@
 import { CHUNK_SIZE, type Facing, type ObjectPlacement, type WorldObjectDefinition, type WorldObjectId, type WorldObjectModel } from '@containment/shared';
 import { BufferAttribute, Color, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, SRGBColorSpace, Vector3 } from 'three';
+import { PROPS } from '../../lowpoly/props/index.ts';
+import { outlineOf } from '../../lowpoly/props/outline.ts';
 import { buildObjectModel } from '../models/objectModels.ts';
 import { VOXEL_EMISSIVE, VOXEL_GLASS } from '../voxel/voxelKinds.ts';
 import { groundAt } from '../world/ground.ts';
@@ -64,6 +66,21 @@ export function propSilhouette(model: WorldObjectModel, seed: number, trunked = 
   const key = `${model}:${seed}`;
   const known = SILHOUETTES.get(key);
   if (known !== undefined) return known;
+  const design = PROPS[model]?.(seed);
+  if (design) {
+    const outline = outlineOf(design, trunked);
+    const shaped = outline && {
+      centre: [(outline.min[0] + outline.max[0]) / 2, (outline.min[2] + outline.max[2]) / 2] as const,
+      width: outline.max[0] - outline.min[0],
+      depth: outline.max[2] - outline.min[2],
+      height: outline.max[1],
+      split: outline.split,
+      crown: toSrgbBytes(outline.crown.r, outline.crown.g, outline.crown.b),
+      trunk: toSrgbBytes(outline.trunk.r, outline.trunk.g, outline.trunk.b),
+    };
+    SILHOUETTES.set(key, shaped);
+    return shaped;
+  }
   const cells = buildObjectModel(model, seed).base.cells().filter((cell) => cell.y >= 0 && cell.kind !== VOXEL_GLASS);
   if (cells.length === 0) {
     SILHOUETTES.set(key, null);

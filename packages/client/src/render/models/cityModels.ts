@@ -1,7 +1,6 @@
-import { MERIDIAN_BUILDERS } from "./meridianModels.ts";
-import { STILLWATER_BUILDERS } from './stillwaterModels.ts';
 import type { WorldObjectModel } from '@containment/shared';
 import type { Object3D } from 'three';
+import type { DesignedModel } from '../../lowpoly/props/index.ts';
 import { darken, jitter, lighten, noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE, VOXEL_GLASS, type VoxelKind } from '../voxel/voxelKinds.ts';
 import { VoxelModel, type Paint } from '../voxel/voxelModel.ts';
@@ -15,7 +14,7 @@ import type { ContainmentModel } from './containmentModels.ts';
 import { glyphCells, glyphInterior, glyphOutline, SYMBOLS, textCells, textWidth, type Glyph } from '../../lowpoly/glyphs.ts';
 import { MODEL_VOXEL_SIZE } from '../world/worldScale.ts';
 
-type CityModel = Exclude<WorldObjectModel, 'placeholder' | TransitModel | MegaModel | NatureModel | StreetModel | ContainmentModel | QuestPropModel>;
+type CityModel = Exclude<WorldObjectModel, DesignedModel | 'placeholder' | TransitModel | MegaModel | NatureModel | StreetModel | ContainmentModel | QuestPropModel>;
 type Builder = (seed: number) => ObjectModelParts;
 
 export const CITY = {
@@ -2098,8 +2097,6 @@ const spindleNeedle: Builder = () => {
 };
 
 export const CITY_BUILDERS: Readonly<Record<CityModel, Builder>> = {
-  ...STILLWATER_BUILDERS,
-  ...MERIDIAN_BUILDERS,
   streetLamp,
   pathLight,
   bollard,

@@ -1,5 +1,7 @@
 import { CHUNK_SIZE, objectFootprintSize, type ObjectPlacement, type TilePoint, type WorldObjectDefinition, type WorldObjectId, type WorldObjectModel } from '@containment/shared';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Points, ShaderMaterial, Vector2, type WebGLRenderer } from 'three';
+import { PROPS } from '../../lowpoly/props/index.ts';
+import { propGlow, propHeight } from '../../lowpoly/props/outline.ts';
 import { buildObjectModel } from '../models/objectModels.ts';
 import { hex } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE } from '../voxel/voxelKinds.ts';
@@ -55,6 +57,13 @@ const scratch = new Color();
 export function farGlowOf(model: WorldObjectModel): FarGlow | null {
   const known = GLOWS.get(model);
   if (known !== undefined) return known;
+  const design = PROPS[model]?.(0);
+  if (design) {
+    const glow = propGlow(design);
+    HEIGHTS.set(model, propHeight(design));
+    GLOWS.set(model, glow);
+    return glow;
+  }
   const parts = buildObjectModel(model, 0);
   HEIGHTS.set(model, parts.heightVoxels * MODEL_VOXEL_SIZE);
   const cells = [parts.base, ...parts.animated.map((spec) => spec.model)].flatMap((part) => part.cells()).filter((cell) => cell.kind === VOXEL_EMISSIVE);

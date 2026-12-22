@@ -30,7 +30,8 @@ import { decodeModel, encodeModel } from './codec.ts';
 import { recolour, retexture, type ModelData } from './model.ts';
 import { INDEX_ANIMATIONS, INDEX_CONFIG, INDEX_MODELS, INDEX_SKELETONS, INDEX_TERRAIN, INDEX_TEXTURES, Pack, PackWriter } from './pack.ts';
 import { armouryTerrain, bayTerrain, characterTerrain, lineupTerrain, streetTerrain } from './places.ts';
-import { SAMPLE_GROUNDS, SAMPLE_MODELS, SAMPLE_OBJECTS, SAMPLE_OVERLAYS, SAMPLE_TEXTURES } from './samples.ts';
+import { SAMPLE_GROUNDS, SAMPLE_MODELS, SAMPLE_OBJECTS, SAMPLE_OVERLAYS } from './samples.ts';
+import { SURFACES } from './surfaces.ts';
 import { HUMANOID, SKELETON_HUMANOID } from './figure.ts';
 import { ANIMATION_SAMPLES } from './stance.ts';
 import { GARMENT_DEFINITIONS, GARMENT_MODELS } from './streetwear.ts';
@@ -66,7 +67,7 @@ export interface LoadedContent {
 
 export function packSamples(): Promise<Uint8Array> {
   const writer = new PackWriter();
-  for (const texture of SAMPLE_TEXTURES) writer.add(INDEX_TEXTURES, texture.id, texture.name, encodeTexture(texture));
+  for (const texture of SURFACES) writer.add(INDEX_TEXTURES, texture.id, texture.name, encodeTexture(texture));
   for (const sample of SAMPLE_MODELS) writer.add(INDEX_MODELS, sample.id, sample.name, encodeModel(sample.build()));
   for (const sample of KIT_SAMPLES) writer.add(INDEX_MODELS, KIT_MODEL_BASE + sample.id, `kit ${sample.name}`, encodeModel(sample.build()));
   for (const sample of [...GEAR_MODELS, ...GARMENT_MODELS]) writer.add(INDEX_MODELS, sample.id, `gear ${sample.name}`, encodeModel(sample.build()));

@@ -1,9 +1,8 @@
 import type { ModelBuilder, Paint, Point } from './builder.ts';
 import { colourOf } from './colour.ts';
 import type { Row } from './frame.ts';
+import { TEXTURE } from './surfaces.ts';
 import { barrel, chamfered, decal, drawn, fitting, hoop, hull, byFacing, panelAt, panelOf, patch, pipe, plateLook, ribbon, sag, slab, slabLook, spot, sum, times, type Finish, type Outline, type Panel, type SlabLook } from './hardware.ts';
-
-export const TEXTURE = { concrete: 0, asphalt: 1, enamel: 2, corrugated: 3, pavers: 4, tread: 5, grating: 6, tiles: 7, rubble: 8, water: 9, stripes: 10 } as const;
 
 export const HUE = {
   enamel: colourOf('#bcc5c9'),
@@ -31,6 +30,34 @@ export const HUE = {
   rustLight: colourOf('#9c6044'),
   rustDeep: colourOf('#46271e'),
   crimson: colourOf('#7d1f35'),
+  teal: colourOf('#1f5c5a'),
+  tealLight: colourOf('#2f817b'),
+  tealDeep: colourOf('#123634'),
+  ochre: colourOf('#b3782a'),
+  cream: colourOf('#cbbf9e'),
+  rose: colourOf('#a83a62'),
+  navy: colourOf('#1d2c4c'),
+  leaf: colourOf('#2f7d4f'),
+  leafDeep: colourOf('#1c4c33'),
+  leafLight: colourOf('#58a65c'),
+  pine: colourOf('#23655a'),
+  pineLight: colourOf('#3b8a74'),
+  pineDeep: colourOf('#143d3a'),
+  moss: colourOf('#5b7a38'),
+  straw: colourOf('#b59a55'),
+  strawDeep: colourOf('#78643a'),
+  bark: colourOf('#5a4338'),
+  barkDeep: colourOf('#35272a'),
+  birch: colourOf('#c3beb0'),
+  bone: colourOf('#9a8f80'),
+  stone: colourOf('#6a6d72'),
+  stoneLight: colourOf('#8b8d8e'),
+  stoneDeep: colourOf('#44474f'),
+  obsidian: colourOf('#1c1b2c'),
+  obsidianLight: colourOf('#3d3a5c'),
+  shard: colourOf('#3a5f86'),
+  shardLight: colourOf('#79b4d6'),
+  shardDeep: colourOf('#22304f'),
   white: colourOf('#ffffff'),
   tint: colourOf('#8fd8e6'),
 } as const;
@@ -74,6 +101,10 @@ export const PLUM = finish('plum', 'plumLight', 'plumDeep', 'plumDeep');
 export const BLUE = finish('blue', 'blueLight', 'blueDeep', 'blueDeep');
 export const RUST = finish('rust', 'rustLight', 'rustDeep', 'rustDeep');
 export const CRIMSON = finish('crimson', 'crimson', 'graphiteDeep', 'graphiteDeep');
+export const TEAL = finish('teal', 'tealLight', 'tealDeep', 'tealDeep');
+export const STONE = finish('stone', 'stoneLight', 'stoneDeep', 'stoneDeep');
+export const OBSIDIAN = finish('obsidian', 'obsidianLight', 'graphiteDeep', 'obsidian');
+export const WOOD = finish('bark', 'bone', 'barkDeep', 'barkDeep');
 
 export const SOUTH: Point = [0, 0, 1];
 export const NORTH: Point = [0, 0, -1];

@@ -23,7 +23,7 @@
 | Write a quest                      | `shared/src/content/quests/*.ts`, then register it in `gameContent.ts` |
 | Build or modify a district         | `shared/src/content/districts/layouts/<district-id>.json` (its module in `districts/*.ts` only loads it) |
 | Look at or edit a district or level | `npm run plan -- <district> [room]`, or `npm run dev`, open `/editor.html` and press Edit |
-| Dress rooms with props and crowds | `setPieces` and `objects` in the district's layout file, following the Placement rules in `WORLD_DESIGN.md`; props in `shared/src/content/prefabs/*.ts`, `clutterObjects.ts`, `furnitureObjects.ts`, `ambientNpcs.ts` (models in `client/src/render/models/clutterModels.ts` and `furnitureModels.ts`) |
+| Dress rooms with props and crowds | `setPieces` and `objects` in the district's layout file, following the Placement rules in `WORLD_DESIGN.md`; props in `shared/src/content/prefabs/*.ts`, `clutterObjects.ts`, `furnitureObjects.ts`, `ambientNpcs.ts` (models in `client/src/lowpoly/props/`) |
 | Grow trees, rocks, ruins and flora in the wilds | `WILD_GROWTH` in `scripts/span/wildGrowth.ts` (stands per region), the props in `SPAN_WILD_PROPS` (`shared/src/content/span/objects.ts`), their models in `client/src/render/models/natureModels.ts`; then re-run `node scripts/span/cutSquares.ts` |
 | Dress streets, façades and Site compounds | `scripts/span/streetDressing.ts` (what goes where), the props in `SPAN_STREET_PROPS` and `SPAN_CONTAINMENT_PROPS` (`shared/src/content/span/kits.ts`), their models in `client/src/render/models/streetModels.ts` and `containmentModels.ts`, floor paint in `client/src/render/world/floorDecals.ts`; then re-run `node scripts/span/cutSquares.ts` |
 | Say how a prop stands and where it belongs | `FURNISHING_PROFILES` and `ROOM_SIGNATURES` in `shared/src/content/furnishingCatalogue.ts` |
@@ -31,7 +31,7 @@
 | Add a recipe, material or resource node | `shared/src/content/{recipes,craftingItems,craftingObjects}.ts` |
 | Change a game rule                 | `shared/src/{character,gear,quests,rules}`          |
 | Add a client→server command        | `shared/src/protocol/clientMessages.ts` → `server/src/gameplay/gameplay.ts` |
-| Give a quest prop its own look | a builder in `client/src/render/models/questPropModels.ts`; a model made to hang on a wall may not stand in the open (`kitModels.test.ts`) |
+| Give a prop its own look | a design in `client/src/lowpoly/props/` (New Meridian) or a builder in `client/src/render/models/` (the Outer Reach, until it is redrawn); a model made to hang on a wall may not stand in the open (`kitModels.test.ts`) |
 | Change how something looks         | `client/src/render/*` (voxel models in `render/models`, levels in `render/world`) |
 | Change the HUD                     | `client/src/hud/*`, `client/src/styles/hud.css`     |
 
@@ -58,7 +58,7 @@ Characters differ only in how they look. There are no classes, origins or attrib
    - gear goes on the `fabricator`; medicine goes on the `synthesiser`;
    - its level must be at least the item's highest equip requirement.
 3. Make sure every ingredient can be sourced, either refined on the `refinery` or gathered raw. A raw source is a resource node or a creature drop placed in a district with `tier ≤ tierForLevel(recipe level)`.
-4. For new raw stock, add a node with `resourceNode(...)` in `content/craftingObjects.ts` and place it in a district of the right tier. Give its model a builder in `client/src/render/models/craftingModels.ts`.
+4. For new raw stock, add a node with `resourceNode(...)` in `content/craftingObjects.ts` and place it in a district of the right tier. Give its model a design in `client/src/lowpoly/props/`.
 
 ### Add a unique drop
 
@@ -128,7 +128,7 @@ On the Span the track is part of the land plan, so a new station is generated ra
 ### Add a multi-tile object or bridge
 
 1. Add one world object per distinct piece (in `content/assemblyObjects.ts`), each with its own `WorldObjectModel`. Pieces people walk on need `deck: true` and `blocksMovement: false`.
-2. Give each model a builder in `client/src/render/models/assemblyModels.ts`. Make the edges match the neighbouring pieces.
+2. Give each model a design in `client/src/lowpoly/props/`. Make the edges match the neighbouring pieces.
 3. Add an `AssemblyDefinition` to `content/assemblies.ts`: a `layout` grid, a `pieces` legend (with `turns` for rotated reuse), and a `stretchRow` if it should fit spans of any length.
 4. Place it with a district's `assemblies` list. Use `facing` to turn it and `span` to stretch it.
 5. Run `npm test`. `findAssemblyIssues` checks the definition and every placement.

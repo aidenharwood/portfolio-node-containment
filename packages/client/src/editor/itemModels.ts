@@ -3,9 +3,9 @@ import { Group, type Object3D } from 'three';
 import { CharacterRig } from '../render/actors/characterRig.ts';
 import { CreatureRig } from '../render/actors/creatureRig.ts';
 import type { EntityRig } from '../render/actors/entityRig.ts';
-import { buildObjectModel } from '../render/models/objectModels.ts';
 import { createVoxelObject } from '../render/voxel/voxelMaterials.ts';
-import { MODEL_VOXEL_SIZE } from '../render/world/worldScale.ts';
+import { OBJECT_MATERIALS } from '../render/world/objectMaterials.ts';
+import { OBJECT_LIBRARY } from '../render/world/objectMeshes.ts';
 import type { PaletteEntry } from './editController.ts';
 
 const FACING_YAW: Readonly<Record<Facing, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 };
@@ -21,14 +21,15 @@ export interface ItemFootprint {
 }
 
 const objectGroup = (definition: WorldObjectDefinition, facing: Facing = 'south'): Group => {
-  const parts = buildObjectModel(definition.model, 0);
+  const { base, animated } = OBJECT_LIBRARY.meshesOf(definition.model, 0);
+  const animations = OBJECT_LIBRARY.animationsOf(definition.model, 0);
   const group = new Group();
-  group.add(createVoxelObject(parts.base.mesh(MODEL_VOXEL_SIZE)));
-  for (const animated of parts.animated) {
-    const part = createVoxelObject(animated.model.mesh(MODEL_VOXEL_SIZE), { castShadow: false });
-    animated.animate(part, 0, 0);
+  group.add(createVoxelObject(base, { materials: OBJECT_MATERIALS }));
+  animated.forEach((meshes, index) => {
+    const part = createVoxelObject(meshes, { castShadow: false, materials: OBJECT_MATERIALS });
+    animations[index]?.(part, 0, 0);
     group.add(part);
-  }
+  });
   group.scale.setScalar(definition.modelScale ?? 1);
   group.rotation.y = FACING_YAW[facing];
   const { width, height } = objectFootprintSize(definition, facing);

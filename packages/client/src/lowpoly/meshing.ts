@@ -190,6 +190,27 @@ export function meshModel(model: ModelData, options: MeshOptions = {}): ModelMes
   return { solid: build('solid'), glow: build('glow'), glass: build('glass'), triangles: faces };
 }
 
+const FRONT_SHARE = 0.2;
+const SIDE_SHARE = 0.3;
+const GROUND_REACH = 0.5;
+const GROUND_DARKNESS = 0.24;
+
+export function bakeStandingShade(mesh: ModelMesh): void {
+  for (const part of [mesh.solid, mesh.glass]) {
+    if (!part) continue;
+    const colour = part.geometry.getAttribute('color') as BufferAttribute;
+    for (let index = 0; index < colour.count; index++) {
+      const rise = part.restNormal[index * 3 + 1]!;
+      const front = part.restNormal[index * 3 + 2]!;
+      const lateral = Math.sqrt(Math.max(0, 1 - rise * rise)) * SIDE_SHARE + front * FRONT_SHARE;
+      const low = rise > 0.6 ? 0 : 1 - Math.min(1, Math.max(0, part.restPosition[index * 3 + 1]!) / GROUND_REACH);
+      const shade = Math.max(FORM_FLOOR, FORM_AMBIENT + FORM_CONTRAST * (rise * FORM_LIGHT.y + lateral)) ** DISPLAY_GAMMA * (1 - low * GROUND_DARKNESS);
+      colour.setXYZ(index, colour.getX(index) * shade, colour.getY(index) * shade, colour.getZ(index) * shade);
+    }
+    colour.needsUpdate = true;
+  }
+}
+
 const normalMatrix = new Matrix3();
 const point = new Vector3();
 

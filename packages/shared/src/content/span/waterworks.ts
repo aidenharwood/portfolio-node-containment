@@ -78,10 +78,10 @@ export function meridianKit(kit: readonly WorldObjectDefinition[], port: TilePoi
       case 'fl-stack': case 'fl-spire': case 'rig-shop': case 'fl-clinic': {
         const color = obj.id === 'fl-stack' ? '#ff318a' : obj.id === 'rig-shop' ? '#ff7526' : '#18faff';
         const shop = obj.id === 'rig-shop' ? 'rig-lab' : obj.id === 'fl-clinic' ? 'med-kiosk' : null;
-        return {...obj,modelScale:2,light:{color,radius:7,intensity:1.2},
+        return {...obj,light:{color,radius:7,intensity:1.2},
           interactions:[...(shop ? [trade(shop)] : []), {verb:'Read display',effects:[{type:'notify',text:obj.examine}]}]};
       }
-      case 'fl-filter': return {...obj,modelScale:2,interactions:[{verb:'Check pressure',effects:[{type:'notify',text:'The gauge reads zero. Something knocks on the inside.'}]}]};
+      case 'fl-filter': return {...obj,interactions:[{verb:'Check pressure',effects:[{type:'notify',text:'The gauge reads zero. Something knocks on the inside.'}]}]};
       case 'fl-guide': return {...obj,light:{color:'#24eaff',radius:4,intensity:0.85}};
       case 'fl-vend': return {...obj,interactions:[trade('dose-bank')],light:{color:'#ff2caa',radius:4,intensity:1}};
       case 'fl-eel': return {...obj,interactions:[trade('eel-express')],light:{color:'#ff4835',radius:5,intensity:1.15}};
@@ -114,7 +114,7 @@ export function meridianKit(kit: readonly WorldObjectDefinition[], port: TilePoi
       case 'ration-terminal': return {...obj,light:{color:'#ff1949',radius:5,intensity:1.35,flicker:true},
         interactions:[{verb:'Scan ID',effects:[{type:'notify',text:'MCORP WATER  //  BLOCK 12  //  Retinal scan accepted.'}]}]};
       case 'waypost': return {...obj,interactions:[{verb:'Read',effects:[{type:'notify',text:'West to the Spill. Block 12 · tram north, riverbus south. East bank · W1 north, outfall south.'}]}]};
-      case 'w1-airlock': return {...obj,modelScale:2,light:{color:'#ff2848',radius:8,intensity:1.4},
+      case 'w1-airlock': return {...obj,light:{color:'#ff2848',radius:8,intensity:1.4},
         interactions:[{verb:'Descend into W1',effects:[{type:'teleport',districtId:WORKS,position:INTAKE}]}]};
       case 'w1-west':
       case 'w1-east': return {...obj,interactions:[{verb:'Isolate',oncePerCharacter:true,conditions:[active(UNIT_THIRTEEN,'isolate')],
