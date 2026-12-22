@@ -2,10 +2,8 @@ import { CHUNK_SIZE, type Facing, type ObjectPlacement, type WorldObjectDefiniti
 import { BufferAttribute, Color, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, SRGBColorSpace, Vector3 } from 'three';
 import { PROPS } from '../../lowpoly/props/index.ts';
 import { outlineOf } from '../../lowpoly/props/outline.ts';
-import { buildObjectModel } from '../models/objectModels.ts';
-import { VOXEL_EMISSIVE, VOXEL_GLASS } from '../voxel/voxelKinds.ts';
 import { groundAt } from '../world/ground.ts';
-import { MODEL_VOXEL_SIZE, STEP_HEIGHT } from '../world/worldScale.ts';
+import { STEP_HEIGHT } from '../world/worldScale.ts';
 import { AIR_PARS, FAR_MOODS, LIGHT_PARS, MASK_PARS, shareFarUniforms, type FarUniforms } from './farMaterial.ts';
 import { FAR_SINK, farTopAt, type FarCells } from './farTerrainMesher.ts';
 import { rasterLayout, type SceneRaster } from './sceneRaster.ts';
@@ -27,7 +25,6 @@ const TRUNKED: ReadonlySet<FarPropKind> = new Set<FarPropKind>(['broadleaf', 'co
 const KIND_OF_MODEL = new Map<WorldObjectModel, FarPropKind>(FAR_PROP_KINDS.flatMap((kind) => FAR_PROP_MODELS[kind].map((model) => [model, kind] as const)));
 export const MODEL_VARIANTS = 8;
 const SEED_SPREAD = 97;
-const CROWN_SHARE = 0.4;
 const TRUNK_HALF = 0.09;
 const SETTLE_REACH = STEP_HEIGHT * 1.5;
 export const FACING_YAW: Readonly<Record<Facing, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 };
@@ -66,63 +63,15 @@ export function propSilhouette(model: WorldObjectModel, seed: number, trunked = 
   const key = `${model}:${seed}`;
   const known = SILHOUETTES.get(key);
   if (known !== undefined) return known;
-  const design = PROPS[model]?.(seed);
-  if (design) {
-    const outline = outlineOf(design, trunked);
-    const shaped = outline && {
-      centre: [(outline.min[0] + outline.max[0]) / 2, (outline.min[2] + outline.max[2]) / 2] as const,
-      width: outline.max[0] - outline.min[0],
-      depth: outline.max[2] - outline.min[2],
-      height: outline.max[1],
-      split: outline.split,
-      crown: toSrgbBytes(outline.crown.r, outline.crown.g, outline.crown.b),
-      trunk: toSrgbBytes(outline.trunk.r, outline.trunk.g, outline.trunk.b),
-    };
-    SILHOUETTES.set(key, shaped);
-    return shaped;
-  }
-  const cells = buildObjectModel(model, seed).base.cells().filter((cell) => cell.y >= 0 && cell.kind !== VOXEL_GLASS);
-  if (cells.length === 0) {
-    SILHOUETTES.set(key, null);
-    return null;
-  }
-  const min = [Infinity, Infinity, Infinity];
-  const max = [-Infinity, -Infinity, -Infinity];
-  const layers: number[] = [];
-  for (const cell of cells) {
-    min[0] = Math.min(min[0] as number, cell.x);
-    min[2] = Math.min(min[2] as number, cell.z);
-    max[0] = Math.max(max[0] as number, cell.x + 1);
-    max[1] = Math.max(max[1] as number, cell.y + 1);
-    max[2] = Math.max(max[2] as number, cell.z + 1);
-    layers[cell.y] = (layers[cell.y] ?? 0) + 1;
-  }
-  let widest = 0;
-  for (const count of layers) widest = Math.max(widest, count ?? 0);
-  const height = max[1] as number;
-  const splitLayer = trunked ? Math.max(0, layers.findIndex((count) => (count ?? 0) >= widest * CROWN_SHARE)) : 0;
-  const sums = [new Color(0, 0, 0), new Color(0, 0, 0)];
-  const counts = [0, 0];
-  for (const cell of cells) {
-    const part = cell.y >= splitLayer ? 1 : 0;
-    scratch.setHex(cell.color);
-    if (cell.kind === VOXEL_EMISSIVE) scratch.multiplyScalar(0.6);
-    sums[part]!.add(scratch);
-    counts[part]!++;
-  }
-  const average = (part: number, fallback: number): [number, number, number] => {
-    const sum = sums[part]!;
-    const count = counts[part]!;
-    return count === 0 ? average(fallback, fallback) : toSrgbBytes(sum.r / count, sum.g / count, sum.b / count);
-  };
-  const silhouette: PropSilhouette = {
-    centre: [(((min[0] as number) + (max[0] as number)) / 2) * MODEL_VOXEL_SIZE, (((min[2] as number) + (max[2] as number)) / 2) * MODEL_VOXEL_SIZE],
-    width: ((max[0] as number) - (min[0] as number)) * MODEL_VOXEL_SIZE,
-    depth: ((max[2] as number) - (min[2] as number)) * MODEL_VOXEL_SIZE,
-    height: height * MODEL_VOXEL_SIZE,
-    split: splitLayer / height,
-    crown: average(1, 1),
-    trunk: average(0, 1),
+  const outline = outlineOf(PROPS[model](seed), trunked);
+  const silhouette = outline && {
+    centre: [(outline.min[0] + outline.max[0]) / 2, (outline.min[2] + outline.max[2]) / 2] as const,
+    width: outline.max[0] - outline.min[0],
+    depth: outline.max[2] - outline.min[2],
+    height: outline.max[1],
+    split: outline.split,
+    crown: toSrgbBytes(outline.crown.r, outline.crown.g, outline.crown.b),
+    trunk: toSrgbBytes(outline.trunk.r, outline.trunk.g, outline.trunk.b),
   };
   SILHOUETTES.set(key, silhouette);
   return silhouette;

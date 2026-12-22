@@ -1,5 +1,5 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, Points, ShaderMaterial, UniformsLib, UniformsUtils, Vector2, Vector3 } from 'three';
-import { SPINDLE_COLLARS, SPINDLE_CROWN, SPINDLE_HEIGHT_VOXELS, spindleRadius } from '../models/cityModels.ts';
+import { SPINDLE } from '../../lowpoly/props/monuments.ts';
 import { receiveAir } from '../sky/air.ts';
 import { LANDMARK_HEIGHT, type Landmark } from './farLandmarks.ts';
 
@@ -19,17 +19,15 @@ const NEEDLE_AIR = 0.4;
 const NEEDLE_GLASS = 0x1a1f28;
 const NEEDLE_GLOW = 1.8;
 const NEEDLE_CORE = 0.6;
-const NEEDLE_COLLAR = 3;
-const NEEDLE_TIP = 472;
-const NEEDLE_TIP_RADIUS = 1.6;
-const NEEDLE_LEVELS: readonly number[] = [0, 4, 24, 60, 110, 170, 240, 320, 400, SPINDLE_CROWN, NEEDLE_TIP];
+const NEEDLE_TIP_RADIUS = 0.1;
+const NEEDLE_LEVELS: readonly number[] = [0, 0.25, 1.5, 3.75, 6.9, 10.6, 15, 20, 25, SPINDLE.crown, SPINDLE.tip];
 
-export const needleRadius = (voxel: number): number => NEEDLE_SHARE * (voxel > SPINDLE_CROWN ? NEEDLE_TIP_RADIUS : spindleRadius(voxel));
+export const needleRadius = (y: number): number => NEEDLE_SHARE * (y > SPINDLE.crown ? NEEDLE_TIP_RADIUS : SPINDLE.radius(y));
 
 export function needleGeometry(landmarks: readonly Landmark[]): BufferGeometry | null {
   const tall = landmarks.filter((landmark) => landmark.height >= NEEDLE_FROM);
   if (tall.length === 0) return null;
-  const levels = [...new Set([...NEEDLE_LEVELS, ...SPINDLE_COLLARS.flatMap((collar) => [collar, collar + NEEDLE_COLLAR])])].sort((a, b) => a - b);
+  const levels = [...new Set([...NEEDLE_LEVELS, ...SPINDLE.collars.flatMap((collar) => [collar, collar + SPINDLE.collarHeight])])].sort((a, b) => a - b);
   const positions: number[] = [];
   const colors: number[] = [];
   const indices: number[] = [];
@@ -37,15 +35,15 @@ export function needleGeometry(landmarks: readonly Landmark[]): BufferGeometry |
   const band = new Color();
   const core = new Color();
   for (const landmark of tall) {
-    const unit = landmark.height / SPINDLE_HEIGHT_VOXELS;
+    const unit = landmark.height / SPINDLE.height;
     const foot = landmark.y - landmark.height;
     band.setHex(landmark.color).multiplyScalar(NEEDLE_GLOW);
     core.setHex(landmark.color).lerp(new Color(1, 1, 1), NEEDLE_CORE).multiplyScalar(NEEDLE_GLOW);
     for (let level = 1; level < levels.length; level++) {
       const from = levels[level - 1] as number;
       const to = levels[level] as number;
-      const color = from >= SPINDLE_CROWN ? core : SPINDLE_COLLARS.includes(from) ? band : glass;
-      const radii = [needleRadius(from >= SPINDLE_CROWN ? from + 1 : from) * unit, needleRadius(to) * unit];
+      const color = from >= SPINDLE.crown ? core : SPINDLE.collars.includes(from) ? band : glass;
+      const radii = [needleRadius(from >= SPINDLE.crown ? to : from) * unit, needleRadius(to) * unit];
       const heights = [foot + from * unit, foot + to * unit];
       for (let side = 0; side < NEEDLE_SIDES; side++) {
         const base = positions.length / 3;

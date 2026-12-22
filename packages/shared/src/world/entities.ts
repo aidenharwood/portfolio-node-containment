@@ -139,8 +139,8 @@ export type WorldObjectModel =
   | 'fabricator'
   | 'synthesiser'
   | 'cooker'
-  | 'cat'
-  | 'hatch'
+  | 'milestone'
+  | 'supplyCrate'
   | 'sluiceValve'
   | 'gateLeaf'
   | 'gantryCrane'
@@ -222,7 +222,14 @@ export type WorldObjectModel =
   | 'deconTent'
   | 'containmentCrate'
   | 'cordonPost'
-  | 'cargoContainer';
+  | 'cargoContainer'
+  | 'sealedDoor' | 'surveyLocker' | 'titheBox' | 'lockbox' | 'strongroomLocker' | 'reliquary' | 'vaultDrawer' | 'roster' | 'filmReel'
+  | 'casualtyLedger' | 'glassCradle' | 'nullConsole' | 'cableDrum' | 'crusherHousing' | 'hullPlate' | 'rivetSeam' | 'cellSalvage' | 'sprungDoor'
+  | 'vaultResidue' | 'magpieNest' | 'grainBin' | 'courierDrop' | 'salvageCage' | 'glassCairn' | 'deadDrop' | 'tideWeed' | 'redMoss'
+  | 'vaultBloom' | 'greenTrace' | 'amberTrace' | 'violetTrace' | 'redTrace' | 'stillPool' | 'seedDrawer' | 'kitBag' | 'liftBook'
+  | 'purserLocker' | 'sentryLocker' | 'paddedCell' | 'cryoPod' | 'lockGear' | 'splitContainer' | 'openFridge' | 'cultureBench' | 'patientChart'
+  | 'titheDesk' | 'bunkFrame' | 'tideGauge' | 'rangeTower' | 'furnaceStack' | 'nullChimney' | 'meridianBow' | 'lifeboatHull' | 'glassLens' | 'splitGearbox'
+  | 'aurelianSpire' | 'dataSpire' | 'heightsSpire' | 'bellRope' | 'grainSilo' | 'coolantTower' | 'pilgrimBeacon' | 'scavengerLight' | 'tuningFork' | 'brokenPylon' | 'returnsBoard';
 
 export interface ObjectInteraction {
   readonly verb: string;

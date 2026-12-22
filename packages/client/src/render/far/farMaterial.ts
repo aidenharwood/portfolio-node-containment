@@ -1,4 +1,3 @@
-import { CHUNK_SIZE } from '@containment/shared';
 import { Color, DataTexture, NearestFilter, RedFormat, ShaderMaterial, UnsignedByteType, Vector2, Vector3 } from 'three';
 import { AIR_PARS, airUniforms } from '../sky/air.ts';
 import { FIELD_GRID_REACH, KEY_LIGHT_OFFSET } from '../voxel/fieldLights.ts';

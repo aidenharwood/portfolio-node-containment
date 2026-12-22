@@ -1,8 +1,8 @@
 import type { ModelBuilder, Point } from '../builder.ts';
-import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, symbol, type Outline } from '../hardware.ts';
+import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, symbol, type Finish, type Outline, type Panel } from '../hardware.ts';
 import { AMBER, bolted, cable, chevronRow, CRIMSON, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, screen, skin, slide, SOFT, south, STEEL, TEAL, turnedProfile, west, type Hue, type Neon } from '../scenery.ts';
 import { mark, script } from '../signage.ts';
-import { blink, both, flicker, prop, pump, slide as drift, sway, unlessUsed, uponUse, type PropDesign } from './kit.ts';
+import { blink, both, flicker, prop, pump, sway, unlessUsed, uponUse, type PropDesign } from './kit.ts';
 import { aerial, beacon, lampPost, paper, plate, readout } from './parts.ts';
 
 export const signalLamp = prop((b) => {
@@ -109,71 +109,91 @@ export const effluent = prop((b) => {
   pipe(b, curve([[0.42, 0.2, 0.3], [0.45, 0.5, 0.1], [0.4, 0.78, -0.1]], 3), { radius: 0.014, sides: 3, paint: of('hazard') });
 });
 
+export interface BikeLook {
+  readonly tank: Finish;
+  readonly pack: Finish;
+  readonly rims: Neon | null;
+}
+
+export function bike(b: ModelBuilder, { tank: paintwork, pack, rims }: BikeLook): void {
+  for (const [z, tilt] of [[0.78, 1], [-0.78, -1]] as const) {
+    const hub = east(-0.1, 0.36, z);
+    hoop(b, hub, [0.22, 0.36], 0.2, 12, { face: of('rubber'), outer: of('graphiteDeep'), inner: of('graphite'), back: of('rubber') });
+    for (const [panel, lift] of [[hub, 0.2], [west(0.1, 0.36, z), 0.2]] as const) hoop(b, slide(panel, 0, 0, lift), [0.2, 0.235], LIFT, 12, { face: rims ? lit(rims) : of('steel') });
+    turnedProfile(b, [[tilt * -(0.78 - 0.1), 0.56], [tilt * -(0.78 + 0.2), 0.66], [tilt * -(0.78 - 0.2), 0.8], [tilt * -(0.78 - 0.5), 0.74]], -0.13, 0.13, 0.03, SOFT, [of('graphite'), of('graphite')]);
+  }
+  turnedProfile(b, [[-0.5, 0.42], [0.34, 0.3], [0.5, 0.46], [0.42, 0.62], [-0.2, 0.78], [-0.56, 0.72]], -0.14, 0.14, 0.04, DARK, [of('graphite'), of('graphite')]);
+  turnedProfile(b, [[-0.86, 0.86], [-0.34, 0.66], [0.06, 0.74], [-0.04, 0.96], [-0.5, 1.04]], -0.16, 0.16, 0.06, paintwork, [paintwork.face, paintwork.face]);
+  turnedProfile(b, [[0.08, 0.72], [0.98, 0.84], [0.92, 0.96], [0.5, 0.88], [0.1, 0.86]], -0.13, 0.13, 0.04, DARK, [of('graphite'), of('graphite')]);
+  cuboid(b, [0, 0.96, -0.72], [0.36, 0.3, 0.34], 0.04, pack);
+  hatchTape(b, north(0, 1.1, -0.89), [0, 0], [0.32, 0.07]);
+  const nose = panelAt([0, 0.94, 0.78], [0, 0.35, 1]);
+  bolted(b, nose, [0, 0], [0.26, 0.16], 0.08, 0.03, DARK);
+  patch(b, slide(nose, 0, 0, 0.08), [0, 0], [0.2, 0.045], rims ? lit('cold') : of('sheen'), LIFT);
+  patch(b, panelAt([0, 0.88, -0.97], [0, 0.2, -1]), [0, 0], [0.2, 0.035], rims ? lit('red') : of('crimson'), 0.012);
+  pipe(b, [[-0.36, 1.08, 0.34], [-0.2, 1.1, 0.46], [0.2, 1.1, 0.46], [0.36, 1.08, 0.34]], { radius: 0.022, sides: 5, paint: (segment) => of(segment === 1 ? 'steel' : 'rubber'), caps: of('rubber') });
+  b.at({ x: 0, y: 1.02, z: 0.56, pitch: -0.7 }, () => slab(b, [-0.12, 0, -0.012], [0.12, 0.2, 0.012], 0.01, pane('tint', 0.5)));
+  for (const [panel, flip] of [[east(0.14, 0.56, 0), 1], [west(-0.14, 0.56, 0), -1]] as const) {
+    louvres(b, slide(panel, flip * 0.06, 0), [0, 0], [0.34, 0.16], 3, of('graphiteLight'), LIFT);
+    if (rims) glint(b, slide(panel, flip * -0.24, 0.02), [0, 0], [0.12, 0.03], rims);
+  }
+  pipe(b, [[0.12, 0.3, -0.12], [0.24, 0.12, -0.2], [0.3, 0.01, -0.26]], { radius: 0.018, sides: 4, paint: of('steel') });
+}
+
 export const magBike = prop((b) => {
-  b.at({ yaw: Math.PI / 2, scale: 0.88 }, () => {
-    for (const [z, tilt] of [[0.78, 1], [-0.78, -1]] as const) {
-      const hub = east(-0.1, 0.36, z);
-      hoop(b, hub, [0.22, 0.36], 0.2, 12, { face: of('rubber'), outer: of('graphiteDeep'), inner: of('graphite'), back: of('rubber') });
-      for (const [panel, lift] of [[hub, 0.2], [west(0.1, 0.36, z), 0.2]] as const) hoop(b, slide(panel, 0, 0, lift), [0.2, 0.235], LIFT, 12, { face: lit('cyan') });
-      turnedProfile(b, [[tilt * -(0.78 - 0.1), 0.56], [tilt * -(0.78 + 0.2), 0.66], [tilt * -(0.78 - 0.2), 0.8], [tilt * -(0.78 - 0.5), 0.74]], -0.13, 0.13, 0.03, SOFT, [of('graphite'), of('graphite')]);
-    }
-    turnedProfile(b, [[-0.5, 0.42], [0.34, 0.3], [0.5, 0.46], [0.42, 0.62], [-0.2, 0.78], [-0.56, 0.72]], -0.14, 0.14, 0.04, DARK, [of('graphite'), of('graphite')]);
-    turnedProfile(b, [[-0.86, 0.86], [-0.34, 0.66], [0.06, 0.74], [-0.04, 0.96], [-0.5, 1.04]], -0.16, 0.16, 0.06, CRIMSON, [of('crimson'), of('crimson')]);
-    turnedProfile(b, [[0.08, 0.72], [0.98, 0.84], [0.92, 0.96], [0.5, 0.88], [0.1, 0.86]], -0.13, 0.13, 0.04, DARK, [of('graphite'), of('graphite')]);
-    cuboid(b, [0, 0.96, -0.72], [0.36, 0.3, 0.34], 0.04, AMBER);
-    hatchTape(b, north(0, 1.1, -0.89), [0, 0], [0.32, 0.07]);
-    const nose = panelAt([0, 0.94, 0.78], [0, 0.35, 1]);
-    bolted(b, nose, [0, 0], [0.26, 0.16], 0.08, 0.03, DARK);
-    glint(b, slide(nose, 0, 0, 0.08), [0, 0], [0.2, 0.045], 'cold');
-    glint(b, panelAt([0, 0.88, -0.97], [0, 0.2, -1]), [0, 0], [0.2, 0.035], 'red', 0.012);
-    pipe(b, [[-0.36, 1.08, 0.34], [-0.2, 1.1, 0.46], [0.2, 1.1, 0.46], [0.36, 1.08, 0.34]], { radius: 0.022, sides: 5, paint: (segment) => of(segment === 1 ? 'steel' : 'rubber'), caps: of('rubber') });
-    b.at({ x: 0, y: 1.02, z: 0.56, pitch: -0.7 }, () => slab(b, [-0.12, 0, -0.012], [0.12, 0.2, 0.012], 0.01, pane('tint', 0.5)));
-    for (const [panel, flip] of [[east(0.14, 0.56, 0), 1], [west(-0.14, 0.56, 0), -1]] as const) {
-      louvres(b, slide(panel, flip * 0.06, 0), [0, 0], [0.34, 0.16], 3, of('graphiteLight'), LIFT);
-      glint(b, slide(panel, flip * -0.24, 0.02), [0, 0], [0.12, 0.03], 'cyan');
-    }
-    pipe(b, [[0.12, 0.3, -0.12], [0.24, 0.12, -0.2], [0.3, 0.01, -0.26]], { radius: 0.018, sides: 4, paint: of('steel') });
-  });
+  b.at({ yaw: Math.PI / 2, scale: 0.88 }, () => bike(b, { tank: CRIMSON, pack: AMBER, rims: 'cyan' }));
 });
 
 const DOSES: readonly Neon[] = ['pink', 'cyan', 'green', 'amber'];
 
-export const doseVend = prop((b, moving) => {
-  b.at({ scale: 0.9, z: 0.02 }, () => {
-    cuboid(b, [0, 0, 0], [1.0, 0.14, 0.74], 0.03, DARK);
-    moulded(b, chamfered([0, 1.1], [1.1, 1.96], 0.1), -0.4, 0.34, 0.03, PLUM);
-    const face = south(0, 1.1, 0.34);
-    const bay = bolted(b, face, [-0.13, -0.14], [0.68, 1.02], 0.07, 0.03, DARK);
-    patch(b, bay, [0, 0], [0.58, 0.92], of('glass'), LIFT);
-    for (let row = 0; row < 4; row++) {
-      const y = 0.34 - row * 0.22;
-      patch(b, bay, [0, y - 0.075], [0.56, 0.016], of('steel'), LIFT * 2);
-      for (let slot = 0; slot < 4; slot++) {
-        const x = -0.21 + slot * 0.14;
-        if ((row * 5 + slot) % 7 === 3) continue;
-        patch(b, bay, [x, y], [0.055, 0.1], lit(DOSES[(row + slot * 3) % 4]!), LIFT * 2);
-        patch(b, bay, [x, y + 0.066], [0.035, 0.022], of('ink'), LIFT * 2);
-      }
+export interface VendLook {
+  readonly shell: Finish;
+  readonly neon: Neon;
+  readonly dim: Neon;
+  readonly word: string;
+  readonly code: string;
+  readonly goods: readonly Neon[];
+  readonly badge: (b: ModelBuilder, panel: Panel) => void;
+}
+
+export function vend(b: ModelBuilder, { shell, neon, dim, word, code, goods, badge }: VendLook): void {
+  cuboid(b, [0, 0, 0], [1.0, 0.14, 0.74], 0.03, DARK);
+  moulded(b, chamfered([0, 1.1], [1.1, 1.96], 0.1), -0.4, 0.34, 0.03, shell);
+  const face = south(0, 1.1, 0.34);
+  const bay = bolted(b, face, [-0.13, -0.14], [0.68, 1.02], 0.07, 0.03, DARK);
+  patch(b, bay, [0, 0], [0.58, 0.92], of('glass'), LIFT);
+  for (let row = 0; row < 4; row++) {
+    const y = 0.34 - row * 0.22;
+    patch(b, bay, [0, y - 0.075], [0.56, 0.016], of('steel'), LIFT * 2);
+    for (let slot = 0; slot < 4; slot++) {
+      const x = -0.21 + slot * 0.14;
+      if ((row * 5 + slot) % 7 === 3) continue;
+      patch(b, bay, [x, y], [0.055, 0.1], lit(goods[(row + slot * 3) % goods.length]!), LIFT * 2);
+      patch(b, bay, [x, y + 0.066], [0.035, 0.022], of('ink'), LIFT * 2);
     }
-    const head = bolted(b, face, [0, 0.66], [0.94, 0.42], 0.1, 0.04, DARK);
-    patch(b, head, [0, 0], [0.86, 0.34], lit('dimPink'), LIFT);
-    cross(b, head, [-0.29, 0], 0.2, lit('pink'), LIFT * 2);
-    script(b, head, 'DOSE', { x: 0.14, size: 0.155, lift: LIFT * 2 }, lit('cold'));
-    const keys = bolted(b, face, [0.37, -0.1], [0.24, 0.7], 0.07, 0.03, SOFT);
-    screen(b, slide(keys, 0, 0.2), [0.18, 0.2], 'cyan', 5);
-    for (let key = 0; key < 9; key++) patch(b, keys, [-0.05 + (key % 3) * 0.05, 0.03 - Math.floor(key / 3) * 0.05], [0.034, 0.032], of('ink'), LIFT);
-    glint(b, keys, [0, -0.17], [0.15, 0.1], 'green');
-    patch(b, keys, [0, -0.29], [0.14, 0.03], of('graphiteDeep'), LIFT);
-    const tray = bolted(b, face, [-0.13, -0.8], [0.7, 0.22], 0.12, 0.04, STEEL);
-    patch(b, tray, [0, 0.01], [0.56, 0.12], of('graphiteDeep'), LIFT);
-    glint(b, tray, [0, -0.075], [0.56, 0.018], 'pink');
-    for (const x of [-0.525, 0.525]) glint(b, slide(face, x, -0.06), [0, 0], [0.022, 1.5], 'pink');
-    cuboid(b, [0.2, 2.08, -0.1], [0.42, 0.16, 0.4], 0.03, SOFT);
-    run(b, [[-0.35, 2.05, -0.2], [-0.35, 2.3, -0.2], [-0.35, 2.3, -0.42]], 0.045, 'steel');
-    script(b, east(0.55, 1.35, -0.03), 'RX-7', { size: 0.13, lift: LIFT }, of('ink'));
-    louvres(b, east(0.55, 0.6, -0.03), [0, 0], [0.4, 0.3], 5, of('graphiteDeep'), LIFT);
-    louvres(b, west(-0.55, 0.9, -0.03), [0, 0], [0.4, 0.5], 6, of('graphiteDeep'), LIFT);
-  });
+  }
+  const head = bolted(b, face, [0, 0.66], [0.94, 0.42], 0.1, 0.04, DARK);
+  patch(b, head, [0, 0], [0.86, 0.34], lit(dim), LIFT);
+  badge(b, slide(head, -0.29, 0));
+  script(b, head, word, { x: 0.14, size: 0.155, lift: LIFT * 2 }, lit('cold'));
+  const keys = bolted(b, face, [0.37, -0.1], [0.24, 0.7], 0.07, 0.03, SOFT);
+  screen(b, slide(keys, 0, 0.2), [0.18, 0.2], 'cyan', 5);
+  for (let key = 0; key < 9; key++) patch(b, keys, [-0.05 + (key % 3) * 0.05, 0.03 - Math.floor(key / 3) * 0.05], [0.034, 0.032], of('ink'), LIFT);
+  glint(b, keys, [0, -0.17], [0.15, 0.1], 'green');
+  patch(b, keys, [0, -0.29], [0.14, 0.03], of('graphiteDeep'), LIFT);
+  const tray = bolted(b, face, [-0.13, -0.8], [0.7, 0.22], 0.12, 0.04, STEEL);
+  patch(b, tray, [0, 0.01], [0.56, 0.12], of('graphiteDeep'), LIFT);
+  glint(b, tray, [0, -0.075], [0.56, 0.018], neon);
+  for (const x of [-0.525, 0.525]) glint(b, slide(face, x, -0.06), [0, 0], [0.022, 1.5], neon);
+  cuboid(b, [0.2, 2.08, -0.1], [0.42, 0.16, 0.4], 0.03, SOFT);
+  run(b, [[-0.35, 2.05, -0.2], [-0.35, 2.3, -0.2], [-0.35, 2.3, -0.42]], 0.045, 'steel');
+  script(b, east(0.55, 1.35, -0.03), code, { size: 0.13, lift: LIFT }, of('ink'));
+  louvres(b, east(0.55, 0.6, -0.03), [0, 0], [0.4, 0.3], 5, of('graphiteDeep'), LIFT);
+  louvres(b, west(-0.55, 0.9, -0.03), [0, 0], [0.4, 0.5], 6, of('graphiteDeep'), LIFT);
+}
+
+export const doseVend = prop((b, moving) => {
+  b.at({ scale: 0.9, z: 0.02 }, () => vend(b, { shell: PLUM, neon: 'pink', dim: 'dimPink', word: 'DOSE', code: 'RX-7', goods: DOSES, badge: (part, panel) => cross(part, panel, [0, 0], 0.2, lit('pink'), LIFT * 2) }));
   moving([-0.12, 0.36, 0.45], both(blink(0.9, 0, -0.2)), (part) => {
     for (const [x, neon] of [[-0.08, 'pink'], [0.06, 'cyan']] as const) barrel(part, [x - 0.04, 0, 0], [x + 0.04, 0, 0], [[0, 0.02, of('ink')], [0.4, 0.02, lit(neon)], [1, 0.02, lit(neon)]], { sides: 6, start: of('ink'), end: lit(neon) });
   });

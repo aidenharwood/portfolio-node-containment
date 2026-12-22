@@ -1,25 +1,6 @@
 import { walkingGrids } from './cityPaths.ts';
 import {
-  createObjectWalkabilityGrid,
-  doorTilesOf,
-  findPath,
-  PathSearch,
-  levelRegions,
-  planTransit,
-  regionsReaching,
-  transitHops,
-  withOpenDoors,
-  GAME_CONTENT,
-  type GameContent,
-  tileKey,
-  walkableTilesNear,
-  type LevelId,
-  type GuidanceTarget,
-  type ResolvedLevel,
-  type RouteGoal,
-  type TilePoint,
-  type TransitTarget,
-  type WalkRegions,
+  createObjectWalkabilityGrid, doorTilesOf, findPath, PathSearch, levelRegions, planTransit, regionsReaching, transitHops, withOpenDoors, GAME_CONTENT, type GameContent, tileKey, walkableTilesNear, type LevelId, type GuidanceTarget, type RouteGoal, type TilePoint, type TransitTarget, type WalkRegions,
 } from '@containment/shared';
 import { guidanceGoals, guidanceScene } from './guidanceGoals.ts';
 import type { WorldState } from './worldState.ts';

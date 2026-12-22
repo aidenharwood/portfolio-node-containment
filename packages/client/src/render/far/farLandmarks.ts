@@ -1,10 +1,9 @@
 import { objectFootprintSize, type GameContent, type ResolvedLevel, type SceneLayout, type WorldObjectModel } from '@containment/shared';
 import { PROPS } from '../../lowpoly/props/index.ts';
 import { propHeight } from '../../lowpoly/props/outline.ts';
-import { buildObjectModel } from '../models/objectModels.ts';
 import { hex } from '../voxel/palette.ts';
 import { groundAt } from '../world/ground.ts';
-import { MODEL_VOXEL_SIZE, STEP_HEIGHT } from '../world/worldScale.ts';
+import { STEP_HEIGHT } from '../world/worldScale.ts';
 import type { Plan } from './sceneRaster.ts';
 
 export const LANDMARK_HEIGHT = 12;
@@ -24,8 +23,7 @@ const MODEL_HEIGHTS = new Map<WorldObjectModel, number>();
 export function modelHeight(model: WorldObjectModel): number {
   const known = MODEL_HEIGHTS.get(model);
   if (known !== undefined) return known;
-  const design = PROPS[model];
-  const height = design ? propHeight(design(0)) : buildObjectModel(model, 0).heightVoxels * MODEL_VOXEL_SIZE;
+  const height = propHeight(PROPS[model](0));
   MODEL_HEIGHTS.set(model, height);
   return height;
 }

@@ -69,6 +69,8 @@ export function scriptWidth(text: string, size: number): number {
   return ((advance - GAP) * size) / RISE;
 }
 
+export const fitted = (text: string, wide: number, tall: number): number => Math.min(tall, wide / scriptWidth(text, 1));
+
 function strokesOf(letter: string): readonly Stroke[] {
   const strokes = STROKES[letter];
   if (!strokes) throw new Error(`no lettering for ${letter}`);

@@ -13,15 +13,15 @@ export const SPAN_LANDMARKS: readonly WorldObjectDefinition[] = [
   prop({ id: 'commons-clock', name: 'Tide Clock', examine: 'Three hands track high water, low water and the hour the drowned crew will come home. The third hand has just moved.', model: 'clockTower', footprint: { width: 2, height: 2 }, light: { radius: 6, color: '#ffe2a8', intensity: 0.9 }, furnishing: tall }),
   prop({ id: 'cohort-bell', name: 'Cohort Bell', examine: 'A resonator in a lattice mast at the end of Reedbank, rung once for every cohort that passes out. There is a gap in the list of names under it.', model: 'bellTower', footprint: { width: 2, height: 2 }, furnishing: { mount: 'free', homes: [...LANDMARK_HOMES, 'civic', 'chapel'] } }),
   prop({ id: 'harrow-windpump', name: 'Harrow Windpump', examine: 'The great windpump that lifts water up the terraces. The blades turn in no wind at all; the Span breathes along its length.', model: 'windpump', footprint: { width: 2, height: 2 }, furnishing: tall }),
-  prop({ id: 'grain-silo', name: 'Co-op Silo', examine: 'The Harrowgate co-op silo, painted with every harvest since the landing. The last three years are painted over in Orchard green.', model: 'coolingTower', footprint: { width: 3, height: 3 }, furnishing: tall }),
+  prop({ id: 'grain-silo', name: 'Co-op Silo', examine: 'The Harrowgate co-op silo, painted with every harvest since the landing. The last three years are painted over in Orchard green.', model: 'grainSilo', footprint: { width: 3, height: 3 }, furnishing: tall }),
   prop({ id: 'orchard-gantry', name: 'Seed Gantry', examine: 'The gantry over Site Orchard’s seed vault. The hoist chains are wrapped in vine, and the vine is in flower.', model: 'gantryCrane', footprint: { width: 3, height: 3 }, light: { radius: 5, color: '#b6ff4f', intensity: 0.7 }, furnishing: tall }),
-  prop({ id: 'aurelian-spire', name: 'Aurelian Spire', examine: 'The Aurelian Combine’s tower, forty floors of glass with every window lit. The top ten floors have not answered a call in a month.', model: 'directorateSpire', modelScale: 1.4, footprint: { width: 3, height: 3 }, light: { radius: 7, color: '#ff4fa8', intensity: 0.8 }, furnishing: tall }),
+  prop({ id: 'aurelian-spire', name: 'Aurelian Spire', examine: 'The Aurelian Combine’s tower, forty floors of glass with every window lit. The top ten floors have not answered a call in a month.', model: 'aurelianSpire', footprint: { width: 3, height: 3 }, light: { radius: 7, color: '#ff4fa8', intensity: 0.8 }, furnishing: tall }),
   prop({ id: 'brightly-billboard', name: 'Brightly Billboard', examine: 'A three-storey holo of a smiling man in a good suit. HALCYON: BRIGHTLY DONE. His eyes follow you, which the Combine insists is a feature.', model: 'holoBillboard', modelScale: 2.4, footprint: { width: 2, height: 2 }, light: { radius: 6, color: '#ff4fa8', intensity: 0.9 }, furnishing: tall }),
   prop({ id: 'neon-mast', name: 'Neon Mast', examine: 'A mast of stacked signs in three alphabets, none of which sell anything you can buy.', model: 'holoBillboard', modelScale: 1.6, footprint: { width: 2, height: 2 }, light: { radius: 5, color: '#4fe3ff', intensity: 0.8 }, furnishing: tall }),
   prop({ id: 'gallowglass-headframe', name: 'Gallowglass Headframe', examine: 'The headframe over Site Gallowglass, wrapped in Combine hoardings. NOTHING TO SEE, they say, in letters a metre high.', model: 'headframe', footprint: { width: 2, height: 2 }, light: { radius: 6, color: '#ff6a3a', intensity: 0.8 }, furnishing: tall }),
-  prop({ id: 'meridian-bow', name: 'The Meridian’s Bow', examine: 'The bow of the colony ship Meridian, standing out of the scrap where it came down two hundred years ago. Her name is still legible. So is the hole.', model: 'beachedHull', modelScale: 1.6, footprint: { width: 6, height: 3 }, furnishing: tall }),
+  prop({ id: 'meridian-bow', name: 'The Meridian’s Bow', examine: 'The bow of the colony ship Meridian, standing out of the scrap where it came down two hundred years ago. Her name is still legible. So is the hole.', model: 'meridianBow', footprint: { width: 6, height: 3 }, furnishing: tall }),
   prop({ id: 'rustwater-crane', name: 'Rustwater Crane', examine: 'The magnet crane the scavengers use to pull plate off the wreck. They named it Mother.', model: 'magnetCrane', footprint: { width: 2, height: 2 }, light: { radius: 6, color: '#ff6a3a', intensity: 0.8 }, furnishing: tall }),
-  prop({ id: 'tallow-stack', name: 'Tallow Stack', examine: 'Site Tallow’s incinerator stack. It has been burning for two years with nobody to feed it.', model: 'chimney', modelScale: 2.4, footprint: { width: 2, height: 2 }, light: { radius: 6, color: '#ff7a2a', intensity: 0.8 }, furnishing: tall }),
+  prop({ id: 'tallow-stack', name: 'Tallow Stack', examine: 'Site Tallow’s incinerator stack. It has been burning for two years with nobody to feed it.', model: 'furnaceStack', footprint: { width: 2, height: 2 }, light: { radius: 6, color: '#ff7a2a', intensity: 0.8 }, furnishing: tall }),
   prop({ id: 'choir-bell', name: 'The Choir Bell', examine: 'A bell cast from precursor glass. The pilgrims ring it at the turn of every shift that Site Vesper no longer keeps.', model: 'glassBell', footprint: { width: 2, height: 2 }, furnishing: { mount: 'free', homes: [...LANDMARK_HOMES, 'civic', 'chapel'] } }),
   prop({ id: 'vesper-beacon', name: 'Vesper Beacon', examine: 'Site Vesper’s beacon, still turning, still lit, sweeping a Site that has not answered in a year.', model: 'lighthouse', footprint: { width: 3, height: 3 }, light: { radius: 7, color: '#c79bff', intensity: 0.9, beam: 2 }, furnishing: tall }),
   prop({ id: 'precursor-pylon', name: 'Precursor Pylon', examine: 'A pylon of the Quiet, bent like warm wax and humming a note just under hearing.', model: 'precursorPylon', modelScale: 2.2, furnishing: { mount: 'free', homes: ['street'] } }),
@@ -81,14 +81,13 @@ const growth = { mount: 'free', homes: WILD_HOMES } as const;
 const rows = { mount: 'free', homes: WILD_HOMES, inRows: true } as const;
 
 const wild = (id: string, name: string, examine: string, model: WorldObjectModel, furnishing: FurnishingProfile, footprint?: { width: number; height: number }): WorldObjectDefinition =>
-  prop({ id, name, examine, model, modelScale: 2, furnishing, ...(footprint ? { footprint } : {}) });
+  prop({ id, name, examine, model, furnishing, ...(footprint ? { footprint } : {}) });
 
 const flora = (id: string, name: string, examine: string, model: WorldObjectModel): WorldObjectDefinition => ({
   id,
   name,
   examine,
   model,
-  modelScale: 2,
   blocksMovement: false,
   furnishing: { mount: 'flat', homes: WILD_HOMES },
   interactions: [],

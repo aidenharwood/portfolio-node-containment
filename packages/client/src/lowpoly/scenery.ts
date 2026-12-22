@@ -2,7 +2,7 @@ import type { ModelBuilder, Paint, Point } from './builder.ts';
 import { colourOf } from './colour.ts';
 import type { Row } from './frame.ts';
 import { TEXTURE } from './surfaces.ts';
-import { barrel, chamfered, decal, drawn, fitting, hoop, hull, byFacing, panelAt, panelOf, patch, pipe, plateLook, ribbon, sag, slab, slabLook, spot, sum, times, type Finish, type Outline, type Panel, type SlabLook } from './hardware.ts';
+import { barrel, chamfered, decal, drawn, fitting, hoop, hull, byFacing, panelAt, patch, pipe, plateLook, ribbon, sag, slab, slabLook, spot, sum, times, type Finish, type Outline, type Panel, type SlabLook } from './hardware.ts';
 
 export const HUE = {
   enamel: colourOf('#bcc5c9'),
@@ -30,6 +30,9 @@ export const HUE = {
   rustLight: colourOf('#9c6044'),
   rustDeep: colourOf('#46271e'),
   crimson: colourOf('#7d1f35'),
+  scarlet: colourOf('#a8221c'),
+  scarletLight: colourOf('#cf3f2c'),
+  scarletDeep: colourOf('#5c1416'),
   teal: colourOf('#1f5c5a'),
   tealLight: colourOf('#2f817b'),
   tealDeep: colourOf('#123634'),
@@ -207,5 +210,3 @@ export function hatchTape(b: ModelBuilder, panel: Panel, [x, y]: Pair, [wide, ta
   patch(b, panel, [x, y], [wide, tall], of('graphiteDeep'), LIFT);
   chevronRow(b, panel, [x, y], Math.max(2, Math.round(wide / (tall * 1.5))), [wide / Math.max(2, Math.round(wide / (tall * 1.5))), tall], of('hazard'), LIFT * 2);
 }
-
-export const facePanel = (corners: readonly Point[], upward?: Point): Panel => panelOf(corners, upward);
