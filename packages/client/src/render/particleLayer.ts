@@ -1,4 +1,4 @@
-import { AdditiveBlending, BoxGeometry, Color, DynamicDrawUsage, Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
+import { AdditiveBlending, type BufferGeometry, Color, DynamicDrawUsage, Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, Quaternion, Vector3 } from 'three';
 
 export type ParticleLayerKind = 'solid' | 'glow';
 
@@ -65,10 +65,10 @@ class Pool {
   readonly colors: number[] = new Array<number>(PARTICLE_CAPACITY).fill(0xffffff);
   next = 0;
 
-  constructor(geometry: BoxGeometry, glow: boolean) {
+  constructor(geometry: BufferGeometry, glow: boolean) {
     const material = glow
       ? new MeshBasicMaterial({ toneMapped: false, fog: false, transparent: true, blending: AdditiveBlending, depthWrite: false })
-      : new MeshLambertMaterial();
+      : new MeshLambertMaterial({ flatShading: true });
     this.mesh = new InstancedMesh(geometry, material, PARTICLE_CAPACITY);
     this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     this.mesh.frustumCulled = false;
@@ -86,7 +86,7 @@ const random = (low: number, high: number): number => low + Math.random() * (hig
 export class ParticleLayer {
   readonly root = new Group();
   density = 1;
-  private readonly geometry = new BoxGeometry(1, 1, 1);
+  private readonly geometry = new OctahedronGeometry(0.62);
   private readonly pools: Readonly<Record<ParticleLayerKind, Pool>>;
   private readonly focus = new Vector3();
   private readonly matrix = new Matrix4();

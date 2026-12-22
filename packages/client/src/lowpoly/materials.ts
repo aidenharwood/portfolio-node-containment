@@ -1,6 +1,6 @@
 import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, MeshBasicMaterial, MeshLambertMaterial, RepeatWrapping, RGBAFormat, SRGBColorSpace, UnsignedByteType, Vector4, type Material } from 'three';
-import { receiveFieldLights } from '../render/voxel/fieldLights.ts';
-import { ACTOR_FILL, VOXEL_MATERIALS } from '../render/voxel/voxelMaterials.ts';
+import { receiveFieldLights } from '../render/surface/fieldLights.ts';
+import { ACTOR_FILL, SURFACE_MATERIALS } from '../render/surface/materials.ts';
 import { averageColour, paintSprite, spriteRgba, TEXTURE_SIZE, type TextureDefinition } from './textures.ts';
 
 const RELIEF_DEPTH = 0.025;
@@ -166,8 +166,8 @@ export function createLowpolyMaterials(library: TextureLibrary): LowpolyMaterial
     glass: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false })), library, null),
     fadedSolid: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.16, depthWrite: false })), library, null),
     fadedGlass: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.25, depthWrite: false })), library, null),
-    glow: VOXEL_MATERIALS.emissive,
-    actorGlow: dimmedGlow(VOXEL_MATERIALS.emissive, ACTOR_GLOW),
+    glow: SURFACE_MATERIALS.emissive,
+    actorGlow: dimmedGlow(SURFACE_MATERIALS.emissive, ACTOR_GLOW),
     terrain: (groundLayers) => sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true })), library, new Vector4(groundLayers[0] ?? -1, groundLayers[1] ?? -1, groundLayers[2] ?? -1, groundLayers[3] ?? -1)),
   };
 }

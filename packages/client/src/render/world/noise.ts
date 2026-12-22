@@ -1,4 +1,4 @@
-import { noise3 } from '../voxel/palette.ts';
+import { noise3 } from '../surface/tint.ts';
 
 export const smoothstep = (t: number): number => t * t * (3 - 2 * t);
 

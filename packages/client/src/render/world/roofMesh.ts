@@ -2,7 +2,7 @@ import { isBuildingWall, type TileRect } from '@containment/shared';
 import type { Point } from '../../lowpoly/builder.ts';
 import { TEXTURE } from '../../lowpoly/surfaces.ts';
 import { chimney, gutter, ridge, ROOF_KIT, ROOF_TRIMS, signBoard, solarArray, well, type RoofPiece } from '../../lowpoly/walls/rooftop.ts';
-import { noise3 } from '../voxel/palette.ts';
+import { noise3 } from '../surface/tint.ts';
 import type { BatchSheet, Sheeting, StampPlace, Turn } from './batchSheet.ts';
 import { FACE_OUT, SKINS, toneOf } from './buildingWalls.ts';
 import type { OwnedLayout } from './ownedLayout.ts';

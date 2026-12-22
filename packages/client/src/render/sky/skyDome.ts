@@ -1,5 +1,5 @@
 import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector2, Vector3 } from 'three';
-import { KEY_LIGHT_OFFSET } from '../voxel/fieldLights.ts';
+import { KEY_LIGHT_OFFSET } from '../surface/fieldLights.ts';
 import type { SkyLook } from './skyLook.ts';
 import { SCENE_OF_DISPLAY } from './toneCurve.ts';
 

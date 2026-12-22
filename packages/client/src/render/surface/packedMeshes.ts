@@ -1,5 +1,5 @@
 import { Box3, BufferAttribute, BufferGeometry, Sphere, Vector3 } from 'three';
-import type { VoxelMeshes } from './voxelMesher.ts';
+import type { MeshLayers } from './meshLayers.ts';
 
 export interface PackedGeometry {
   readonly attributes: Readonly<Record<string, { readonly array: Float32Array; readonly size: number }>>;
@@ -43,13 +43,13 @@ export function unpackGeometry(packed: PackedGeometry | null): BufferGeometry | 
   return geometry;
 }
 
-export const packMeshes = (meshes: VoxelMeshes, transfer: Set<ArrayBuffer>): PackedMeshes => ({
+export const packMeshes = (meshes: MeshLayers, transfer: Set<ArrayBuffer>): PackedMeshes => ({
   solid: packGeometry(meshes.solid, transfer),
   emissive: packGeometry(meshes.emissive, transfer),
   glass: packGeometry(meshes.glass, transfer),
 });
 
-export const unpackMeshes = (meshes: PackedMeshes): VoxelMeshes => ({
+export const unpackMeshes = (meshes: PackedMeshes): MeshLayers => ({
   solid: unpackGeometry(meshes.solid),
   emissive: unpackGeometry(meshes.emissive),
   glass: unpackGeometry(meshes.glass),

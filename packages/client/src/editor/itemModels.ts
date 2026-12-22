@@ -3,7 +3,7 @@ import { Group, type Object3D } from 'three';
 import { CharacterRig } from '../render/actors/characterRig.ts';
 import { CreatureRig } from '../render/actors/creatureRig.ts';
 import type { EntityRig } from '../render/actors/entityRig.ts';
-import { createVoxelObject } from '../render/voxel/voxelMaterials.ts';
+import { layeredObject } from '../render/surface/materials.ts';
 import { OBJECT_MATERIALS } from '../render/world/objectMaterials.ts';
 import { OBJECT_LIBRARY } from '../render/world/objectMeshes.ts';
 import type { PaletteEntry } from './editController.ts';
@@ -24,9 +24,9 @@ const objectGroup = (definition: WorldObjectDefinition, facing: Facing = 'south'
   const { base, animated } = OBJECT_LIBRARY.meshesOf(definition.model, 0);
   const animations = OBJECT_LIBRARY.animationsOf(definition.model, 0);
   const group = new Group();
-  group.add(createVoxelObject(base, { materials: OBJECT_MATERIALS }));
+  group.add(layeredObject(base, { materials: OBJECT_MATERIALS }));
   animated.forEach((meshes, index) => {
-    const part = createVoxelObject(meshes, { castShadow: false, materials: OBJECT_MATERIALS });
+    const part = layeredObject(meshes, { castShadow: false, materials: OBJECT_MATERIALS });
     animations[index]?.(part, 0, 0);
     group.add(part);
   });

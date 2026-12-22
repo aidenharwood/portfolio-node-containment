@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { Vector3 } from 'three';
 import { createBlendedAmbience, type BlendedAmbience } from '../src/render/world/ambienceBlend.ts';
 import { finishFor, lightAmbience, luminanceOf, nightLookFor, nightOf, shadowFrameFor } from '../src/render/sceneLook.ts';
-import { KEY_LIGHT_OFFSET } from '../src/render/voxel/fieldLights.ts';
+import { KEY_LIGHT_OFFSET } from '../src/render/surface/fieldLights.ts';
 
 const READABLE_FILL = 0.6;
 const NIGHT_READABLE_FILL = 0.45;

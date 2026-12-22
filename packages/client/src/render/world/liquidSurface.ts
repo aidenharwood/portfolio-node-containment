@@ -1,6 +1,6 @@
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshStandardMaterial } from 'three';
 import type { TileKindId, TileLayout, TileRect } from '@containment/shared';
-import { receiveFieldLights } from '../voxel/fieldLights.ts';
+import { receiveFieldLights } from '../surface/fieldLights.ts';
 import { pointOf, SLOPED, surfaceOf } from './ground.ts';
 import { STEP_HEIGHT } from './worldScale.ts';
 

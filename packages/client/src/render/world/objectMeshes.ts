@@ -6,7 +6,7 @@ import { PROPS } from '../../lowpoly/props/index.ts';
 import type { PropMotion } from '../../lowpoly/props/kit.ts';
 import { propGlow, propHeight, type PropGlow } from '../../lowpoly/props/outline.ts';
 import { weld } from '../../lowpoly/weld.ts';
-import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
+import type { MeshLayers } from '../surface/meshLayers.ts';
 
 export interface Footing {
   readonly min: readonly [x: number, z: number];
@@ -21,8 +21,8 @@ export interface ObjectFacts {
 }
 
 export interface ObjectMeshes {
-  readonly base: VoxelMeshes;
-  readonly animated: readonly VoxelMeshes[];
+  readonly base: MeshLayers;
+  readonly animated: readonly MeshLayers[];
 }
 
 export interface MeshedObject {
@@ -53,14 +53,14 @@ export const objectVariant = (seed: number): number => seed % MODEL_VARIANTS;
 export const isStaticDecor = (definition: WorldObjectDefinition, facts: ObjectFacts): boolean =>
   definition.interactions.length === 0 && !definition.door && !definition.light && facts.animatedParts === 0;
 
-export function propMeshes(model: ModelData): VoxelMeshes {
+export function propMeshes(model: ModelData): MeshLayers {
   const mesh = meshModel(model);
   bakeStandingShade(mesh);
   const welded = (part: MeshPart | null): BufferGeometry | null => (part ? weld(part.geometry) : null);
   return { solid: welded(mesh.solid), emissive: welded(mesh.glow), glass: welded(mesh.glass) };
 }
 
-function footingOf({ solid }: VoxelMeshes): Footing | null {
+function footingOf({ solid }: MeshLayers): Footing | null {
   if (!solid) return null;
   const [min, max] = [[Infinity, Infinity] as [number, number], [-Infinity, -Infinity] as [number, number]];
   const position = solid.getAttribute('position');

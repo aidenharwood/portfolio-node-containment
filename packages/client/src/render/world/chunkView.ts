@@ -1,14 +1,12 @@
 import {
   CHUNK_SIZE, GAME_CONTENT, type GameContent, type ChunkCoord, type Facing, type InstanceId, type ObjectPlacement, type TilePoint, type TileRect, type WorldObjectDefinition,
 } from '@containment/shared';
-import { BoxGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Quaternion, RingGeometry, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, RingGeometry, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
 import type { DrawnZone } from '../../state/worldState.ts';
-import { hex } from '../voxel/palette.ts';
-import { VOXEL_EMISSIVE } from '../voxel/voxelKinds.ts';
-import { VoxelModel } from '../voxel/voxelModel.ts';
-import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
-import { receiveFieldLights } from '../voxel/fieldLights.ts';
-import { createVoxelObject } from '../voxel/voxelMaterials.ts';
+import { hex } from '../surface/tint.ts';
+import type { MeshLayers } from '../surface/meshLayers.ts';
+import { receiveFieldLights } from '../surface/fieldLights.ts';
+import { layeredObject } from '../surface/materials.ts';
 import { FadeBatch, type BatchParts } from './fadeBatch.ts';
 import { createFootprintShadows, type Footprint } from './footprintShadows.ts';
 import { FACING_STEP, type FillLight, type SconceSpot } from './wallLights.ts';
@@ -22,9 +20,12 @@ import { freezeMatrices } from './frozenMatrices.ts';
 import { releaseArraysOnUpload } from './releasedArrays.ts';
 import { groundAt } from './ground.ts';
 import { bandsOf, hasStructure, ownedLayoutOf, planChunkStructure, type ChunkStructure } from './chunkStructure.ts';
-import type { PieceBox } from './batchSheet.ts';
+import { BatchSheet, type PieceBox, type Turn } from './batchSheet.ts';
 import type { ObjectsJob, StructureJob } from './chunkMesher.ts';
-import { MODEL_VOXEL_SIZE } from './worldScale.ts';
+import { SIDES, type Side } from './wallFaces.ts';
+import { stampOf } from './stamps.ts';
+import { LAMP_HEIGHT, wallLamp } from '../../lowpoly/walls/lamp.ts';
+import { FACE_OUT } from './buildingWalls.ts';
 
 export interface LightSource {
   readonly position: Vector3;
@@ -82,7 +83,6 @@ export interface ChunkContents {
 
 const SCONCE_LIGHT_COLOR = 0xffe2b8;
 const FAILING_LIGHT_COLOR = 0xff8a6a;
-const SCONCE_LIGHT_HEIGHT = 1.45;
 const SCONCE_LIGHT_OFFSET = 0.4;
 const FILL_LIGHT_HEIGHT = 1.6;
 const SCATTER_FADE = { from: 26, to: 38 } as const;
@@ -101,7 +101,8 @@ function fadeScatterWithDistance(material: MeshLambertMaterial): MeshLambertMate
 const GLOW_INTENSITY = 0.45;
 const GLOW_MIN_RADIUS = 1.6;
 const GLOW_MAX_RADIUS = 3.2;
-const FACING_TOWARD_WALL_YAW: Readonly<Record<Facing, number>> = { north: 0, south: Math.PI, west: Math.PI / 2, east: -Math.PI / 2 };
+const AWAY_FROM_WALL: Readonly<Record<Facing, Side>> = { north: 'south', south: 'north', west: 'east', east: 'west' };
+const LAMPS = { working: wallLamp(false), failing: wallLamp(true) } as const;
 
 export { objectModelOrigin } from './chunkObjects.ts';
 
@@ -125,7 +126,6 @@ const PICK_PROXY_MIN_HEIGHT = 0.9;
 const PICK_PROXY_PAD = 0.15;
 const UP = new Vector3(0, 1, 0);
 const SHADOW_MIN_HEIGHT = 0.18;
-const SCONCE_MESH_CACHE = new Map<boolean, VoxelMeshes>();
 
 export class ChunkView {
   readonly root = new Group();
@@ -144,7 +144,8 @@ export class ChunkView {
   private objectsJob: ObjectsJob | null = null;
   private received: ChunkObjects | null = null;
   private litter: Mesh | null = null;
-  private readonly fixturePieces: { readonly tile: TilePoint; readonly meshes: VoxelMeshes }[] = [];
+  private readonly fixtureSheet = new BatchSheet();
+  private readonly fixtureTiles: TilePoint[] = [];
   private readonly batches: FadeBatch[] = [];
   private readonly steps: (((deadline: number) => boolean | void) | undefined)[] = [];
   private structure: ChunkStructure | null = null;
@@ -296,7 +297,7 @@ export class ChunkView {
     });
   }
 
-  private addLitter(meshes: VoxelMeshes): void {
+  private addLitter(meshes: MeshLayers): void {
     if (!meshes.solid) return;
     this.litter = new Mesh(meshes.solid, SCATTER_MATERIAL);
     this.litter.name = 'floorScatter';
@@ -307,7 +308,7 @@ export class ChunkView {
   private addFloors(): void {
     const structure = this.structure;
     if (!structure) return;
-    const floor = createVoxelObject(structure.floor, { castShadow: false, materials: GROUND_MATERIALS });
+    const floor = layeredObject(structure.floor, { castShadow: false, materials: GROUND_MATERIALS });
     floor.name = 'floor';
     this.root.add(floor);
   }
@@ -386,9 +387,9 @@ export class ChunkView {
     group.position.set(origin.x, ground, origin.z);
     group.scale.setScalar(scale);
     group.rotation.y = OBJECT_FACING_YAW[placement.facing ?? 'south'];
-    group.add(createVoxelObject(parts.base, { materials: OBJECT_MATERIALS }));
+    group.add(layeredObject(parts.base, { materials: OBJECT_MATERIALS }));
     const animated = parts.animated.flatMap((meshes, at) => {
-      const part = createVoxelObject(meshes, { castShadow: false, materials: OBJECT_MATERIALS });
+      const part = layeredObject(meshes, { castShadow: false, materials: OBJECT_MATERIALS });
       group.add(part);
       const animate = animations[at];
       return animate ? [{ part, animate }] : [];
@@ -441,36 +442,25 @@ export class ChunkView {
   private buildDecor(band: number): void {
     const merged = this.received ? this.received.decor.find((entry) => entry.band === band)?.meshes : this.decor.take(band);
     if (!merged) return;
-    const decor = createVoxelObject(merged, { materials: OBJECT_MATERIALS });
+    const decor = layeredObject(merged, { materials: OBJECT_MATERIALS });
     decor.name = 'decor';
     this.root.add(decor);
   }
 
   private buildFixtures(): void {
-    if (this.fixturePieces.length > 0) {
-      this.addBatch(
-        'wallFixtures',
-        this.fixturePieces.map(({ tile }) => tile),
-        FadeBatch.of(
-          this.fixturePieces.map(({ meshes }) => meshes),
-          { castShadow: false, receiveShadow: false },
-        ),
-        this.fixtures,
-      );
-    }
-    this.fixturePieces.length = 0;
+    if (this.fixtureTiles.length > 0) this.addBatch('wallFixtures', this.fixtureTiles, new FadeBatch(this.fixtureSheet.parts(), WALL_BATCH), this.fixtures);
   }
 
   private addSconce(spot: SconceSpot): void {
-    const meshes = sconceMeshes(spot.failing);
     const ground = groundAt(this.layout, spot.floor.x, spot.floor.y);
-    const transform = new Matrix4().compose(new Vector3(spot.floor.x, ground, spot.floor.y), new Quaternion().setFromAxisAngle(UP, FACING_TOWARD_WALL_YAW[spot.facing]), new Vector3(1, 1, 1));
-    const placed = (geometry: BufferGeometry | null) => geometry?.clone().applyMatrix4(transform) ?? null;
-    this.fixturePieces.push({ tile: spot.wall, meshes: { solid: placed(meshes.solid), emissive: placed(meshes.emissive), glass: placed(meshes.glass) } });
+    const kind = spot.failing ? 'failing' : 'working';
+    this.fixtureSheet.stamp(stampOf(`wall lamp ${kind}`, LAMPS[kind]), { x: spot.wall.x, y: ground, z: spot.wall.y, turn: SIDES.indexOf(AWAY_FROM_WALL[spot.facing]) as Turn, out: FACE_OUT });
+    this.fixtureSheet.close();
+    this.fixtureTiles.push(spot.wall);
     const step = FACING_STEP[spot.facing];
     const reach = 0.5 - SCONCE_LIGHT_OFFSET;
     this.lights.push({
-      position: new Vector3(spot.floor.x + step.x * reach, SCONCE_LIGHT_HEIGHT + ground, spot.floor.y + step.y * reach),
+      position: new Vector3(spot.floor.x + step.x * reach, LAMP_HEIGHT + ground, spot.floor.y + step.y * reach),
       color: spot.color ?? (spot.failing ? FAILING_LIGHT_COLOR : SCONCE_LIGHT_COLOR),
       intensity: spot.intensity,
       radius: spot.radius,
@@ -478,20 +468,4 @@ export class ChunkView {
       seed: spot.seed,
     });
   }
-}
-
-function sconceMeshes(failing: boolean): VoxelMeshes {
-  const cached = SCONCE_MESH_CACHE.get(failing);
-  if (cached) return cached;
-  const frame = 0x2a343b;
-  const glow = failing ? 0xff9a72 : 0xffe6bf;
-  const model = new VoxelModel();
-  model.fill(-2, 19, -8, 1, 27, -8, frame);
-  model.fill(-1, 20, -7, 0, 21, -7, frame);
-  model.fill(-2, 22, -7, 1, 22, -5, frame);
-  model.fill(-2, 23, -7, 1, 25, -5, (x, y) => (failing && x === 1 && y === 25 ? 0x5a3a30 : glow), VOXEL_EMISSIVE);
-  model.fill(-2, 26, -7, 1, 26, -5, frame);
-  const meshes = model.mesh(MODEL_VOXEL_SIZE);
-  SCONCE_MESH_CACHE.set(failing, meshes);
-  return meshes;
 }

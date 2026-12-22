@@ -1,11 +1,10 @@
 import { GAME_CONTENT, type GroundItemSnapshot } from '@containment/shared';
 import { AdditiveBlending, Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, RingGeometry, Vector3, type Object3D } from 'three';
-import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
-import { createVoxelObject } from '../voxel/voxelMaterials.ts';
-import { buildItemModel } from './itemModels.ts';
+import { itemPicture } from './itemPicture.ts';
 
-const GROUND_VOXEL_SIZE = 1 / 30;
-const STACK_SPREAD = 0.18;
+const LONGEST = { gear: 0.72, loose: 0.46 } as const;
+const THIN = 0.6;
+const STACK_SPREAD = 0.3;
 const FLOOR_CLEARANCE = 0.005;
 const PICK_SIZE = 0.62;
 const PICK_HEIGHT = 0.3;
@@ -15,18 +14,19 @@ interface GroundItemView {
   readonly halo: Mesh;
 }
 
-const meshCache = new Map<string, VoxelMeshes>();
+const PROTOTYPES = new Map<string, Object3D | null>();
 const pickGeometry = new BoxGeometry(PICK_SIZE, PICK_HEIGHT, PICK_SIZE).translate(0, PICK_HEIGHT / 2, 0);
 const pickMaterial = new MeshBasicMaterial({ visible: false });
 
-function meshesFor(itemId: string): VoxelMeshes | null {
-  const cached = meshCache.get(itemId);
-  if (cached) return cached;
+function prototypeOf(itemId: string): Object3D | null {
+  const known = PROTOTYPES.get(itemId);
+  if (known !== undefined) return known;
   const item = GAME_CONTENT.items.get(itemId);
-  if (!item) return null;
-  const meshes = buildItemModel(item).mesh(GROUND_VOXEL_SIZE);
-  meshCache.set(itemId, meshes);
-  return meshes;
+  const picture = item ? itemPicture(item, { castShadow: true, receiveShadow: false }) : null;
+  if (item && picture) picture.object.scale.setScalar((item.equipment ? LONGEST.gear : LONGEST.loose) / Math.max(...picture.size.toArray()));
+  const prototype = picture?.object ?? null;
+  PROTOTYPES.set(itemId, prototype);
+  return prototype;
 }
 
 const hashOf = (text: string): number => {
@@ -39,9 +39,8 @@ function layFlat(model: Object3D, seed: number): Group {
   const resting = new Group();
   resting.add(model);
   const size = new Box3().setFromObject(model).getSize(new Vector3());
-  const thinnest = Math.min(size.x, size.y, size.z);
-  if (thinnest === size.x && thinnest < size.y) model.rotation.z = Math.PI / 2;
-  else if (thinnest === size.z && thinnest < size.y) model.rotation.x = Math.PI / 2;
+  if (size.x <= size.z && size.x < size.y * THIN) model.rotation.z = Math.PI / 2;
+  else if (size.z < size.y * THIN) model.rotation.x = -Math.PI / 2;
   resting.updateMatrixWorld(true);
   const bounds = new Box3().setFromObject(resting);
   const centre = bounds.getCenter(new Vector3());
@@ -82,11 +81,10 @@ export class GroundItemLayer {
   }
 
   private create(item: GroundItemSnapshot): GroundItemView | null {
-    const meshes = meshesFor(item.itemId);
-    if (!meshes) return null;
+    const prototype = prototypeOf(item.itemId);
+    if (!prototype) return null;
     const group = new Group();
-    const model = createVoxelObject(meshes, { castShadow: true, receiveShadow: false });
-    const resting = layFlat(model, hashOf(item.id));
+    const resting = layFlat(prototype.clone(), hashOf(item.id));
     const halo = new Mesh(new RingGeometry(0.16, 0.22, 24), this.publicHalo);
     halo.rotation.x = -Math.PI / 2;
     halo.position.y = 0.01;

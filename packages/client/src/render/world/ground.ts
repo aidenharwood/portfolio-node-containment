@@ -1,6 +1,6 @@
 import { MAX_TERRAIN_HEIGHT, STOREY_STEPS, TILE_KINDS, type TileKindId, type TileLayout } from '@containment/shared';
 import type { Vector3 } from 'three';
-import { noise3 } from '../voxel/palette.ts';
+import { noise3 } from '../surface/tint.ts';
 import { trackPieceAt, trackRise } from './trackPieces.ts';
 import { STEP_HEIGHT } from './worldScale.ts';
 

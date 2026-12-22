@@ -1,6 +1,6 @@
 import { isBuildingWall, isOutdoorFloor, TILE_KINDS, type Facing, type ResolvedArea, type TilePoint, type ZoneLight } from '@containment/shared';
 import type { DrawnZone } from '../../state/worldState.ts';
-import { noise3 } from '../voxel/palette.ts';
+import { noise3 } from '../surface/tint.ts';
 import { ownedLayoutOf } from './chunkStructure.ts';
 import { roofPlanOf, storeysOver } from './roofs.ts';
 import { SIGN_LIGHTS, signOf } from './signs.ts';

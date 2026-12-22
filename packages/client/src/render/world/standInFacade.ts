@@ -1,9 +1,9 @@
 import type { WallMaterialId } from '@containment/shared';
-import { darken } from '../voxel/palette.ts';
+import { darken } from '../surface/tint.ts';
 import { inRibbon, isWindowed, litWindowGlow, rooflineNeonGlow, type Side } from './wallFaces.ts';
 import { WALL_FACE, WALL_PALETTE } from './wallPalette.ts';
 
-export interface FacadeVoxel {
+export interface FacadeCell {
   readonly color: number;
   readonly emissive: boolean;
 }
@@ -24,16 +24,16 @@ const BAND = [8, 9] as const;
 const NEON = [20, 21] as const;
 const PANE_DIM = 0.5;
 
-const VOXELS = new Map<number, FacadeVoxel>();
+const CELLS = new Map<number, FacadeCell>();
 const DIMMED = new Map<number, number>();
 
-function voxelOf(color: number, emissive: boolean): FacadeVoxel {
+function cellOf(color: number, emissive: boolean): FacadeCell {
   const key = emissive ? -1 - color : color;
-  const known = VOXELS.get(key);
+  const known = CELLS.get(key);
   if (known) return known;
-  const voxel = { color, emissive };
-  VOXELS.set(key, voxel);
-  return voxel;
+  const cell = { color, emissive };
+  CELLS.set(key, cell);
+  return cell;
 }
 
 function dim(color: number): number {
@@ -44,10 +44,10 @@ function dim(color: number): number {
   return dimmed;
 }
 
-const solid = (color: number): FacadeVoxel => voxelOf(color, false);
-const glowing = (color: number): FacadeVoxel => voxelOf(color, true);
+const solid = (color: number): FacadeCell => cellOf(color, false);
+const glowing = (color: number): FacadeCell => cellOf(color, true);
 
-export function wallFacade({ material, tx, ty, side, storey, topmost }: FacadeSpot, row: number, u: number): FacadeVoxel | null {
+export function wallFacade({ material, tx, ty, side, storey, topmost }: FacadeSpot, row: number, u: number): FacadeCell | null {
   if (row <= 1) return solid(WALL_PALETTE[material].plinth);
   if (row >= FACADE_ROWS - 1) return solid(WALL_PALETTE[material].cap);
   if (material === 'wall') {

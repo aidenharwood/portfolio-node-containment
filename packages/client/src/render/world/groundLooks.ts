@@ -1,11 +1,11 @@
 import { TILE_KINDS, type TileKindId, type TilePoint } from '@containment/shared';
 import { TEXTURE } from '../../lowpoly/surfaces.ts';
-import { darken, jitter, lighten, mix, noise3 } from '../voxel/palette.ts';
+import { darken, jitter, lighten, mix, noise3 } from '../surface/tint.ts';
 import { doorGround, doorwayAt } from './doorways.ts';
 import { LAND } from './landPalette.ts';
 import { ramp, smoothNoise } from './noise.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
-import { TILE_RESOLUTION as R } from './worldScale.ts';
+import { CELLS_PER_TILE as R } from './worldScale.ts';
 
 export type NaturalKind = 'grass' | 'dirt' | 'gravel' | 'soil';
 
