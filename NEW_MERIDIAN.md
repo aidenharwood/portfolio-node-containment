@@ -20,19 +20,19 @@ Use the old-school MMO rhythm of walking to work, picking up a rumour, learning 
 The first 96 × 80 district covers two canal banks. Block 12 has pod housing, a night food counter, a prosthetics shop, hydroponics and a disconnected emergency phone. Scrap Row and the contaminated outfall are dangerous. Two bridges keep the direct walk to W1 clear of both. The east bank houses an MCorp water plant with an unlisted floor below it.
 
 ```text
-       Night Express ⇄ Lantern Quay                  W1 · Stillwater Works
+       Night Express ⇄ The Spill                     W1 · Stillwater Works
              │                                              Wet Well
           Clinic ─────── North bridge ── W1 airlock           │
              │          Scrap Row           │        Filters ─┼─ Turbines
     Block 12 scanner ── RIG                 │                │
        Eel Express ───── South bridge ──────┤             Intake lift
              │                           Outfall
-Rinse Row ─ Riverbus ⇄ Bellwater Lock
+Rinse Row ─ Riverbus ────────────────── Outfall Quay
 ```
 
 **Unit Thirteen** begins at the red retinal scanner. Follow Dr Nia’s tip to Bo, salvage hardware, fabricate protection, synthesise medicine and prepare a meal with Uma. Learn storage and contracts before crossing the canal. Inside W1, switch weapons, study the riot frames and report to Sol. Isolate both water feeds, capture a Pipe Mimic alive and seal the pressure vessel. Killing a mimic alone leaves the breach open.
 
-Return to Block 12 and run the same scan again. The tenant count changes. Nia unlocks a permanent inspection shuttle between the scanner and the airlock. The investigation continues by riverbus to Tug 41 and the exchange and tram lesson at Lantern Quay. The Night Express also runs directly from north Floodline to the quay.
+Return to Block 12 and run the same scan again. The tenant count changes. Nia unlocks a permanent inspection shuttle between the scanner and the airlock, and points at the light above the weld at the top of Block 12.
 
 **Street trading** works from the pavement. Tap EEL for raw provisions at Uma’s prices or look for the steaming CUP sign for a hot meal. The BOLT conveyor buys materials and sells parts. Bo and his RIG garage will take equipment too. The MED kiosks undercut the pink dose dispensers. Completing Unit Thirteen adds smoked eel to EEL and grip tincture to the dispensers.
 
@@ -46,16 +46,16 @@ Return to Block 12 and run the same scan again. The tenant count changes. Nia un
 | --- | --- |
 | ![MCorp airlock](docs/visuals/meridian/airlock.webp) | ![W1 pressure vessel](docs/visuals/meridian/wet-well.webp) |
 
-Four cargo launches circle Floodline between the channel markers. The far bank and moving vessels are scenery. Board the riverbus at the south pier to travel.
+Four cargo launches circle Floodline between the channel markers. The far bank and moving vessels are scenery. The riverbus at the south pier crosses to Outfall Quay.
 
-The Outer Reach is the pre-existing coast, accessible during city construction. Retired surface locations resume at Block 12. Existing waterworks quest steps, personal seals, equipment, skills and coast progress carry over. New Meridian is the only world, so old `?world=` links all open it. Its operatives and orders are stored in the `breakwater_characters` and `breakwater_orders` tables. The `characters`, `market_orders` and `kitefall` tables hold saves from the retired Span and Kitefall worlds; nothing reads them, and no migration drops them.
+New Meridian is the only world. Operatives who last stood on the old coast wake at Block 12 with their skills, equipment and finished cases. Anything the city no longer knows is kept on their record. Old `?world=` links all open the city. Its operatives and orders are stored in the `breakwater_characters` and `breakwater_orders` tables. The `characters`, `market_orders` and `kitefall` tables hold saves from two retired worlds; nothing reads them, and no migration drops them.
 
 ## Playable now · The Spill
 
 Walk west from Floodline. The north footbridge leads to the watching eye above C4 Sleep Clinic. The south bridge leads to the Cut. The Night Express stops behind Pillow Court once you have found the station on foot.
 
 ```text
-        The Spill Station  ⇄  Floodline Station  ⇄  Lantern Quay
+        The Spill Station  ⇄  Floodline Station
                  │
 Pillow Court ────┼── C4 Sleep Clinic ──── North bridge
     │            │        │
@@ -82,8 +82,8 @@ Clearing C4 opens the linen lift between the clinic and the Cut. The night dispe
 
 Next, extend the east bank beyond the outfall to Furnace Mile.
 
-## Building and checking the district
+## Building and checking the city
 
-Edit [the district generator](scripts/span/meridian.ts) and run `node scripts/span/writeMeridian.ts`. Run `node scripts/span/cutSquares.ts` to regenerate the index when adding a district or floor. The [levels](packages/shared/src/content/span/meridian.ts) own arrivals. The [object catalogue](packages/shared/src/content/span/waterworks.ts) links the [case](packages/shared/src/content/span/quests/meridian.ts) to the [street models](packages/client/src/render/models/meridianModels.ts) and [surface materials](packages/client/src/render/world/floodlineGround.ts).
+Draw the city in [scripts/meridian](scripts/meridian/floodline.ts) and run `node scripts/meridian/write.ts` to write its layouts. The [places](packages/shared/src/content/meridian/places.ts) own the levels and arrivals. The [objects](packages/shared/src/content/meridian/objects.ts) and [people](packages/shared/src/content/meridian/people.ts) lead into the [cases](packages/shared/src/content/meridian/quests/unitThirteen.ts). The [street models](packages/client/src/lowpoly/props/streetside.ts) and [ground](packages/client/src/render/world/cityGround.ts) give it its look. Follow the [world design guide](WORLD_DESIGN.md).
 
 Run `node --test packages/server/test/{meridian,meridianMarket,rinseRow,spill}.test.ts` for the empty-pack case and the tram round trip. Check early entry, defeat, reconnects, repeat visits and a second operative’s independent seal. On a phone, check scanner selection, map pins and the W1 entrance at default zoom.
