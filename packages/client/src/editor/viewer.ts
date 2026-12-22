@@ -15,6 +15,7 @@ import {
   type TilePoint,
 } from '@containment/shared';
 import type { Object3D } from 'three';
+import { zoneOfLevel } from '../state/levelZone.ts';
 import type { ActiveZone } from '../state/worldState.ts';
 import { contentWith } from './contentWith.ts';
 import { EditorDocument } from './document.ts';
@@ -25,7 +26,7 @@ import { footprintOf, modelOf } from './itemModels.ts';
 import { districtAtLevelTile, levelIssues, levelPlan, originOf, tileImageOf } from './levelView.ts';
 import { Palette, paletteEntries } from './palette.ts';
 import { PlanCanvas, planDrawList, type PlanShape } from './planCanvas.ts';
-import { previewZone, zoneOfLevel } from './previewLevel.ts';
+import { previewZone } from './previewLevel.ts';
 import { PreviewView, type EditPointer } from './previewView.ts';
 import { PropertiesPanel } from './propertiesPanel.ts';
 import { saveDistrict } from './saveClient.ts';

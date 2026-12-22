@@ -17,20 +17,24 @@ import {
   type WorldLocation,
 } from '@containment/shared';
 import { createCharacterRecord } from './characterFactory.ts';
-import type { CharacterRepository } from './characterRepository.ts';
+import type { CharacterRepository, SavedCharacter } from './characterRepository.ts';
 
 function districtAt(location: WorldLocation, content: GameContent): DistrictId {
   const level = content.levels.get(location.levelId);
   return level?.layout.toLocalPoint(location.position)?.districtId ?? level?.definition.spawn.districtId ?? '';
 }
 
-export const summarizeCharacter = (record: CharacterRecord, content: GameContent): CharacterSummary => ({
+export const summarizeCharacter = ({ record, savedAt }: SavedCharacter, content: GameContent): CharacterSummary => ({
   id: record.id,
   name: record.name,
   appearance: record.appearance,
   equipment: record.equipment,
+  skills: record.skills,
+  quests: record.quests,
   combatLevel: combatLevel(record.skills),
   districtId: districtAt(record.location, content),
+  location: record.location,
+  lastPlayedAt: savedAt,
 });
 
 export class CharacterService {
@@ -45,7 +49,7 @@ export class CharacterService {
   }
 
   roster(accountId: AccountId): CharacterSummary[] {
-    return this.repository.listForAccount(accountId).map((record) => summarizeCharacter(record, this.content));
+    return this.repository.listForAccount(accountId).map((saved) => summarizeCharacter(saved, this.content));
   }
 
   create(accountId: AccountId, draft: CharacterDraft): Result<CharacterRecord, string[]> {

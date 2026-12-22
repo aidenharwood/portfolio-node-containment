@@ -1,6 +1,6 @@
 import { resolveLevel, type DistrictDefinition, type GameContent } from '@containment/shared';
 import { FIXTURE_CONTENT } from '@containment/shared/fixtures';
-import { zoneOfLevel } from '../../src/editor/previewLevel.ts';
+import { zoneOfLevel } from '../../src/state/levelZone.ts';
 import type { ActiveZone } from '../../src/state/worldState.ts';
 
 export interface Field {

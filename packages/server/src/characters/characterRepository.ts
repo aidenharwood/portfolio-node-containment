@@ -63,6 +63,11 @@ function parseRecord(json: string, content: GameContent): CharacterRecord {
   };
 }
 
+export interface SavedCharacter {
+  readonly record: CharacterRecord;
+  readonly savedAt: number;
+}
+
 export class CharacterRepository {
   private readonly database: Database;
   private readonly content: GameContent;
@@ -72,11 +77,11 @@ export class CharacterRepository {
     this.content = content;
   }
 
-  listForAccount(accountId: AccountId): CharacterRecord[] {
+  listForAccount(accountId: AccountId): SavedCharacter[] {
     const rows = this.database
-      .prepare(`SELECT record FROM breakwater_characters WHERE account_id = ? ORDER BY created_at`)
-      .all(accountId) as { record: string }[];
-    return rows.map((row) => parseRecord(row.record, this.content));
+      .prepare(`SELECT record, updated_at FROM breakwater_characters WHERE account_id = ? ORDER BY created_at`)
+      .all(accountId) as { record: string; updated_at: number }[];
+    return rows.map((row) => ({ record: parseRecord(row.record, this.content), savedAt: row.updated_at }));
   }
 
   countForAccount(accountId: AccountId): number {

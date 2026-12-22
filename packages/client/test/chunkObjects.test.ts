@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { chunkKeyOf, chunkOf, doorKeyOf } from '@containment/shared';
 import { FIXTURE_CONTENT } from '@containment/shared/fixtures';
 import { Mesh, MeshBasicMaterial, Object3D, Scene, type BufferGeometry } from 'three';
-import { zoneOfLevel } from '../src/editor/previewLevel.ts';
+import { zoneOfLevel } from '../src/state/levelZone.ts';
 import { buildChunkObjects, MeshShelf, packObjects, unpackObjects, type ChunkObjects } from '../src/render/world/chunkObjects.ts';
 import { ChunkMesherPool, type MesherWorker, type ObjectsRequest, type StructureReply, type WorkerRequest } from '../src/render/world/chunkMesher.ts';
 import { ChunkView, chunkRegion } from '../src/render/world/chunkView.ts';

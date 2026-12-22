@@ -138,21 +138,6 @@
   min-height: 1em;
 }
 
-.submit-hint {
-  margin-top: 8px;
-  min-height: 1.4em;
-  font-size: var(--text-small);
-  color: var(--color-text-muted);
-  text-align: center;
-}
-
-.form-errors {
-  color: var(--color-danger);
-  font-size: var(--text-small);
-  padding-left: 18px;
-  margin: 0 0 12px;
-}
-
 .form-hint {
   color: var(--color-text-faint);
   font-size: var(--text-label);
@@ -185,39 +170,6 @@
   border-bottom-color: var(--color-accent);
 }
 
-.segmented {
-  display: flex;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-
-.segmented button {
-  flex: 1;
-  background: var(--color-surface-inset);
-  border: none;
-  border-right: 1px solid var(--color-line);
-  padding: 8px 6px;
-  font-size: var(--text-small);
-  cursor: pointer;
-  color: var(--color-text-muted);
-}
-
-.segmented button:last-child {
-  border-right: none;
-}
-
-.segmented button.selected {
-  background: var(--color-accent-dim);
-  color: var(--color-accent);
-}
-
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
 .chip {
   display: inline-block;
   padding: 4px 9px;
@@ -233,59 +185,8 @@
   border-color: var(--color-line-strong);
 }
 
-.chip.selectable {
-  cursor: pointer;
-}
-
-.chip.selectable:hover {
-  border-color: var(--color-line-strong);
-  color: var(--color-text);
-}
-
 .chip.selected {
   background: var(--color-accent-dim);
   border-color: var(--color-accent);
   color: var(--color-accent);
-}
-
-.swatch-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.swatch {
-  width: 26px;
-  height: 26px;
-  border-radius: 2px;
-  border: 2px solid rgba(0, 0, 0, 0.6);
-  box-shadow: 0 0 0 1px var(--color-line);
-  cursor: pointer;
-  transition: transform 0.12s, box-shadow 0.12s;
-}
-
-.swatch:hover {
-  transform: scale(1.1);
-}
-
-.swatch.selected {
-  box-shadow: 0 0 0 2px var(--color-accent), 0 0 12px var(--color-accent);
-}
-
-.slider {
-  width: 100%;
-  accent-color: var(--color-accent);
-}
-
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-small);
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-
-.toggle input {
-  accent-color: var(--color-accent);
 }

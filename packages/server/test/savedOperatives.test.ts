@@ -22,7 +22,7 @@ test('operatives and orders saved by the retired Span world stay in the database
 
     const operative = createCharacterRecord({ ...createDefaultDraft(), name: 'River Tarn' }, { id: 'second', accountId }, GAME_CONTENT);
     roster.insert(operative);
-    assert.deepEqual(roster.listForAccount(accountId).map((record) => record.location), [GAME_CONTENT.newCharacter.startingLocation]);
+    assert.deepEqual(roster.listForAccount(accountId).map(({ record }) => record.location), [GAME_CONTENT.newCharacter.startingLocation]);
     market.save({ id: 'offer', ownerId: operative.id, side: 'sell', itemId: 'scrap-metal', price: 1, quantity: 1,
       filled: 0, open: true, sequence: 1, uncollectedItems: 0, uncollectedScrip: 0 });
     assert.equal(market.load().length, 1);

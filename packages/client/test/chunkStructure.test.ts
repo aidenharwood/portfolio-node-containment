@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FIXTURE_CONTENT } from '@containment/shared/fixtures';
 import { MeshBasicMaterial } from 'three';
-import { zoneOfLevel } from '../src/editor/previewLevel.ts';
+import { zoneOfLevel } from '../src/state/levelZone.ts';
 import { ChunkMesherPool, type MesherWorker, type StructureReply, type StructureRequest } from '../src/render/world/chunkMesher.ts';
 import { ownedLayoutOf, packStructure, planChunkStructure, unpackStructure, type ChunkStructure } from '../src/render/world/chunkStructure.ts';
 import { ChunkView, chunkRegion } from '../src/render/world/chunkView.ts';

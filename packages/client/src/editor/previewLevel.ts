@@ -1,4 +1,5 @@
-import { createObjectWalkabilityGrid, resolveLevel, type DistrictId, type GameContent, type LevelDefinition, type ResolvedLevel, type TilePoint } from '@containment/shared';
+import { resolveLevel, type DistrictId, type GameContent, type LevelDefinition, type ResolvedLevel, type TilePoint } from '@containment/shared';
+import { zoneOfLevel } from '../state/levelZone.ts';
 import type { ActiveZone } from '../state/worldState.ts';
 
 const spawnOf = (content: GameContent, districtId: DistrictId): TilePoint => {
@@ -24,10 +25,5 @@ export function previewLevel(content: GameContent, districtId: DistrictId): Reso
 }
 
 export function previewZone(content: GameContent, districtId: DistrictId): ActiveZone {
-  const definition = previewLevel(content, districtId);
-  return { definition, layout: definition.layout, grid: createObjectWalkabilityGrid(definition.layout, definition.objects, (objectId) => content.worldObjects.get(objectId)) };
-}
-
-export function zoneOfLevel(content: GameContent, definition: ResolvedLevel): ActiveZone {
-  return { definition, layout: definition.layout, grid: createObjectWalkabilityGrid(definition.layout, definition.objects, (objectId) => content.worldObjects.get(objectId)) };
+  return zoneOfLevel(content, previewLevel(content, districtId));
 }
