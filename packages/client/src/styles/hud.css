@@ -261,6 +261,11 @@
   color: var(--color-text-bright);
 }
 
+.minimap-title.long {
+  font-size: var(--text-body);
+  letter-spacing: 0.02em;
+}
+
 .minimap-title:has(small) {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

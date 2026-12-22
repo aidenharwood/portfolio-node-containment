@@ -8,7 +8,7 @@ import type { BatchSheet, Sheeting, StampPlace, Turn } from './batchSheet.ts';
 import { FACE_OUT, SKINS, toneOf } from './buildingWalls.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import type { RoofBuilding } from './roofs.ts';
-import { SIGN_LIGHTS, signOf, signWidth } from './signs.ts';
+import { SIGN_LIGHTS, signOf } from './signs.ts';
 import { stampOf } from './stamps.ts';
 import { inkOn, rgbOf } from './surfaceSheet.ts';
 import { OUTWARD, SIDES } from './wallFaces.ts';
@@ -240,7 +240,7 @@ function nameSign(roof: RoofLayer, layout: OwnedLayout): void {
   const sign = signOf(layout, building);
   if (!sign || !roof.within(sign.door.x, sign.door.y)) return;
   const { lines, neon, turn, x, z } = sign;
-  const half = Math.max(...lines.map(signWidth)) / 2;
+  const half = sign.width / 2;
   lines.forEach((line, row) => {
     const place = { x, y: building.eaves + DECK + (lines.length - 1 - row) * SIGN_PITCH, z, turn, out: SIGN_OUT, glow: rgbOf(SIGN_LIGHTS[neon]) };
     const { letters, width } = spaced(line, SIGN_LETTER);

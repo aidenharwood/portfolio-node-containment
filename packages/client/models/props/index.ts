@@ -2,7 +2,6 @@ import type { WorldObjectModel } from '@containment/shared';
 import { CLIMBS } from './climbs.ts';
 import { FINDS } from './finds.ts';
 import { GROWTH } from './growth.ts';
-import { HOUSING } from './housing.ts';
 import { INTERIORS } from './interiors.ts';
 import type { PropDesign } from './kit.ts';
 import { PLACEHOLDER } from './placeholder.ts';
@@ -17,5 +16,5 @@ import { WARD } from './ward.ts';
 import { WORKS } from './works.ts';
 
 export const PROPS: Readonly<Record<WorldObjectModel, PropDesign>> = {
-  ...STREETSIDE, ...STALLS, ...STILLWATER, ...WARD, ...TRAM, ...HOUSING, ...WORKS, ...GROWTH, ...ROADSIDE, ...ROOMS, ...INTERIORS, ...SITES, ...FINDS, ...CLIMBS, ...PLACEHOLDER,
+  ...STREETSIDE, ...STALLS, ...STILLWATER, ...WARD, ...TRAM, ...WORKS, ...GROWTH, ...ROADSIDE, ...ROOMS, ...INTERIORS, ...SITES, ...FINDS, ...CLIMBS, ...PLACEHOLDER,
 };

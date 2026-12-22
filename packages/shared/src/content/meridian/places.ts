@@ -63,12 +63,16 @@ export const NEW_MERIDIAN: LevelDefinition = {
 };
 
 const RELAY_LANDING: TilePoint = { x: 7, y: 31 };
-const HIGHEST = 6;
+const HIGHEST: Readonly<Record<string, number>> = { [FLOODLINE]: 6, [SPILL]: 4 };
 
-export const FLOODLINE_STOREYS: readonly StoreyPlan[] = Array.from({ length: HIGHEST }, (_, floor) => {
+export const MERIDIAN_STOREYS: readonly StoreyPlan[] = Array.from({ length: Math.max(...Object.values(HIGHEST)) }, (_, floor) => {
   const index = floor + 1;
-  const districtId = storeyLevelId(FLOODLINE, index);
-  return { index, districts: { [FLOODLINE]: districtId }, spawn: { districtId, position: RELAY_LANDING } };
+  const built = Object.keys(HIGHEST).filter((district) => HIGHEST[district]! >= index);
+  return {
+    index,
+    districts: Object.fromEntries(built.map((district) => [district, storeyLevelId(district, index)])),
+    spawn: { districtId: storeyLevelId(FLOODLINE, index), position: RELAY_LANDING },
+  };
 });
 
-export const MERIDIAN_LEVELS: readonly LevelDefinition[] = [NEW_MERIDIAN, ...FLOODLINE_STOREYS.map((plan) => storeyOver(NEW_MERIDIAN, plan)), site(CLINIC, 'C4 · Sleep Clinic', ADMISSIONS), site(WORKS, 'W1 · Stillwater Works', INTAKE)];
+export const MERIDIAN_LEVELS: readonly LevelDefinition[] = [NEW_MERIDIAN, ...MERIDIAN_STOREYS.map((plan) => storeyOver(NEW_MERIDIAN, plan)), site(CLINIC, 'C4 · Sleep Clinic', ADMISSIONS), site(WORKS, 'W1 · Stillwater Works', INTAKE)];

@@ -6,6 +6,7 @@ import type { BatchSheet, StampPlace, Turn } from './batchSheet.ts';
 import { zoneAccent } from './cityGround.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import { roofPlanOf } from './roofs.ts';
+import { behindSign } from './signs.ts';
 import { stampOf } from './stamps.ts';
 import { rgbOf, scaled, type Rgb } from './surfaceSheet.ts';
 import { corporateFace, facilityFace, roomFace, streetFace, worksFace, type FaceLayer } from './wallChoice.ts';
@@ -104,7 +105,7 @@ function layersOf({ layout, material, style, side, tx, ty, topmost, hollow }: Fa
       return roomFace(style, { pick, detail, opening: window && openingIn(material) });
     default: {
       const neon = topmost ? rooflineNeonGlow(material, tx, ty, side) : null;
-      const spot = { pick, detail, window, hollow, glow: litWindowGlow(material, tx, ty, side, storey), neon, aloft: storey > 0 };
+      const spot = { pick, detail, window, hollow, glow: litWindowGlow(material, tx, ty, side, storey), neon, aloft: storey > 0, bare: behindSign(layout, tx, ty, side) };
       return style === 'corporate' ? corporateFace(spot) : streetFace(style, spot);
     }
   }
