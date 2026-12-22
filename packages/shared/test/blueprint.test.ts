@@ -171,7 +171,7 @@ describe('blueprints on a base', () => {
   test('base void never grows walls, but a building ring still does', () => {
     const drawn = drawBlueprint(
       { width: 10, height: 10 },
-      [{ kind: 'building', id: 'shed', rect: { x: 4, y: 4, width: 3, height: 3 }, floor: 'boards', wall: 'brick', doors: [{ side: 'south', width: 1 }] }],
+      [{ kind: 'building', id: 'shed', rect: { x: 4, y: 4, width: 4, height: 4 }, floor: 'boards', wall: 'brick', doors: [{ side: 'south', width: 1 }] }],
       [],
       [],
       base(10, 10, 0),

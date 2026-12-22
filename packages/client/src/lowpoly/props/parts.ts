@@ -1,5 +1,5 @@
 import type { ModelBuilder, Paint, Point } from '../builder.ts';
-import { barrel, byFacing, chamfered, decal, disc, hoop, hull, louvres, patch, pipe, slab, type Finish, type Panel } from '../hardware.ts';
+import { barrel, byFacing, chamfered, decal, disc, hoop, hull, louvres, patch, pipe, slab, type Finish, type Outline, type Panel } from '../hardware.ts';
 import { bolted, cuboid, DARK, floor, glint, LIFT, lit, of, pane, ringAt, screen, SOFT, south, STEEL, type Hue, type Neon, type Pair } from '../scenery.ts';
 import { rise, type Moving } from './kit.ts';
 
@@ -105,4 +105,25 @@ export function lattice(b: ModelBuilder, { foot, head, base, top, bays, leg = 0.
       pipe(b, [point(-far, high, far), point(far, high, far)], { radius: leg * 0.5, sides: 3, paint: of(tone) });
     }
   }
+}
+
+const OCCUPANT: Outline = [[-0.24, 0], [0.24, 0], [0.23, 0.42], [0.09, 0.56], [0.11, 0.66], [0.06, 0.82], [-0.06, 0.82], [-0.11, 0.66], [-0.09, 0.56], [-0.23, 0.42]];
+
+export const occupant = (b: ModelBuilder, panel: Panel, x: number, sill: number, lift = LIFT * 2): void => decal(b, panel, OCCUPANT.map(([u, v]): Pair => [x + u, sill + v]), of('graphiteDeep'), lift);
+
+const RAIL = 0.95;
+
+export function railing(b: ModelBuilder, [x0, x1]: Pair, y: number, z: number, look: Hue = 'hazard'): void {
+  pipe(b, [[x0, y + RAIL, z], [x1, y + RAIL, z]], { radius: 0.024, sides: 4, paint: of(look) });
+  pipe(b, [[x0, y + RAIL * 0.52, z], [x1, y + RAIL * 0.52, z]], { radius: 0.014, sides: 3, paint: of('steelLight') });
+  const posts = Math.max(1, Math.round((x1 - x0) / 1.2));
+  for (let post = 0; post <= posts; post++) {
+    const x = x0 + ((x1 - x0) * post) / posts;
+    slab(b, [x - 0.02, y, z - 0.02], [x + 0.02, y + RAIL, z + 0.02], 0, of('steel'));
+  }
+}
+
+export function rungs(b: ModelBuilder, x: number, z: number, [from, to]: Pair, look: Hue = 'steelLight'): void {
+  for (const side of [-1, 1]) slab(b, [x + side * 0.18 - 0.02, from, z - 0.02], [x + side * 0.18 + 0.02, to, z + 0.02], 0, of(look));
+  for (let y = from + 0.24; y < to - 0.06; y += 0.28) slab(b, [x - 0.16, y, z - 0.014], [x + 0.16, y + 0.03, z + 0.014], 0, of('steelLight'));
 }

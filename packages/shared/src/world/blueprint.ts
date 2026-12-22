@@ -1,5 +1,6 @@
 import type { AreaDefinition } from './district.ts';
 import { rectContains, tileKey, type Facing, type TilePoint, type TileRect } from './geometry.ts';
+import { PLAYER_SCALE } from './playerScale.ts';
 import { CLIFF_DROP, isOutdoorFloor, MAP_LEGEND, MAX_TERRAIN_HEIGHT, TILE_KINDS, type EdgeTileKindId, type TileKindId, type WallMaterialId } from './tiles.ts';
 
 export type RoomShape = 'rect' | 'octagon' | 'round';
@@ -446,6 +447,7 @@ export function drawBlueprint(
 
   const drawBuilding = (step: BuildingStep): void => {
     const { rect } = step;
+    if (Math.min(rect.width, rect.height) < PLAYER_SCALE.room) throw new Error(`Building "${step.id}" is ${rect.width}×${rect.height} inside; a building a person walks into is at least ${PLAYER_SCALE.room} tiles across.`);
     for (let y = rect.y - 1; y <= rect.y + rect.height; y++) {
       for (let x = rect.x - 1; x <= rect.x + rect.width; x++) setTile({ x, y }, step.edge ?? 'void');
     }

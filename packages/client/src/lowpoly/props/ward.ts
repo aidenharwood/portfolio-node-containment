@@ -4,6 +4,7 @@ import { bolted, cable, cooler, cross, cuboid, DARK, ENAMEL, floor, glint, GREY,
 import { script } from '../signage.ts';
 import { blink, onceUsed, prop, slide as drift, still, unlessUsed, type PropDesign } from './kit.ts';
 import { beacon, paper, plate } from './parts.ts';
+import { doorway } from './scale.ts';
 
 const PULSE: Outline = [[-1, 0], [-0.5, 0], [-0.36, 0.34], [-0.2, -0.5], [0, 0.9], [0.16, -0.36], [0.3, 0], [1, 0]];
 const traced = (wide: number, tall: number, path: Outline = PULSE): Pair[] => path.map(([x, y]): Pair => [(x * wide) / 2, (y * tall) / 2]);
@@ -159,36 +160,37 @@ export const loopBed = prop((b, moving) => {
 
 export const clinicLift = prop((b, moving) => {
   slab(b, [-1.96, 0, -0.94], [1.96, 0.16, 0.96], 0.05, { front: of('graphite'), back: of('graphite'), side: of('graphite'), top: skin('tread', 'enamelDeep', 1), edge: of('graphiteLight') });
-  slab(b, [-1.88, 0.16, -0.9], [1.88, 2.2, -0.1], 0.05, { front: of('graphiteDeep'), back: of('enamelDark'), side: of('enamel'), top: of('graphiteLight') });
+  slab(b, [-1.88, 0.16, -0.9], [1.88, 2.56, -0.1], 0.05, { front: of('graphiteDeep'), back: of('enamelDark'), side: of('enamel'), top: of('graphiteLight') });
+  const [, leaf] = doorway(b, 1.34, 2.3);
   for (const side of [-1, 1]) {
-    cuboid(b, [side * 1.62, 0.16, 0.2], [0.52, 2.04, 1.1], 0.06, ENAMEL);
-    const jamb = south(side * 1.62, 1.1, 0.75);
-    patch(b, jamb, [0, 0], [0.26, 1.72], of('graphiteDeep'), LIFT);
-    glint(b, jamb, [0, 0], [0.12, 1.6], 'green', LIFT * 2);
-    slab(b, [side > 0 ? 0.02 : -1.36, 0.16, 0.2], [side > 0 ? 1.36 : -0.02, 2.1, 0.32], 0.03, { front: of('enamelDark'), back: of('graphite'), side: of('graphite') });
-    const door = south(side * 0.69, 1.14, 0.32);
+    cuboid(b, [side * 1.62, 0.16, 0.2], [0.52, 2.4, 1.1], 0.06, ENAMEL);
+    const jamb = south(side * 1.62, 1.28, 0.75);
+    patch(b, jamb, [0, 0], [0.26, 2.08], of('graphiteDeep'), LIFT);
+    glint(b, jamb, [0, 0], [0.12, 1.96], 'green', LIFT * 2);
+    slab(b, [side > 0 ? 0.02 : -1.36, 0.16, 0.2], [side > 0 ? 1.36 : -0.02, 0.16 + leaf, 0.32], 0.03, { front: of('enamelDark'), back: of('graphite'), side: of('graphite') });
+    const door = south(side * 0.69, 1.32, 0.32);
     plate(b, door, [0, 0.38], [0.9, 0.62], 0.06, of('graphiteDeep'));
     patch(b, door, [0, 0.38], [0.78, 0.5], lit('dimGreen'), LIFT * 2);
     for (const y of [0.24, 0.38, 0.52]) patch(b, door, [0, y], [0.78, 0.035], of('graphiteDeep'), LIFT * 3);
-    hatchTape(b, door, [0, -0.7], [1.2, 0.16]);
+    hatchTape(b, door, [0, -0.88], [1.2, 0.16]);
     patch(b, door, [side * -0.54, -0.16], [0.06, 0.44], of('steelLight'), LIFT);
   }
-  slab(b, [-1.94, 2.06, -0.92], [1.94, 2.7, 0.94], 0.06, { front: of('graphite'), back: of('graphite'), side: of('graphite'), top: of('graphiteLight'), bottom: of('graphiteDeep'), edge: of('graphiteLight') });
-  const fascia = south(0, 2.4, 0.94);
+  slab(b, [-1.94, 2.44, -0.92], [1.94, 3.08, 0.94], 0.06, { front: of('graphite'), back: of('graphite'), side: of('graphite'), top: of('graphiteLight'), bottom: of('graphiteDeep'), edge: of('graphiteLight') });
+  const fascia = south(0, 2.78, 0.94);
   script(b, slide(fascia, -0.1, 0.02), 'EXIT', { size: 0.38, weight: 0.065, lift: LIFT }, lit('green'));
   for (const side of [-1, 1]) decal(b, slide(fascia, side * 1.32, 0.02), [[-0.17, -0.06], [0, 0.14], [0.17, -0.06], [0.08, -0.06], [0.08, -0.18], [-0.08, -0.18], [-0.08, -0.06]], lit('green'), LIFT);
   glint(b, slide(fascia, 0, -0.27), [0, 0], [3.7, 0.045], 'green');
-  patch(b, under(0, 2.06, 0.62), [0, 0], [2.4, 0.12], lit('cold'), LIFT);
-  cuboid(b, [-1.0, 2.7, -0.3], [1.0, 0.3, 0.8], 0.05, SOFT);
-  hoop(b, floor(-1.0, 3.0, -0.3), [0.24, 0.32], 0.05, 10, { face: of('steelLight'), outer: of('steel'), inner: of('graphiteDeep') });
-  disc(b, floor(-1.0, 3.0, -0.3), 0.25, 10, of('graphiteDeep'), LIFT);
-  run(b, [[0.2, 2.7, -0.5], [0.2, 2.88, -0.5], [1.5, 2.88, -0.5], [1.5, 2.6, -0.98], [1.5, 0.3, -0.98]], 0.07, 'steel', 'hazard');
+  patch(b, under(0, 2.44, 0.62), [0, 0], [2.4, 0.12], lit('cold'), LIFT);
+  cuboid(b, [-1.0, 3.08, -0.3], [1.0, 0.3, 0.8], 0.05, SOFT);
+  hoop(b, floor(-1.0, 3.38, -0.3), [0.24, 0.32], 0.05, 10, { face: of('steelLight'), outer: of('steel'), inner: of('graphiteDeep') });
+  disc(b, floor(-1.0, 3.38, -0.3), 0.25, 10, of('graphiteDeep'), LIFT);
+  run(b, [[0.2, 3.08, -0.5], [0.2, 3.26, -0.5], [1.5, 3.26, -0.5], [1.5, 2.98, -0.98], [1.5, 0.3, -0.98]], 0.07, 'steel', 'hazard');
   const box = bolted(b, south(1.62, 1.1, 0.75), [0, 0], [0.4, 0.44], 0.12, 0.03, DARK);
   glint(b, box, [0, 0.06], [0.2, 0.12], 'green');
   patch(b, box, [0, -0.1], [0.22, 0.05], of('hazard'), LIFT);
   cooler(b, panelAt([-1.9, 1.1, -0.3], [-1, 0, 0]), [0.8, 0.6], 0.18, ENAMEL);
   paper(b, south(-1.62, 0.52, 0.76), [0, 0], [0.24, 0.3], 4);
-  moving([0, 2.72, 0.7], blink(1.9), (part) => beacon(part, [0, 0, 0], 'green', 0.08));
+  moving([0, 3.1, 0.7], blink(1.9), (part) => beacon(part, [0, 0, 0], 'green', 0.08));
 });
 
 export const WARD = { wardPod, wardRegister, pulseRelay, voiceRelay, sightRelay, loopBed, clinicLift } as const satisfies Readonly<Record<string, PropDesign>>;

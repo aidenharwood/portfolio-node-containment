@@ -4,6 +4,7 @@ import { AMBER, bolted, BLUE, cuboid, DARK, east, ENAMEL, floor, glint, GREY, ha
 import { script, mark } from '../signage.ts';
 import { blink, both, flicker, onceUsed, prop, slide as drift, spin, sway, type PropDesign, type PropMotion } from './kit.ts';
 import { aerial, beacon, readout } from './parts.ts';
+import { doorway } from './scale.ts';
 
 const DECK = { front: of('graphite'), back: of('graphite'), side: of('graphite'), top: skin('grating', 'steelLight', 1), edge: of('graphiteLight') };
 
@@ -392,7 +393,8 @@ export const stillwaterLift = prop((b, moving) => {
     glint(b, jamb, [0, 0], [0.09, 2.3], 'amber', LIFT * 2);
     for (const y of [-0.9, 0, 0.9]) bolted(b, jamb, [0, y], [0.36, 0.16], 0.05, 0.02, DARK);
   }
-  slab(b, [-1.52, 0.18, 0.3], [1.52, 2.7, 0.42], 0.03, { front: skin('corrugated', 'steelLight', 1), back: of('graphite'), side: of('graphite') });
+  const [wide, tall] = doorway(b, 3.04, 2.52);
+  slab(b, [-wide / 2, 0.18, 0.3], [wide / 2, 0.18 + tall, 0.42], 0.03, { front: skin('corrugated', 'steelLight', 1), back: of('graphite'), side: of('graphite') });
   const gate = south(0, 1.44, 0.42);
   patch(b, gate, [0, 0], [0.06, 2.4], of('graphiteDeep'), LIFT);
   for (const x of [-1.46, 1.46]) patch(b, gate, [x, 0], [0.08, 2.44], of('graphite'), LIFT);

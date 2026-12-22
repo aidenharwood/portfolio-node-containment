@@ -301,12 +301,12 @@ export const SPINWARD_QUESTS: readonly QuestDefinition[] = [
     id: 'forty-floors',
     name: 'Forty Floors',
     category: 'side',
-    summary: 'The top ten floors of the Aurelian Spire stopped answering a month ago. Tunde Okeke works on floor thirty. He would like to keep doing so.',
+    summary: 'The bottom ten floors of the Aurelian Spire stopped answering a month ago. Tunde Okeke works on floor thirty. He would like to keep doing so.',
     offeredBy: 'tenant-okeke',
     offerRequires: ['the-keeper'],
     recommendedLevel: 25,
     steps: [
-      { id: 'vance', journal: 'Ask Liaison Vance in the Aurelian Lobby about the top floors.', objectives: [{ type: 'talkTo', npcId: 'liaison-vance', label: 'Ask Liaison Vance' }] },
+      { id: 'vance', journal: 'Ask Liaison Vance in the Aurelian Lobby about the bottom floors.', objectives: [{ type: 'talkTo', npcId: 'liaison-vance', label: 'Ask Liaison Vance' }] },
       { id: 'hounds', journal: 'The lift shafts are full of glass hounds from the breach. Put down three.', objectives: [{ type: 'defeat', creatureId: 'glass-hound', count: 3, label: 'Defeat glass hounds' }] },
       { id: 'okeke', journal: 'Tell Tunde Okeke in Flat 12A what Vance would not.', objectives: [{ type: 'talkTo', npcId: 'tenant-okeke', label: 'Talk to Tunde Okeke' }] },
     ],
@@ -612,10 +612,10 @@ const SIDE_DIALOGUES: readonly DialogueDefinition[] = [
   questTalk({
     npc: 'tenant-okeke',
     questId: 'forty-floors',
-    offer: { text: 'The top ten floors of the Spire stopped answering a month ago. The lifts still go up. Nothing comes down. I work on thirty. Can you ask Vance what is going on, and make the lift shafts less full of dogs?', accept: 'I will ask Vance.', requires: ['the-keeper'] },
+    offer: { text: 'The bottom ten floors of the Spire stopped answering a month ago. The lifts still go down. Nothing comes up. I work on thirty. Can you ask Vance what is going on, and make the lift shafts less full of dogs?', accept: 'I will ask Vance.', requires: ['the-keeper'] },
     waiting: 'Vance, then the hounds. Or the hounds, then Vance. Vance is less likely to bite.',
-    done: 'Forty floors, and only the top ten are haunted. Better odds than most jobs in Halcyon.',
-    chat: 'The top ten floors of the Spire stopped answering a month ago. The lifts still go up. Nothing comes down.',
+    done: 'Forty floors, and only the bottom ten are haunted. Better odds than most jobs in Halcyon.',
+    chat: 'The bottom ten floors of the Spire stopped answering a month ago. The lifts still go down. Nothing comes up.',
   }),
   questTalk({
     npc: 'liaison-vance',

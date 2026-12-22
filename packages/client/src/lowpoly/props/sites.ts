@@ -7,12 +7,15 @@ import {
 import { fitted, mark, script } from '../signage.ts';
 import { crown, lump, OAK } from './growth.ts';
 import { blink, both, diceOf, onceUsed, prop, slide as drift, spin, sway, unlessUsed, type PropDesign } from './kit.ts';
-import { beacon, lattice, plate } from './parts.ts';
+import { beacon, lattice, occupant, plate } from './parts.ts';
+import { doorway, storeys } from './scale.ts';
 
 const WALL = -0.5;
 const onWall = (x: number, y: number): Panel => south(x, y, WALL);
 export const SIDES = [[0, 1], [1, 0], [0, -1], [-1, 0]] as const;
 export const facing = ([x, z]: readonly [number, number], y: number, reach: number): Panel => panelAt([x * reach, y, z * reach], [x, 0, z]);
+
+const ROOF = 2.8;
 
 interface CellLook {
   readonly frame: Finish;
@@ -27,74 +30,78 @@ function cell(b: ModelBuilder, { frame, tape, neon, sealed, code }: CellLook): v
   for (const side of SIDES) {
     const kerb = facing(side, 0.05, 1);
     chevronRow(b, kerb, [0, 0], 10, [0.196, 0.1], of(tape));
-    const wall = facing(side, 0.96, 0.84);
+    const wall = facing(side, 1.36, 0.84);
     if (sealed) {
-      const armour = bolted(b, slide(wall, 0, -0.34), [0, 0], [1.6, 1.04], 0.04, 0.03, SOFT);
-      if (side[1] !== 1) for (const x of [-0.42, 0.42]) plate(b, armour, [x, 0], [0.7, 0.8], 0.08, of('graphite'));
-      patch(b, slide(wall, 0, 0.5), [0, 0], [1.6, 0.62], pane('tint', 0.42), 0);
-    } else patch(b, wall, [0, 0], [1.6, 1.68], pane('tint', 0.26), 0);
+      const armour = bolted(b, slide(wall, 0, -0.44), [0, 0], [1.6, 1.64], 0.04, 0.03, SOFT);
+      if (side[1] !== 1) for (const x of [-0.42, 0.42]) plate(b, armour, [x, 0], [0.7, 1.3], 0.08, of('graphite'));
+      patch(b, slide(wall, 0, 0.8), [0, 0], [1.6, 0.84], pane('tint', 0.42), 0);
+    } else {
+      patch(b, wall, [0, 0], [1.6, 2.5], pane('tint', 0.26), 0);
+      patch(b, slide(wall, 0, -0.42), [0, 0], [1.6, 0.05], of('graphite'), LIFT);
+    }
   }
   for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) {
-    slab(b, [x * 0.86 - 0.09, 0.1, z * 0.86 - 0.09], [x * 0.86 + 0.09, 1.78, z * 0.86 + 0.09], 0, slabLook(DARK));
-    glint(b, south(x * 0.86, 1.26, z * 0.86 + 0.09), [0, 0], [0.06, 0.36], neon);
-    glint(b, x > 0 ? east(0.95, 1.26, z * 0.86) : west(-0.95, 1.26, z * 0.86), [0, 0], [0.06, 0.36], neon);
+    slab(b, [x * 0.86 - 0.09, 0.1, z * 0.86 - 0.09], [x * 0.86 + 0.09, 2.62, z * 0.86 + 0.09], 0, slabLook(DARK));
+    glint(b, south(x * 0.86, 1.8, z * 0.86 + 0.09), [0, 0], [0.06, 0.6], neon);
+    glint(b, x > 0 ? east(0.95, 1.8, z * 0.86) : west(-0.95, 1.8, z * 0.86), [0, 0], [0.06, 0.6], neon);
   }
-  slab(b, [-0.98, 1.76, -0.98], [0.98, 1.96, 0.98], 0.04, slabLook(frame));
-  const roof = floor(0, 1.96, 0);
+  slab(b, [-0.98, 2.6, -0.98], [0.98, ROOF, 0.98], 0.04, slabLook(frame));
+  const roof = floor(0, ROOF, 0);
   plate(b, roof, [0, 0], [1.74, 1.74], 0.2, of('graphite'));
   hoop(b, roof, [0.62, 0.72], LIFT * 2, 16, { face: lit(neon) });
   hoop(b, roof, [0.3, 0.35], LIFT * 2, 12, { face: lit(neon) });
   for (const [u, v] of SIDES) patch(b, roof, [u * 0.49, v * 0.49], [u ? 0.18 : 0.06, v ? 0.18 : 0.06], lit(neon), LIFT * 2);
   script(b, roof, code, { size: 0.17, lift: LIFT * 2 }, of('ink'));
-  const door = bolted(b, south(0, 0.92, 0.84), [0, 0], [0.86, 1.64], 0.12, 0.04, DARK);
-  const leaf = bolted(b, door, [0, -0.05], [0.62, 1.4], 0.03, 0.03, sealed ? STEEL : SOFT);
-  patch(b, leaf, [0, 0.4], [0.4, 0.13], lit(sealed ? 'dimViolet' : 'dimCyan'), LIFT);
-  script(b, slide(leaf, 0, 0.08), code, { size: 0.16, lift: LIFT }, of('ink'));
-  hatchTape(b, leaf, [0, -0.54], [0.56, 0.14]);
-  for (const x of [-0.37, 0.37]) glint(b, door, [x, -0.04], [0.04, 1.34], neon);
-  const lock = bolted(b, leaf, [0.2, -0.2], [0.12, 0.2], 0.04, 0.01, DARK);
-  glint(b, lock, [0, 0.03], [0.05, 0.05], sealed ? 'red' : 'amber');
-  if (sealed) patch(b, south(0, 1.66, 0.96), [0, 0], [0.8, 0.08], of('crimson'), LIFT);
+  const door = bolted(b, south(0, 1.32, 0.84), [0, 0], [1.08, 2.44], 0.12, 0.04, DARK);
+  const leaf = bolted(b, door, [0, -0.05], doorway(b, 0.84, 2.28), 0.03, 0.03, sealed ? STEEL : SOFT);
+  plate(b, leaf, [0, 0.6], [0.5, 0.42], 0.06, of('graphiteDeep'));
+  patch(b, leaf, [0, 0.6], [0.4, 0.3], lit(sealed ? 'dimViolet' : 'dimCyan'), LIFT * 2);
+  script(b, slide(leaf, 0, 0.16), code, { size: 0.2, lift: LIFT }, of('ink'));
+  hatchTape(b, leaf, [0, -0.96], [0.78, 0.18]);
+  for (const x of [-0.48, 0.48]) glint(b, door, [x, -0.04], [0.04, 2.1], neon);
+  const lock = bolted(b, leaf, [0.27, -0.24], [0.16, 0.26], 0.04, 0.01, DARK);
+  glint(b, lock, [0, 0.04], [0.06, 0.06], sealed ? 'red' : 'amber');
+  if (sealed) patch(b, south(0, 2.46, 0.96), [0, 0], [1.0, 0.1], of('crimson'), LIFT);
 }
 
 const containmentCell = prop((b, moving) => {
   cell(b, { frame: AMBER, tape: 'hazard', neon: 'cyan', sealed: false, code: 'C-2' });
-  slab(b, [-0.62, 0.1, -0.66], [0.3, 0.4, -0.3], 0.02, slabLook(ENAMEL));
-  slab(b, [-0.6, 0.4, -0.64], [-0.34, 0.48, -0.32], 0, slabLook(BLUE));
-  moving([0.7, 1.96, 0.7], blink(1.6), (part) => beacon(part, [0, 0, 0], 'amber', 0.05));
+  slab(b, [-0.8, 0.1, -0.74], [0.8, 0.52, -0.1], 0.02, slabLook(ENAMEL));
+  slab(b, [-0.78, 0.52, -0.7], [-0.44, 0.62, -0.14], 0, slabLook(BLUE));
+  moving([0.7, ROOF, 0.7], blink(1.6), (part) => beacon(part, [0, 0, 0], 'amber', 0.05));
 });
 
 const secureCell = prop((b, moving) => {
   cell(b, { frame: CRIMSON, tape: 'crimson', neon: 'violet', sealed: true, code: 'C-5' });
-  for (const x of [-0.6, 0.6]) run(b, [[x, 0.1, -0.94], [x, 1.5, -0.94], [x * 0.6, 1.72, -0.94]], 0.045, 'steel');
-  moving([0.7, 1.96, 0.7], blink(2.8), (part) => beacon(part, [0, 0, 0], 'red', 0.05));
-  moving([-0.7, 1.96, -0.7], blink(2.8, Math.PI), (part) => beacon(part, [0, 0, 0], 'red', 0.05));
+  for (const x of [-0.6, 0.6]) run(b, [[x, 0.1, -0.94], [x, 2.3, -0.94], [x * 0.6, 2.56, -0.94]], 0.045, 'steel');
+  moving([0.7, ROOF, 0.7], blink(2.8), (part) => beacon(part, [0, 0, 0], 'red', 0.05));
+  moving([-0.7, ROOF, -0.7], blink(2.8, Math.PI), (part) => beacon(part, [0, 0, 0], 'red', 0.05));
 });
 
 const blastFrame = (way: 1 | -1): PropDesign => prop((b, moving, variant) => {
   const at = (from: number, to: number): Pair => (way > 0 ? [from, to] : [-to, -from]);
   const [x0, x1] = at(0, 0.5);
-  slab(b, [x0, 0, WALL], [x1, 1.92, 0], 0.03, slabLook(ENAMEL));
+  slab(b, [x0, 0, WALL], [x1, 2.38, 0], 0.03, slabLook(ENAMEL));
   slab(b, [at(-0.02, 0.52)[0], 0, WALL], [at(-0.02, 0.52)[1], 0.46, 0.1], 0.03, slabLook(DARK));
   const post = south(way * 0.25, 0.23, 0.1);
   chevronRow(b, post, [0, 0], 3, [0.15, 0.34], of('hazard'));
-  for (const y of [0.62, 1.7]) patch(b, south(way * 0.22, y, 0), [0, 0], [0.42, 0.03], of('enamelDark'), LIFT);
+  for (const y of [0.62, 2.14]) patch(b, south(way * 0.22, y, 0), [0, 0], [0.42, 0.03], of('enamelDark'), LIFT);
   const pad = bolted(b, south(way * 0.19, 1.14, 0), [0, 0], [0.28, 0.44], 0.06, 0.02, DARK);
   screen(b, slide(pad, 0, 0.08), [0.2, 0.18], 'cyan', variant + 3);
   patch(b, pad, [0, -0.12], [0.16, 0.08], of('steel'), LIFT);
-  slab(b, [at(0.44, 0.52)[0], 0.46, -0.3], [at(0.44, 0.52)[1], 1.86, 0.05], 0, { front: lit('cyan'), left: way > 0 ? of('graphite') : lit('cyan'), right: way > 0 ? lit('cyan') : of('graphite'), back: of('graphite') });
-  slab(b, [at(0, 1.5)[0], 1.86, WALL], [at(0, 1.5)[1], 2.66, 0.02], 0.02, slabLook(DARK));
-  slab(b, [at(0, 0.5)[0], 1.84, WALL], [at(0, 0.5)[1], 2.7, 0.1], 0.03, slabLook(ENAMEL));
-  slab(b, [at(0, 0.5)[0], 1.96, 0.08], [at(0, 0.5)[1], 2.08, 0.13], 0, slabLook(AMBER));
-  slab(b, [at(0, 1.5)[0], 2.66, WALL], [at(0, 1.5)[1], 2.76, 0.06], 0, slabLook(STEEL));
-  glint(b, south(way * 1.0, 1.92, 0.02), [0, 0], [0.96, 0.05], 'cyan');
-  const board = south(way * 0.98, 2.3, 0.02);
+  slab(b, [at(0.44, 0.52)[0], 0.46, -0.3], [at(0.44, 0.52)[1], 2.32, 0.05], 0, { front: lit('cyan'), left: way > 0 ? of('graphite') : lit('cyan'), right: way > 0 ? lit('cyan') : of('graphite'), back: of('graphite') });
+  slab(b, [at(0, 1.5)[0], 2.32, WALL], [at(0, 1.5)[1], 3.12, 0.02], 0.02, slabLook(DARK));
+  slab(b, [at(0, 0.5)[0], 2.3, WALL], [at(0, 0.5)[1], 3.16, 0.1], 0.03, slabLook(ENAMEL));
+  slab(b, [at(0, 0.5)[0], 2.42, 0.08], [at(0, 0.5)[1], 2.54, 0.13], 0, slabLook(AMBER));
+  slab(b, [at(0, 1.5)[0], 3.12, WALL], [at(0, 1.5)[1], 3.22, 0.06], 0, slabLook(STEEL));
+  glint(b, south(way * 1.0, 2.38, 0.02), [0, 0], [0.96, 0.05], 'cyan');
+  const board = south(way * 0.98, 2.76, 0.02);
   plate(b, board, [0, 0], [0.86, 0.46], 0.06, of('glass'));
   if (way > 0) {
     mark(b, board, 'directorate', { x: -0.16, size: 0.28, weight: 0.06, lift: LIFT * 2 }, lit('cyan'));
     for (const y of [0.08, -0.02, -0.12]) patch(b, board, [0.22, y], [0.24, 0.035], lit('dimCyan'), LIFT * 2);
   } else script(b, board, `BAY ${variant + 1}`, { size: fitted(`BAY ${variant + 1}`, 0.68, 0.2), lift: LIFT * 2 }, lit('amber'));
-  moving([way * 0.22, 2.76, -0.22], blink(1.4), (part) => {
+  moving([way * 0.22, 3.22, -0.22], blink(1.4), (part) => {
     slab(part, [-0.12, 0, -0.1], [0.12, 0.04, 0.1], 0, slabLook(DARK));
     slab(part, [-0.09, 0.04, -0.07], [0.09, 0.15, 0.07], 0, lit('amber'));
   });
@@ -149,27 +156,30 @@ const warningSign = prop((b, _moving, variant) => {
 });
 
 const watchtower = (flagged: boolean): PropDesign => prop((b, moving) => {
+  const [deck, sill, head, top] = [2.84, 3.94, 5.14, 5.32];
+  storeys(b, deck, head - deck + 0.5, 1);
   slab(b, [-1, 0, -1], [1, 0.1, 1], 0.03, slabLook(GREY));
   for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) cuboid(b, [x * 0.84, 0.1, z * 0.84], [0.26, 0.12, 0.26], 0, DARK);
   lattice(b, { foot: 0.84, head: 0.62, base: 0.1, top: 2.72, bays: 3 });
-  slab(b, [-0.96, 2.72, -0.96], [0.96, 2.84, 0.96], 0, slabLook(DARK));
+  slab(b, [-0.96, 2.72, -0.96], [0.96, deck, 0.96], 0, slabLook(DARK));
   for (const side of SIDES) chevronRow(b, facing(side, 2.78, 0.96), [0, 0], 9, [0.21, 0.11], of(flagged ? 'scarlet' : 'hazard'));
-  slab(b, [-0.76, 2.84, -0.76], [0.76, 3.3, 0.76], 0.03, slabLook(ENAMEL));
-  slab(b, [-0.7, 3.3, -0.7], [0.7, 3.68, 0.7], 0, { front: lit('dimCyan'), back: lit('dimCyan'), side: lit('dimCyan') });
-  for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) slab(b, [x * 0.71 - 0.05, 3.28, z * 0.71 - 0.05], [x * 0.71 + 0.05, 3.7, z * 0.71 + 0.05], 0, slabLook(DARK));
+  slab(b, [-0.76, deck, -0.76], [0.76, sill, 0.76], 0.03, slabLook(ENAMEL));
+  slab(b, [-0.7, sill, -0.7], [0.7, head, 0.7], 0, { front: lit('dimCyan'), back: lit('dimCyan'), side: lit('dimCyan') });
+  for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) slab(b, [x * 0.71 - 0.05, sill - 0.02, z * 0.71 - 0.05], [x * 0.71 + 0.05, head + 0.02, z * 0.71 + 0.05], 0, slabLook(DARK));
   for (const side of SIDES) {
-    patch(b, facing(side, 3.49, 0.7), [0, 0], [0.05, 0.38], of('graphite'), LIFT);
-    glint(b, facing(side, 3.34, 0.7), [0, 0], [1.3, 0.04], 'cold', LIFT);
+    patch(b, facing(side, (sill + head) / 2, 0.7), [0, 0], [0.05, head - sill], of('graphite'), LIFT);
+    glint(b, facing(side, sill + 0.04, 0.7), [0, 0], [1.3, 0.04], 'cold', LIFT);
   }
-  if (flagged) script(b, south(0, 3.07, 0.76), 'RANGE', { size: 0.24, lift: LIFT }, of('scarletDeep'));
-  else mark(b, south(0, 3.07, 0.76), 'directorate', { size: 0.26, weight: 0.055, lift: LIFT }, of('graphite'));
-  slab(b, [-0.92, 3.68, -0.92], [0.92, 3.82, 0.92], 0.05, slabLook(SOFT));
-  plate(b, floor(-0.3, 3.82, -0.3), [0, 0], [0.6, 0.6], 0.08, of('graphite'));
+  occupant(b, south(-0.32, sill, 0.7), 0, 0, LIFT * 2);
+  if (flagged) script(b, south(0, 3.42, 0.76), 'RANGE', { size: 0.3, lift: LIFT }, of('scarletDeep'));
+  else mark(b, south(0, 3.42, 0.76), 'directorate', { size: 0.44, weight: 0.09, lift: LIFT }, of('graphite'));
+  slab(b, [-0.92, head, -0.92], [0.92, top, 0.92], 0.05, slabLook(SOFT));
+  plate(b, floor(-0.3, top, -0.3), [0, 0], [0.6, 0.6], 0.08, of('graphite'));
   for (const side of [-1, 1]) slab(b, [side * 0.16 - 0.02, 0.1, 0.98], [side * 0.16 + 0.02, 2.8, 1.02], 0, of('steelLight'));
   for (let rung = 0; rung < 9; rung++) slab(b, [-0.14, 0.36 + rung * 0.28, 0.985], [0.14, 0.39 + rung * 0.28, 1.015], 0, of('steel'));
   if (flagged) {
-    pipe(b, [[0.4, 3.82, 0.4], [0.4, 5.3, 0.4]], { radius: [0.035, 0.022], sides: 5, paint: of('steelLight'), caps: of('hazard') });
-    for (const [part, from, to] of [[0, 0, 0.42], [1, 0.42, 0.84]] as const) moving([0.42, 5.02, 0.4], sway('y', 0.1 + part * 0.08, 2.1), (cloth) => {
+    pipe(b, [[0.4, top, 0.4], [0.4, top + 1.5, 0.4]], { radius: [0.035, 0.022], sides: 5, paint: of('steelLight'), caps: of('hazard') });
+    for (const [part, from, to] of [[0, 0, 0.42], [1, 0.42, 0.84]] as const) moving([0.42, top + 1.2, 0.4], sway('y', 0.1 + part * 0.08, 2.1), (cloth) => {
       const panel = (z: 1 | -1): Panel => panelAt([0, 0, 0], [0, 0, z]);
       const outline: Outline = [[from, 0.24 - from * 0.1], [from, -0.24 - from * 0.08], [to, -0.2 - to * 0.06], [to, 0.24 - to * 0.12]];
       decal(cloth, panel(1), outline, of(part ? 'scarlet' : 'scarletLight'), 0);
@@ -177,15 +187,15 @@ const watchtower = (flagged: boolean): PropDesign => prop((b, moving) => {
     });
     return;
   }
-  pipe(b, [[-0.7, 3.82, 0.62], [-0.7, 4.5, 0.62]], { radius: [0.02, 0.008], sides: 4, paint: of('steelLight') });
-  moving([0.3, 3.82, 0.3], sway('y', 1.1, 0.35), (part) => {
+  pipe(b, [[-0.7, top, 0.62], [-0.7, top + 0.68, 0.62]], { radius: [0.02, 0.008], sides: 4, paint: of('steelLight') });
+  moving([0.3, top, 0.3], sway('y', 1.1, 0.35), (part) => {
     barrel(part, [0, 0, 0], [0, 0.2, 0], [[0, 0.16, of('graphite')], [0.5, 0.1, of('graphiteLight')], [1, 0.1, of('graphiteLight')]], { sides: 8 });
     part.at({ y: 0.36, pitch: 0.42 }, () => {
       barrel(part, [0, 0, -0.18], [0, 0, 0.22], [[0, 0.14, of('graphite')], [0.4, 0.2, of('steel')], [0.9, 0.22, of('steelLight')], [1, 0.22, of('steelLight')]], { sides: 10, start: of('graphiteDeep'), end: lit('cold') });
       for (const x of [-0.24, 0.24]) slab(part, [x - 0.02, -0.18, -0.05], [x + 0.02, 0.1, 0.05], 0, of('graphite'));
     });
   });
-  moving([-0.7, 4.44, 0.62], blink(2), (part) => beacon(part, [0, 0, 0], 'red', 0.03));
+  moving([-0.7, top + 0.62, 0.62], blink(2), (part) => beacon(part, [0, 0, 0], 'red', 0.03));
 });
 
 const jerseyBarrier = prop((b, _moving, variant) => {
@@ -234,28 +244,30 @@ const sirenBeacon = prop((b, moving) => {
 
 const deconTent = prop((b, moving) => {
   slab(b, [-1.44, 0, -0.96], [1.44, 0.05, 0.96], 0, { top: of('graphite'), side: of('graphiteDeep'), front: of('graphiteDeep'), back: of('graphiteDeep') });
-  const section: Outline = [[-0.9, 0.05], [0.9, 0.05], [0.9, 1.38], [0.48, 1.9], [0, 2.08], [-0.48, 1.9], [-0.9, 1.38]];
+  const section: Outline = [[-0.9, 0.05], [0.9, 0.05], [0.9, 1.94], [0.5, 2.6], [0, 2.84], [-0.5, 2.6], [-0.9, 1.94]];
   const cloth = [of('enamelDark'), of('enamelLight'), of('enamelLight'), of('ink'), of('enamelLight'), of('enamelDeep'), of('enamelDeep')];
   b.extrude({ profile: section.map(([z, y]): Pair => [z, y]), from: -1.36, to: 1.36, paint: cloth, caps: of('enamel') });
   for (const x of [-1.38, -0.46, 0.46, 1.38]) {
-    const arch = [[0.94, 0.05], [0.94, 1.4], [0.5, 1.95], [0, 2.14], [-0.5, 1.95], [-0.94, 1.4], [-0.94, 0.05]] as const;
+    const arch = [[0.94, 0.05], [0.94, 1.96], [0.52, 2.66], [0, 2.9], [-0.52, 2.66], [-0.94, 1.96], [-0.94, 0.05]] as const;
     pipe(b, arch.map(([z, y]): Point => [x, y, z]), { radius: 0.035, sides: 4, paint: of('steel') });
   }
   for (const z of [0.904, -0.904]) hatchTape(b, z > 0 ? south(0, 0.2, z) : north(0, 0.2, z), [0, 0], [2.6, 0.18]);
-  const door = bolted(b, south(0, 0.86, 0.9), [0, 0], [0.76, 1.62], 0.14, 0.03, DARK);
-  patch(b, door, [0, -0.06], [0.58, 1.42], of('graphiteDeep'), LIFT);
-  for (let strip = 0; strip < 5; strip++) patch(b, door, [-0.23 + strip * 0.115, -0.06], [0.09, 1.42], pane('tint', 0.4), LIFT * 2);
-  glint(b, door, [0, 0.74], [0.6, 0.06], 'cyan', LIFT * 2);
-  const board = bolted(b, south(-0.92, 1.0, 0.92), [0, 0], [0.62, 0.62], 0.04, 0.02, DARK);
+  slab(b, [-0.54, 0.05, 0.2], [0.54, 2.6, 0.98], 0.03, slabLook(DARK));
+  const door = south(0, 1.2, 0.98);
+  const [wide, tall] = doorway(b, 0.86, 2.28);
+  patch(b, door, [0, 0], [wide, tall], of('graphiteDeep'), LIFT);
+  for (let strip = 0; strip < 6; strip++) patch(b, door, [-0.355 + strip * 0.142, 0], [0.11, tall], pane('tint', 0.4), LIFT * 2);
+  glint(b, door, [0, 1.25], [0.86, 0.07], 'cyan', LIFT * 2);
+  const board = bolted(b, south(-0.98, 1.4, 0.92), [0, 0], [0.62, 0.62], 0.04, 0.02, DARK);
   mark(b, board, 'directorate', { y: 0.12, size: 0.2, weight: 0.045, lift: LIFT }, of('ink'));
   script(b, board, 'STRIP', { y: -0.1, size: fitted('STRIP', 0.48, 0.12), lift: LIFT }, of('hazard'));
   script(b, board, 'KEEP IT', { y: -0.23, size: fitted('KEEP IT', 0.44, 0.08), lift: LIFT }, of('rose'));
-  const aid = bolted(b, south(0.92, 1.02, 0.92), [0, 0], [0.5, 0.5], 0.04, 0.02, ENAMEL);
+  const aid = bolted(b, south(0.98, 1.4, 0.92), [0, 0], [0.5, 0.5], 0.04, 0.02, ENAMEL);
   cross(b, aid, [0, 0], 0.34, of('crimson'));
   run(b, [[1.4, 0.3, 0.3], [1.62, 0.3, 0.3], [1.62, 0.06, 0.3]], 0.05, 'steelLight');
   cuboid(b, [1.52, 0.05, -0.3], [0.32, 0.62, 0.46], 0.03, SOFT);
   glint(b, east(1.68, 0.5, -0.3), [0, 0], [0.2, 0.06], 'green');
-  moving([0, 2.12, 0.5], blink(1.8), (part) => beacon(part, [0, 0, 0], 'amber', 0.06));
+  moving([0, 2.6, 0.84], blink(1.8), (part) => beacon(part, [0, 0, 0], 'amber', 0.06));
 });
 
 const containmentCrate = prop((b, moving) => {

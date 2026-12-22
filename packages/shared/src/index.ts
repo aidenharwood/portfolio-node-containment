@@ -58,6 +58,7 @@ export * from './dialogue/dialogue.ts';
 
 export * from './world/assemblies.ts';
 export * from './world/entities.ts';
+export * from './world/playerScale.ts';
 export * from './world/decals.ts';
 export * from './world/geometry.ts';
 export * from './world/lineOfSight.ts';
@@ -111,6 +112,7 @@ export * from './content/safetyIntegrity.ts';
 export * from './content/footprintIntegrity.ts';
 export * from './content/encounterIntegrity.ts';
 export * from './content/worldDesignIntegrity.ts';
+export * from './content/playerScaleIntegrity.ts';
 export * from './content/landIntegrity.ts';
 export * from './content/furnishingIntegrity.ts';
 export * from './content/tramNetwork.ts';

@@ -495,8 +495,8 @@ export const ERRAND_DIALOGUES: readonly DialogueDefinition[] = [
     questId: 'takeaway',
     hand: { stepId: 'deliver', text: 'Is that from Han?', option: 'Hand over the order.', items: ['takeaway-okeke'], signal: 'takeaway-okeke-fed', thanks: 'Extra broth. He remembered. I am going to eat this on the thirtieth floor and look down, not up.' },
     waiting: 'Han’s noodles. Floor thirty never tasted so good.',
-    done: 'Forty floors, and only the top ten are haunted. Better odds than most jobs in Halcyon.',
-    chat: 'The top ten floors of the Spire stopped answering a month ago. The lifts still go up. Nothing comes down.',
+    done: 'Forty floors, and only the bottom ten are haunted. Better odds than most jobs in Halcyon.',
+    chat: 'The bottom ten floors of the Spire stopped answering a month ago. The lifts still go down. Nothing comes up.',
   }),
   questTalk({
     npc: 'tenant-roux',
