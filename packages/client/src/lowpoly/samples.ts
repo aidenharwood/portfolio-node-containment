@@ -1,3 +1,6 @@
+import type { GearForm } from '@containment/shared';
+import { formSwaps, weaponLook } from './armour.ts';
+import { armouryWall, displayed, DISPLAYS } from './armoury.ts';
 import * as bay from './bay.ts';
 import { APPEARANCES } from './cast.ts';
 import { colourOf } from './colour.ts';
@@ -53,6 +56,7 @@ export const SAMPLE_MODELS: readonly SampleModel[] = [
   { id: 20, name: 'mcorp tower', build: street.tower },
   { id: 21, name: 'cable span', build: street.cableSpan },
   { id: 22, name: 'pipe stack', build: street.pipeStack },
+  { id: 23, name: 'kerb bend', build: street.kerbBend },
   { id: 40, name: 'bay wall', build: bay.wallPlain },
   { id: 41, name: 'service wall', build: bay.wallService },
   { id: 42, name: 'observation wall', build: bay.wallWindow },
@@ -70,6 +74,8 @@ export const SAMPLE_MODELS: readonly SampleModel[] = [
   { id: 54, name: 'watch camera', build: bay.watchCamera },
   { id: 55, name: 'quarantine screen', build: bay.quarantineScreen },
   { id: 56, name: 'alarm post', build: bay.alarmPost },
+  { id: 60, name: 'armoury wall', build: armouryWall },
+  ...DISPLAYS.map((display, index) => ({ id: 61 + index, name: display.label.toLowerCase(), build: displayed(display) })),
 ];
 
 export const GROUND = { slab: 0, rubble: 1, dark: 2 } as const;
@@ -77,7 +83,7 @@ export const GROUND = { slab: 0, rubble: 1, dark: 2 } as const;
 export const SAMPLE_GROUNDS: readonly SurfaceDefinition[] = [
   { id: GROUND.slab, name: 'slab', colour: colourOf('#8d97a3'), texture: TEXTURE.concrete },
   { id: GROUND.rubble, name: 'rubble', colour: colourOf('#b9bfca'), texture: TEXTURE.rubble },
-  { id: GROUND.dark, name: 'dark', colour: colourOf('#0b0d11'), texture: NO_TEXTURE },
+  { id: GROUND.dark, name: 'dark', colour: colourOf('#1c2128'), texture: NO_TEXTURE },
 ];
 
 export const OVERLAY = { road: 0, pavers: 1, water: 2, stripes: 3, tiles: 4, tread: 5, grating: 6 } as const;
@@ -120,6 +126,7 @@ export const OBJECT = {
   towerBlue: 24,
   cableSpan: 25,
   pipeStack: 26,
+  kerbBend: 27,
   wallPlain: 40,
   wallService: 41,
   wallWindow: 42,
@@ -137,6 +144,8 @@ export const OBJECT = {
   watchCamera: 54,
   quarantineScreen: 55,
   alarmPost: 56,
+  armouryWall: 60,
+  armouryDisplay: 61,
 } as const;
 
 export const CHARACTER_OBJECT_BASE = 100;
@@ -156,6 +165,8 @@ const LIGHT: Readonly<Record<Extract<Neon, 'pink' | 'cyan' | 'orange' | 'amber' 
 
 const shine = (hue: keyof typeof LIGHT, intensity: number, radius: number, offset: ObjectLight['offset'], flicker = false): ObjectLight => ({ colour: LIGHT[hue], intensity, radius, offset, ...(flicker ? { flicker } : {}) });
 const swapNeon = (from: Neon, to: Neon): readonly [number, number] => [NEON[from], NEON[to]];
+
+const DISPLAY_FORMS: readonly GearForm[] = ['duralloy', 'vaultGlass', 'plasteel', 'ferro', 'sinter', 'plasteel', 'ferro', 'vaultGlass'];
 
 export const SAMPLE_OBJECTS: readonly ObjectDefinition[] = [
   { id: OBJECT.lamp, name: 'street lamp', model: 0, lights: [shine('cold', 0.8, 5.5, [0.8, 2.9, 0])] },
@@ -185,6 +196,7 @@ export const SAMPLE_OBJECTS: readonly ObjectDefinition[] = [
   { id: OBJECT.towerBlue, name: 'mcorp tower (blue)', model: 20, recolour: [[HUE.plumLight, HUE.blueLight], [HUE.plumDeep, HUE.blueDeep], swapNeon('pink', 'cyan'), swapNeon('cyan', 'pink')] },
   { id: OBJECT.cableSpan, name: 'cable span', model: 21, lights: [shine('pink', 0.3, 3, [0, 3.4, 0])] },
   { id: OBJECT.pipeStack, name: 'pipe stack', model: 22 },
+  { id: OBJECT.kerbBend, name: 'kerb bend', model: 23 },
   { id: OBJECT.wallPlain, name: 'bay wall', model: 40, lights: [shine('cold', 0.4, 3.2, [0, 2.5, 1.0])] },
   { id: OBJECT.wallService, name: 'service wall', model: 41, lights: [shine('cold', 0.4, 3.2, [0, 2.5, 1.0])] },
   { id: OBJECT.wallWindow, name: 'observation wall', model: 42, lights: [shine('cyan', 0.4, 3.2, [0, 2.3, 1.0])] },
@@ -192,7 +204,7 @@ export const SAMPLE_OBJECTS: readonly ObjectDefinition[] = [
   { id: OBJECT.lockers, name: 'specimen lockers', model: 44, lights: [shine('cyan', 0.35, 3, [0, 1.8, 0.9])] },
   { id: OBJECT.bayEdge, name: 'bay edge', model: 45 },
   { id: OBJECT.pillar, name: 'bay pillar', model: 46, lights: [shine('red', 0.35, 2.6, [0.5, 1.8, 0.5])] },
-  { id: OBJECT.blastDoor, name: 'blast door', model: 47, lights: [shine('red', 0.8, 4.6, [0, 3.4, 1.6])] },
+  { id: OBJECT.blastDoor, name: 'blast door', model: 47, lights: [shine('red', 0.5, 4.2, [0, 3.7, 1.8]), shine('cold', 0.35, 3.6, [0, 1.6, 2.2])] },
   { id: OBJECT.vessel, name: 'containment vessel', model: 48, lights: [shine('violet', 1, 6, [0, 1.8, 0]), shine('pink', 0.4, 3.4, [0, 1.0, 1.6])] },
   { id: OBJECT.fieldPylon, name: 'field pylon', model: 49, lights: [shine('violet', 0.3, 2.4, [0, 2.2, 0.6])] },
   { id: OBJECT.monitorDesk, name: 'monitor desk', model: 50, lights: [shine('cyan', 0.45, 2.8, [0, 1.5, 0.6])] },
@@ -202,5 +214,7 @@ export const SAMPLE_OBJECTS: readonly ObjectDefinition[] = [
   { id: OBJECT.watchCamera, name: 'watch camera', model: 54 },
   { id: OBJECT.quarantineScreen, name: 'quarantine screen', model: 55, lights: [shine('red', 0.25, 2, [0, 1.1, 0.4])] },
   { id: OBJECT.alarmPost, name: 'alarm post', model: 56, lights: [shine('red', 0.45, 3, [0, 1.6, 0], true)] },
+  { id: OBJECT.armouryWall, name: 'armoury wall', model: 60, lights: [shine('cold', 0.5, 4.2, [-1.3, 2.2, 1.9]), shine('cold', 0.5, 4.2, [1.3, 2.2, 1.9])] },
+  ...DISPLAYS.map(({ kind, label }, index) => ({ id: OBJECT.armouryDisplay + index, name: label.toLowerCase(), model: 61 + index, recolour: formSwaps(weaponLook(kind, DISPLAY_FORMS[index]!)) })),
   ...APPEARANCES.map((appearance): ObjectDefinition => ({ id: characterObject(appearance.id), name: appearance.name, appearance: appearance.id })),
 ];

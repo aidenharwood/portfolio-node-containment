@@ -7,25 +7,27 @@ import type { LightSource } from '../render/world/chunkView.ts';
 import { WeatherLayer } from '../render/world/weatherLayer.ts';
 import { h } from '../ui/dom.ts';
 import { posesByGroup, sampleAnimation, type Animation, type Skeleton } from './animation.ts';
+import { FINISHES, formSwaps, GEAR_DEFINITIONS, type FinishName } from './armour.ts';
+import { DISPLAYS } from './armoury.ts';
 import { APPEARANCE } from './cast.ts';
 import { outfitOf } from './compose.ts';
-import { loadPack, objectModel, packSamples, TERRAIN_BAY, TERRAIN_CHARACTERS, TERRAIN_LINEUP, TERRAIN_STREET, type LoadedContent } from './content.ts';
+import { loadPack, objectModel, packSamples, TERRAIN_ARMOURY, TERRAIN_BAY, TERRAIN_CHARACTERS, TERRAIN_LINEUP, TERRAIN_STREET, type LoadedContent } from './content.ts';
 import type { ObjectDefinition } from './config.ts';
 import { buildTextureLibrary, createLowpolyMaterials, type LowpolyMaterials, type TextureLibrary } from './materials.ts';
 import { bakeFormShade, meshModel, poseMesh, type ModelMesh } from './meshing.ts';
 import { faceCountOf, type ModelData } from './model.ts';
 import { INDEX_ANIMATIONS, INDEX_CONFIG, INDEX_MODELS, INDEX_SKELETONS, INDEX_TERRAIN, INDEX_TEXTURES } from './pack.ts';
-import { CHARACTER_ROW, PATROL, STREET_ROOFS } from './places.ts';
-import { characterObject } from './samples.ts';
+import { ARMOURY, CHARACTER_ROW, PATROL, STREET_ROOFS } from './places.ts';
+import { characterObject, OBJECT } from './samples.ts';
 import { createCanopy } from './canopy.ts';
 import { heightAt, meshTerrain, type TerrainObject, type TerrainSquare } from './terrain.ts';
 import { encodeTexture, paintSprite, spriteRgba, TEXTURE_SIZE } from './textures.ts';
 
-type View = 'street' | 'bay' | 'lineup' | 'characters' | 'textures';
+type View = 'street' | 'bay' | 'armoury' | 'lineup' | 'characters' | 'textures';
 type Mood = 'night' | 'dusk' | 'day';
 
-const VIEWS: readonly View[] = ['street', 'bay', 'lineup', 'characters', 'textures'];
-const params = new URLSearchParams(location.search);
+const VIEWS: readonly View[] = ['street', 'bay', 'armoury', 'lineup', 'characters', 'textures'];
+const params = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) : location.search);
 const view: View = VIEWS.find((entry) => entry === params.get('view')) ?? 'street';
 const mood: Mood = params.get('mood') === 'day' ? 'day' : params.get('mood') === 'dusk' ? 'dusk' : 'night';
 const textured = params.get('textures') !== '0';
@@ -33,30 +35,34 @@ const wire = params.get('wire') === '1';
 const still = params.get('still') === '1';
 const hdOn = params.get('hd') !== '0';
 const walking = params.get('anim') === 'walk';
+const FINISH_NAMES = Object.keys(FINISHES) as FinishName[];
+const finish = FINISH_NAMES.find((entry) => entry === params.get('finish')) ?? null;
 const raining = view === 'street' && params.get('rain') !== '0';
+const indoors = (view === 'bay' || view === 'armoury') && mood === 'night';
 
 const MOODS: Readonly<Record<Mood, { darkness: number; tint: string; fog: string; sky: string; haze: number }>> = {
   night: { darkness: 0.5, tint: '#4a3a6e', fog: '#3a2c5c', sky: '#4a2e66', haze: 1.2 },
   dusk: { darkness: 0.39, tint: '#987594', fog: '#9b7079', sky: '#ffad73', haze: 0.9 },
   day: { darkness: 0.18, tint: '#dfe8f0', fog: '#b8c6d4', sky: '#9ab8d4', haze: 1 },
 };
-const INDOORS = { darkness: 0.46, tint: '#5f7288', fog: '#0a0e14', sky: '#0a0e14', haze: 0.6 };
+const INDOORS = { darkness: 0.46, tint: '#5f7288', fog: '#010203', sky: '#010203', haze: 0.4 };
 
 const CAMERAS: Readonly<Record<Exclude<View, 'textures'>, { focus: readonly [number, number, number]; yaw: number; pitch: number; distance: number }>> = {
-  street: { focus: [17, 1.2, 10.5], yaw: 34, pitch: 30, distance: 20 },
+  street: { focus: [17.2, 1.5, 10.2], yaw: 34, pitch: 28, distance: 19.5 },
   bay: { focus: [11.6, 1.2, 9.6], yaw: 32, pitch: 32, distance: 18.5 },
-  lineup: { focus: [7.6, 1.0, 11.2], yaw: 0, pitch: 22, distance: 12.2 },
+  armoury: { focus: [ARMOURY.x, 1.56, ARMOURY.z], yaw: 0, pitch: 3, distance: 4.7 },
+  lineup: { focus: [8.3, 0.9, 11.6], yaw: 0, pitch: 24, distance: 13.6 },
   characters: { focus: [CHARACTER_ROW.centre, 0.95, CHARACTER_ROW.z], yaw: 0, pitch: 8, distance: 10.4 },
 };
 
-const TERRAINS: Readonly<Record<Exclude<View, 'textures'>, number>> = { street: TERRAIN_STREET, bay: TERRAIN_BAY, lineup: TERRAIN_LINEUP, characters: TERRAIN_CHARACTERS };
+const TERRAINS: Readonly<Record<Exclude<View, 'textures'>, number>> = { street: TERRAIN_STREET, bay: TERRAIN_BAY, armoury: TERRAIN_ARMOURY, lineup: TERRAIN_LINEUP, characters: TERRAIN_CHARACTERS };
 const INDEX_NAMES: Readonly<Record<number, string>> = { [INDEX_MODELS]: 'models', [INDEX_TEXTURES]: 'textures', [INDEX_TERRAIN]: 'terrain', [INDEX_CONFIG]: 'config', [INDEX_SKELETONS]: 'skeletons', [INDEX_ANIMATIONS]: 'animations' };
 const STILL_TIME = Number(params.get('t') ?? 1.35);
 
 const kilobytes = (bytes: number): string => (bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`);
 
 function ambienceFor(choice: Mood): BlendedAmbience {
-  const preset = view === 'bay' && choice === 'night' ? INDOORS : MOODS[choice];
+  const preset = indoors ? INDOORS : MOODS[choice];
   const ambience = createBlendedAmbience();
   ambience.darkness = preset.darkness;
   ambience.daylight = 1;
@@ -239,6 +245,7 @@ function controlsBar(sceneLook: SceneLook | null): HTMLElement {
     { className: 'bar' },
     link('Street', { view: null }, view === 'street'),
     link('Bay', { view: 'bay' }, view === 'bay'),
+    link('Armoury', { view: 'armoury' }, view === 'armoury'),
     link('Lineup', { view: 'lineup' }, view === 'lineup'),
     link('Characters', { view: 'characters' }, view === 'characters'),
     link('Textures', { view: 'textures' }, view === 'textures'),
@@ -254,6 +261,7 @@ function controlsBar(sceneLook: SceneLook | null): HTMLElement {
           link('Textured', { textures: textured ? '0' : null }, textured),
           link('Wireframe', { wire: wire ? null : '1' }, wire),
         ]),
+    ...(view === 'characters' || view === 'armoury' ? [h('span', { className: 'gap' }), link('Tier colours', { finish: null }, finish === null), ...FINISH_NAMES.map((name) => link(`${name[0]!.toUpperCase()}${name.slice(1)}`, { finish: name }, finish === name))] : []),
   );
 }
 
@@ -287,11 +295,20 @@ function textureSheet(content: LoadedContent): HTMLElement {
   return h('section', { className: 'sheet' }, ...cards);
 }
 
+function refinished(content: LoadedContent): LoadedContent {
+  if (!finish) return content;
+  const recolour = formSwaps(FINISHES[finish]);
+  const issued = new Set(GEAR_DEFINITIONS.map(({ id }) => id));
+  const gear = new Map([...content.gear].map(([id, piece]) => [id, issued.has(id) ? { ...piece, recolour } : piece] as const));
+  const objects = new Map([...content.objects].map(([id, object]) => [id, id >= OBJECT.armouryDisplay && id < OBJECT.armouryDisplay + DISPLAYS.length ? { ...object, recolour } : object] as const));
+  return { ...content, gear, objects };
+}
+
 async function main(): Promise<void> {
   const app = document.getElementById('lowpoly')!;
   const started = performance.now();
   const bytes = await packSamples();
-  const content = await loadPack(bytes);
+  const content = refinished(await loadPack(bytes));
   const loadedIn = performance.now() - started;
   if (view === 'textures') {
     app.append(controlsBar(null), statsPanel(content, bytes, null, [h('p', { className: 'muted' }, `painted ${content.textures.length} textures on load from their recipes · left colour, right height (used for HD relief and splat blending)`)], true), textureSheet(content));
@@ -307,13 +324,15 @@ async function main(): Promise<void> {
   const labelLayer = h('div', { className: 'labels' });
   app.append(canvas, labelLayer);
   const sceneLook = new SceneLook(canvas, scene, camera);
-  const built = build(content, library, materials, square, view === 'lineup' || view === 'characters');
+  const built = build(content, library, materials, square, (view === 'lineup' || view === 'characters') && params.get('labels') !== '0');
   scene.add(built.root);
   for (const label of built.labels) labelLayer.append(label.element);
   const extras: HTMLElement[] = [h('p', { className: 'muted' }, `packed, loaded and decoded in ${loadedIn.toFixed(0)} ms`)];
-  app.append(controlsBar(sceneLook));
+  if (params.get('bar') !== '0') app.append(controlsBar(sceneLook));
   if (params.get('panel') !== '0') app.append(statsPanel(content, bytes, built, extras));
   sceneLook.setBevel(false);
+  const dome = scene.getObjectByName('skyDome');
+  if (dome) dome.visible = !indoors;
   const ambience = ambienceFor(mood);
   const canopy = createCanopy(raining ? STREET_ROOFS : null);
   setFieldSkyMask(canopy.texture, canopy.originX, canopy.originZ);

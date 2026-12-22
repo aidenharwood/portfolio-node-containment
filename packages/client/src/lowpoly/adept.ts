@@ -1,7 +1,7 @@
 import { fist, footRow, shaftRow, trouserLegs } from './body.ts';
 import type { ModelBuilder, Point } from './builder.ts';
 import { ARM, armholeSeam, armRow, JOINT, legRow, limbOf, moved, shoulderRing, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Row } from './frame.ts';
-import { barrel, curve, drawn, louvres, panelAt, patch, pipe, plate, symbol } from './hardware.ts';
+import { barrel, curve, louvres, panelAt, patch, pipe, plate, symbol } from './hardware.ts';
 import { AHEAD, BEHIND, gearPaint, gripOf, headLine, inlay, loop, shell, strip, type GearTone } from './plating.ts';
 import { armShift, block, boxRing, toneBy, casing, FRAME, hose, METAL, mount, OUTWARD, PALE, cladLook, prism, turned } from './cladding.ts';
 
@@ -25,7 +25,7 @@ export function crown(b: ModelBuilder, body: Frame): void {
         const out: Point = [x, (y - 214) * 1.1, z + 2];
         const at = point([x, y, z]);
         const size = Math.hypot(...out);
-        barrel(b, at, [at[0] + (out[0] / size) * 3.6, at[1] + (out[1] / size) * 3.6, at[2] + (out[2] / size) * 3.6], turned([[0, 3.2, 'steel'], [1, 2.4, 'steel']]), { sides: 6, end: gearPaint('glow'), flat: true });
+        barrel(b, at, [at[0] + (out[0] / size) * 3.6, at[1] + (out[1] / size) * 3.6, at[2] + (out[2] / size) * 3.6], turned([[0, 3.2, 'steel'], [1, 2.4, 'steel']]), { sides: 5, end: gearPaint('glow'), flat: true });
       }
       const pod = mount(b, panelAt(point([13, 208, -2]), OUTWARD), [0, 0], [10, 13], 4.6, 1.2, side === 1 ? PALE : FRAME);
       patch(b, pod, [0, 3], [5, 2], gearPaint('glow'), 0.6);
@@ -44,10 +44,10 @@ export function crown(b: ModelBuilder, body: Frame): void {
 
 const TAILS: readonly Row[] = [
   [[8, 137, 15], [16, 137, 10], [20, 137, -1], [17, 137, -11], [9, 137, -15], [0, 137, -14]],
-  [[9, 118, 19], [21, 118, 14], [26, 118, -1], [22, 118, -14], [11, 118, -20], [0, 118, -17]],
-  [[12, 92, 21], [25, 92, 16], [31, 92, -1], [26, 92, -17], [12, 92, -23], [0, 92, -19]],
-  [[15, 66, 21], [28, 66, 16], [34, 66, -2], [28, 66, -20], [13, 66, -26], [1.4, 66, -21]],
-  [[17, 44, 21], [30, 50, 15], [36, 58, -2], [30, 42, -22], [14, 36, -28], [3, 34, -22]],
+  [[9, 118, 18], [20, 118, 13], [24, 118, -1], [20.4, 118, -13], [10, 118, -18], [0, 118, -16]],
+  [[11, 96, 19.4], [22.6, 96, 14.4], [27, 96, -1], [23, 96, -15], [11, 96, -20.4], [0, 96, -17.4]],
+  [[13, 72, 19.4], [24.4, 72, 14.4], [29.4, 72, -2], [24.4, 72, -17], [11.4, 72, -22.4], [1.4, 72, -18.8]],
+  [[13.8, 64, 19.4], [25, 64, 14.4], [30, 64, -2], [25, 64, -17.6], [11.8, 64, -23], [2, 64, -19.2]],
 ];
 
 export function longcoat(b: ModelBuilder, body: Frame): void {
@@ -59,26 +59,27 @@ export function longcoat(b: ModelBuilder, body: Frame): void {
   const bodice = [on(137, 2.6), on(157, 3), torsoSeam(body, 'chest', [3, 3, 1, 0.6, 1, 3, 3]), torsoSeam(body, 'yoke', [2.6, 2.6, 1.4, 1, 1.4, 2.6, 2.6]), torsoSeam(body, 'collar', 1.6)] as const;
   b.mirror((side) => {
     const { thigh, upperArm, forearm, hand } = limbOf(side);
-    shell(b, [loop(on(131, 1), 'cloth', pelvis), loop(bodice[0], ['main', 'main', 'deep', 'deep', 'main', 'main'], chest), loop(bodice[1], ['main', 'light', 'deep', 'deep', 'main', 'main']), loop(bodice[2], ['light', 'light', null, null, 'light', 'light']), loop(bodice[3], ['light', 'light', 'main', 'main', 'light', 'light']), loop(bodice[4])]);
+    shell(b, [loop(on(131, 1), 'cloth', pelvis), loop(bodice[0], ['coat', 'coat', 'coatDeep', 'coatDeep', 'coat', 'coat'], chest), loop(bodice[1], ['coat', 'coatLight', 'coatDeep', 'coatDeep', 'coat', 'coat']), loop(bodice[2], ['main', 'main', null, null, 'main', 'main']), loop(bodice[3], ['light', 'light', 'main', 'main', 'light', 'light']), loop(bodice[4])]);
     b.part(chest, () => {
       const low = torsoSeam(body, 'collar', [4, 6, 7, 7, 7, 7, 7]);
       const tall: readonly number[] = [0, 9, 13, 14, 14, 14, 14];
       const stand = (grow: number, lift: number): Row => low.map(([x, y, z], column): Point => [x * grow, y + tall[column]! * lift, z * grow]);
       const some = (tone: GearTone): readonly (GearTone | null)[] => [null, tone, tone, tone, tone, tone];
       const top = stand(1.14, 1);
-      shell(b, [loop(moved(low, 0, -6, 0), some('main')), loop(stand(1.08, 0.76), some('graphiteDeep')), loop(top, some('clothDeep')), loop(moved(low, 0, 1, 0).map(([x, y, z]): Point => [x * 0.86, y, z * 0.86]))], { flat: true });
+      shell(b, [loop(moved(low, 0, -6, 0), some('coat')), loop(stand(1.08, 0.76), some('main')), loop(top, some('clothDeep')), loop(moved(low, 0, 1, 0).map(([x, y, z]): Point => [x * 0.86, y, z * 0.86]))], { flat: true });
     });
-    const tones: readonly GearTone[] = ['light', 'main', 'deep', 'main', 'main'];
+    const tones: readonly GearTone[] = ['coatLight', 'coat', 'coatDeep', 'coat', 'coat'];
     const joints = [pelvis, pelvis, thigh, thigh, thigh] as const;
     const panel = (columns: readonly number[]): void => {
       const pick = (row: Row): Row => columns.map((column) => row[column]!);
       const drop = (row: Row): Row => row.map(([x, y, z]): Point => [x, y - 4, z]);
-      shell(b, [loop(drop(pick(tails[4]!)), 'graphiteDeep', thigh), ...[4, 3, 2, 1, 0].map((level) => loop(pick(tails[level]!), level === 0 ? null : columns.slice(0, -1).map((column) => tones[column]!), joints[level]))], { lining: 'clothDeep' });
+      shell(b, [loop(drop(pick(tails[4]!)), 'graphiteDeep', thigh), ...[4, 3, 2, 1, 0].map((level) => loop(pick(tails[level]!), level === 0 ? null : level === 4 ? 'main' : columns.slice(0, -1).map((column) => tones[column]!), joints[level]))], { lining: 'cloth' });
     };
     panel([0, 1, 2]);
     panel([2, 3, 4, 5]);
     shell(b, [loop(on(131, 1), 'graphiteDeep', pelvis), loop(on(131, 5), 'graphite'), loop(on(139, 4.6), 'graphiteLight'), loop(on(140, 1))], { flat: true });
-    const sleeve: readonly GearTone[] = ['main', 'deep', 'deep', 'deep', 'main', 'light'];
+    const sleeve: readonly GearTone[] = ['coat', 'coatDeep', 'coatDeep', 'coatDeep', 'coat', 'coatLight'];
+    const cap: readonly GearTone[] = ['main', 'deep', 'deep', 'deep', 'main', 'light'];
     shell(
       b,
       [
@@ -88,17 +89,24 @@ export function longcoat(b: ModelBuilder, body: Frame): void {
         loop(armRow(body, 143, 3.8), sleeve, forearm),
         loop(armRow(body, 154, 2.6), side === 1 ? 'hazard' : sleeve, upperArm),
         loop(armRow(body, 158, 2.6), sleeve, upperArm),
-        loop(armRow(body, 166, 2), sleeve, upperArm),
-        loop(shoulderRing(body, 1.4), sleeve, upperArm),
+        loop(armRow(body, 166, 2), cap, upperArm),
+        loop(shoulderRing(body, 1.4), cap, upperArm),
         loop(armholeSeam(body), null, chest),
       ],
       { closed: true },
     );
-    b.part(upperArm, () => {
-      const profile = [[20, 193], [33, 190], [40, 182], [39, 176], [31, 178]].map(([x, y]) => [x! + slide, y!] as const);
-      prism(b, drawn(profile, 9, -12, 1.6), (facing) => (facing[1] < -0.3 || facing[0] < -0.5 ? 'graphiteDeep' : toneBy(PALE)(facing)), ['graphite', 'graphiteDeep']);
-      patch(b, panelAt([39.6 + slide, 179, -1.5], OUTWARD), [0, 0], [10, 2], gearPaint('glow'), 1);
-    });
+    if (side === 1) {
+      b.part(upperArm, () => {
+        const face = mount(b, panelAt([armRow(body, 172, 1.4)[ARM.outer]![0] - 4.2, 172, 0], OUTWARD), [0, 0], [11, 12], 6.4, 1, FRAME);
+        patch(b, face, [0, 2.6], [7, 3], gearPaint('glow'), 0.6);
+        patch(b, face, [0, -2.6], [7, 2], gearPaint('steelLight'), 0.6);
+      });
+      b.part(chest, () => {
+        block(b, [17 + slide, 191, -11], [31 + slide, 199, 5], 1.6, PALE);
+        patch(b, panelAt([24 + slide, 195, 5], AHEAD), [0, 0], [8, 3], gearPaint('glow'), 0.6);
+        barrel(b, [27 + slide, 198, -8], [27 + slide, 222, -8], turned([[0, 1.4, 'steel'], [0.3, 0.8, 'graphiteDeep'], [0.86, 0.8, 'graphiteDeep'], [0.87, 1.6, 'glow'], [1, 1.6, 'glow']]), { sides: 3, end: gearPaint('glow'), flat: true });
+      });
+    }
     b.part(chest, () => {
       const harness = inlay([bodice[0], bodice[1], bodice[2], bodice[3]], TORSO.chest, 0.6, 4.4, 1);
       strip(b, ...harness, 'graphiteDeep', AHEAD);
@@ -106,7 +114,7 @@ export function longcoat(b: ModelBuilder, body: Frame): void {
   });
   b.part(chest, () => {
     const at = (x: number, y: number, lift: number): Point => [x, y, torsoFront(body, x, y, lift)[2]];
-    for (const y of [145, 157, 169]) mount(b, panelAt(at(0, y, 2.4), AHEAD), [0, 0], [9, 4], 2.4, 0.8, METAL);
+    for (const y of [145, 157, 169]) mount(b, panelAt(at(0, y, 2.4), AHEAD), [0, 0], [9, 4], 2, 0, METAL);
     const badge = mount(b, panelAt(at(9, 176, 2.6), AHEAD), [0, 0], [8, 10], 1.6, 0, { face: 'ink', top: 'ink', under: 'steel', side: 'steel' });
     patch(b, badge, [-1.6, 1.4], [3, 4], gearPaint('graphite'), 0.6);
     patch(b, badge, [0, -3], [6, 1.6], gearPaint('hazard'), 0.6);
@@ -117,8 +125,8 @@ export function longcoat(b: ModelBuilder, body: Frame): void {
   b.part(pelvis, () => {
     const front = on(135, 4.8)[0]![2];
     const waist = panelAt([0, 135, front - 1], AHEAD);
-    patch(b, mount(b, waist, [0, 0], [10, 9], 3, 1, METAL), [0, 0], [5, 2], gearPaint('glow'), 0.6);
-    for (const x of [-13, 12]) mount(b, waist, [x, -3], [8, 11], 3, 1, FRAME);
+    patch(b, mount(b, waist, [0, 0], [10, 9], 3, 0, METAL), [0, 0], [5, 2], gearPaint('glow'), 0.6);
+    for (const x of [-13, 12]) mount(b, waist, [x, -3], [8, 11], 3, 0, FRAME);
   });
 }
 
@@ -134,7 +142,7 @@ export function conduits(b: ModelBuilder, body: Frame): void {
     });
     b.part(forearm, () => {
       const ring = (y: number, radius: number): Row => boxRing(centre, y, 0.4, radius, radius, radius * 0.58);
-      casing(b, [ring(124, 5), ring(125, 7), ring(128, 7), ring(129, 5.4), ring(132, 5.4), ring(133, 7.6), ring(136, 7.6), ring(137, 6)], ['steelLight', 'steel', 'steel', 'glow', 'steelLight', 'steel', 'steel']);
+      casing(b, [ring(124, 5), ring(125, 7), ring(128.4, 7), ring(129, 5.6), ring(132, 5.6), ring(133, 7.6), ring(137, 7)], ['steelLight', 'steel', 'steel', 'glow', 'steelLight', 'steel']);
     });
   });
 }
@@ -145,9 +153,9 @@ export function leggings(b: ModelBuilder, body: Frame): void {
     const { thigh, shin } = limbOf(side);
     b.part(shin, () => {
       plate(b, { outline: [[6, 68, 7], [16, 68, 7], [16, 82, 7], [14, 85, 7], [8, 85, 7], [6, 82, 7]], lift: [0, 0, 4], bevel: 1.4 }, cladLook(FRAME));
-      shell(b, [loop(legRow(body, 50, 0.8), 'graphiteDeep'), loop(legRow(body, 50, 1.8), 'graphiteDeep'), loop(legRow(body, 54, 1.8), 'graphiteDeep'), loop(legRow(body, 54, 0.8))], { closed: true });
+      shell(b, [loop(legRow(body, 50, 1.2), 'graphiteDeep'), loop(legRow(body, 54, 1.2))], { closed: true });
     });
-    pipe(b, [[21, 112, 2], [21.4, 96, 2], [19.4, 77, 3], [21, 58, 0], [19, 38, 0]], { radius: 1.2, sides: 4, paint: (segment) => gearPaint(segment % 2 === 0 ? 'steelLight' : 'hazard'), groups: [JOINT.pelvis, thigh, shin, shin, shin] });
+    pipe(b, [[21, 112, 2], [21.4, 96, 2], [19.4, 77, 3], [21, 58, 0], [19, 38, 0]], { radius: 1.4, sides: 3, paint: (segment) => gearPaint(segment % 2 === 0 ? 'steelLight' : 'hazard'), groups: [JOINT.pelvis, thigh, shin, shin, shin] });
   });
 }
 
@@ -200,37 +208,4 @@ export function cloak(b: ModelBuilder, body: Frame): void {
     b.part(chest, () => louvres(b, face((middle + 184) / 2 + 2, 1.6, lean * 0.25), [0, 0], [wide * slim - 4, 16], 3, gearPaint('graphiteDeep'), 1.2));
     b.part(pelvis, () => patch(b, face(foot + 7, 6.6, lean * 0.9), [0, 0], [wide * slim - 4, 3], gearPaint('glow'), 1.4));
   }
-}
-
-export function resonator(b: ModelBuilder, body: Frame): void {
-  const grip = gripOf(body);
-  b.part(JOINT.handR, () =>
-    b.at({ x: grip[0], y: grip[1], z: grip[2] }, () => {
-      barrel(b, [0, 0, -138], [0, 0, 60], turned([[0, 4.4, 'rubber'], [0.05, 3, 'graphiteLight'], [0.08, 2.4, 'graphite'], [0.52, 3.4, 'graphiteLight'], [0.55, 2.6, 'rubber'], [0.84, 3.4, 'graphiteLight'], [0.87, 2.4, 'graphite'], [1, 2.4, 'graphite']]), { sides: 6, start: gearPaint('rubber') });
-      const cell = panelAt([4, 0, 38], OUTWARD, [0, 0, 1]);
-      block(b, [-4.6, -4.6, 28], [4.6, 4.6, 48], 1.2, FRAME);
-      patch(b, { ...cell, centre: [4.6, 0, 38] }, [0, 0], [4, 12], gearPaint('glow'), 0.6);
-      patch(b, panelAt([0, 4.6, 38], [0, 1, 0], [0, 0, 1]), [0, 0], [5, 3], gearPaint('hazard'), 0.6);
-      for (const [index, radius] of [6.4, 6, 5.4].entries()) barrel(b, [0, 0, 52 + index * 5], [0, 0, 55 + index * 5], turned([[0, radius, 'ink'], [1, radius * 0.7, 'ink']]), { sides: 8, start: gearPaint('steelLight'), end: gearPaint('steelLight'), flat: true });
-      for (const side of [1, -1] as const) {
-        const path: readonly (readonly [number, number, number])[] = [[2, 66, 4], [11, 74, 4], [13, 104, 3.4], [9, 116, 2]];
-        const rings = path.map(([x, z, half]): Row => [[side * (x - half * 0.7), -half, z], [side * (x + half * 0.7), -half, z], [side * (x + half * 0.7), half, z], [side * (x - half * 0.7), half, z]]);
-        prism(b, rings, (facing) => (Math.abs(facing[1]) > 0.5 ? 'main' : facing[0] * side > 0 ? 'light' : 'graphiteDeep'), [null, 'steelLight']);
-        patch(b, panelAt([side * 10.2, 0, 90], [-side, 0, 0], [0, 0, 1]), [0, 0], [3, 24], gearPaint('glow'), 0.8);
-      }
-      const shard = (z: number, radius: number): Row => Array.from({ length: 4 }, (_, corner): Point => [Math.cos((corner / 4) * Math.PI * 2) * radius, Math.sin((corner / 4) * Math.PI * 2) * radius, z]);
-      prism(b, [shard(80, 0.6), shard(88, 3.4), shard(96, 0.6)], () => 'glow');
-      for (const [z, radius] of [[84, 19], [96, 16]] as const)
-        for (const [from, to] of [[0.12, 0.38], [0.62, 0.88]] as const) {
-          const steps = 3;
-          const arc = Array.from({ length: steps + 1 }, (_, step): Point => {
-            const angle = (from + ((to - from) * step) / steps) * Math.PI * 2;
-            return [Math.cos(angle) * radius, Math.sin(angle) * radius, z];
-          });
-          pipe(b, arc, { radius: 1.8, sides: 4, paint: gearPaint(z === 84 ? 'steelLight' : 'glow'), caps: gearPaint('steel') });
-        }
-      hose(b, curve([[0, -4, 30], [0, -9, 16], [0, -7, -2], [0, -2, -14]], 2), 1.4);
-      b.newSurface();
-    }),
-  );
 }

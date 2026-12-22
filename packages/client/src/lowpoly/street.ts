@@ -2,7 +2,7 @@ import { ModelBuilder, type Point } from './builder.ts';
 import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, type Outline, type Panel } from './hardware.ts';
 import type { ModelData } from './model.ts';
 import {
-  AMBER, BLUE, bolted, cable, chevronRow, cooler, CRIMSON, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, quarter, ringAt, run, RUST, screen, skin, slide, SOFT, south, STEEL, turnedProfile, under, west,
+  AMBER, BLUE, bolted, cable, chevronRow, cooler, CRIMSON, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, quarter, ringAt, run, screen, skin, slide, SOFT, south, STEEL, turnedProfile, under, west,
   type Neon, type Pair,
 } from './scenery.ts';
 import { mark, script } from './signage.ts';
@@ -49,8 +49,8 @@ export const doseVending = built((b) => {
   }
   const head = bolted(b, face, [0, 0.66], [0.94, 0.42], 0.1, 0.04, DARK);
   patch(b, head, [0, 0], [0.86, 0.34], lit('dimPink'), LIFT);
-  cross(b, head, [-0.27, 0], 0.22, lit('pink'), LIFT * 2);
-  script(b, head, 'DOSE', { x: 0.13, size: 0.17, lift: LIFT * 2 }, lit('cold'));
+  cross(b, head, [-0.29, 0], 0.2, lit('pink'), LIFT * 2);
+  script(b, head, 'DOSE', { x: 0.14, size: 0.155, lift: LIFT * 2 }, lit('cold'));
   const keys = bolted(b, face, [0.37, -0.1], [0.24, 0.7], 0.07, 0.03, SOFT);
   screen(b, slide(keys, 0, 0.2), [0.18, 0.2], 'cyan', 5);
   for (let key = 0; key < 9; key++) patch(b, keys, [-0.05 + (key % 3) * 0.05, 0.03 - Math.floor(key / 3) * 0.05], [0.034, 0.032], of('ink'), LIFT);
@@ -178,7 +178,7 @@ export const drum = built((b) => {
 function packCase(b: ModelBuilder, look: typeof BLUE): void {
   cuboid(b, [0, 0.05, 0], [0.86, 0.66, 0.7], 0.06, look);
   cuboid(b, [0, 0.42, 0], [0.9, 0.06, 0.74], 0.015, DARK);
-  for (const x of [-0.36, 0.36]) for (const z of [-0.28, 0.28]) for (const y of [0, 0.62]) cuboid(b, [x, y, z], [0.17, 0.13, 0.17], 0.03, DARK);
+  for (const x of [-0.36, 0.36]) for (const z of [-0.28, 0.28]) for (const y of [0, 0.62]) cuboid(b, [x, y, z], [0.17, 0.13, 0.17], 0, DARK);
   const label = bolted(b, south(0, 0.24, 0.35), [-0.14, 0], [0.34, 0.2], 0.02, 0.01, ENAMEL);
   script(b, label, 'M-04', { size: 0.09, lift: LIFT }, of('graphite'));
   const lock = bolted(b, south(0.2, 0.44, 0.36), [0, 0], [0.16, 0.18], 0.06, 0.02, STEEL);
@@ -226,10 +226,13 @@ export const recycler = built((b) => {
   mark(b, slide(face, 0, -0.18), 'chevron', { y: 0.05, size: 0.12, weight: 0.035, lift: LIFT }, of('ink'));
 });
 
-export const kerb = built((b) => {
-  slab(b, [-1, 0, -0.14], [1, 0.13, 0.14], 0.035, { front: skin('concrete', 'enamel', 1), back: of('enamelDark'), side: of('enamelDark'), top: skin('concrete', 'enamelLight', 1), edge: of('enamelDeep') });
-  for (const x of [-0.5, 0.5]) glint(b, south(x, 0.06, 0.14), [0, 0], [0.6, 0.035], 'cyan');
+const kerbOf = (half: number) => built((b) => {
+  slab(b, [-half, 0, -0.14], [half, 0.13, 0.14], 0.035, { front: skin('concrete', 'enamel', 1), back: of('enamelDark'), side: of('enamelDark'), top: skin('concrete', 'enamelLight', 1), edge: of('enamelDeep') });
+  for (const x of [-half / 2, half / 2]) glint(b, south(x, 0.06, 0.14), [0, 0], [0.6, 0.035], 'cyan');
 });
+
+export const kerb = kerbOf(1);
+export const kerbBend = kerbOf(1.32);
 
 export const railing = built((b) => {
   for (const x of [-0.96, 0, 0.96]) {
@@ -382,11 +385,11 @@ export const eelCounter = built((b) => {
     pipe(b, [[x, 3.3, 0.4], [x, 2.44, -0.5]], { radius: 0.022, sides: 4, paint: of('steel') });
   }
   for (const y of [2.62, 3.5]) cuboid(b, [0, y, 0.4], [2.9, 0.06, 0.06], 0.01, STEEL);
-  const sign = south(0.42, 3.06, 0.46);
-  script(b, sign, 'EEL', { size: 0.74, weight: 0.12, depth: 0.07, side: of('graphiteDeep') }, lit('pink'));
-  mark(b, south(-0.86, 3.06, 0.46), 'eel', { size: 0.44, weight: 0.075, depth: 0.05, side: of('graphiteDeep') }, lit('cyan'));
-  run(b, [[1.2, 2.4, -0.5], [1.2, 3.1, -0.5], [1.2, 3.24, -0.5]], 0.13, 'steel', 'graphiteLight');
-  barrel(b, [1.2, 3.24, -0.5], [1.2, 3.42, -0.5], [[0, 0.2, of('steelLight')], [1, 0.12, of('steelLight')]], { sides: 8, start: of('graphiteDeep'), end: of('steel') });
+  const sign = south(0.5, 3.06, 0.46);
+  script(b, sign, 'EEL', { size: 0.7, weight: 0.115, depth: 0.07, side: of('graphiteDeep') }, lit('pink'));
+  mark(b, south(-1.0, 3.06, 0.46), 'eel', { size: 0.38, weight: 0.07, depth: 0.05, side: of('graphiteDeep') }, lit('cyan'));
+  barrel(b, [1.2, 2.4, -0.5], [1.2, 2.52, -0.5], [[0, 0.13, of('steel')], [1, 0.13, of('steel')]], { sides: 8 });
+  barrel(b, [1.2, 2.5, -0.5], [1.2, 2.66, -0.5], [[0, 0.22, of('steelLight')], [1, 0.13, of('steelLight')]], { sides: 8, start: of('graphiteDeep'), end: of('steel') });
   cooler(b, west(-1.75, 1.5, -0.2), [0.86, 0.58], 0.36);
   for (const [x, z] of [[1.98, -0.5], [1.98, -0.08]] as const) barrel(b, [x, 0, z], [x, 0.92, z], [[0, 0.17, of('enamelDark')], [0.72, 0.17, of('hazard')], [0.82, 0.17, of('enamelDark')], [0.92, 0.08, of('steel')], [1, 0.08, of('steel')]], { sides: 8, end: of('steelLight') });
   for (const x of [-1.05, 0, 1.05]) {

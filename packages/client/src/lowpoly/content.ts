@@ -29,9 +29,10 @@ import {
 import { decodeModel, encodeModel } from './codec.ts';
 import { recolour, retexture, type ModelData } from './model.ts';
 import { INDEX_ANIMATIONS, INDEX_CONFIG, INDEX_MODELS, INDEX_SKELETONS, INDEX_TERRAIN, INDEX_TEXTURES, Pack, PackWriter } from './pack.ts';
-import { bayTerrain, characterTerrain, lineupTerrain, streetTerrain } from './places.ts';
+import { armouryTerrain, bayTerrain, characterTerrain, lineupTerrain, streetTerrain } from './places.ts';
 import { SAMPLE_GROUNDS, SAMPLE_MODELS, SAMPLE_OBJECTS, SAMPLE_OVERLAYS, SAMPLE_TEXTURES } from './samples.ts';
 import { ANIMATION_SAMPLES, HUMANOID, SKELETON_HUMANOID } from './stance.ts';
+import { GARMENT_DEFINITIONS, GARMENT_MODELS } from './streetwear.ts';
 import { decodeTerrain, encodeTerrain, type TerrainSquare } from './terrain.ts';
 import { decodeTexture, encodeTexture, type TextureDefinition } from './textures.ts';
 
@@ -39,6 +40,7 @@ export const TERRAIN_STREET = 0;
 export const TERRAIN_LINEUP = 1;
 export const TERRAIN_CHARACTERS = 2;
 export const TERRAIN_BAY = 3;
+export const TERRAIN_ARMOURY = 4;
 
 export interface LoadedModel {
   readonly id: number;
@@ -66,17 +68,18 @@ export function packSamples(): Promise<Uint8Array> {
   for (const texture of SAMPLE_TEXTURES) writer.add(INDEX_TEXTURES, texture.id, texture.name, encodeTexture(texture));
   for (const sample of SAMPLE_MODELS) writer.add(INDEX_MODELS, sample.id, sample.name, encodeModel(sample.build()));
   for (const sample of KIT_SAMPLES) writer.add(INDEX_MODELS, KIT_MODEL_BASE + sample.id, `kit ${sample.name}`, encodeModel(sample.build()));
-  for (const sample of GEAR_MODELS) writer.add(INDEX_MODELS, sample.id, `gear ${sample.name}`, encodeModel(sample.build()));
+  for (const sample of [...GEAR_MODELS, ...GARMENT_MODELS]) writer.add(INDEX_MODELS, sample.id, `gear ${sample.name}`, encodeModel(sample.build()));
   writer.add(INDEX_CONFIG, CONFIG_GROUNDS, 'grounds', encodeSurfaces(SAMPLE_GROUNDS));
   writer.add(INDEX_CONFIG, CONFIG_OVERLAYS, 'overlays', encodeSurfaces(SAMPLE_OVERLAYS));
   writer.add(INDEX_CONFIG, CONFIG_OBJECTS, 'objects', encodeObjects(SAMPLE_OBJECTS));
   writer.add(INDEX_CONFIG, CONFIG_KITS, 'kits', encodeKits(KIT_DEFINITIONS));
-  writer.add(INDEX_CONFIG, CONFIG_GEAR, 'gear', encodeGear(GEAR_DEFINITIONS));
+  writer.add(INDEX_CONFIG, CONFIG_GEAR, 'gear', encodeGear([...GEAR_DEFINITIONS, ...GARMENT_DEFINITIONS]));
   writer.add(INDEX_CONFIG, CONFIG_APPEARANCES, 'appearances', encodeAppearances(APPEARANCES));
   writer.add(INDEX_TERRAIN, TERRAIN_STREET, 'street', encodeTerrain(streetTerrain()));
   writer.add(INDEX_TERRAIN, TERRAIN_LINEUP, 'lineup', encodeTerrain(lineupTerrain()));
   writer.add(INDEX_TERRAIN, TERRAIN_CHARACTERS, 'characters', encodeTerrain(characterTerrain()));
   writer.add(INDEX_TERRAIN, TERRAIN_BAY, 'bay', encodeTerrain(bayTerrain()));
+  writer.add(INDEX_TERRAIN, TERRAIN_ARMOURY, 'armoury', encodeTerrain(armouryTerrain()));
   writer.add(INDEX_SKELETONS, SKELETON_HUMANOID, 'humanoid', encodeSkeleton(HUMANOID));
   for (const animation of ANIMATION_SAMPLES) writer.add(INDEX_ANIMATIONS, animation.id, animation.name, encodeAnimation(animation.build()));
   return writer.build();

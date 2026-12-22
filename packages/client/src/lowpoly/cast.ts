@@ -1,9 +1,10 @@
 import { EYE_COLORS, HAIR_COLORS, SKIN_TONES } from '@containment/shared';
-import { gearSet } from './armour.ts';
+import { gearSet, issuedWeapon } from './armour.ts';
 import { KIT, SLOT } from './body.ts';
 import { colourOf, hueOf, lightnessOf, packColour, saturationOf, shade } from './colour.ts';
 import type { AppearanceDefinition, ColourSwaps } from './config.ts';
 import { ANIMATION } from './stance.ts';
+import { garmentsOf } from './streetwear.ts';
 
 interface Palette {
   readonly skin: string;
@@ -51,7 +52,7 @@ export const APPEARANCE = {
   courier: 0,
   medic: 1,
   fixer: 2,
-  clerk: 3,
+  guard: 3,
   bulwarkPlasteel: 4,
   bulwarkSinter: 5,
   skirmisherFerro: 6,
@@ -76,18 +77,18 @@ export const APPEARANCES: readonly AppearanceDefinition[] = [
     name: 'Courier',
     female: false,
     kits: [KIT.headMale, KIT.hairCrop, KIT.beard, KIT.teeMale, KIT.shortSleevesMale, KIT.handsMale, KIT.cargoMale, KIT.shoesMale],
-    colours: swapsFor({ skin: skin(2), hair: hair(1), eye: eye(1), top: '#7c5220', legs: '#2e3643', shoes: '#3c2a1e' }),
-    gear: [],
+    colours: swapsFor({ skin: skin(2), hair: hair(1), eye: eye(1), top: '#3a4149', legs: '#23272e', shoes: '#3a3f46' }),
+    gear: garmentsOf('courier'),
     idle: ANIMATION.idle,
     walk: ANIMATION.walk,
   },
   {
     id: APPEARANCE.medic,
-    name: 'Medic',
+    name: 'Street medic',
     female: true,
     kits: [KIT.headFemale, KIT.hairLong, KIT.jacketFemale, KIT.longSleevesFemale, KIT.handsFemale, KIT.trousersFemale, KIT.shoesFemale],
-    colours: swapsFor({ skin: skin(5), hair: hair(0), eye: eye(0), top: '#86837b', under: '#285661', legs: '#23434c', shoes: '#565658' }),
-    gear: [],
+    colours: swapsFor({ skin: skin(5), hair: hair(0), eye: eye(0), top: '#a3abb0', legs: '#1f3a42', shoes: '#565c62' }),
+    gear: garmentsOf('medic'),
     idle: ANIMATION.idle,
     walk: ANIMATION.walk,
   },
@@ -95,19 +96,19 @@ export const APPEARANCES: readonly AppearanceDefinition[] = [
     id: APPEARANCE.fixer,
     name: 'Fixer',
     female: false,
-    kits: [KIT.headMale, KIT.hairRidge, KIT.jacketMale, KIT.longSleevesMale, KIT.handsMale, KIT.trousersMale, KIT.shoesMale],
-    colours: swapsFor({ skin: skin(0), hair: hair(10), eye: eye(7), top: '#2f2f38', under: '#7c7568', legs: '#3c3148', shoes: '#2a2a30' }),
-    gear: [],
+    kits: [KIT.headMale, KIT.hairRidge, KIT.jacketMale, KIT.longSleevesMale, KIT.handsMale, KIT.cargoMale, KIT.shoesMale],
+    colours: swapsFor({ skin: skin(0), hair: hair(10), eye: eye(7), top: '#3b2f4e', legs: '#1d1f26', shoes: '#2a2a30' }),
+    gear: [...garmentsOf('fixer'), issuedWeapon('blade')],
     idle: ANIMATION.idle,
     walk: ANIMATION.walk,
   },
   {
-    id: APPEARANCE.clerk,
-    name: 'Clerk',
+    id: APPEARANCE.guard,
+    name: 'Transit guard',
     female: true,
     kits: [KIT.headFemale, KIT.hairBun, KIT.teeFemale, KIT.shortSleevesFemale, KIT.handsFemale, KIT.trousersFemale, KIT.shoesFemale],
-    colours: swapsFor({ skin: skin(3), hair: hair(6), eye: eye(2), top: '#506542', legs: '#2f3237', shoes: '#483222' }),
-    gear: [],
+    colours: swapsFor({ skin: skin(3), hair: hair(6), eye: eye(2), top: '#2c3a4a', legs: '#1f262f', shoes: '#30363d' }),
+    gear: [...garmentsOf('guard'), issuedWeapon('baton')],
     idle: ANIMATION.idle,
     walk: ANIMATION.walk,
   },

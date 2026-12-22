@@ -1,3 +1,4 @@
+import { DISPLAYS } from './armoury.ts';
 import { APPEARANCE, APPEARANCES } from './cast.ts';
 import { characterObject, GROUND, OBJECT, OVERLAY } from './samples.ts';
 import { shapeCode, shapeForCorners, type TerrainObject, type TerrainSquare } from './terrain.ts';
@@ -79,7 +80,7 @@ export const STREET_ROOFS: readonly (readonly [x0: number, z0: number, x1: numbe
   [13, 3.6, 18.2, 7.4],
   [19.8, 5.2, 23.4, 7],
   [3.8, 7, 6.6, 11.4],
-  [24.3, 1.2, 28.7, 5.6],
+  [22.5, 0.7, 26.9, 5.1],
   [6.4, 1, 10.8, 5.4],
   [3, 15, 6.2, 20.2],
 ];
@@ -101,14 +102,14 @@ export function streetTerrain(): TerrainSquare {
   lay(square, (x, z) => canal(x, z) + 1, OVERLAY.water);
   const kerbs = [
     ...[15, 17, 19, 21, 23, 25, 27, 29, 31].map((x) => at(x, 11.5, OBJECT.kerb)),
-    ...[15.9, 17.9, 19.9, 21.9, 23.9, 25.9, 27.9, 29.9].map((x) => at(x, 15.5, OBJECT.kerb, 0.5)),
+    ...[15.83, 17.83, 19.83, 21.83, 23.83, 25.83, 27.83, 29.83].map((x) => at(x, 15.5, OBJECT.kerb, 0.5)),
     ...[17.6, 19.6, 21.6, 23.6, 25.6, 27.6].map((z) => at(9, z, OBJECT.kerb, 0.25)),
-    ...[18.3, 20.3, 22.3, 24.3, 26.3].map((z) => at(13, z, OBJECT.kerb, 0.75)),
+    ...[18.33, 20.33, 22.33, 24.33, 26.33].map((z) => at(13, z, OBJECT.kerb, 0.75)),
     at(13.1, 11.78, OBJECT.kerb, 0.07),
     at(11.6, 13.0, OBJECT.kerb, 0.125),
     at(10.3, 14.3, OBJECT.kerb, 0.125),
     at(9.24, 15.8, OBJECT.kerb, 0.19),
-    at(13.9, 16.4, OBJECT.kerb, 0.625),
+    at(13.91, 16.41, OBJECT.kerbBend, 0.625),
   ];
   const dashes = [
     ...[16.2, 23.4, 25.8, 28.2, 30.6].map((x) => at(x, 13.5, OBJECT.laneDash)),
@@ -126,7 +127,7 @@ export function streetTerrain(): TerrainSquare {
       at(15.6, 5.2, OBJECT.podBlock),
       at(21.7, 6.1, OBJECT.eelCounter),
       at(5.2, 9.2, OBJECT.clinic, 0.25),
-      at(26.6, 3.4, OBJECT.tower),
+      at(24.8, 2.9, OBJECT.tower),
       at(8.6, 3.2, OBJECT.towerBlue),
       at(4.6, 17.6, OBJECT.podBlock, 0.25),
       at(21.6, 6.4, OBJECT.cableSpan),
@@ -134,7 +135,6 @@ export function streetTerrain(): TerrainSquare {
       at(18.6, 10.8, OBJECT.lamp, -0.25),
       at(25.2, 10.8, OBJECT.lampPink, -0.25),
       at(8.3, 18.4, OBJECT.lampPink),
-      at(21.4, 16.2, OBJECT.lamp, 0.25),
       at(8.2, 6.0, OBJECT.vending),
       at(9.5, 6.0, OBJECT.vendingCyan),
       at(11.8, 8.7, OBJECT.scanner, 0.06),
@@ -157,12 +157,12 @@ export function streetTerrain(): TerrainSquare {
       at(12.4, 11.3, OBJECT.bollard),
       at(10.7, 12.9, OBJECT.bollard),
       at(PATROL.from[0], PATROL.from[1], characterObject(APPEARANCE.courier), -0.25),
-      at(12.1, 9.95, characterObject(APPEARANCE.clerk), 0.52),
-      at(13.6, 9.2, characterObject(APPEARANCE.medic), 0.7),
-      at(20.7, 8.3, characterObject(APPEARANCE.fixer), 0.5),
-      at(22.8, 8.5, characterObject(APPEARANCE.skirmisherFerro), 0.1),
+      at(12.1, 9.95, characterObject(APPEARANCE.guard), 0.52),
+      at(7.6, 11.2, characterObject(APPEARANCE.medic), 0.14),
+      at(17.1, 16.5, characterObject(APPEARANCE.fixer), 0.2),
+      at(18.7, 16.2, characterObject(APPEARANCE.skirmisherFerro), 0.02),
       at(26.9, 11.0, characterObject(APPEARANCE.bulwarkPlasteel), 0.0),
-      at(8.2, 9.8, characterObject(APPEARANCE.adeptScrap), 0.2),
+      at(9.2, 9.6, characterObject(APPEARANCE.adeptScrap), 0.72),
     ],
   };
 }
@@ -180,7 +180,7 @@ export function bayTerrain(): TerrainSquare {
   return {
     ...square,
     objects: [
-      ...([[5, OBJECT.wallPlain], [7, OBJECT.lockers], [9, OBJECT.wallNotice], [17, OBJECT.wallPlain], [19, OBJECT.wallService]] as const).map(([x, id]) => at(x, BAY.z0, id)),
+      ...([[5, OBJECT.wallPlain], [7, OBJECT.wallService], [9, OBJECT.lockers], [17, OBJECT.wallPlain], [19, OBJECT.wallService]] as const).map(([x, id]) => at(x, BAY.z0, id)),
       ...west.map((id, index) => at(BAY.x0, 5 + index * 2, id, 0.25)),
       at(BAY.x0, 16.6, OBJECT.pillar),
       at(BAY.door, BAY.z0, OBJECT.blastDoor),
@@ -210,27 +210,38 @@ export function bayTerrain(): TerrainSquare {
   };
 }
 
+const BACK_ROW = 8.4;
+const FRONT_ROW = 13.6;
+
 export const LINEUP: readonly (readonly [number, number, number])[] = [
-  [OBJECT.lamp, 1.4, 9.8],
-  [OBJECT.vending, 3.6, 9.8],
-  [OBJECT.scanner, 5.8, 9.8],
-  [OBJECT.transitBoard, 8.2, 9.8],
-  [OBJECT.eelCounter, 11.6, 9.4],
-  [OBJECT.pipeStack, 15.4, 9.8],
-  [OBJECT.bike, 1.8, 13.4],
-  [OBJECT.bench, 4.0, 13.4],
-  [OBJECT.barrier, 6.4, 13.4],
-  [OBJECT.caseStack, 8.8, 13.4],
-  [OBJECT.drum, 10.6, 13.4],
-  [OBJECT.recycler, 11.8, 13.4],
-  [OBJECT.bollard, 12.9, 13.4],
-  [OBJECT.railing, 14.6, 13.4],
+  [OBJECT.lamp, 1.4, BACK_ROW],
+  [OBJECT.vending, 3.6, BACK_ROW],
+  [OBJECT.scanner, 5.8, BACK_ROW],
+  [OBJECT.transitBoard, 8.2, BACK_ROW],
+  [OBJECT.eelCounter, 11.6, BACK_ROW - 0.4],
+  [OBJECT.pipeStack, 15.4, BACK_ROW],
+  [OBJECT.bike, 1.9, FRONT_ROW],
+  [OBJECT.bench, 4.1, FRONT_ROW],
+  [OBJECT.barrier, 6.4, FRONT_ROW],
+  [OBJECT.caseStack, 8.8, FRONT_ROW],
+  [OBJECT.drum, 10.7, FRONT_ROW],
+  [OBJECT.recycler, 12.0, FRONT_ROW],
+  [OBJECT.bollard, 13.2, FRONT_ROW],
+  [OBJECT.railing, 14.9, FRONT_ROW],
 ];
 
 export function lineupTerrain(): TerrainSquare {
   const square = blank(20);
-  pave(square, [0, 8, 17, 15], OVERLAY.pavers);
+  pave(square, [0, 6, 17, 16], OVERLAY.pavers);
   return { ...square, objects: LINEUP.map(([id, x, z]) => at(x, z, id)) };
+}
+
+export const ARMOURY = { x: 8, z: 5 } as const;
+
+export function armouryTerrain(): TerrainSquare {
+  const square = blank(16, undefined, () => GROUND.dark);
+  pave(square, [4, 4, 12, 10], OVERLAY.tiles);
+  return { ...square, objects: [at(ARMOURY.x, ARMOURY.z, OBJECT.armouryWall), ...DISPLAYS.map(({ x }, index) => at(ARMOURY.x + x, ARMOURY.z + 0.18, OBJECT.armouryDisplay + index))] };
 }
 
 export const CHARACTER_ROW = { z: 24, spacing: 1.05, start: 15.275, centre: 20 } as const;

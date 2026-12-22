@@ -82,10 +82,8 @@ export const wallNotice = built((b) => {
   const notice = bolted(b, south(0.5, 2.3, 0.07), [0, 0], [0.8, 0.6], 0.04, 0.015, { face: of('hazard'), top: of('hazard'), under: of('hazardDeep'), side: of('hazardDeep') });
   patch(b, notice, [0, 0.19], [0.74, 0.15], of('graphiteDeep'), LIFT);
   script(b, notice, 'DO NOT', { y: 0.19, size: 0.1, lift: LIFT * 2 }, of('hazard'));
-  script(b, notice, 'ANSWER', { y: 0.0, size: 0.14, lift: LIFT }, of('graphiteDeep'));
-  script(b, notice, 'IT', { y: -0.19, size: 0.14, lift: LIFT }, of('graphiteDeep'));
-  const horn = panelAt([0, 2.72, 0.02], [0, -0.2, 1]);
-  barrel(b, horn.centre, [0, 2.68, 0.24], [[0, 0.05, of('graphite')], [0.4, 0.06, of('graphiteLight')], [1, 0.13, of('graphiteLight')]], { sides: 8, end: of('graphiteDeep') });
+  script(b, notice, 'ANSWER', { y: 0.0, size: 0.115, lift: LIFT }, of('graphiteDeep'));
+  script(b, notice, 'IT', { y: -0.18, size: 0.115, lift: LIFT }, of('graphiteDeep'));
 });
 
 export const lockers = built((b) => {

@@ -15,6 +15,7 @@ import { bakeFormShade, formShadeOf, meshModel } from '../src/lowpoly/meshing.ts
 import { faceCountOf, UNITS_PER_TILE, vertexCountOf, type ModelData } from '../src/lowpoly/model.ts';
 import { FIXED_COLOUR, GEAR_COLOUR, gripOf } from '../src/lowpoly/plating.ts';
 import { ANIMATION, HUMANOID, RIFLE_TILT } from '../src/lowpoly/stance.ts';
+import { GARMENT_MODELS } from '../src/lowpoly/streetwear.ts';
 
 let loaded: Promise<LoadedContent> | undefined;
 const content = (): Promise<LoadedContent> => (loaded ??= packSamples().then(loadPack));
@@ -57,7 +58,7 @@ test('every placeholder colour is distinct, so a recolour only ever touches its 
 
 test('every kit and gear model builds on the humanoid skeleton and survives the codec', () => {
   const joints = HUMANOID.joints.flatMap((joint) => joint.groups);
-  for (const sample of [...KIT_SAMPLES, ...GEAR_MODELS]) {
+  for (const sample of [...KIT_SAMPLES, ...GEAR_MODELS, ...GARMENT_MODELS]) {
     const model = sample.build();
     assert.ok(faceCountOf(model) > 0, sample.name);
     assert.ok([...model.group].every((group) => joints.includes(group)), `${sample.name} has a vertex off the skeleton`);
@@ -137,7 +138,7 @@ function closedVolumes(model: ModelData): number[] {
 
 test('no closed shape in a kit or gear model is inside out', () => {
   let closed = 0;
-  for (const sample of [...KIT_SAMPLES, ...GEAR_MODELS]) {
+  for (const sample of [...KIT_SAMPLES, ...GEAR_MODELS, ...GARMENT_MODELS]) {
     const volumes = closedVolumes(sample.build());
     closed += volumes.length;
     assert.ok(volumes.every((volume) => volume >= 0), `${sample.name} has a shape that shows its inside`);
@@ -218,12 +219,12 @@ test('form shading lights the top of a part in the pose it stands in', () => {
 
 test('worn gear hides the body kits it covers', async () => {
   const wardrobe = await content();
-  const slots = (id: number) => outfitOf(wardrobe, appearanceOf(id)).kits.map((kit) => kit.slot);
+  const slots = (id: number, gear = appearanceOf(id).gear) => outfitOf(wardrobe, { ...appearanceOf(id), gear }).kits.map((kit) => kit.slot);
   assert.deepEqual(slots(APPEARANCE.bulwarkPlasteel), []);
   assert.deepEqual(slots(APPEARANCE.skirmisherFerro), ['head']);
   assert.deepEqual(slots(APPEARANCE.adeptDuralloy), ['head']);
-  assert.deepEqual(slots(APPEARANCE.courier), ['head', 'hair', 'jaw', 'torso', 'arms', 'hands', 'legs', 'feet']);
-  assert.equal(outfitOf(wardrobe, appearanceOf(APPEARANCE.courier)).gear.length, 0);
+  assert.deepEqual(slots(APPEARANCE.courier), ['head', 'hair', 'jaw', 'hands', 'legs']);
+  assert.deepEqual(slots(APPEARANCE.courier, []), ['head', 'hair', 'jaw', 'torso', 'arms', 'hands', 'legs', 'feet']);
 });
 
 test('a composed character wears its appearance colours instead of the placeholders', async () => {

@@ -26,6 +26,10 @@ export const FIXED_COLOUR = {
   sheen: colourOf('#33475a'),
   ink: colourOf('#dfe4e6'),
   hazard: colourOf('#e08a12'),
+  copper: colourOf('#b06a3c'),
+  coat: colourOf('#aab3b8'),
+  coatLight: colourOf('#c6cdd0'),
+  coatDeep: colourOf('#7b858c'),
   signal: colourOf('#ff2d3c'),
 } as const;
 

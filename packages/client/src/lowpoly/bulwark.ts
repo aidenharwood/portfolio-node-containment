@@ -3,8 +3,7 @@ import type { ModelBuilder, Point } from './builder.ts';
 import { ARM, armholeSeam, armRow, JOINT, limbOf, moved, shoulderRing, torsoRow, wristSeam, type Frame, type Row } from './frame.ts';
 import { barrel, curve, drawn, louvres, panelAt, panelOf, patch, plate, spot, stencil, symbol } from './hardware.ts';
 import { AHEAD, BEHIND, gearPaint, gripOf, headLine, loop, mix, shell, type GearTone } from './plating.ts';
-import { PLANTED_ROLL } from './stance.ts';
-import { armShift, block, boxRing, BRIGHT, toneBy, casing, chevrons, clad, FRAME, hose, METAL, mount, OUTWARD, PALE, panelOn, cladLook, prism, SHELL, shifted, suitFit, turned } from './cladding.ts';
+import { armShift, boxRing, BRIGHT, toneBy, casing, chevrons, clad, FRAME, hose, mount, OUTWARD, PALE, panelOn, cladLook, prism, SHELL, shifted, suitFit, turned } from './cladding.ts';
 
 export function helmet(b: ModelBuilder, body: Frame): void {
   const line = (row: Row): Row => headLine(body, row);
@@ -231,30 +230,4 @@ export function barrier(b: ModelBuilder, _body: Frame): void {
       hose(b, curve([[12, 158, -32], [21, 154, -26], [22, 158, -13]], 2), 2);
     });
   });
-}
-
-export function powerHammer(b: ModelBuilder, body: Frame): void {
-  const grip = gripOf(body);
-  b.part(JOINT.handR, () =>
-    b.at({ x: grip[0], y: grip[1], z: grip[2], roll: PLANTED_ROLL }, () => {
-      barrel(b, [0, 0, -26], [0, 0, 92], turned([[0, 3, 'graphiteLight'], [0.08, 2.4, 'rubber'], [0.33, 3.6, 'graphiteLight'], [0.37, 2.4, 'rubber'], [0.64, 3.2, 'steel'], [1, 3.2, 'steel']]), { sides: 6, start: gearPaint('steel') });
-      block(b, [-5, -5, 56], [5, 5, 76], 0, FRAME);
-      const profile = [[-9, -15], [9, -15], [9, 12], [6, 17], [-6, 17], [-9, 12]] as const;
-      prism(b, drawn(profile, 90, 122, 3), (facing) => (facing[1] > 0.5 ? 'deep' : facing[2] < -0.3 ? 'light' : 'main'), ['light', 'dark']);
-      block(b, [-7, 16, 94], [7, 24, 118], 0, FRAME);
-      for (const z of [98, 114]) barrel(b, [0, -13, z], [0, -24, z], turned([[0, 4, 'steelLight'], [1, 4, 'steelLight']]), { sides: 6 });
-      block(b, [-12, -32, 87], [12, -23, 125], 2.4, METAL, { bottom: gearPaint('steelLight') });
-      for (const side of [1, -1] as const) {
-        const down: Point = [0, 0, -1];
-        const face = panelAt([side * 9, -1.5, 106], [side, 0, 0], down);
-        stencil(b, face, '07', { cell: 3, y: 1.5, lift: 0.6 }, gearPaint('graphiteDeep'));
-        patch(b, face, [0, -9], [22, 2], gearPaint('hazard'), 0.6);
-        patch(b, panelAt([side * 5, 0, 66], [side, 0, 0], down), [0, 0], [5, 12], gearPaint('glow'), 0.6);
-        const rim = panelAt([side * 12, -27.5, 106], [side, 0, 0], down);
-        chevrons(b, { ...rim, right: rim.up, up: rim.right }, 4, 8, 3.4, 2, 'hazard');
-        louvres(b, panelAt([side * 7, 20, 106], [side, 0, 0], [0, 1, 0]), [0, 0], [18, 5], 2, gearPaint('glow'), 0.6);
-      }
-      hose(b, curve([[0, 5, 62], [0, 14, 74], [0, 14, 92]], 2), 2);
-    }),
-  );
 }

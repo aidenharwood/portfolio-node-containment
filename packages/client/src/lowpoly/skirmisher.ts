@@ -3,8 +3,7 @@ import type { ModelBuilder, Point } from './builder.ts';
 import { ARM, armholeSeam, armRow, JOINT, LEG, legRow, limbOf, moved, shoulderRing, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Row } from './frame.ts';
 import { barrel, curve, drawn, louvres, panelAt, patch, pipe, plate, stencil } from './hardware.ts';
 import { AHEAD, BEHIND, gearPaint, gripOf, headLine, inlay, loop, mix, shell, strip, type GearTone } from './plating.ts';
-import { RIFLE_TILT } from './stance.ts';
-import { armShift, block, boxRing, BRIGHT, toneBy, casing, chevrons, CLOTH, FRAME, hose, METAL, mount, OUTWARD, PALE, panelOn, cladLook, prism, SHELL, shifted, turned } from './cladding.ts';
+import { armShift, boxRing, BRIGHT, toneBy, casing, chevrons, CLOTH, FRAME, hose, METAL, mount, OUTWARD, PALE, panelOn, cladLook, prism, SHELL, shifted, turned } from './cladding.ts';
 
 export function hood(b: ModelBuilder, body: Frame): void {
   const line = (row: Row): Row => headLine(body, row);
@@ -234,33 +233,4 @@ export function pack(b: ModelBuilder, _body: Frame): void {
     mount(b, panelAt([13, 166, -22], OUTWARD), [0, 0], [9, 20], 5, 1.2, PALE);
     hose(b, curve([[12, 184, -24], [17, 193, -22], [15, 199, -15]], 2), 1.8);
   });
-}
-
-export function railRifle(b: ModelBuilder, body: Frame): void {
-  const grip = gripOf(body);
-  b.part(JOINT.handR, () =>
-    b.at({ x: grip[0], y: grip[1], z: grip[2], pitch: RIFLE_TILT }, () => {
-      const receiver = [[-4, 1], [4, 1], [4.6, 9], [2.6, 13], [-2.6, 13], [-4.6, 9]] as const;
-      prism(b, drawn(receiver, -24, 14, 1.6), (facing) => (facing[1] > 0.4 ? 'graphiteLight' : facing[1] < -0.4 ? 'graphiteDeep' : 'main'), ['graphite', 'graphite']);
-      block(b, [-3, -2, -31], [3, 12, -24], 0, { face: 'rubber', top: 'graphiteLight', under: 'rubber', side: 'rubber' });
-      const guard = [[-3, 2], [3, 2], [3.4, 8], [-3.4, 8]] as const;
-      prism(b, drawn(guard, 13, 36, 0), (facing) => (facing[1] > 0.4 ? 'graphiteLight' : 'graphite'), [null, 'graphiteDeep']);
-      block(b, [-2.4, 8, 14], [2.4, 11.6, 70], 0, METAL);
-      block(b, [-2.4, -0.6, 30], [2.4, 3, 70], 0, METAL);
-      block(b, [-1, 4, 36], [1, 7.4, 70], 0, { face: 'glow', top: 'glow', under: 'glow', side: 'glow' });
-      block(b, [-3.4, -1.6, 68], [3.4, 12.6, 73], 0, FRAME);
-      block(b, [-2.6, 15, -12], [2.6, 21, 9], 0, FRAME);
-      block(b, [-1.4, 12, -6], [1.4, 15, 3], 0, PALE);
-      patch(b, panelAt([0, 18, 9], AHEAD), [0, 0], [4, 4], gearPaint('glow'), 0.6);
-      block(b, [-1.8, -9, -4], [1.8, 2, 2], 0, { face: 'rubber', top: 'rubber', under: 'rubber', side: 'rubber' });
-      block(b, [-2.4, -10, 7], [2.4, 1, 14], 0, PALE);
-      for (const side of [1, -1] as const) {
-        const face = panelAt([side * 4.6, 5, -4], [side, 0, 0]);
-        patch(b, face, [side * 6, 0], [3, 6], gearPaint('hazard'), 0.6);
-        patch(b, face, [side * -4, 1], [12, 2], gearPaint('graphiteDeep'), 0.6);
-        patch(b, panelAt([side * 2.4, -4, 10.5], [side, 0, 0]), [0, 0], [3, 6], gearPaint('glow'), 0.6);
-      }
-      b.newSurface();
-    }),
-  );
 }
