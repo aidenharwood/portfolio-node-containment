@@ -1,7 +1,8 @@
 import { isBuildingWall, WALL_MATERIALS, type TileKindId, type WallMaterialId } from '@containment/shared';
 import { Color } from 'three';
 import { darken, noise3 } from '../voxel/palette.ts';
-import type { OwnedLayout, Side } from '../world/levelVoxels.ts';
+import type { Side } from '../world/levelVoxels.ts';
+import type { OwnedLayout } from '../world/ownedLayout.ts';
 import { towerBlockAt } from '../world/towerMassing.ts';
 import { ROOFLINE_GLOWS, SHOP_DISPLAY, TOWER_FACE, TOWER_GLOWS, TOWER_SIGNS, WALL_FACE, WALL_PALETTE, WINDOW_GLOWS } from '../world/wallPalette.ts';
 import { FLOOR_LAYERS, STEP_VOXELS, TILE_RESOLUTION, WALL_LAYERS } from '../world/worldScale.ts';

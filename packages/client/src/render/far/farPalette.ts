@@ -4,7 +4,9 @@ import { noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMPTY } from '../voxel/voxelKinds.ts';
 import { tileTint } from '../world/chunkPlaceholder.ts';
 import { landPaletteOf, type LandPalette } from '../world/landPalette.ts';
-import { buildTileVolume, type OwnedLayout } from '../world/levelVoxels.ts';
+import { groundTint } from '../world/groundLooks.ts';
+import { buildTileVolume } from '../world/levelVoxels.ts';
+import type { OwnedLayout } from '../world/ownedLayout.ts';
 import { WATER_PALETTE } from '../world/liquidSurface.ts';
 import { FLOOR_LAYERS, TILE_RESOLUTION, ZONE_VOLUME_HEIGHT, ZONE_VOXEL_SIZE } from '../world/worldScale.ts';
 
@@ -72,58 +74,52 @@ function neutralOf(kind: TileKindId, region: RegionId | undefined): Neutral {
   const known = NEUTRALS.get(key);
   if (known) return known;
   const land = landPaletteOf(region);
+  const neutral = TILE_KINDS[kind].structure === 'wall' ? wallNeutral(kind, region, land) : groundNeutral(kind, land);
+  NEUTRALS.set(key, neutral);
+  return neutral;
+}
+
+function averaged(samples: readonly Rgb[], land: LandPalette): Neutral {
+  const share = Math.max(1, samples.length);
+  const linear: Rgb = [0, 0, 0];
+  const srgb: Rgb = [0, 0, 0];
+  for (const [red, green, blue] of samples) {
+    scratch.setRGB(red, green, blue);
+    scratch.getRGB(srgbOut, SRGBColorSpace);
+    [red, green, blue].forEach((value, channel) => { linear[channel] = (linear[channel] as number) + value / share; });
+    [srgbOut.r, srgbOut.g, srgbOut.b].forEach((value, channel) => { srgb[channel] = (srgb[channel] as number) + value / share; });
+  }
+  return { srgb, linear, land };
+}
+
+function groundNeutral(kind: TileKindId, land: LandPalette): Neutral {
+  const samples: Rgb[] = [];
+  for (let y = SAMPLE.y; y < SAMPLE.y + SAMPLE.height; y++) {
+    for (let x = SAMPLE.x; x < SAMPLE.x + SAMPLE.width; x++) {
+      scratch.setHex(groundTint(kind, land, { x, y }));
+      samples.push([scratch.r, scratch.g, scratch.b]);
+    }
+  }
+  return averaged(samples, land);
+}
+
+function wallNeutral(kind: TileKindId, region: RegionId | undefined, land: LandPalette): Neutral {
   const inside = (x: number, y: number): boolean => x >= SAMPLE.x - 1 && y >= SAMPLE.y - 1 && x <= SAMPLE.x + SAMPLE.width && y <= SAMPLE.y + SAMPLE.height;
   const layout: OwnedLayout = { width: SAMPLE.x + SAMPLE.width + 2, height: SAMPLE.y + SAMPLE.height + 2, tileAt: ({ x, y }) => (inside(x, y) ? kind : 'void'), heightAt: () => 0, regionAt: () => region };
   const volume = buildTileVolume(layout, SAMPLE);
   const R = TILE_RESOLUTION;
-  const srgb: Rgb = [0, 0, 0];
-  const linear: Rgb = [0, 0, 0];
-  let tiles = 0;
-  for (let ty = SAMPLE.y; ty < SAMPLE.y + SAMPLE.height; ty++) {
-    for (let tx = SAMPLE.x; tx < SAMPLE.x + SAMPLE.width; tx++) {
-      let red = 0;
-      let green = 0;
-      let blue = 0;
-      let count = 0;
-      for (let vz = ty * R; vz < (ty + 1) * R; vz++) {
-        for (let vx = tx * R; vx < (tx + 1) * R; vx++) {
-          for (let vy = ZONE_VOLUME_HEIGHT - 1; vy >= 0; vy--) {
-            if (volume.kindAt(vx, vy, vz) === VOXEL_EMPTY) continue;
-            scratch.setHex(volume.colorAt(vx, vy, vz));
-            red += scratch.r;
-            green += scratch.g;
-            blue += scratch.b;
-            count++;
-            break;
-          }
-        }
+  const samples: Rgb[] = [];
+  for (let vz = SAMPLE.y * R; vz < (SAMPLE.y + SAMPLE.height) * R; vz++) {
+    for (let vx = SAMPLE.x * R; vx < (SAMPLE.x + SAMPLE.width) * R; vx++) {
+      for (let vy = ZONE_VOLUME_HEIGHT - 1; vy >= 0; vy--) {
+        if (volume.kindAt(vx, vy, vz) === VOXEL_EMPTY) continue;
+        scratch.setHex(volume.colorAt(vx, vy, vz));
+        samples.push([scratch.r, scratch.g, scratch.b]);
+        break;
       }
-      if (count === 0) continue;
-      tiles++;
-      scratch.setRGB(red / count, green / count, blue / count);
-      linear[0] += scratch.r;
-      linear[1] += scratch.g;
-      linear[2] += scratch.b;
-      scratch.getRGB(srgbOut, SRGBColorSpace);
-      const values: Rgb = [srgbOut.r, srgbOut.g, srgbOut.b];
-      if (SHADED.has(kind)) {
-        const field = fieldAt(tx, ty);
-        const shade = shadeOf(field);
-        const pull = kind === 'grass' ? grassPull(field, land) : null;
-        for (let channel = 0; channel < 3; channel++) {
-          let value = values[channel] as number;
-          value = shade < 0 ? value / (1 + shade) : (value - shade * LIGHT_SHARE) / (1 - shade * LIGHT_SHARE);
-          if (pull && pull.amount < 1) value = (value - hexChannel(pull.target, 16 - channel * 8) * pull.amount) / (1 - pull.amount);
-          values[channel] = value;
-        }
-      }
-      for (let channel = 0; channel < 3; channel++) srgb[channel] = (srgb[channel] as number) + (values[channel] as number);
     }
   }
-  const share = Math.max(1, tiles);
-  const neutral: Neutral = { srgb: srgb.map((value) => Math.min(1, Math.max(0, value / share))) as Rgb, linear: linear.map((value) => value / share) as Rgb, land };
-  NEUTRALS.set(key, neutral);
-  return neutral;
+  return averaged(samples, land);
 }
 
 const WATER: Rgb = (() => {

@@ -1,12 +1,13 @@
 import { GAME_CONTENT, isBuildingWall, TILE_KINDS, TRACK_GAUGE, type DecalCell, type ResolvedLevel, type SceneLayout, type TileLayout, type TilePoint, type TileRect } from '@containment/shared';
 import { Box3, BufferAttribute, BufferGeometry, Color, SRGBColorSpace } from 'three';
-import { VOXEL_EMPTY, VOXEL_SOLID, type VoxelGrid, type VoxelSource } from '../voxel/voxelKinds.ts';
+import { VOXEL_EMPTY, VOXEL_SOLID, type VoxelSource } from '../voxel/voxelKinds.ts';
 import type { DenseVolume } from '../voxel/denseVolume.ts';
 import { packGeometry, packMeshes, unpackGeometry, unpackMeshes, type PackedGeometry, type PackedMeshes } from '../voxel/packedMeshes.ts';
 import { meshVoxels, type TopSink, type VoxelMeshes } from '../voxel/voxelMesher.ts';
-import { mergeVoxelGeometries } from '../voxel/mergeVoxelGeometry.ts';
 import { mergeBatch, type BatchLayer, type BatchLayerName, type BatchParts } from './fadeBatch.ts';
-import { createTileVolume, drawnTopAt, groundBottomAt, groundTopAt, landPaletteAt, paintTileRows, regionTop, rockFace, tileBase, type OwnedLayout } from './levelVoxels.ts';
+import { GroundBuilder } from './groundMesh.ts';
+import { createTileVolume, drawnTopAt, groundBottomAt, landPaletteAt, paintTileRows, rockFace, tileBase } from './levelVoxels.ts';
+import type { OwnedLayout } from './ownedLayout.ts';
 import type { LandPalette } from './landPalette.ts';
 import { peakFieldOf, type PeakField } from './peaks.ts';
 import { paintRoof, roofPlanOf, type RoofBox } from './roofs.ts';
@@ -19,11 +20,6 @@ export const STRIP_ROWS = 2;
 export const BAND_ROWS = 8;
 
 type DecalMap = ReadonlyMap<string, readonly DecalCell[]>;
-
-export interface FloorStrip {
-  readonly meshes: VoxelMeshes;
-  readonly tops: BufferGeometry | null;
-}
 
 export interface WallBand {
   readonly tiles: readonly TilePoint[];
@@ -47,10 +43,9 @@ export interface RoofBatch {
 }
 
 export interface ChunkStructure {
-  readonly floors: readonly FloorStrip[];
+  readonly floor: VoxelMeshes;
   readonly walls: readonly WallBand[];
   readonly roofs: RoofBatch | null;
-  readonly tops: TopTexels | null;
   readonly wallTops: TopTexels | null;
   readonly roofTops: TopTexels | null;
 }
@@ -381,65 +376,28 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
   const meshOptions = { voxelSize: ZONE_VOXEL_SIZE, origin: ZONE_MESH_ORIGIN };
   const R = TILE_RESOLUTION;
   const lastRow = region.y + region.height;
-  const groundTop = regionTop(layout, region) + FLOOR_LAYERS;
-  const span = region.width + 2;
-  const tops = new Int16Array(span * (region.height + 2));
-  const bottoms = new Int16Array(span * (region.height + 2));
-  for (let ty = region.y - 1; ty <= lastRow; ty++) {
-    for (let tx = region.x - 1; tx <= region.x + region.width; tx++) {
-      tops[(ty - region.y + 1) * span + tx - region.x + 1] = groundTopAt(layout, tx, ty);
-      bottoms[(ty - region.y + 1) * span + tx - region.x + 1] = groundBottomAt(layout, tx, ty);
-    }
-  }
-  const ceiling = new Int16Array(volume.width * volume.depth);
-  for (let lz = 0; lz < volume.depth; lz++) {
-    for (let lx = 0; lx < volume.width; lx++) ceiling[lz * volume.width + lx] = tops[Math.floor(lz / R) * span + Math.floor(lx / R)] ?? FLOOR_LAYERS;
-  }
-  const ground: VoxelGrid = { kinds: volume.kinds, colors: volume.colors, width: volume.width, height: volume.height, depth: volume.depth, originX: volume.originX, originZ: volume.originZ, ceiling };
-  const groundCells = (strip: TileRect): number[] => {
-    const cells: number[] = [];
-    for (let ty = strip.y; ty < strip.y + strip.height; ty++) {
-      for (let tx = strip.x; tx < strip.x + strip.width; tx++) {
-        const at = (ty - region.y + 1) * span + tx - region.x + 1;
-        const bottom = bottoms[at] as number;
-        const top = tops[at] as number;
-        for (let vz = ty * R; vz < (ty + 1) * R; vz++) {
-          for (let vx = tx * R; vx < (tx + 1) * R; vx++) {
-            for (let vy = bottom; vy < top; vy++) if (volume.kindAt(vx, vy, vz) !== VOXEL_EMPTY) cells.push(vx, vy, vz);
-          }
-        }
-      }
-    }
-    return cells;
-  };
   const texelWidth = region.width * R;
-  const floorTops = new TopSheet(texelWidth, region.height * R, region.x * R, region.y * R);
   const wallTops = new TopSheet(texelWidth, region.height * R, region.x * R, region.y * R);
-  const floorClip = {
-    min: [region.x * R, 0, region.y * R] as const,
-    max: [(region.x + region.width) * R, groundTop, lastRow * R] as const,
-  };
   const steps: (() => void)[] = [];
-  const floors: FloorStrip[] = [];
+  const ground = new GroundBuilder(layout, region);
+  let floor: VoxelMeshes = { solid: null, emissive: null, glass: null };
   for (let row = region.y - 1; row <= lastRow; row += STRIP_ROWS) {
     steps.push(() => {
-      paintTileRows(volume, layout, region, row, row + STRIP_ROWS, decals);
+      paintTileRows(volume, layout, region, row, row + STRIP_ROWS);
     });
   }
   for (let row = region.y; row < lastRow; row += STRIP_ROWS) {
-    const strip = { x: region.x, y: row, width: region.width, height: Math.min(STRIP_ROWS, lastRow - row) };
     steps.push(() => {
-      const bounds = { min: [floorClip.min[0], 0, strip.y * R] as const, max: [floorClip.max[0], groundTop, (strip.y + strip.height) * R] as const };
-      const meshes = meshVoxels(ground, bounds, { ...meshOptions, clipBounds: floorClip, skipDown: true, topSink: floorTops.sink }, groundCells(strip));
-      floors.push({ meshes, tops: floorTops.geometry(0, texelWidth, (strip.y - region.y) * R, (strip.y + strip.height - region.y) * R) });
+      for (let ty = row; ty < Math.min(lastRow, row + STRIP_ROWS); ty++) ground.row(ty);
     });
   }
   steps.push(() => {
-    floors.splice(0, floors.length, joinFloors(floors));
+    ground.finish(decals);
+    floor = ground.meshes();
   });
   const collected = bandsOf(region).map(() => ({ tiles: [] as TilePoint[], pieces: [] as VoxelMeshes[], tops: [] as (BufferGeometry | null)[] }));
   let rocks: RockColumns | null = null;
-  const groundBottom = (tx: number, ty: number): number => bottoms[(ty - region.y + 1) * span + tx - region.x + 1] ?? 0;
+  const groundBottom = (tx: number, ty: number): number => groundBottomAt(layout, tx, ty);
   const walls: WallBand[] = [];
   const firstBand = Math.floor(region.y / BAND_ROWS);
   for (let ty = region.y; ty < lastRow; ty++) {
@@ -505,21 +463,7 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
       if (roofMeshes.length > 0) roofs = { pieces: roofPieces, parts: mergeBatch(roofMeshes, roofTopPieces) };
     });
   }
-  return { steps, result: () => ({ floors, walls, roofs, tops: floorTops.texels(), wallTops: wallTops.texels(), roofTops: roofTops.texels() }) };
-}
-
-function joinFloors(strips: readonly FloorStrip[]): FloorStrip {
-  const joined = (layerOf: (strip: FloorStrip) => BufferGeometry | null): BufferGeometry | null => {
-    const parts = strips.flatMap((strip) => {
-      const geometry = layerOf(strip);
-      return geometry ? [{ geometry }] : [];
-    });
-    return parts.length > 0 ? mergeVoxelGeometries(parts) : null;
-  };
-  return {
-    meshes: { solid: joined(({ meshes }) => meshes.solid), emissive: joined(({ meshes }) => meshes.emissive), glass: joined(({ meshes }) => meshes.glass) },
-    tops: joined(({ tops }) => tops),
-  };
+  return { steps, result: () => ({ floor, walls, roofs, wallTops: wallTops.texels(), roofTops: roofTops.texels() }) };
 }
 
 function boxOf(geometries: readonly (BufferGeometry | null)[]): RoofBox | null {
@@ -558,9 +502,8 @@ function unpackBatch(packed: PackedBatch): BatchParts {
 }
 
 export interface PackedStructure {
-  readonly floors: readonly { readonly meshes: PackedMeshes; readonly tops: PackedGeometry | null }[];
+  readonly floor: PackedMeshes;
   readonly walls: readonly { readonly tiles: readonly TilePoint[]; readonly parts: PackedBatch }[];
-  readonly tops: TopTexels | null;
   readonly wallTops: TopTexels | null;
   readonly roofs: { readonly pieces: readonly RoofPiece[]; readonly parts: PackedBatch } | null;
   readonly roofTops: TopTexels | null;
@@ -569,14 +512,12 @@ export interface PackedStructure {
 export function packStructure(structure: ChunkStructure): { readonly packed: PackedStructure; readonly transfer: ArrayBuffer[] } {
   const transfer = new Set<ArrayBuffer>();
   const packed: PackedStructure = {
-    floors: structure.floors.map(({ meshes, tops }) => ({ meshes: packMeshes(meshes, transfer), tops: packGeometry(tops, transfer) })),
+    floor: packMeshes(structure.floor, transfer),
     walls: structure.walls.map(({ tiles, parts }) => ({ tiles, parts: packBatch(parts, transfer) })),
-    tops: structure.tops,
     wallTops: structure.wallTops,
     roofs: structure.roofs ? { pieces: structure.roofs.pieces, parts: packBatch(structure.roofs.parts, transfer) } : null,
     roofTops: structure.roofTops,
   };
-  if (structure.tops) transfer.add(structure.tops.data.buffer);
   if (structure.wallTops) transfer.add(structure.wallTops.data.buffer);
   if (structure.roofTops) transfer.add(structure.roofTops.data.buffer);
   return { packed, transfer: [...transfer] };
@@ -584,10 +525,9 @@ export function packStructure(structure: ChunkStructure): { readonly packed: Pac
 
 export function unpackStructure(packed: PackedStructure): ChunkStructure {
   return {
-    floors: packed.floors.map(({ meshes, tops }) => ({ meshes: unpackMeshes(meshes), tops: unpackGeometry(tops) })),
+    floor: unpackMeshes(packed.floor),
     walls: packed.walls.map(({ tiles, parts }) => ({ tiles, parts: unpackBatch(parts) })),
     roofs: packed.roofs ? { pieces: packed.roofs.pieces, parts: unpackBatch(packed.roofs.parts) } : null,
-    tops: packed.tops,
     wallTops: packed.wallTops,
     roofTops: packed.roofTops,
   };

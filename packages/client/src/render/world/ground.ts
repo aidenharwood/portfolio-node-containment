@@ -1,33 +1,25 @@
 import { MAX_TERRAIN_HEIGHT, TILE_KINDS, type TileKindId, type TileLayout } from '@containment/shared';
 import type { Vector3 } from 'three';
-import { STEP_HEIGHT, STEP_VOXELS, TILE_RESOLUTION, ZONE_VOXEL_SIZE } from './worldScale.ts';
-
-const R = TILE_RESOLUTION;
+import { noise3 } from '../voxel/palette.ts';
+import { trackPieceAt, trackRise } from './trackPieces.ts';
+import { STEP_HEIGHT } from './worldScale.ts';
 
 export const SLOPED: ReadonlySet<TileKindId> = new Set<TileKindId>(['grass', 'dirt', 'gravel', 'soil']);
-export const SLOPE_REACH = STEP_VOXELS / 2;
+export const BED_DEPTH = 0.3;
 const SMOOTH_REACH = 2;
+const SHORE_DIP = 0.14;
+const SHORE_WANDER = 0.16;
+const SHORE_SALT = 263;
 
-const AROUND: readonly (readonly [number, number])[] = [
-  [-1, -1],
-  [0, -1],
-  [1, -1],
-  [-1, 0],
-  [1, 0],
-  [-1, 1],
-  [0, 1],
-  [1, 1],
-];
+export type TileSurface = readonly [number, number, number, number, number, number, number, number, number];
 
-const baseOf = (layout: TileLayout, x: number, y: number): number => layout.heightAt({ x, y }) * STEP_VOXELS;
+export const CENTRE = 4;
+export const pointOf = (dx: number, dy: number): number => (dy + 1) * 3 + dx + 1;
 
-function leansToward(kind: TileKindId, height: number, base: number): boolean {
-  if (SLOPED.has(kind)) return true;
-  if (kind === 'water') return height < base;
-  return kind !== 'door' && kind !== 'track' && TILE_KINDS[kind].walkable;
-}
+export const isLiquid = (kind: TileKindId): boolean => TILE_KINDS[kind].structure === 'liquid';
 
 const levels = (kind: TileKindId): boolean => SLOPED.has(kind) || (kind !== 'door' && TILE_KINDS[kind].walkable);
+const leansOn = (kind: TileKindId): boolean => kind !== 'door' && kind !== 'track' && TILE_KINDS[kind].walkable;
 
 const CENTRES = new WeakMap<TileLayout, Float32Array>();
 
@@ -43,13 +35,13 @@ function centreOf(layout: TileLayout, tx: number, ty: number): number {
     const known = centres[ty * layout.width + tx] as number;
     if (!Number.isNaN(known)) return known;
   }
-  const base = baseOf(layout, tx, ty);
+  const base = layout.heightAt({ x: tx, y: ty });
   let total = 0;
   let weight = 0;
   for (let dy = -SMOOTH_REACH; dy <= SMOOTH_REACH; dy++) {
     for (let dx = -SMOOTH_REACH; dx <= SMOOTH_REACH; dx++) {
-      const height = baseOf(layout, tx + dx, ty + dy);
-      if (Math.abs(height - base) > STEP_VOXELS || !levels(layout.tileAt({ x: tx + dx, y: ty + dy }))) continue;
+      const height = layout.heightAt({ x: tx + dx, y: ty + dy });
+      if (Math.abs(height - base) > 1 || !levels(layout.tileAt({ x: tx + dx, y: ty + dy }))) continue;
       const share = (SMOOTH_REACH + 1 - Math.abs(dx)) * (SMOOTH_REACH + 1 - Math.abs(dy));
       total += share * height;
       weight += share;
@@ -60,70 +52,105 @@ function centreOf(layout: TileLayout, tx: number, ty: number): number {
   return centre;
 }
 
-function slopeHeights(layout: TileLayout, tx: number, ty: number): number[] | null {
-  if (!SLOPED.has(layout.tileAt({ x: tx, y: ty }))) return null;
-  const base = baseOf(layout, tx, ty);
-  const centre = centreOf(layout, tx, ty);
-  const heights = [centre, centre, centre, centre, centre, centre, centre, centre, centre];
-  let uneven = centre !== base;
-  for (const [dx, dy] of AROUND) {
-    const kind = layout.tileAt({ x: tx + dx, y: ty + dy });
-    const height = baseOf(layout, tx + dx, ty + dy);
-    if (Math.abs(height - base) > STEP_VOXELS || !leansToward(kind, height, base)) continue;
-    const lean = SLOPED.has(kind) ? centreOf(layout, tx + dx, ty + dy) : height;
-    heights[(dy + 1) * 3 + dx + 1] = lean;
-    if (lean !== base) uneven = true;
-  }
-  return uneven ? heights : null;
-}
+const shoreDip = (tx: number, ty: number, dx: number, dy: number): number => SHORE_DIP + SHORE_WANDER * noise3(tx * 2 + dx, 0, ty * 2 + dy, SHORE_SALT);
 
-function offsetIn(heights: readonly number[], base: number, lx: number, lz: number): number {
-  const u = (lx + 0.5) / R - 0.5;
-  const v = (lz + 0.5) / R - 0.5;
-  const sx = u < 0 ? -1 : 1;
-  const sz = v < 0 ? -1 : 1;
-  const fx = Math.abs(u);
-  const fz = Math.abs(v);
-  const at = (dx: number, dy: number): number => heights[(dy + 1) * 3 + dx + 1] as number;
-  const height = (1 - fx) * (1 - fz) * at(0, 0) + fx * (1 - fz) * at(sx, 0) + (1 - fx) * fz * at(0, sz) + fx * fz * at(sx, sz);
-  return Math.max(-SLOPE_REACH, Math.min(SLOPE_REACH, Math.round(height - base)));
-}
-
-export function slopeOffsets(layout: TileLayout, tx: number, ty: number): Int8Array | null {
-  const heights = slopeHeights(layout, tx, ty);
-  if (!heights) return null;
-  const base = baseOf(layout, tx, ty);
-  const offsets = new Int8Array(R * R);
-  let moved = false;
-  for (let lz = 0; lz < R; lz++) {
-    for (let lx = 0; lx < R; lx++) {
-      const offset = offsetIn(heights, base, lx, lz);
-      offsets[lz * R + lx] = offset;
-      if (offset !== 0) moved = true;
+function jointOf(layout: TileLayout, tx: number, ty: number, dx: number, dy: number): number {
+  const own = layout.heightAt({ x: tx, y: ty });
+  let slopes = 0;
+  let centres = 0;
+  let bases = 0;
+  let flats = 0;
+  let flat = 0;
+  let waterline = Infinity;
+  for (let ny = Math.min(0, dy); ny <= Math.max(0, dy); ny++) {
+    for (let nx = Math.min(0, dx); nx <= Math.max(0, dx); nx++) {
+      const kind = layout.tileAt({ x: tx + nx, y: ty + ny });
+      const height = layout.heightAt({ x: tx + nx, y: ty + ny });
+      if (kind === 'void' || Math.abs(height - own) > 1) continue;
+      if (SLOPED.has(kind)) {
+        slopes++;
+        centres += centreOf(layout, tx + nx, ty + ny);
+        bases += height;
+      } else if (isLiquid(kind)) {
+        if (height <= own) waterline = Math.min(waterline, height);
+      } else if (height === own || leansOn(kind)) {
+        flats++;
+        flat += height;
+      }
     }
   }
-  return moved ? offsets : null;
+  const base = bases / slopes;
+  if (flats > 0) return flat / flats === base ? base * STEP_HEIGHT : ((flat / flats + base) / 2) * STEP_HEIGHT;
+  if (waterline === base) return base * STEP_HEIGHT - shoreDip(tx, ty, dx, dy);
+  return (waterline === Infinity ? centres / slopes : (centres / slopes + waterline) / 2) * STEP_HEIGHT;
 }
 
-export function slopeHeadroom(layout: TileLayout, tx: number, ty: number): number {
-  const offsets = slopeOffsets(layout, tx, ty);
-  return offsets ? Math.max(0, ...offsets) : 0;
+function slopeOf(layout: TileLayout, tx: number, ty: number): TileSurface {
+  const at = (dx: number, dy: number): number => jointOf(layout, tx, ty, dx, dy);
+  return [at(-1, -1), at(0, -1), at(1, -1), at(-1, 0), centreOf(layout, tx, ty) * STEP_HEIGHT, at(1, 0), at(-1, 1), at(0, 1), at(1, 1)];
+}
+
+function rampOf(layout: TileLayout, tx: number, ty: number): TileSurface | null {
+  const piece = trackPieceAt(layout, tx, ty);
+  if (piece.kind !== 'straight') return null;
+  const rise = trackRise(layout, tx, ty, piece.axis);
+  const [from, middle, to] = [rise(-0.5), rise(0), rise(0.5)];
+  if (from === 0 && middle === 0 && to === 0) return null;
+  const base = layout.heightAt({ x: tx, y: ty });
+  const at = (along: number): number => (base + (along < 0 ? from : along > 0 ? to : middle)) * STEP_HEIGHT;
+  return piece.axis === 'x' ? [at(-1), at(0), at(1), at(-1), at(0), at(1), at(-1), at(0), at(1)] : [at(-1), at(-1), at(-1), at(0), at(0), at(0), at(1), at(1), at(1)];
+}
+
+export function surfaceOf(layout: TileLayout, tx: number, ty: number): TileSurface | null {
+  const kind = layout.tileAt({ x: tx, y: ty });
+  if (SLOPED.has(kind)) return slopeOf(layout, tx, ty);
+  return kind === 'track' ? rampOf(layout, tx, ty) : null;
+}
+
+export function bedOf(layout: TileLayout, tx: number, ty: number): TileSurface | null {
+  const step = layout.heightAt({ x: tx, y: ty });
+  const deep = step * STEP_HEIGHT - BED_DEPTH;
+  let shelving = false;
+  const at = (dx: number, dy: number): number => {
+    let shore = false;
+    for (let ny = Math.min(0, dy); ny <= Math.max(0, dy); ny++) {
+      for (let nx = Math.min(0, dx); nx <= Math.max(0, dx); nx++) {
+        const kind = layout.tileAt({ x: tx + nx, y: ty + ny });
+        if (kind === 'void' || isLiquid(kind)) continue;
+        if (!SLOPED.has(kind) || layout.heightAt({ x: tx + nx, y: ty + ny }) !== step) return deep;
+        shore = true;
+      }
+    }
+    if (!shore) return deep;
+    shelving = true;
+    return step * STEP_HEIGHT - shoreDip(tx, ty, dx, dy);
+  };
+  const surface: TileSurface = [at(-1, -1), at(0, -1), at(1, -1), at(-1, 0), deep, at(1, 0), at(-1, 1), at(0, 1), at(1, 1)];
+  return shelving ? surface : null;
+}
+
+export function heightIn(surface: TileSurface, u: number, v: number): number {
+  const sx = u < 0 ? -1 : 1;
+  const sy = v < 0 ? -1 : 1;
+  const across = Math.min(1, Math.abs(u) * 2);
+  const along = Math.min(1, Math.abs(v) * 2);
+  const centre = surface[CENTRE];
+  const corner = surface[pointOf(sx, sy)] as number;
+  const side = surface[across >= along ? pointOf(sx, 0) : pointOf(0, sy)] as number;
+  const [major, minor] = across >= along ? [across, along] : [along, across];
+  return centre + major * (side - centre) + minor * (corner - side);
 }
 
 export function groundAt(layout: TileLayout, x: number, y: number): number {
   const tx = Math.round(x);
   const ty = Math.round(y);
-  const ground = layout.heightAt({ x: tx, y: ty }) * STEP_HEIGHT;
-  const heights = slopeHeights(layout, tx, ty);
-  if (!heights) return ground;
-  const lx = Math.max(0, Math.min(R - 1, Math.floor((x - tx + 0.5) * R)));
-  const lz = Math.max(0, Math.min(R - 1, Math.floor((y - ty + 0.5) * R)));
-  return ground + offsetIn(heights, baseOf(layout, tx, ty), lx, lz) * ZONE_VOXEL_SIZE;
+  const surface = surfaceOf(layout, tx, ty);
+  return surface ? heightIn(surface, x - tx, y - ty) : layout.heightAt({ x: tx, y: ty }) * STEP_HEIGHT;
 }
 
 const RAY_STEP = 0.1;
 const REFINE_STEPS = 8;
-const HIGHEST_GROUND = MAX_TERRAIN_HEIGHT * STEP_HEIGHT + SLOPE_REACH * ZONE_VOXEL_SIZE;
+const HIGHEST_GROUND = (MAX_TERRAIN_HEIGHT + 0.5) * STEP_HEIGHT;
 
 export function rayGround(layout: TileLayout, origin: Vector3, direction: Vector3, out: Vector3): Vector3 | null {
   if (direction.y > -1e-6) return null;

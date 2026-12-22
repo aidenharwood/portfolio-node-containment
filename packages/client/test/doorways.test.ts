@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TileKindId, TilePoint } from '@containment/shared';
-import { doorSpot, doorwayAt, DOOR_OPENING, frameVoxel, pickDoorwayStyle, thresholdVoxel, type Doorway, type TileReader } from '../src/render/world/doorways.ts';
-import { buildTileVolume, type OwnedLayout } from '../src/render/world/levelVoxels.ts';
+import { doorSpot, doorwayAt, DOOR_OPENING, frameVoxel, pickDoorwayStyle, type Doorway, type TileReader } from '../src/render/world/doorways.ts';
+import { buildTileVolume } from '../src/render/world/levelVoxels.ts';
+import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
 import { WALL_PALETTE } from '../src/render/world/wallPalette.ts';
 import { FLOOR_LAYERS, TILE_RESOLUTION, WALL_LAYERS } from '../src/render/world/worldScale.ts';
 import { VOXEL_EMISSIVE } from '../src/render/voxel/voxelKinds.ts';
@@ -100,7 +101,7 @@ const sameTurned = (wall: TileKindId, along: OwnedLayout, across: OwnedLayout, t
 };
 
 for (const wall of ['brick', 'blockwork', 'cladding', 'wall', 'rock', 'fence', 'barrier'] as const) {
-  test(`a ${wall} doorway turned a quarter is drawn turned with it, threshold, header and jambs`, () => {
+  test(`a ${wall} doorway turned a quarter is drawn turned with it, header and jambs`, () => {
     const open = wall === 'fence' || wall === 'barrier';
     const rows = open ? doorIn(wall, 'asphalt', 'asphalt') : doorIn(wall);
     const along = layoutOf(rows);
@@ -125,24 +126,6 @@ test('a doorway of any width is one run, with no limit on how far it reaches', (
   assert.equal(last.width, width);
   assert.equal(last.along, width - 1);
   assert.equal(last.style, 'bulkhead');
-});
-
-test('a directorate threshold is hazard-striped at both faces with a door track down the middle', () => {
-  const door = doorwayAt(readerOf(doorIn('wall')), 1, 1);
-  const colors = (across: number): Set<number> => new Set(Array.from({ length: 2 * R }, (_, along) => thresholdVoxel(door, { along, across }, 0.5)!.color));
-  assert.deepEqual(colors(0), new Set([0xc99a1c, 0x17170f]));
-  assert.deepEqual(colors(R - 1), colors(0));
-  assert.equal(colors(R / 2 - 1).size, 1);
-});
-
-test('hazard chevrons mirror about the middle of a doorway, so its two tiles meet without a seam', () => {
-  const door = doorwayAt(readerOf(doorIn('wall')), 1, 1);
-  const width = door.width * R;
-  for (const across of [0, 1, R - 2, R - 1]) {
-    for (let along = 0; along < width; along++) {
-      assert.equal(thresholdVoxel(door, { along, across }, 0.5)!.color, thresholdVoxel(door, { along: width - 1 - along, across }, 0.5)!.color);
-    }
-  }
 });
 
 test('building doorways carry a header over the opening and open-air gates do not', () => {

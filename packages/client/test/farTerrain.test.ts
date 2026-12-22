@@ -7,9 +7,10 @@ import { farLevelOf, planFarBuild } from '../src/render/far/farBuild.ts';
 import { farTileColor } from '../src/render/far/farPalette.ts';
 import { coarsenRows, createFarCells, FAR_SEA_FLOOR, FAR_SINK, meshFarSector, type FarCellSource, type FarTileArrays } from '../src/render/far/farTerrainMesher.ts';
 import { createSceneRaster, kindIndexOf, rasterizeScene, runPlan, type SceneRaster } from '../src/render/far/sceneRaster.ts';
-import { buildTileVolume, type OwnedLayout } from '../src/render/world/levelVoxels.ts';
-import { STEP_HEIGHT, TILE_RESOLUTION, ZONE_VOLUME_HEIGHT } from '../src/render/world/worldScale.ts';
-import { VOXEL_EMPTY } from '../src/render/voxel/voxelKinds.ts';
+import { hardLook, landAt, naturalColour, naturalOf, wearAt } from '../src/render/world/groundLooks.ts';
+import { landPaletteOf } from '../src/render/world/landPalette.ts';
+import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
+import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
 
 const wilds = FIXTURE_CONTENT.levels.get('fx-wilds');
 assert.ok(wilds);
@@ -147,26 +148,23 @@ test('at a chunk edge a far cell hangs a skirt down to the lowest near ground be
 });
 
 function paintedBlock(kind: TileKindId, region: RegionId, tx: number, ty: number): [number, number, number] {
-  const layout: OwnedLayout = { width: 4096, height: 4096, tileAt: ({ x, y }) => (x >= tx - 1 && y >= ty - 1 && x <= tx + 4 && y <= ty + 4 ? kind : 'void'), heightAt: () => 0, regionAt: () => region };
-  const volume = buildTileVolume(layout, { x: tx, y: ty, width: 4, height: 4 });
+  const layout: OwnedLayout = { width: 4096, height: 4096, tileAt: () => kind, heightAt: () => 0, regionAt: () => region };
   const color = new Color();
   const sum: [number, number, number] = [0, 0, 0];
-  let count = 0;
-  const R = TILE_RESOLUTION;
-  for (let vz = ty * R; vz < (ty + 4) * R; vz++) {
-    for (let vx = tx * R; vx < (tx + 4) * R; vx++) {
-      for (let vy = ZONE_VOLUME_HEIGHT - 1; vy >= 0; vy--) {
-        if (volume.kindAt(vx, vy, vz) === VOXEL_EMPTY) continue;
-        color.setHex(volume.colorAt(vx, vy, vz));
-        sum[0] += color.r;
-        sum[1] += color.g;
-        sum[2] += color.b;
-        count++;
-        break;
+  const steps = [-0.5, 0, 0.5] as const;
+  for (let y = ty; y < ty + 4; y++) {
+    for (let x = tx; x < tx + 4; x++) {
+      const natural = naturalOf(kind, landPaletteOf(region));
+      for (const dy of steps) {
+        for (const dx of steps) {
+          const wear = natural ? 1 : wearAt(kind, x + dx / 2, y + dy / 2);
+          color.setHex(natural ? naturalColour(natural, landAt(layout, x, y), x, y, dx, dy) : hardLook(kind, landPaletteOf(region), x, y).hex);
+          [color.r, color.g, color.b].forEach((value, channel) => { sum[channel] = (sum[channel] as number) + (value * wear) / 144; });
+        }
       }
     }
   }
-  return [sum[0] / count, sum[1] / count, sum[2] / count];
+  return sum;
 }
 
 function farBlock(kind: TileKindId, region: RegionId, tx: number, ty: number): [number, number, number] {

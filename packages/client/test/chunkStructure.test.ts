@@ -57,13 +57,13 @@ test('a top sink takes the evenly lit tops and leaves every other face to the me
   for (let at = 0; at < taken.length; at += 2) assert.equal(taken[at], 0x336699);
 });
 
-test('a chunk structure covers each sunk top with exactly one textured quad', () => {
+test('a chunk structure covers each sunk wall top with exactly one textured quad', () => {
   const structure = runPlan();
-  assert.ok(structure.tops);
+  assert.ok(structure.wallTops);
   let texelsUsed = 0;
-  for (let at = 3; at < structure.tops.data.length; at += 4) if (structure.tops.data[at] === 255) texelsUsed++;
-  const { width, height } = structure.tops;
-  const area = structure.floors.reduce((sum, floor) => sum + topArea(floor.tops, width, height), 0);
+  for (let at = 3; at < structure.wallTops.data.length; at += 4) if (structure.wallTops.data[at] === 255) texelsUsed++;
+  const { width, height } = structure.wallTops;
+  const area = structure.walls.reduce((sum, band) => sum + topArea(band.parts.layers.tops?.geometry ?? null, width, height), 0);
   assert.ok(area > 0);
   assert.equal(area, texelsUsed);
 });
@@ -73,13 +73,14 @@ test('a packed structure unpacks to the same geometry and bounds', () => {
   const { packed, transfer } = packStructure(structure);
   assert.ok(transfer.length > 0);
   const copy = unpackStructure(structuredClone(packed));
-  assert.equal(copy.floors.length, structure.floors.length);
-  structure.floors.forEach((floor, index) => {
-    const other = copy.floors[index]!;
-    assert.deepEqual([...(other.meshes.solid?.index?.array ?? [])], [...(floor.meshes.solid?.index?.array ?? [])]);
-    assert.deepEqual(other.meshes.solid?.boundingSphere?.radius, floor.meshes.solid?.boundingSphere?.radius);
-    assert.deepEqual([...(other.tops?.getAttribute('uv').array ?? [])], [...(floor.tops?.getAttribute('uv').array ?? [])]);
-  });
+  for (const layer of ['solid', 'emissive', 'glass'] as const) {
+    const [ours, theirs] = [structure.floor[layer], copy.floor[layer]];
+    assert.equal(theirs === null, ours === null, layer);
+    if (!ours || !theirs) continue;
+    assert.deepEqual([...(theirs.index?.array ?? [])], [...(ours.index?.array ?? [])]);
+    assert.deepEqual(Object.keys(theirs.attributes).sort(), Object.keys(ours.attributes).sort());
+    assert.deepEqual(theirs.boundingSphere?.radius, ours.boundingSphere?.radius);
+  }
   assert.deepEqual(copy.walls.map((band) => band.parts.count), structure.walls.map((band) => band.parts.count));
 });
 
