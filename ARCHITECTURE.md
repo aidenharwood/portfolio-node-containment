@@ -151,7 +151,7 @@ When a player clicks an NPC or object, `InteractionController.request` stores a 
 
 **The opening quest** (`content/meridian/quests/unitThirteen.ts`) walks a new operative from the red scanner at Block 12 through salvage, crafting, food, storage and contracts, then across the canal to Stillwater Works for the combat styles, study and a live containment, and back to scan in again.
 
-**Questlines** (`content/questlines.ts`) group quests for the journal. A questline is `main` (a chapter of a storyline, such as Induction or an act) or `side` (a run of related errands), and lists its quests in story order. Every quest belongs to exactly one questline of its own kind (`tutorial` and `main` quests in main questlines, `side` quests in side ones), which `findContentIssues` enforces. The journal shows Main storyline and Side quests sections, each split by questline, and folds away questlines that are finished. Add a new storyline or quest chain by adding a questline.
+**Questlines** (`MERIDIAN_QUESTLINES` in `content/meridian/quests/index.ts`) group quests for the journal. A questline is `main` (a chapter of the storyline) or `side` (a run of related errands), and lists its quests in story order. Every quest belongs to exactly one questline of its own kind (`tutorial` and `main` quests in main questlines, `side` quests in side ones), which `findContentIssues` enforces. The journal shows Main storyline and Side quests sections, each split by questline, and folds away questlines that are finished. Add a new storyline or quest chain by adding a questline.
 
 ### Combat
 
@@ -168,7 +168,7 @@ The pure rules live in `shared/src/combat/combatMath.ts`: attack profiles, hit c
 
 **Combat triangle:** melee beats ranged, ranged beats psionic, psionic beats melee. `COMBAT_STYLE_INFO` in `weapons.ts` gives each style its skill (Close Quarters, Marksmanship, Psionics), offence stat (Power, Accuracy, Focus), defence stat (Armor, Deflection, Cognitive Ward) and armour line (Bulwark, Skirmisher, Warden). A creature attack rolls against the player's defence for its style (`defenceAgainst`). A creature's optional `guard` names the line it fights like: `creatureDefence` raises its Defence against the styles that line resists and lowers it against the style that beats it, and `weaknessOf` derives the weakness that study exploits. Creatures without a guard are neutral.
 
-Creatures are content (`content/creatures.ts`) placed through `DistrictDefinition.creatures`. Consumables are `item.consumable`. Quests use `defeat` and `useItem` objectives.
+Creatures are content (`content/meridian/creatures.ts`) placed through `DistrictDefinition.creatures`. Consumables are `item.consumable`. Quests use `defeat` and `useItem` objectives.
 
 **Footprints:** a creature's `size` is 1 or 2 (`shared/src/world/footprint.ts`), and its `position` is the north-west tile of its footprint.
 
@@ -278,7 +278,7 @@ Each `LevelInstance` holds a `groundItems` map. `GroundItemController` creates t
   - `GatheringSource` and `gatherChance`;
   - `RecipeDefinition`, `craftingBlocker`, `craftOnce` and `STATION_INFO`;
   - `tierForLevel`, which maps a skill level to a world tier (1, 5, 8, 12, 16, 20, 25, 30 and 35 start tiers 1–9).
-- **Content:** a resource node is a world object whose interaction carries `gather`. A station is a world object whose interaction runs the `openCrafting` effect. Recipes live in `content/recipes.ts`, keyed `station:output`.
+- **Content:** a resource node is a world object whose interaction carries `gather`. A station is a world object whose interaction runs the `openCrafting` effect. Recipes live in `content/catalog/items.ts`, keyed `station:output`.
 - **Server:**
   - `GatheringController` and `CraftingController` drive a repeating `player.activity` on the tick.
   - Walking, interacting, teleporting or leaving cancels it.
@@ -302,15 +302,14 @@ The tram network is content: **stations** (a district, the area that counts as t
 
 ### Multi-tile assemblies
 
-Anything bigger than one tile, such as a tram car or a bridge, is an **assembly** (`shared/src/world/assemblies.ts`, content in `content/assemblies.ts`). It is a grid of single-tile pieces, and each piece is an ordinary world object with its own voxel model, built so its edges meet its neighbours exactly.
+Anything bigger than one tile, such as a tram car or a bridge, is an **assembly** (`shared/src/world/assemblies.ts`; the tram car is in `content/catalog/transit.ts`). It is a grid of single-tile pieces, and each piece is an ordinary world object with its own model, built so its edges meet its neighbours exactly.
 
 - **Definition:** `pieces` maps one character to `{ objectId, turns }`, and `layout` draws the grid in rows like a district map, with a space for an empty cell. `turns` rotates a piece by quarter turns, so one model covers both sides of a symmetric object (the far side of a tram car is the near side turned twice). Pieces that are mirror images, like the two noses of a tram car, need two models.
 - **Stretching:** `stretchRow` names a row that repeats `span` times when placed, so one bridge or catwalk definition fits any gap.
 - **Placement:** a district lists `assemblies: [{ instanceId, assemblyId, position, facing, span }]`. `position` is the top-left tile of the placed (rotated) footprint. `resolveLevel` expands each one into object placements with instance ids `<instanceId>/<column>,<row>`, so the server, the client and the integrity checks only ever see single-tile objects.
-- **Installations:** crafting stations, lifts, rifts, the Knock and double doors are installations (`content/installations.ts`): an existing core object grown into an assembly with the same id. Each kind draws a layout around `C`, the core, and names its other pieces. `buildInstallations` derives a piece object per part that copies the core's name, interactions and door and `countsAs` the core, or a walkable floor piece with no interactions (aprons, scars). Districts place one with `install(instanceId, coreId, coreTile, facing)`, so the core keeps its tile and the rest grows to the sides and front. Door state, passage access and quest objectives all key on the core (`doorKeyOf`, `countsAs`), so both leaves of a double door open together. On the client every piece of an assembly shares one seed, so animations stay in phase, and a door group slides as one when you are near any leaf.
 - **Decks:** a world object with `deck: true` makes its tile walkable even over a gap (void or coolant). Bridges and catwalks are built from decks. Every walkability grid comes from `createObjectWalkabilityGrid`, which applies blocking objects and decks together.
 - **Floor scatter:** `render/world/floorScatter.ts` sprinkles pebbles, grit, flakes, bolts, leaves and tufts over floor tiles per chunk, seeded by tile so it never changes, to break up flat textures. Tiles holding an object are left clear. Scatter dithers out between 26 and 38 tiles from the camera, where each piece would shrink to a twinkling pixel. Beside another cover, a tile spills some of its neighbour's pieces towards it, and pieces follow the ground's slope.
-- **Litter:** floor clutter (`content/litterObjects.ts`, including rubble and gravel piles) is ordinary objects with `blocksMovement: false` and no interactions. Objects without interactions are never picked, so clicks fall through to the tile underneath. The `cable-run` assembly stretches litter across several tiles.
+- **Litter:** floor clutter is ordinary objects with `blocksMovement: false` and no interactions. Objects without interactions are never picked, so clicks fall through to the tile underneath. The `cable-run` assembly stretches litter across several tiles.
 - **Integrity:** `findAssemblyIssues` checks that each layout is rectangular, uses only known pieces and objects, and has a valid stretch row, and that every placement names a known assembly with a sensible span. Expanded pieces count towards the "two objects share a tile" check.
 
 ### Personal storage
@@ -337,7 +336,7 @@ Anything bigger than one tile, such as a tram car or a bridge, is an **assembly*
 
 ### Economy
 
-`shared/src/economy/shop.ts` holds the pure buy and sell rules (`purchase`, `sale`, `sellPrice`). Shops are content (`content/shops.ts`), and an NPC gets a "Trade" action through `shopId`. Dialogue can open a shop with the `openShop` effect. `ShopController` holds one session per player, checks that the keeper is still close by, and closes the session when the player walks or teleports.
+`shared/src/economy/shop.ts` holds the pure buy and sell rules (`purchase`, `sale`, `sellPrice`). Shops are content (`content/meridian/shops.ts`), and an NPC gets a "Trade" action through `shopId`. Dialogue can open a shop with the `openShop` effect. `ShopController` holds one session per player, checks that the keeper is still close by, and closes the session when the player walks or teleports.
 
 ### Market
 
