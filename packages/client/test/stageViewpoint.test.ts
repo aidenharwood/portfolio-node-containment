@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { GAME_CONTENT, type TilePoint } from '@containment/shared';
-import { viewpointFor, VIEW_DISTANCE, type Viewpoint } from '../src/render/stage/viewpoint.ts';
+import { openToCamera, viewpointFor, VIEW_DISTANCE, type Viewpoint } from '../src/render/stage/viewpoint.ts';
 import { zoneOfLevel } from '../src/state/levelZone.ts';
 import type { ActiveZone } from '../src/state/worldState.ts';
 import { openField } from './support/fields.ts';
@@ -10,7 +10,7 @@ const STEP = 0.25;
 
 function clearToCamera(zone: ActiveZone, { tile, yaw, distance }: Viewpoint): boolean {
   for (let along = 0; along <= distance; along += STEP) {
-    if (!zone.grid.isWalkable({ x: Math.round(tile.x + Math.sin(yaw) * along), y: Math.round(tile.y + Math.cos(yaw) * along) })) return false;
+    if (!openToCamera(zone, { x: Math.round(tile.x + Math.sin(yaw) * along), y: Math.round(tile.y + Math.cos(yaw) * along) })) return false;
   }
   return true;
 }
@@ -26,6 +26,15 @@ describe('where the stage camera stands', () => {
   test('the camera never stands past the edge of the level', () => {
     const { content, zone } = openField(40, 40);
     for (const at of [{ x: 0, y: 0 }, { x: 39, y: 39 }, { x: 0, y: 39 }]) assert.ok(clearToCamera(zone, viewpointFor(zone, content, at)));
+  });
+
+  test('the camera may hang over a railing on a storey, never over the edge of the street', () => {
+    const [street, roof] = ['floodline', 'floodline-5'].map((id) => zoneOfLevel(GAME_CONTENT, GAME_CONTENT.levels.get(id)!)) as [ActiveZone, ActiveZone];
+    const [parapet, wall] = [{ x: 78, y: 28 }, { x: 85, y: 27 }];
+    assert.equal(roof.layout.tileAt(parapet), 'barrier');
+    assert.ok(openToCamera(roof, parapet));
+    assert.ok(!openToCamera(roof, wall));
+    assert.ok(!openToCamera(street, parapet));
   });
 
   test('a recruit is seen at the opening scanner, from clear ground', () => {

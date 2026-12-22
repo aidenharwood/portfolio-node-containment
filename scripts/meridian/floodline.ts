@@ -1,8 +1,11 @@
 import { ARRIVAL, FLOODLINE, FLOODLINE_ROUTES, HEADHOUSE } from '../../packages/shared/src/content/meridian/places.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
-import { BLOCK_TWELVE, BLOCK_TWELVE_STOREYS } from './blockTwelve.ts';
-import { raise } from './building.ts';
+import { BLOCK_TWELVE } from './blockTwelve.ts';
+import { raise, type BuildingPlan } from './building.ts';
 import { drawing, type Drawing } from './drawing.ts';
+import { WEST_BANK } from './westBank.ts';
+
+const BUILDINGS: readonly BuildingPlan[] = [BLOCK_TWELVE, ...WEST_BANK];
 
 function drawGround({ paint }: Drawing): void {
   paint(3, 9, 43, 57, 'P');
@@ -12,7 +15,7 @@ function drawGround({ paint }: Drawing): void {
   paint(58, 61, 29, 7, '=');
   paint(5, 21, 40, 3, '^');
   paint(23, 16, 5, 49, '^');
-  paint(9, 21, 4, 39, '^');
+  paint(10, 46, 3, 10, '^');
   paint(10, 56, 35, 4, '^');
   paint(4, 43, 41, 3, '^');
   paint(37, 21, 7, 23, '%');
@@ -37,7 +40,7 @@ function drawBridges({ paint, put, scatter }: Drawing): void {
   }
 }
 
-function drawStation({ paint, put, person }: Drawing): void {
+function drawStation({ paint, put, scatter, person }: Drawing): void {
   paint(0, 7, 3, 2, 'T');
   paint(3, 7, 43, 2, 'T');
   paint(15, 5, 20, 11, 'C');
@@ -50,39 +53,53 @@ function drawStation({ paint, put, person }: Drawing): void {
   put('fl-guide', 29, 13);
   put('waypost', 23, 16);
   person('line-rae', 28, 16);
+  scatter('street-bench', [[17, 16], [19, 16]]);
+  put('litter-bin', 18, 16);
 }
 
 function drawTowers({ scatter }: Drawing): void {
-  scatter('fl-stack', [[5, 10], [36, 10], [5, 25], [4, 49], [14, 60], [31, 60], [55, 7], [84, 8], [75, 26], [63, 32], [81, 35], [55, 48]]);
-  scatter('fl-spire', [[4, 33], [30, 24], [39, 47], [14, 49], [55, 30], [78, 7], [77, 62]]);
-  scatter('fl-clinic', [[16, 16], [62, 25], [37, 52]]);
+  scatter('fl-stack', [[55, 7], [84, 8], [75, 26], [63, 32], [81, 35], [55, 48]]);
+  scatter('fl-spire', [[55, 30], [78, 7], [77, 62]]);
+  scatter('fl-clinic', [[62, 25]]);
+  scatter('fl-filter', [[40, 60]]);
 }
 
 function drawBlockTwelve({ paint, put, scatter, person }: Drawing): void {
   paint(14, 24, 14, 1, 'P');
   paint(14, 39, 16, 4, '.');
   paint(24, 41, 5, 1, '!');
-  paint(31, 34, 6, 6, '=');
   put('ration-terminal', 25, 39);
   put('service-line', 28, 40);
   person('dr-nia', 23, 42);
-  put('rig-shop', 31, 34);
-  person('tech-bo', 31, 41);
-  put('w1-furnace', 31, 39);
-  put('w1-press', 33, 39);
-  put('w1-synth', 35, 39);
   put('waypost', 28, 45);
   put('fl-gate', 32, 49);
-  put('fl-vend', 35, 49);
-  for (const x of [28, 31, 34]) {
-    paint(x, 30, 2, 3, '.');
-    scatter('w1-culture', [[x, 30], [x, 32]]);
-  }
-  person('logistics-uma', 19, 48);
-  put('w1-oven', 16, 48);
+  person('logistics-uma', 20, 48);
+  put('w1-oven', 15, 48);
   put('w1-locker', 21, 46);
   put('w1-orders', 23, 46);
   put('exchange-post', 25, 46);
+}
+
+function drawGardenYard({ paint, put, scatter }: Drawing): void {
+  paint(29, 24, 8, 7, ',');
+  for (const y of [25, 28]) {
+    paint(30, y, 6, 1, '.');
+    scatter('w1-culture', [[30, y], [32, y], [35, y]]);
+  }
+  scatter('overgrown-planter', [[29, 24], [36, 24]]);
+  put('street-bench', 28, 28, 'east');
+  put('burn-barrel', 33, 26);
+  put('fl-guide', 29, 30);
+}
+
+function drawRelayAlley({ put, scatter }: Drawing): void {
+  put('ac-unit', 11, 26, 'east');
+  put('cable-run', 11, 29, 'east');
+  put('wall-vent', 11, 32, 'east');
+  put('ac-unit', 11, 35, 'east');
+  scatter('fl-vend', [[13, 28]]);
+  scatter('trash-bags', [[11, 27], [13, 36]]);
+  put('blade-sign', 13, 31, 'west');
 }
 
 function drawScrapRow({ put, scatter, enemy }: Drawing): void {
@@ -107,9 +124,9 @@ function drawCanal({ scatter }: Drawing): void {
 function drawStreetLife({ put, scatter, person }: Drawing): void {
   scatter('fl-eel', [[17, 45], [64, 61]]);
   scatter('fl-cup', [[13, 19], [75, 39]]);
-  scatter('fl-bolt', [[5, 40], [37, 17]]);
-  scatter('fl-bike', [[15, 42], [29, 46], [31, 51], [34, 51], [32, 19], [7, 56], [64, 22], [80, 42], [32, 56], [56, 59], [6, 20]]);
-  scatter('fl-vend', [[18, 40], [4, 47], [38, 16], [29, 59], [54, 36], [80, 36], [16, 24], [13, 52], [77, 60]]);
+  scatter('fl-bolt', [[3, 41], [35, 17]]);
+  scatter('fl-bike', [[15, 42], [29, 46], [31, 51], [32, 19], [6, 56], [64, 22], [80, 42], [56, 59], [9, 20]]);
+  scatter('fl-vend', [[18, 40], [37, 20], [29, 59], [54, 36], [80, 36], [16, 24], [77, 60]]);
   put('dead-phone', 11, 38);
   person('courier-max', 13, 41);
   for (const [npc, stops] of Object.entries(FLOODLINE_ROUTES)) person(npc, stops[0]!.x, stops[0]!.y);
@@ -121,17 +138,14 @@ function drawRinseRow({ paint, put, scatter, person }: Drawing): void {
   paint(3, 75, 4, 2, '=');
   paint(11, 66, 10, 6, 'P');
   paint(18, 68, 5, 3, '=');
-  paint(4, 58, 6, 5, '.');
   paint(10, 60, 3, 7, '=');
   paint(13, 66, 4, 2, '.');
-  put('fl-wash', 5, 59);
   put('fl-patch', 13, 66);
   scatter('fl-rack', [[3, 66], [10, 71]]);
   put('fl-lint', 4, 75);
   put('fl-horn', 28, 70);
-  scatter('fl-guide', [[3, 62], [7, 70], [18, 69]]);
+  scatter('fl-guide', [[11, 65], [7, 70], [18, 69]]);
   put('w1-strip', 5, 74);
-  person('washer-mina', 7, 62);
   person('deckhand-dew', 27, 71);
   put('ferry', 24, 72);
   put('waypost', 23, 65);
@@ -173,11 +187,11 @@ function drawOutfall({ put, scatter, enemy }: Drawing): void {
 
 const LITTER: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
   'fl-guide': [
-    [14, 39], [21, 41], [30, 37], [37, 41], [21, 48], [29, 50], [15, 55], [23, 62], [30, 60], [8, 45], [5, 17], [22, 19], [37, 24],
+    [14, 39], [21, 41], [37, 41], [22, 48], [29, 50], [22, 57], [23, 62], [30, 60], [8, 45], [12, 18], [22, 19], [37, 24],
     [45, 28], [45, 37], [55, 27], [55, 40], [63, 40], [75, 38], [83, 21], [90, 31], [89, 48], [85, 58], [63, 55], [62, 65], [75, 52],
   ],
   'fl-waste': [
-    [82, 47], [80, 48], [79, 49], [86, 49], [67, 56], [68, 56], [74, 50], [41, 28], [38, 33], [43, 40], [55, 24], [63, 11], [81, 18], [57, 56], [68, 61], [4, 58], [38, 61],
+    [82, 47], [80, 48], [79, 49], [86, 49], [67, 56], [68, 56], [74, 50], [41, 28], [38, 33], [43, 40], [55, 24], [63, 11], [81, 18], [57, 56], [68, 61], [45, 57],
   ],
 };
 
@@ -185,7 +199,7 @@ const AMBIENCE: DistrictLayout['ambience'] = { darkness: 0.72, tint: '#80b4ef', 
 
 export function floodlineStorey(index: number): DistrictLayout {
   const plan = drawing(`${FLOODLINE}-${index + 1}`, 96, 80, { aloft: true });
-  raise(plan, BLOCK_TWELVE, BLOCK_TWELVE_STOREYS[index]!);
+  for (const building of BUILDINGS) if (building.floors[index]) raise(plan, building, index);
   return plan.finish({ name: 'Floodline', subtitle: `New Meridian · Level ${index + 1}`, anchors: {}, ambience: AMBIENCE });
 }
 
@@ -196,23 +210,25 @@ export function floodline(): DistrictLayout {
   drawStation(plan);
   drawTowers(plan);
   drawBlockTwelve(plan);
-  raise(plan, BLOCK_TWELVE, BLOCK_TWELVE_STOREYS[0]!);
+  drawGardenYard(plan);
+  drawRelayAlley(plan);
   drawScrapRow(plan);
   drawCanal(plan);
   drawStreetLife(plan);
   drawRinseRow(plan);
   drawStillwaterGate(plan);
   drawOutfall(plan);
+  for (const building of BUILDINGS) raise(plan, building, 0);
   for (const [object, spots] of Object.entries(LITTER)) plan.scatter(object, spots);
 
   plan.area('district', 'Floodline', { x: 0, y: 0, width: 96, height: 80 });
-  plan.area('plaza', 'Block 12', { x: 8, y: 33, width: 29, height: 22 });
+  plan.area('plaza', 'Block 12', { x: 10, y: 33, width: 27, height: 14 });
   plan.area('stacks', 'Scrap Row', { x: 37, y: 16, width: 9, height: 27 }, { safe: false });
   plan.area('boundary', 'Stillwater Works', { x: 62, y: 7, width: 19, height: 18 });
   plan.area('bank', 'Outfall', { x: 64, y: 47, width: 23, height: 14 }, { safe: false });
   plan.area('quay', 'Outfall Quay', { x: 58, y: 61, width: 29, height: 7 });
   plan.area('rinse-row', 'Rinse Row', { x: 2, y: 57, width: 19, height: 20 });
-  plan.area('pier', 'Riverbus', { x: 21, y: 62, width: 10, height: 14 });
+  plan.area('pier', 'Riverbus', { x: 21, y: 66, width: 10, height: 10 });
   plan.area('tram-terminal', 'Floodline Station', { x: 16, y: 6, width: 18, height: 9 });
   for (const offset of [21, 43]) plan.footbridge('district', 'west', offset);
 

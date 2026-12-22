@@ -1,4 +1,4 @@
-import type { GameContent, TilePoint } from '@containment/shared';
+import type { GameContent, TileKindId, TilePoint } from '@containment/shared';
 import type { ActiveZone } from '../../state/worldState.ts';
 
 export interface Viewpoint {
@@ -42,6 +42,11 @@ function landmarksAround(zone: ActiveZone, content: GameContent, at: TilePoint):
   });
 }
 
+const OPEN_AIR: ReadonlySet<TileKindId> = new Set(['void', 'fence', 'barrier']);
+
+export const openToCamera = ({ grid, layout, definition }: ActiveZone, point: TilePoint): boolean =>
+  grid.isWalkable(point) || (definition.definition.storey !== undefined && OPEN_AIR.has(layout.tileAt(point)));
+
 function clearRun(zone: ActiveZone, tile: TilePoint, yaw: number, reach: number): number {
   const [forwardX, forwardY] = [Math.sin(yaw), Math.cos(yaw)];
   const floor = zone.layout.heightAt(tile);
@@ -49,7 +54,7 @@ function clearRun(zone: ActiveZone, tile: TilePoint, yaw: number, reach: number)
     for (const shoulder of SHOULDERS) {
       const point = { x: Math.round(tile.x + forwardX * along + forwardY * shoulder), y: Math.round(tile.y + forwardY * along - forwardX * shoulder) };
       if (point.x === tile.x && point.y === tile.y) continue;
-      if (!zone.grid.isWalkable(point) || Math.abs(zone.layout.heightAt(point) - floor) > STEEPEST_STEP) return along - STRIDE;
+      if (!openToCamera(zone, point) || (zone.grid.isWalkable(point) && Math.abs(zone.layout.heightAt(point) - floor) > STEEPEST_STEP)) return along - STRIDE;
     }
   }
   return reach;

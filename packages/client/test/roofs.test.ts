@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WALL_TOP } from '../src/lowpoly/wallSet.ts';
-import { GAME_CONTENT, type ResolvedLevel, type WallMaterialId } from '@containment/shared';
+import { GAME_CONTENT, rectContains, type ResolvedLevel, type WallMaterialId } from '@containment/shared';
 import { BatchSheet } from '../src/render/world/batchSheet.ts';
 import { ownedLayoutOf, packStructure, planChunkStructure, unpackStructure } from '../src/render/world/chunkStructure.ts';
 import { decalsForLevel } from '../src/render/world/floorDecals.ts';
 import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
 import { layRoof, type RoofScope } from '../src/render/world/roofMesh.ts';
 import { blockAt, roofPlanOf, segmentHitsBox, storeysOver, type RoofBuilding } from '../src/render/world/roofs.ts';
+import { signOf } from '../src/render/world/signs.ts';
 import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
 import { Cast, planOf } from './support/rays.ts';
 import './support/cache.ts';
@@ -109,7 +110,7 @@ test('a segment meets a box only between its ends', () => {
   assert.ok(segmentHitsBox({ x: 0.5, y: 3, z: 0.5 }, { x: 0.5, y: 0.5, z: 0.5 }, box));
 });
 
-test('a chunk of the city carries one roof piece per building with no floor over it, through packing', () => {
+test('a chunk of the city carries one roof piece per building that has open sky or a name sign over it, through packing', () => {
   const city = GAME_CONTENT.levels.get('floodline') as ResolvedLevel;
   const layout = ownedLayoutOf(city, city.layout);
   const region = { x: 64, y: 0, width: 32, height: 32 };
@@ -117,7 +118,11 @@ test('a chunk of the city carries one roof piece per building with no floor over
   for (const step of plan.steps) step();
   const structure = plan.result();
   const standing = roofPlanOf(layout).buildingsIn(region);
-  const buildings = standing.filter(({ tiles }) => [...tiles].some((at) => storeysOver(layout, { x: at % layout.width, y: Math.floor(at / layout.width) }) === 0));
+  const isSigned = (building: RoofBuilding): boolean => {
+    const door = signOf(layout, building)?.door;
+    return door !== undefined && rectContains(region, door);
+  };
+  const buildings = standing.filter((building) => isSigned(building) || [...building.tiles].some((at) => storeysOver(layout, { x: at % layout.width, y: Math.floor(at / layout.width) }) === 0));
   assert.ok(buildings.length >= 1 && buildings.length < standing.length, `${buildings.length} of ${standing.length}`);
   assert.ok(structure.roofs);
   assert.equal(structure.roofs.pieces.length, buildings.length);

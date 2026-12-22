@@ -58,6 +58,7 @@ import { actionsForTarget, type ActionContext } from '../input/worldActions.ts';
 import { GameRenderer } from '../render/gameRenderer.ts';
 import type { ClickMarker, PickTarget } from '../render/pickTarget.ts';
 import { h, isTextEntry, replaceChildren, type Screen } from '../ui/dom.ts';
+import { placeName } from '../ui/placeName.ts';
 import { COMPACT_LANDSCAPE_QUERY, isCoarsePointer, isCompactLayout } from '../ui/viewport.ts';
 
 const FRAME_CAP_SLACK_MS = 2;
@@ -257,8 +258,9 @@ export function createGameScreen(app: AppNavigator): Screen {
     if (!district) return;
     const layerLabel = world.layer > 1 ? ` · Layer ${world.layer}` : '';
     const sector = world.currentSector();
-    const label = sector ? district.name + (sector.safe ? ' · Secure' : ' · Live threats') : district.subtitle;
-    replaceChildren(zoneBanner, h('p', { className: 'zone-subtitle' }, label + layerLabel), h('h2', { className: 'zone-name' }, sector?.name ?? district.name));
+    const place = placeName(sector?.name ?? district.name);
+    const label = sector ? (place.building ?? district.name) + (sector.safe ? ' · Secure' : ' · Live threats') : district.subtitle;
+    replaceChildren(zoneBanner, h('p', { className: 'zone-subtitle' }, label + layerLabel), h('h2', { className: 'zone-name' }, place.name));
     zoneBanner.classList.remove('visible');
     void zoneBanner.offsetWidth;
     zoneBanner.classList.add('visible');

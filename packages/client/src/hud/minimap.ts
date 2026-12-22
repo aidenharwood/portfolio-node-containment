@@ -1,6 +1,7 @@
 import { GAME_CONTENT, mapScenery, pointsOfInterest, storeyIndexOf, streetLevelOf, type Facing, type MapSceneryKind, type PointOfInterest, type TilePoint } from '@containment/shared';
 import type { WorldState } from '../state/worldState.ts';
-import { h } from '../ui/dom.ts';
+import { h, replaceChildren } from '../ui/dom.ts';
+import { placeName } from '../ui/placeName.ts';
 import type { ClickTone } from './clickIndicator.ts';
 import { MAP_CYAN, MAP_PINK, MAP_TILES } from './mapPalette.ts';
 import { settingsIcon } from './panelIcons.ts';
@@ -116,7 +117,10 @@ export class Minimap {
 
   refreshTitle(): void {
     const name = this.world.currentSector()?.name ?? this.world.currentDistrict()?.name ?? this.world.zone?.definition.name ?? '';
-    this.title.textContent = this.world.layer > 1 ? `${name} · L${this.world.layer}` : name;
+    const place = placeName(name);
+    const shown = this.world.layer > 1 ? `${place.name} · L${this.world.layer}` : place.name;
+    replaceChildren(this.title, ...(place.building ? [h('small', {}, place.building)] : []), shown);
+    this.title.title = name;
   }
 
   setDestination(tile: TilePoint, tone: ClickTone): void {

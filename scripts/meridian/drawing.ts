@@ -1,6 +1,6 @@
 import type { DressingTheme } from '../../packages/shared/src/content/prefabs/types.ts';
 import { FLOODLINE } from '../../packages/shared/src/content/meridian/places.ts';
-import type { Facing, TileRect } from '../../packages/shared/src/world/geometry.ts';
+import { rectContains, type Facing, type TileRect } from '../../packages/shared/src/world/geometry.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
 import { MAP_LEGEND, type TileKindId } from '../../packages/shared/src/world/tiles.ts';
 
@@ -45,6 +45,7 @@ export function drawing(id: string, width: number, height: number, { aloft = fal
   const objects: DistrictLayout['objects'] = [];
   const npcs: DistrictLayout['npcs'] = [];
   const creatures: DistrictLayout['creatures'] = [];
+  const rooms: TileRect[] = [];
 
   const paint: Drawing['paint'] = (x, y, wide, tall, tile) => {
     for (let row = y; row < y + tall; row++) ground[row]!.fill(tile, x, x + wide);
@@ -54,13 +55,15 @@ export function drawing(id: string, width: number, height: number, { aloft = fal
     objects.push({ id: `${id}-${object}-${x}-${y}`, object, at: { x, y }, ...(facing ? { facing } : {}) });
   };
 
+  const needed = (x: number, y: number): boolean => ground[y]![x] !== VOID || rooms.some((rect) => rectContains(rect, { x, y }));
+
   const groundRuns = (): DistrictLayout['steps'] =>
     ground.flatMap((row, y) => {
       const runs: DistrictLayout['steps'] = [];
       for (let x = 0; x < width; ) {
         let end = x + 1;
-        while (end < width && row[end] === row[x]) end++;
-        if (row[x] !== VOID) runs.push({ kind: 'patch', rect: { x, y, width: end - x, height: 1 }, tile: MAP_LEGEND[row[x]!]! });
+        while (end < width && row[end] === row[x] && needed(end, y) === needed(x, y)) end++;
+        if (needed(x, y)) runs.push({ kind: 'patch', rect: { x, y, width: end - x, height: 1 }, tile: MAP_LEGEND[row[x]!]! });
         x = end;
       }
       return runs;
@@ -78,6 +81,7 @@ export function drawing(id: string, width: number, height: number, { aloft = fal
       dressing[room] = { theme, people: 0 };
     },
     room: (room, rect, { floor, theme, also, name, safe = true }) => {
+      rooms.push(rect);
       steps.push({ kind: 'room', id: room, rect, floor, shape: 'rect' });
       if (name) areas.push({ room, name, safe });
       dressing[room] = { theme, ...(also ? { also: [...also] } : {}), people: 0 };

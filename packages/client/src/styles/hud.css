@@ -261,6 +261,25 @@
   color: var(--color-text-bright);
 }
 
+.minimap-title:has(small) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  margin-block: -4px;
+}
+
+.minimap-title:has(small)::before {
+  grid-row: span 2;
+}
+
+.minimap-title small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 600 var(--text-small) / 1.1 var(--font-body);
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
 .minimap-title::before,
 .side-panel-heading::before {
   content: '';

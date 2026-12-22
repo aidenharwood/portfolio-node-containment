@@ -24,13 +24,13 @@ const BUILDINGS: readonly WorldObjectDefinition[] = [
     interactions: [read('Public warning system. Alert history for the past six hours has been redacted.', 'Read display')],
   }),
   fixture({
-    id: 'fl-clinic', model: 'medBay', name: 'Trauma kiosk', size: [6, 4],
+    id: 'fl-clinic', model: 'traumaDesk', name: 'Trauma desk', size: [2, 1], homes: ['medical'],
     examine: 'MCorp will replace your organs on credit. The small print includes a repossession clause.',
     light: { color: '#18faff', radius: 7, intensity: 1.2 },
     interactions: [trade('med-kiosk'), read('MCorp will replace your organs on credit. The small print includes a repossession clause.', 'Read display')],
   }),
   fixture({
-    id: 'rig-shop', model: 'rigShop', name: 'Bo’s Rig Lab', size: [6, 4],
+    id: 'rig-shop', model: 'rigCounter', name: 'Bo’s bench', size: [2, 1], homes: ['works', 'shop'],
     examine: 'An independent garage licensed for military prosthetics. Someone has painted over the MCorp logo.',
     light: { color: '#ff7526', radius: 7, intensity: 1.2 },
     interactions: [trade('rig-lab'), read('An independent garage licensed for military prosthetics. Someone has painted over the MCorp logo.', 'Read display')],
@@ -54,7 +54,7 @@ const BUILDINGS: readonly WorldObjectDefinition[] = [
     interactions: [trade('bolt-exchange')],
   }),
   fixture({
-    id: 'fl-wash', model: 'coinWash', name: 'Rinse Row laundry', size: [5, 3],
+    id: 'fl-wash', model: 'bigDrum', name: 'The big drum', size: [2, 2], homes: ['wet'],
     examine: 'WASH · MCorp industrial delousing. A wet coat hangs in mid-air behind the glass.',
     light: { color: '#ff438d', radius: 6, intensity: 1.15 },
     interactions: [read('TAP. TAP. Two sharp knocks against the glass. The coat holds its breath, waiting for an answer from the pier.', 'Listen')],
@@ -79,6 +79,16 @@ const BUILDINGS: readonly WorldObjectDefinition[] = [
 ];
 
 const TENANTS = 'Thirteen leases. Twelve are in twelve hands. The last one is in yours, dated the night you arrived.';
+
+const INSIDE: readonly WorldObjectDefinition[] = [
+  { ...fixture({ id: 'server-rack', model: 'serverRack', name: 'Billing rack', homes: ['works', 'office', 'lab'], examine: 'Every light is a household. A red one has just gone out.' }), furnishing: { mount: 'free', homes: ['works', 'office', 'lab'], inRows: true } },
+  fixture({ id: 'roof-mast', model: 'uplinkMast', name: 'Uplink mast', size: [2, 2], homes: ['street', 'garden', 'works'], examine: 'Three dishes. Two point at the sky. One points straight down.', light: { color: '#ff3048', radius: 6, intensity: 0.9 } }),
+  fixture({ id: 'water-tank', model: 'waterTank', name: 'Rooftop tank', size: [2, 2], homes: ['street', 'garden', 'works'], examine: 'MCorp fills it at three in the morning. The meter starts running at two.' }),
+  { ...fixture({ id: 'capsule-bunk', model: 'capsuleBunk', name: 'Sleeping capsules', size: [2, 1], homes: ['home'], examine: 'Two berths, one curtain and a card slot. The pillow is still warm.' }), furnishing: { mount: 'backed', homes: ['home'], inRows: true } },
+  { ...fixture({ id: 'turnstile', model: 'turnstile', name: 'Turnstile', homes: ['civic', 'works'], examine: 'It counts people in and people out. The totals have not matched since spring.' }), furnishing: { mount: 'free', homes: ['civic', 'works'], inRows: true } },
+  fixture({ id: 'boiler', model: 'boiler', name: 'Steam boiler', size: [2, 2], homes: ['wet', 'works'], examine: 'Hot enough to scald paint. Something inside is humming in tune.', light: { color: '#ff8a3a', radius: 4, intensity: 0.8, flicker: true } }),
+  fixture({ id: 'pigeon-loft', model: 'pigeonLoft', name: 'Relay loft', size: [2, 1], homes: ['street', 'garden'], examine: 'Relay pigeons nest here. Each one carries a chip somebody else is looking for.' }),
+];
 
 const STREET: readonly WorldObjectDefinition[] = [
   fixture({
@@ -240,14 +250,14 @@ const WATERWORKS: readonly WorldObjectDefinition[] = [
 ];
 
 const WORKBENCHES: readonly WorldObjectDefinition[] = [
-  fixture({ id: 'w1-press', model: 'stillwaterPress', name: 'Fabricator', examine: 'A servo press extrudes field equipment from reclaimed plating.', interactions: [{ verb: 'Assemble', effects: [{ type: 'openCrafting', station: 'fabricator' }] }] }),
-  fixture({ id: 'w1-furnace', model: 'stillwaterFurnace', name: 'Refinery', examine: 'An induction coil inside a ceramic blast shield.', interactions: [{ verb: 'Refine', effects: [{ type: 'openCrafting', station: 'refinery' }] }] }),
-  fixture({ id: 'w1-synth', model: 'stillwaterSynth', name: 'Synthesiser', examine: 'A sterile mixing chamber with a single-use hypodermic feed.', interactions: [{ verb: 'Synthesise', effects: [{ type: 'openCrafting', station: 'synthesiser' }] }] }),
+  fixture({ id: 'w1-press', model: 'stillwaterPress', name: 'Fabricator', homes: ['street', 'works', 'shop'], examine: 'A servo press extrudes field equipment from reclaimed plating.', interactions: [{ verb: 'Assemble', effects: [{ type: 'openCrafting', station: 'fabricator' }] }] }),
+  fixture({ id: 'w1-furnace', model: 'stillwaterFurnace', name: 'Refinery', homes: ['street', 'works', 'shop'], examine: 'An induction coil inside a ceramic blast shield.', interactions: [{ verb: 'Refine', effects: [{ type: 'openCrafting', station: 'refinery' }] }] }),
+  fixture({ id: 'w1-synth', model: 'stillwaterSynth', name: 'Synthesiser', homes: ['street', 'works', 'shop'], examine: 'A sterile mixing chamber with a single-use hypodermic feed.', interactions: [{ verb: 'Synthesise', effects: [{ type: 'openCrafting', station: 'synthesiser' }] }] }),
   fixture({ id: 'w1-oven', model: 'stillwaterOven', name: 'Field cooker', homes: ['street', 'home', 'canteen', 'shop'], examine: 'A compact flash smoker in a shielded housing.', interactions: [{ verb: 'Cook', effects: [{ type: 'openCrafting', station: 'cooker' }] }] }),
   fixture({ id: 'w1-locker', model: 'stillwaterLocker', name: 'Storage locker', examine: 'Your credentials work at every MCorp locker.', interactions: LOCKER_SERVICE }),
   fixture({ id: 'w1-orders', model: 'stillwaterOrders', name: 'Contract terminal', homes: ['street', 'civic'], examine: 'Incident reports and open bounties from the surface.', interactions: CONTRACT_SERVICE }),
 ];
 
-export const FLOODLINE_OBJECTS: readonly WorldObjectDefinition[] = [...BUILDINGS, ...STREET, ...WATERWORKS, ...WORKBENCHES];
+export const FLOODLINE_OBJECTS: readonly WorldObjectDefinition[] = [...BUILDINGS, ...INSIDE, ...STREET, ...WATERWORKS, ...WORKBENCHES];
 
 export const FLOODLINE_SIGNATURES = ['w1-strip', 'ration-terminal', 'w1-airlock', 'fl-stack', 'waypost'] as const;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GAME_CONTENT, type ResolvedLevel } from '@containment/shared';
+import { GAME_CONTENT, rectContains, type ResolvedLevel } from '@containment/shared';
 import './support/cache.ts';
 import { library } from '../src/cache/library.ts';
 import { BatchSheet } from '../src/render/world/batchSheet.ts';
@@ -27,7 +27,11 @@ const litRoof = (layout: OwnedLayout, building: RoofBuilding): ArrayLike<number>
 };
 
 test('every building with a name carries it over its street door', () => {
-  assert.deepEqual(signed.map(({ sign }) => sign.text).sort(), ['BLOCK 12', 'FLOODLINE STATION', 'THE SPILL']);
+  const buildings = roofPlanOf(street).buildingsIn(everywhere(street));
+  const named = buildings.filter(({ bounds }) => city.areas.some(({ rect }) => rectContains(bounds, rect) && rectContains(bounds, { x: rect.x + rect.width - 1, y: rect.y + rect.height - 1 })));
+  assert.deepEqual(signed.map(({ building }) => building.id), named.map(({ id }) => id));
+  const texts = signed.map(({ sign }) => sign.text);
+  for (const text of ['BLOCK 12', 'BO’S RIG LAB', 'FLOODLINE STATION', 'MCORP RELAY', 'THE SPILL']) assert.ok(texts.includes(text), `${text} is not among ${texts.join(', ')}`);
   for (const { sign } of signed) assert.equal(street.tileAt(sign.door), 'door', sign.text);
 });
 
