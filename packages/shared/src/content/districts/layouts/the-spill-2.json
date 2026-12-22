@@ -323,14 +323,14 @@
     { "id": "the-spill-2-sofa-8-39", "object": "sofa", "at": { "x": 8, "y": 39 }, "facing": "north" },
     { "id": "the-spill-2-candle-stand-10-39", "object": "candle-stand", "at": { "x": 10, "y": 39 } },
     { "id": "the-spill-2-stairs-down-21-48", "object": "stairs-down", "at": { "x": 21, "y": 48 }, "facing": "east" },
-    { "id": "the-spill-2-cable-drum-25-48", "object": "cable-drum", "at": { "x": 25, "y": 48 } },
+    { "id": "the-spill-2-lock-gear-25-48", "object": "lock-gear", "at": { "x": 25, "y": 48 } },
     { "id": "the-spill-2-crate-stack-26-48", "object": "crate-stack", "at": { "x": 26, "y": 48 } },
-    { "id": "the-spill-2-cable-drum-27-48", "object": "cable-drum", "at": { "x": 27, "y": 48 } },
+    { "id": "the-spill-2-lock-gear-27-48", "object": "lock-gear", "at": { "x": 27, "y": 48 } },
     { "id": "the-spill-2-crate-stack-21-51", "object": "crate-stack", "at": { "x": 21, "y": 51 } },
     { "id": "the-spill-2-barricade-27-51", "object": "barricade", "at": { "x": 27, "y": 51 } },
     { "id": "the-spill-2-crate-stack-21-52", "object": "crate-stack", "at": { "x": 21, "y": 52 } },
     { "id": "the-spill-2-crate-stack-22-52", "object": "crate-stack", "at": { "x": 22, "y": 52 } },
-    { "id": "the-spill-2-cable-drum-25-52", "object": "cable-drum", "at": { "x": 25, "y": 52 } },
+    { "id": "the-spill-2-lock-gear-25-52", "object": "lock-gear", "at": { "x": 25, "y": 52 } },
     { "id": "the-spill-2-crate-stack-27-52", "object": "crate-stack", "at": { "x": 27, "y": 52 } },
     { "id": "the-spill-2-stairs-35-52", "object": "stairs", "at": { "x": 35, "y": 52 }, "facing": "east" },
     { "id": "the-spill-2-arcade-cabinet-35-49", "object": "arcade-cabinet", "at": { "x": 35, "y": 49 }, "facing": "south" },
@@ -370,9 +370,11 @@
     { "id": "tenant-vesper", "npc": "tenant-vesper", "at": { "x": 39, "y": 50 } }
   ],
   "creatures": [
-    { "id": "the-spill-2-drill-sentry-26-50", "creature": "drill-sentry", "at": { "x": 26, "y": 50 } },
-    { "id": "the-spill-2-plated-drone-52-54", "creature": "plated-drone", "at": { "x": 52, "y": 54 } },
-    { "id": "the-spill-2-training-drone-20-62", "creature": "training-drone", "at": { "x": 20, "y": 62 } }
+    { "id": "the-spill-2-cable-mite-25-51", "creature": "cable-mite", "at": { "x": 25, "y": 51 } },
+    { "id": "the-spill-2-arrears-frame-51-49", "creature": "arrears-frame", "at": { "x": 51, "y": 49 } },
+    { "id": "the-spill-2-arrears-frame-52-54", "creature": "arrears-frame", "at": { "x": 52, "y": 54 } },
+    { "id": "the-spill-2-sim-ghost-20-62", "creature": "sim-ghost", "at": { "x": 20, "y": 62 } },
+    { "id": "the-spill-2-sim-ghost-19-64", "creature": "sim-ghost", "at": { "x": 19, "y": 64 } }
   ],
   "lights": [
     { "at": { "x": 48, "y": 14 }, "radius": 6, "color": "#a8ffe0", "intensity": 1 },

@@ -208,13 +208,19 @@
   "assemblies": [],
   "npcs": [],
   "creatures": [
+    { "id": "the-spill-4-patch-jay-51-13", "creature": "patch-jay", "at": { "x": 51, "y": 13 } },
     { "id": "the-spill-4-patch-jay-48-15", "creature": "patch-jay", "at": { "x": 48, "y": 15 } },
-    { "id": "the-spill-4-c4-orderly-12-13", "creature": "c4-orderly", "at": { "x": 12, "y": 13 } },
-    { "id": "the-spill-4-c4-orderly-8-16", "creature": "c4-orderly", "at": { "x": 8, "y": 16 } },
-    { "id": "the-spill-4-wire-crawler-22-29", "creature": "wire-crawler", "at": { "x": 22, "y": 29 } },
-    { "id": "the-spill-4-wire-crawler-26-32", "creature": "wire-crawler", "at": { "x": 26, "y": 32 } },
-    { "id": "the-spill-4-patch-jay-40-31", "creature": "patch-jay", "at": { "x": 40, "y": 31 } },
-    { "id": "the-spill-4-wire-crawler-52-28", "creature": "wire-crawler", "at": { "x": 52, "y": 28 } }
+    { "id": "the-spill-4-night-porter-12-13", "creature": "night-porter", "at": { "x": 12, "y": 13 } },
+    { "id": "the-spill-4-night-porter-8-16", "creature": "night-porter", "at": { "x": 8, "y": 16 } },
+    { "id": "the-spill-4-night-porter-11-16", "creature": "night-porter", "at": { "x": 11, "y": 16 } },
+    { "id": "the-spill-4-duct-rat-22-29", "creature": "duct-rat", "at": { "x": 22, "y": 29 } },
+    { "id": "the-spill-4-duct-rat-26-30", "creature": "duct-rat", "at": { "x": 26, "y": 30 } },
+    { "id": "the-spill-4-duct-rat-21-32", "creature": "duct-rat", "at": { "x": 21, "y": 32 } },
+    { "id": "the-spill-4-duct-rat-26-32", "creature": "duct-rat", "at": { "x": 26, "y": 32 } },
+    { "id": "the-spill-4-lamp-moth-38-27", "creature": "lamp-moth", "at": { "x": 38, "y": 27 } },
+    { "id": "the-spill-4-lamp-moth-40-31", "creature": "lamp-moth", "at": { "x": 40, "y": 31 } },
+    { "id": "the-spill-4-bailiff-52-28", "creature": "bailiff", "at": { "x": 52, "y": 28 } },
+    { "id": "the-spill-4-bailiff-51-33", "creature": "bailiff", "at": { "x": 51, "y": 33 } }
   ],
   "lights": [
     { "at": { "x": 10, "y": 13 }, "radius": 4.5, "color": "#ff6a4a", "intensity": 0.55 },

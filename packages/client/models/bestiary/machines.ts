@@ -1,47 +1,7 @@
-import type { ModelBuilder } from '../kit/builder.ts';
 import type { Point } from '../../src/lowpoly/model.ts';
-import { barrel, decal, disc, panelAt, patch, plate, ribbon, slabLook, stencil, symbol, type Finish, type Outline, type Panel } from '../kit/hardware.ts';
-import { creature, crisp, cube, each, ease, FULL, gem, knock, limb, loft, over, shine, strideAt, tint, turning, wave, type Act } from './kit.ts';
-
-const METAL = {
-  white: tint('#c9ced0'),
-  whiteLight: tint('#e6e9ea'),
-  whiteDeep: tint('#8b949a'),
-  navy: tint('#34456b'),
-  navyLight: tint('#5068a0'),
-  navyDeep: tint('#1c2742'),
-  black: tint('#1a1e25'),
-  blackLight: tint('#363d48'),
-  blackDeep: tint('#0d1015'),
-  steel: tint('#66717b'),
-  steelLight: tint('#97a2ab'),
-  amber: tint('#dd8420'),
-  amberDeep: tint('#8d4d12'),
-  red: shine('#ff3344'),
-  yellow: shine('#ffd53a'),
-  cyan: shine('#3fe4ff'),
-  pink: shine('#ff5edc'),
-  pinkPale: shine('#ffc0f2'),
-  ink: tint('#252b33'),
-  hose: tint('#20242b'),
-};
-
-const finish = (face: keyof typeof METAL, top: keyof typeof METAL, under: keyof typeof METAL, side: keyof typeof METAL): Finish => ({ face: METAL[face], top: METAL[top], under: METAL[under], side: METAL[side] });
-const WHITE = finish('white', 'whiteLight', 'whiteDeep', 'whiteDeep');
-const NAVY = finish('navy', 'navyLight', 'navyDeep', 'navyDeep');
-const BLACK = finish('black', 'blackLight', 'blackDeep', 'blackDeep');
-const GREY = finish('steel', 'steelLight', 'blackLight', 'blackLight');
-const plated = (look: Finish) => ({ face: look.face, side: look.side, bevel: (facing: Point) => (facing[1] > 0.4 ? look.top : facing[1] < -0.4 ? look.under : look.face) });
-
-const hazard = (b: ModelBuilder, panel: Panel, [wide, tall]: readonly [number, number], count: number, lift = 0.4): void => {
-  patch(b, panel, [0, 0], [wide, tall], METAL.ink, lift);
-  const pitch = wide / count;
-  for (let index = 0; index < count; index++) {
-    const left = -wide / 2 + index * pitch;
-    const stripe: Outline = [[left, -tall / 2], [left + pitch * 0.5, -tall / 2], [left + pitch, tall / 2], [left + pitch * 0.5, tall / 2]];
-    decal(b, panel, stripe, over(METAL.amber, 2), lift);
-  }
-};
+import { barrel, decal, disc, panelAt, patch, plate, ribbon, slabLook, stencil, symbol } from '../kit/hardware.ts';
+import { BLACK, GREY, hazard, METAL, NAVY, plated, WHITE } from './plates.ts';
+import { creature, crisp, cube, each, ease, FULL, gem, knock, limb, loft, over, strideAt, turning, wave, type Act } from './kit.ts';
 
 const FEET = ['fl', 'fr', 'bl', 'br'] as const;
 type Foot = (typeof FEET)[number];

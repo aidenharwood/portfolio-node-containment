@@ -1,7 +1,6 @@
 import type { EquipmentSlot } from '@containment/shared';
 import type { Point } from '../../src/lowpoly/model.ts';
 import { JOINT } from '../../src/lowpoly/joints.ts';
-import { HEADS } from './body.ts';
 import type { ModelBuilder } from '../kit/builder.ts';
 import { block, FRAME, METAL, mount, OUTWARD, PALE, prism, SHELL, toneBy, turned } from './cladding.ts';
 import type { Covered } from '../../src/lowpoly/wearing.ts';
@@ -22,16 +21,15 @@ interface Drape {
   readonly hem: readonly number[];
   readonly tones: readonly GearTone[];
   readonly border: GearTone;
-  readonly emblem?: 'star' | 'bolt' | 'eye' | 'heart' | 'wedges' | 'trefoil' | 'mcorp' | 'ring';
+  readonly emblem?: 'star' | 'bolt' | 'eye' | 'heart' | 'wedges' | 'trefoil' | 'ring';
   readonly eyes?: boolean;
-  readonly spikes?: boolean;
 }
 
 const DROP = [188, 172, 146, 116] as const;
 const PLEAT = 1.7;
 const CLEAR = { yoke: -19, back: -23.5 } as const;
 
-function drape({ hem, tones, border, emblem, eyes = false, spikes = false }: Drape): Build {
+function drape({ hem, tones, border, emblem, eyes = false }: Drape): Build {
   return (b, body) => {
     const slim = body.physique === 'female' ? 0.88 : 1;
     const columns = hem.length;
@@ -62,7 +60,6 @@ function drape({ hem, tones, border, emblem, eyes = false, spikes = false }: Dra
         prism(b, [[[8, 186, -15], [27 * slim, 184, -13], [30 * slim, 186, 4], [10, 189, 6]], [[8, 192, -13], [25 * slim, 191, -11], [27 * slim, 192, 3], [10, 195, 5]]], toneBy(SHELL), [null, 'light']);
         const clasp = mount(b, panelAt([side === 1 ? 12 : 12, 186, 9], AHEAD), [0, 0], [6, 6], 2, 0.8, METAL);
         patch(b, clasp, [0, 0], [3, 3], gearPaint('glow'), 0.4);
-        if (spikes) for (const [x, z, tall] of [[13, -8, 9], [20, -6, 11], [26, -3, 8]] as const) barrel(b, [x * slim, 190, z], [x * slim * 1.12, 190 + tall, z - 3], turned([[0, 3, 'clothLight'], [1, 0.4, 'edge']]), { sides: 4, flat: true });
       });
     });
   };
@@ -79,45 +76,6 @@ function loupe(b: ModelBuilder, body: Frame): void {
     barrel(b, [x, y, z], [x, y, z + 7], turned([[0, 4, 'dark'], [0.4, 4.6, 'main'], [0.75, 4.6, 'light'], [1, 3.8, 'deep']]), { sides: 7, end: gearPaint('glow'), flat: true });
     block(b, [x - 1.6, y + 3, z + 1], [x + 1.6, y + 7, z + 4], 0, FRAME);
   });
-}
-
-interface MaskFace {
-  readonly halves?: boolean;
-  readonly grin?: boolean;
-}
-
-function mask({ halves = false, grin = false }: MaskFace): Build {
-  return (b, body) => {
-    const { face } = HEADS[body.physique];
-    const levels = [0, 1, 2, 3, 5, 6, 7, 8];
-    const push = ([x, y, z]: Point): Point => [x * 1.09 + Math.sign(x) * 0.3, y, z + 2.2];
-    const rows = levels.map((level) => face[level]!.map((point, column) => (level === 3 && column === 0 ? push([0, point[1], point[2] + 2.6]) : push(point))));
-    const on = (column: number, level: number, side: 1 | -1): Point => {
-      const [low, high] = [rows[Math.floor(level)]!, rows[Math.min(rows.length - 1, Math.floor(level) + 1)]!];
-      const [c, t] = [Math.floor(column), level - Math.floor(level)];
-      const across = (row: Row): Point => {
-        const [from, to] = [row[c]!, row[Math.min(row.length - 1, c + 1)]!];
-        return [from[0] + (to[0] - from[0]) * (column - c), from[1] + (to[1] - from[1]) * (column - c), from[2] + (to[2] - from[2]) * (column - c)];
-      };
-      const [a, d] = [across(low), across(high)];
-      return [side * (a[0] + (d[0] - a[0]) * t), a[1] + (d[1] - a[1]) * t, a[2] + (d[2] - a[2]) * t];
-    };
-    b.part(JOINT.head, () => {
-      b.mirror((side) => {
-        const dark = halves && side === -1;
-        b.newSurface();
-        b.sheet({ rows, paint: (band, column) => ({ ...gearPaint(dark ? (column === 2 ? 'clothDeep' : 'clothLight') : band <= 1 || column === 2 ? 'main' : 'edge'), flat: true }) });
-        b.newSurface();
-      });
-      for (const side of [1, -1] as const) {
-        b.newSurface();
-        const slit: readonly (readonly [number, number])[] = grin ? [[0.7, 4.3], [1.3, 5], [2, 4.4], [1.9, 4.05], [1.3, 4.5], [0.8, 4]] : [[0.75, 4.2], [2.1, 4.6], [2, 5], [0.85, 4.7]];
-        b.facet(slit.map(([column, level]) => on(column, level, side)), [side * 0.3, 0, 1], gearPaint(halves && side === 1 ? 'graphiteDeep' : 'glow', { flat: true, priority: 2 }));
-        if (grin) b.facet(([[0, 1.1], [1.7, 1.9], [1.9, 2.3], [0, 1.7]] as const).map(([column, level]) => on(column, level, side)), [side * 0.3, 0, 1], gearPaint('graphiteDeep', { flat: true, priority: 2 }));
-        b.newSurface();
-      }
-    });
-  };
 }
 
 function lantern(b: ModelBuilder, body: Frame): void {
@@ -208,13 +166,9 @@ export const KEEPSAKES = {
   mantleWedges: { key: 'mastery mantle (wedges)', slot: 'back', hides: [], build: drape({ ...MANTLE, emblem: 'wedges' }) },
   mantleTrefoil: { key: 'mastery mantle (trefoil)', slot: 'back', hides: [], build: drape({ ...MANTLE, emblem: 'trefoil' }) },
   mantleRing: { key: 'mastery mantle (ring)', slot: 'back', hides: [], build: drape({ ...MANTLE, emblem: 'ring' }) },
-  standard: { key: 'cohort standard', slot: 'back', hides: [], build: drape({ hem: [96, 82, 76, 72, 76, 82, 96], tones: ['main', 'clothLight', 'main', 'main', 'clothLight', 'main'], border: 'clothLight', emblem: 'mcorp' }) },
   shroud: { key: 'shroud', slot: 'back', hides: [], build: drape({ hem: [76, 64, 78, 58, 72, 62, 80, 66, 74], tones: ['main', 'deep', 'main', 'dark', 'dark', 'main', 'deep', 'main'], border: 'deep' }) },
   mothCloak: { key: 'moth cloak', slot: 'back', hides: [], build: drape({ hem: [92, 70, 62, 70, 84, 70, 62, 70, 92], tones: ['light', 'main', 'deep', 'main', 'main', 'deep', 'main', 'light'], border: 'edge', eyes: true }) },
-  hideMantle: { key: 'hide mantle', slot: 'back', hides: [], build: drape({ hem: [112, 98, 106, 92, 104, 96, 114], tones: ['main', 'deep', 'clothLight', 'clothLight', 'deep', 'main'], border: 'dark', spikes: true }) },
   loupe: { key: 'loupe', slot: 'eyes', hides: [], build: loupe },
-  twinMask: { key: 'twin mask', slot: 'eyes', hides: [], build: mask({ halves: true }) },
-  grinMask: { key: 'grin mask', slot: 'eyes', hides: [], build: mask({ grin: true }) },
   lantern: { key: 'belt lantern', slot: 'utility', hides: [], build: lantern },
   collar: { key: 'collar', slot: 'utility', hides: [], build: collar },
   badge: { key: 'badge', slot: 'utility', hides: [], build: badge },

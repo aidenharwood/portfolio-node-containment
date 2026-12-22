@@ -298,11 +298,14 @@
     { "id": "tenant-roan", "npc": "tenant-roan", "at": { "x": 50, "y": 33 } }
   ],
   "creatures": [
-    { "id": "the-spill-3-c4-orderly-47-15", "creature": "c4-orderly", "at": { "x": 47, "y": 15 } },
-    { "id": "the-spill-3-c4-orderly-51-17", "creature": "c4-orderly", "at": { "x": 51, "y": 17 } },
-    { "id": "the-spill-3-training-drone-41-28", "creature": "training-drone", "at": { "x": 41, "y": 28 } },
-    { "id": "the-spill-3-training-drone-37-32", "creature": "training-drone", "at": { "x": 37, "y": 32 } },
-    { "id": "the-spill-3-patch-jay-41-51", "creature": "patch-jay", "at": { "x": 41, "y": 51 } }
+    { "id": "the-spill-3-night-porter-51-11", "creature": "night-porter", "at": { "x": 51, "y": 11 } },
+    { "id": "the-spill-3-night-porter-47-15", "creature": "night-porter", "at": { "x": 47, "y": 15 } },
+    { "id": "the-spill-3-night-porter-50-17", "creature": "night-porter", "at": { "x": 50, "y": 17 } },
+    { "id": "the-spill-3-sim-ghost-41-28", "creature": "sim-ghost", "at": { "x": 41, "y": 28 } },
+    { "id": "the-spill-3-sim-ghost-37-32", "creature": "sim-ghost", "at": { "x": 37, "y": 32 } },
+    { "id": "the-spill-3-sim-ghost-42-32", "creature": "sim-ghost", "at": { "x": 42, "y": 32 } },
+    { "id": "the-spill-3-signal-jay-41-51", "creature": "signal-jay", "at": { "x": 41, "y": 51 } },
+    { "id": "the-spill-3-signal-jay-39-52", "creature": "signal-jay", "at": { "x": 39, "y": 52 } }
   ],
   "lights": [
     { "at": { "x": 48, "y": 14 }, "radius": 6, "color": "#ff3d5a", "intensity": 0.7 },
