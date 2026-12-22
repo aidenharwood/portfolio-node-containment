@@ -1,6 +1,6 @@
 import { Group } from 'three';
 import { CharacterRig } from '../render/actors/characterRig.ts';
-import { createCreatureRig } from '../render/models/creatureModels.ts';
+import { CreatureRig } from '../render/actors/creatureRig.ts';
 import type { EntityRig } from '../render/actors/entityRig.ts';
 import type { ActorSpec } from './actorSpecs.ts';
 
@@ -10,7 +10,7 @@ interface Actor {
   readonly look: string;
 }
 
-const rigOf = (spec: ActorSpec): EntityRig => (spec.kind === 'npc' ? new CharacterRig(spec.appearance, spec.gear) : createCreatureRig(spec.model));
+const rigOf = (spec: ActorSpec): EntityRig => (spec.kind === 'npc' ? new CharacterRig(spec.appearance, spec.gear) : new CreatureRig(spec.model));
 
 const lookOf = (spec: ActorSpec): string => (spec.kind === 'npc' ? JSON.stringify([spec.appearance, spec.gear]) : spec.model);
 
@@ -49,6 +49,6 @@ export class ActorLayer {
 
   private drop({ rig }: Actor): void {
     this.root.remove(rig.root);
-    rig.dispose?.();
+    rig.dispose();
   }
 }

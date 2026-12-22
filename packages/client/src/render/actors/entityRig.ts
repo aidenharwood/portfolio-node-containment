@@ -16,15 +16,13 @@ export interface EntityPose {
 export interface EntityRig {
   readonly root: Group;
   readonly height: number;
-  readonly airborne?: boolean;
   readonly accent?: number;
-  animate(pose: EntityPose): void;
-  muzzle?(out: Vector3): boolean;
-  palette?(): readonly number[];
   readonly spirit?: boolean;
-  readonly collapses?: boolean;
-  flash?(on: boolean): void;
-  dispose?(): void;
+  animate(pose: EntityPose): void;
+  muzzle(out: Vector3): boolean;
+  palette?(): readonly number[];
+  flash(on: boolean): void;
+  dispose(): void;
 }
 
 export const swingCurve = (progress: number | null): number => (progress === null ? 0 : Math.sin(Math.PI * Math.min(1, Math.max(0, progress))));

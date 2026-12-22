@@ -1,7 +1,7 @@
 import { GAME_CONTENT, objectFootprintSize, PREFABS, type Facing, type GameContent, type WorldObjectDefinition } from '@containment/shared';
 import { Group, type Object3D } from 'three';
 import { CharacterRig } from '../render/actors/characterRig.ts';
-import { createCreatureRig } from '../render/models/creatureModels.ts';
+import { CreatureRig } from '../render/actors/creatureRig.ts';
 import type { EntityRig } from '../render/actors/entityRig.ts';
 import { buildObjectModel } from '../render/models/objectModels.ts';
 import { createVoxelObject } from '../render/voxel/voxelMaterials.ts';
@@ -89,7 +89,7 @@ export function modelOf(entry: PaletteEntry, content: GameContent = GAME_CONTENT
     }
     if (entry.collection === 'creatures') {
       const creature = content.creatures.get(String(value.creature));
-      return creature ? posed(createCreatureRig(creature.model)) : null;
+      return creature ? posed(new CreatureRig(creature.model)) : null;
     }
   } catch {
     return null;

@@ -30,6 +30,6 @@ Use a silhouette first. Kade wears a tool apron, Vale wears a peaked cap and Tam
 
 - Assign NPC clothing in the shared Span cast and shape it in [wardrobe.ts](../../packages/client/src/lowpoly/wardrobe.ts) (`UNIFORM_ISSUE`).
 - Share visor, plate and crown details through [gearDetails.ts](../../packages/client/src/render/items/gearDetails.ts). In the dev server, open [the gear gallery](http://localhost:5173/gear.html?one) to compare silhouettes and icons by tier.
-- Give anomalies a feature that reads from above. The Vault Echo has separated bands of light, the Glass Hound has a transparent body and the Red Twin has a paired head.
+- Shape creatures in [the bestiary](../../packages/client/src/lowpoly/bestiary/index.ts). Give anomalies a feature that reads from above. The Vault Echo has separated bands of light, the Glass Hound has a transparent body and the Red Twin has a paired head.
 
 The model sheet uses the game’s portrait renderer. The street views show local test characters in Chromium with software WebGL. The capture script waited for nearby terrain to load and paused the animation loop for a still frame.

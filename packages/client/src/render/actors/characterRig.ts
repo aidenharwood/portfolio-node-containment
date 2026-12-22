@@ -83,7 +83,6 @@ export interface CharacterPose {
 
 export class CharacterRig implements EntityRig {
   readonly root = new Group();
-  readonly collapses = true;
   private readonly frame = new Group();
   private readonly skeleton = new JointSkeleton(HUMANOID.joints.length);
   private readonly performer = new Performer();
