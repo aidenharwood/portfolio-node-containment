@@ -1,9 +1,13 @@
-import type { DistrictId } from '../ids.ts';
-import { createObjectWalkabilityGrid, parseTileLayout } from '../world/district.ts';
+import type { DistrictId, LevelId } from '../ids.ts';
+import { createObjectWalkabilityGrid, parseTileLayout, type ObjectPlacement } from '../world/district.ts';
 import { doorTilesOf, withOpenDoors } from '../world/doors.ts';
+import type { WorldObjectDefinition } from '../world/entities.ts';
+import { objectFootprintTiles } from '../world/footprint.ts';
 import { tileKey, type TilePoint } from '../world/geometry.ts';
+import type { WorldLocation } from '../world/level.ts';
 import type { ResolvedLevel } from '../world/levelLayout.ts';
 import type { WalkabilityGrid } from '../world/pathfinding.ts';
+import { climbLanding, frontTileOf, stackOf, storeyFrom, streetLevelOf } from '../world/storeys.ts';
 import type { GameContent } from './gameContent.ts';
 import { locate } from './levelIndex.ts';
 
@@ -16,7 +20,7 @@ const CARDINAL_STEPS: readonly TilePoint[] = [
 
 const step = (point: TilePoint, by: TilePoint): TilePoint => ({ x: point.x + by.x, y: point.y + by.y });
 
-function gridOf(content: GameContent, level: ResolvedLevel): WalkabilityGrid {
+export function walkGridOf(content: GameContent, level: ResolvedLevel): WalkabilityGrid {
   const definitionOf = (objectId: string) => content.worldObjects.get(objectId);
   const grid = createObjectWalkabilityGrid(level.layout, level.objects, definitionOf);
   return withOpenDoors(grid, level.layout, doorTilesOf(level.objects, definitionOf), () => true);
@@ -28,6 +32,19 @@ function teleportsOf(content: GameContent, level: ResolvedLevel): { readonly sou
       interaction.effects.flatMap((effect) => (effect.type === 'teleport' ? [{ source: placement.position, districtId: effect.districtId, position: effect.position }] : [])),
     ),
   );
+}
+
+export interface Climb {
+  readonly placement: ObjectPlacement;
+  readonly definition: WorldObjectDefinition;
+  readonly storeys: number;
+}
+
+export function climbsOf(content: GameContent, level: ResolvedLevel): Climb[] {
+  return level.objects.flatMap((placement) => {
+    const definition = content.worldObjects.get(placement.objectId);
+    return (definition?.interactions ?? []).flatMap(({ effects }) => effects).flatMap((effect) => (definition && effect.type === 'climb' ? [{ placement, definition, storeys: effect.storeys }] : []));
+  });
 }
 
 function tramLinksOf(content: GameContent, level: ResolvedLevel): Map<string, TilePoint[]> {
@@ -71,24 +88,44 @@ function sameLevelJumps(content: GameContent, level: ResolvedLevel, ridesTrams: 
   return jumps;
 }
 
-function reachableFromSpawn(level: ResolvedLevel, grid: WalkabilityGrid, jumps: ReadonlyMap<string, readonly TilePoint[]>): Set<string> {
-  const seen = new Set<string>();
-  const queue: TilePoint[] = [level.spawn];
-  while (queue.length > 0) {
-    const point = queue.pop() as TilePoint;
-    const key = tileKey(point);
-    if (seen.has(key) || !grid.isWalkable(point)) continue;
-    seen.add(key);
-    queue.push(...CARDINAL_STEPS.map((offset) => step(point, offset)), ...(jumps.get(key) ?? []));
+function reachableFromSpawn(content: GameContent, street: ResolvedLevel, ridesTrams: boolean): ReadonlyMap<LevelId, Set<string>> {
+  const storeys = new Map(
+    stackOf(content.levels, street.id).map((level) => [level.id, { grid: walkGridOf(content, level), jumps: sameLevelJumps(content, level, ridesTrams), climbs: new Map<string, WorldLocation[]>(), seen: new Set<string>() }]),
+  );
+  for (const level of stackOf(content.levels, street.id)) {
+    const climbs = storeys.get(level.id)?.climbs;
+    for (const { placement, definition, storeys: rise } of climbsOf(content, level)) {
+      const landing = storeyFrom(content.levels, level, rise);
+      const grid = landing && storeys.get(landing.id)?.grid;
+      if (!climbs || !landing || !grid) continue;
+      for (const tile of objectFootprintTiles(definition, placement)) {
+        for (const offset of CARDINAL_STEPS) {
+          const from = step(tile, offset);
+          climbs.set(tileKey(from), [...(climbs.get(tileKey(from)) ?? []), { levelId: landing.id, position: climbLanding(grid, from, frontTileOf(definition, placement)) }]);
+        }
+      }
+    }
   }
-  return seen;
+  const queue: WorldLocation[] = [{ levelId: street.id, position: street.spawn }];
+  for (let next = queue.pop(); next; next = queue.pop()) {
+    const { levelId, position } = next;
+    const storey = storeys.get(levelId);
+    const key = tileKey(position);
+    if (!storey || storey.seen.has(key) || !storey.grid.isWalkable(position)) continue;
+    storey.seen.add(key);
+    for (const offset of CARDINAL_STEPS) queue.push({ levelId, position: step(position, offset) });
+    for (const jump of storey.jumps.get(key) ?? []) queue.push({ levelId, position: jump });
+    queue.push(...(storey.climbs.get(key) ?? []));
+  }
+  return new Map([...storeys].map(([levelId, { seen }]) => [levelId, seen]));
 }
 
-export const tilesReachableOnFoot = (content: GameContent, level: ResolvedLevel): Set<string> =>
-  reachableFromSpawn(level, gridOf(content, level), sameLevelJumps(content, level, false));
+export const tilesReachableOnFoot = (content: GameContent, level: ResolvedLevel): ReadonlySet<string> => {
+  const street = content.levels.get(streetLevelOf(level)) ?? level;
+  return reachableFromSpawn(content, street, false).get(level.id) ?? new Set();
+};
 
-function findUnreachable(content: GameContent, level: ResolvedLevel, grid: WalkabilityGrid, report: (problem: string) => void): void {
-  const seen = reachableFromSpawn(level, grid, sameLevelJumps(content, level, true));
+function findUnreachable(level: ResolvedLevel, grid: WalkabilityGrid, seen: ReadonlySet<string>, report: (problem: string) => void): void {
   const unreachable: string[] = [];
   for (let y = 0; y < level.layout.height; y++) {
     for (let x = 0; x < level.layout.width; x++) {
@@ -116,7 +153,7 @@ function findUnwalkableTargets(content: GameContent, level: ResolvedLevel, repor
     const location = locate(content, districtId, position);
     const target = location && content.levels.get(location.levelId);
     if (!location || !target) return false;
-    const grid = grids.get(target.id) ?? gridOf(content, target);
+    const grid = grids.get(target.id) ?? walkGridOf(content, target);
     grids.set(target.id, grid);
     return grid.isWalkable(location.position);
   };
@@ -136,6 +173,7 @@ function findUnwalkableTargets(content: GameContent, level: ResolvedLevel, repor
 export function findLevelIssues(content: GameContent): string[] {
   const issues: string[] = [];
   const placedIn = new Map<DistrictId, string[]>();
+  const reached = new Map<LevelId, ReadonlyMap<LevelId, ReadonlySet<string>>>();
 
   for (const level of content.levels.values()) {
     const report = (problem: string) => issues.push(`level ${level.id}: ${problem}`);
@@ -143,9 +181,11 @@ export function findLevelIssues(content: GameContent): string[] {
       if (!content.districts.has(placement.districtId)) report(`unknown district "${placement.districtId}"`);
       placedIn.set(placement.districtId, [...(placedIn.get(placement.districtId) ?? []), level.id]);
     }
-    const grid = gridOf(content, level);
+    const grid = walkGridOf(content, level);
     findOverlaps(content, level, report);
-    findUnreachable(content, level, grid, report);
+    const street = streetLevelOf(level);
+    if (!reached.has(street)) reached.set(street, reachableFromSpawn(content, content.levels.get(street) ?? level, true));
+    findUnreachable(level, grid, reached.get(street)?.get(level.id) ?? new Set(), report);
     findDuplicateInstances(level, report);
     findUnwalkableTargets(content, level, report);
   }

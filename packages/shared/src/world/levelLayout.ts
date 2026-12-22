@@ -16,7 +16,8 @@ import type { TilePoint, TileRect } from './geometry.ts';
 import { sceneOf, type SceneLayout } from './landScene.ts';
 import type { LevelDefinition } from './level.ts';
 import { resolveMegastructure, type ResolvedMegastructure } from './megastructure.ts';
-import type { TileKindId } from './tiles.ts';
+import { STOREY_STEPS } from './storeys.ts';
+import { TILE_KIND_IDS, type TileKindId } from './tiles.ts';
 
 export interface LevelLayout extends TileLayout {
   districtAt(point: TilePoint): DistrictId | undefined;
@@ -85,35 +86,43 @@ function stampsOf(level: LevelDefinition, districts: ReadonlyMap<DistrictId, Dis
   ];
 }
 
-export function assembleLevel(level: LevelDefinition, districts: ReadonlyMap<DistrictId, DistrictDefinition>): LevelLayout {
+const KIND_INDEX = new Map(TILE_KIND_IDS.map((kind, index) => [kind, index]));
+
+export function assembleLevel(level: LevelDefinition, districts: ReadonlyMap<DistrictId, DistrictDefinition>, street?: TileLayout): LevelLayout {
   const stamps = stampsOf(level, districts);
   const width = Math.max(0, ...stamps.map((stamp) => stamp.origin.x + stamp.layout.width));
   const height = Math.max(0, ...stamps.map((stamp) => stamp.origin.y + stamp.layout.height));
-  const tiles: TileKindId[] = new Array(width * height).fill('void');
-  const owners: (Owner | undefined)[] = new Array(width * height).fill(undefined);
-  const heights = new Uint8Array(width * height);
+  const left = Math.max(0, Math.min(width, ...stamps.map((stamp) => stamp.origin.x)));
+  const top = Math.max(0, Math.min(height, ...stamps.map((stamp) => stamp.origin.y)));
+  const across = width - left;
+  const tiles = new Uint8Array(across * (height - top));
+  const owners = new Uint16Array(tiles.length);
+  const heights = new Uint8Array(tiles.length);
   const origins = new Map(level.districts.map((placement) => [placement.districtId, placement.origin]));
+  const lift = (level.storey?.index ?? 0) * STOREY_STEPS;
 
-  for (const stamp of stamps) {
+  stamps.forEach((stamp, stampIndex) => {
     for (let y = 0; y < stamp.layout.height; y++) {
       for (let x = 0; x < stamp.layout.width; x++) {
         const kind = stamp.layout.tileAt({ x, y });
         if (kind === 'void') continue;
-        const index = (stamp.origin.y + y) * width + stamp.origin.x + x;
-        tiles[index] = kind;
-        heights[index] = stamp.layout.heightAt({ x, y });
-        owners[index] = stamp.owner;
+        const at = { x: stamp.origin.x + x, y: stamp.origin.y + y };
+        const index = (at.y - top) * across + at.x - left;
+        tiles[index] = KIND_INDEX.get(kind) ?? 0;
+        heights[index] = stamp.layout.heightAt({ x, y }) + lift + (street?.heightAt(at) ?? 0);
+        owners[index] = stampIndex + 1;
       }
     }
-  }
+  });
 
-  const ownerAt = ({ x, y }: TilePoint): Owner | undefined => (x < 0 || y < 0 || x >= width || y >= height ? undefined : owners[y * width + x]);
+  const indexOf = ({ x, y }: TilePoint): number => (x < left || y < top || x >= width || y >= height ? -1 : (y - top) * across + x - left);
+  const ownerAt = (point: TilePoint): Owner | undefined => stamps[(owners[indexOf(point)] ?? 0) - 1]?.owner;
 
   return {
     width,
     height,
-    tileAt: ({ x, y }) => (x < 0 || y < 0 || x >= width || y >= height ? 'void' : (tiles[y * width + x] ?? 'void')),
-    heightAt: ({ x, y }) => (x < 0 || y < 0 || x >= width || y >= height ? 0 : (heights[y * width + x] ?? 0)),
+    tileAt: (point) => TILE_KIND_IDS[tiles[indexOf(point)] ?? 0] ?? 'void',
+    heightAt: (point) => heights[indexOf(point)] ?? 0,
     districtAt: (point) => {
       const owner = ownerAt(point);
       return owner?.kind === 'district' ? owner.id : undefined;
@@ -153,8 +162,9 @@ export function resolveLevel(
   level: LevelDefinition,
   districts: ReadonlyMap<DistrictId, DistrictDefinition>,
   assemblies: ReadonlyMap<AssemblyId, AssemblyDefinition> = new Map(),
+  street?: TileLayout,
 ): ResolvedLevel {
-  const layout = assembleLevel(level, districts);
+  const layout = assembleLevel(level, districts, street);
   const placed = level.districts.map((placement) => ({ origin: placement.origin, district: districtOf(districts, placement.districtId) }));
   const ambience = districtOf(districts, level.spawn.districtId).ambience;
   const connectorAmbience = new Map(level.connectors.map((connector) => [connector.id, connector.ambience]));

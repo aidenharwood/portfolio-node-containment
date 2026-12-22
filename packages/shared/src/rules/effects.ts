@@ -16,6 +16,7 @@ export type GameEffect =
   | { readonly type: 'setFlag'; readonly flag: string }
   | { readonly type: 'notify'; readonly text: string }
   | { readonly type: 'teleport'; readonly districtId: DistrictId; readonly position: TilePoint }
+  | { readonly type: 'climb'; readonly storeys: number }
   | { readonly type: 'openShop'; readonly shopId: string }
   | { readonly type: 'openCrafting'; readonly station: CraftingStation }
   | { readonly type: 'openStorage' }

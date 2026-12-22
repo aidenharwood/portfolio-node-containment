@@ -46,6 +46,7 @@ const EFFECT_KINDS: Partial<Record<GameEffect['type'], PointOfInterestKind>> = {
   openContracts: 'contracts',
   restoreIntegrity: 'medical',
   teleport: 'passage',
+  climb: 'passage',
   startQuest: 'quest',
 };
 

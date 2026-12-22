@@ -494,11 +494,23 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
   }
 
   teleport(player: Player, location: WorldLocation): void {
+    this.leaveSpot(player);
+    this.world.transfer(player, location);
+  }
+
+  climb(player: Player, storeys: number, objectInstanceId?: string): boolean {
+    const landing = this.world.landingOf(player, storeys, objectInstanceId);
+    if (!landing) return false;
+    this.leaveSpot(player);
+    this.world.transfer(player, landing);
+    return true;
+  }
+
+  private leaveSpot(player: Player): void {
     this.shops.close(player);
     this.stopActivities(player);
     this.dialogues.close(player);
     this.combat.disengage(player);
-    this.world.transfer(player, location);
   }
 
   openTramMap(player: Player): void {
