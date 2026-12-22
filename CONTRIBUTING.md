@@ -139,7 +139,7 @@ Creatures are passive by default. Set `aggressive: true` only for creatures that
 
 1. Add a `CreatureDefinition` to `content/creatures.ts`: level, integrity, defence, an attack profile, aggro and leash radii, respawn ticks and a loot table.
 2. Place it in a district's `creatures` list. Use `recovery` on dangerous districts so incapacitated players wake somewhere safe.
-3. Give it a look: add a `CreatureModel` id and a rig in `client/src/render/models/creatureModels.ts`. Implementing `EntityRig` gives you the attack, hurt and death animation hooks.
+3. Give it a look: add a `CreatureModel` id, a design in `client/src/lowpoly/bestiary/` and its line in `bestiary/index.ts`. `creature({ bones, height, build, act })` takes the parts for each bone and one function that poses them for idling, moving, striking, flinching and dying. Run `bestiary.test.ts` to check the result.
 4. Reference it from quests with a `defeat` objective. `findContentIssues` validates creature ids, placements and loot items.
 
 ### Add a weapon or consumable

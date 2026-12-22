@@ -106,15 +106,20 @@ const position = new Vector3();
 const pivot = new Vector3();
 const local = new Matrix4();
 
+export function jointMatrix(skeleton: Skeleton, pose: Pose, index: number, into: Matrix4): Matrix4 {
+  const joint = skeleton.joints[index]!;
+  turn.fromArray(pose.turns, index * TURN);
+  pivot.set(joint.pivot[0], joint.pivot[1], joint.pivot[2]).divideScalar(UNITS_PER_TILE);
+  position.copy(pivot).negate().applyQuaternion(turn).add(pivot);
+  position.x += pose.shifts[index * SHIFT]!;
+  position.y += pose.shifts[index * SHIFT + 1]!;
+  position.z += pose.shifts[index * SHIFT + 2]!;
+  return into.compose(position, turn, ONE);
+}
+
 export function jointMatrices(skeleton: Skeleton, pose: Pose, into: Matrix4[]): Matrix4[] {
   skeleton.joints.forEach((joint, index) => {
-    turn.fromArray(pose.turns, index * TURN);
-    pivot.set(joint.pivot[0], joint.pivot[1], joint.pivot[2]).divideScalar(UNITS_PER_TILE);
-    position.copy(pivot).negate().applyQuaternion(turn).add(pivot);
-    position.x += pose.shifts[index * SHIFT]!;
-    position.y += pose.shifts[index * SHIFT + 1]!;
-    position.z += pose.shifts[index * SHIFT + 2]!;
-    local.compose(position, turn, ONE);
+    jointMatrix(skeleton, pose, index, local);
     const matrix = into[index] ?? (into[index] = new Matrix4());
     if (joint.parent >= 0) matrix.multiplyMatrices(into[joint.parent]!, local);
     else matrix.copy(local);

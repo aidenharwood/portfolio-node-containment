@@ -5,12 +5,11 @@ import type { ClientEntity, CombatHitEvent, WorldEffectEvent, WorldState } from 
 import { CameraRig } from './cameraRig.ts';
 import { FarView, farReachFor } from './far/farView.ts';
 import { CharacterRig } from './actors/characterRig.ts';
-import { createCreatureRig } from './models/creatureModels.ts';
+import { CreatureRig } from './actors/creatureRig.ts';
 import { STEP_PHASE_PER_TILE, type EntityRig } from './actors/entityRig.ts';
 import { attackDurationMs, WORK_CONTACT, WORK_MS } from '../state/attackTiming.ts';
 import { DEATH_ANIMATION_MS } from '../state/combatClock.ts';
 import { ParticleLayer } from './particleLayer.ts';
-import { setVoxelObjectFlash } from './voxel/voxelMaterials.ts';
 import { STYLE_COLOR } from './encounterLayer.ts';
 import type { ProjectileKind } from '@containment/shared';
 import { createAreaBeacon, createClickMarker, createContactShadow, createContainmentField, createGroundRing, createQuestMarker, setContainmentFieldOpacity, type QuestMarkerKind } from './models/markerModels.ts';
@@ -456,7 +455,7 @@ export class GameRenderer {
     const attackerGround = attackerView?.ground ?? this.groundOf(muzzle.x, muzzle.y);
     const from = new Vector3(muzzle.x, attackerGround + attackerHeight * 0.55, muzzle.y);
     const to = new Vector3(impact.x, (targetView?.ground ?? this.groundOf(impact.x, impact.y)) + targetHeight * 0.55, impact.y);
-    if (!attackerView?.rig.muzzle?.(from)) {
+    if (!attackerView?.rig.muzzle(from)) {
       from.set(muzzle.x, attackerGround + attackerHeight * 0.55, muzzle.y);
       if (attacker.kind !== 'creature') from.lerp(to, Math.min(0.45, MUZZLE_REACH / Math.max(0.001, from.distanceTo(to))));
     }
@@ -512,8 +511,7 @@ export class GameRenderer {
       const flashing = now >= entity.hurtAt && now < entity.hurtAt + FLASH_MS;
       if (flashing !== view.flashing) {
         view.flashing = flashing;
-        if (view.rig.flash) view.rig.flash(flashing);
-        else setVoxelObjectFlash(view.rig.root, flashing);
+        view.rig.flash(flashing);
       }
       const lift = this.groundOf(position.x, position.y);
       view.ground = Number.isNaN(view.ground) || Math.abs(lift - view.ground) > GROUND_SNAP ? lift : view.ground + (lift - view.ground) * Math.min(1, delta * GROUND_EASE);
@@ -546,9 +544,6 @@ export class GameRenderer {
         if (dying < 1) this.containmentMotes(view);
       } else {
         view.rig.root.scale.setScalar(view.shattered ? 0 : view.scale);
-        const topples = !view.rig.airborne && !view.rig.collapses;
-        view.rig.root.rotation.z = topples ? -dying * 1.4 : 0;
-        view.rig.root.position.y = view.ground - (topples ? dying * 0.15 : 0);
       }
       if (view.rig.spirit && !entity.contained && dying > SPIRIT_SQUASH_FROM && !view.shattered) view.rig.root.scale.y = view.scale * Math.max(0.05, 1 - (dying - SPIRIT_SQUASH_FROM) / (1 - SPIRIT_SQUASH_FROM));
       if (dying >= 1 && !view.shattered && entity.kind === 'creature') this.shatter(view, entity.contained);
@@ -560,7 +555,7 @@ export class GameRenderer {
 
   private dropRig({ rig }: EntityView): void {
     this.scene.remove(rig.root);
-    rig.dispose?.();
+    rig.dispose();
   }
 
   private resolveHits(now: number): void {
@@ -568,7 +563,7 @@ export class GameRenderer {
       const pending = this.pendingHits[index]!;
       const { event } = pending;
       const attackerView = this.entities.get(event.attackerId);
-      if (!event.projectile && attackerView?.character && now >= event.releaseAt - TRAIL_LEAD_MS && now <= event.releaseAt + TRAIL_TAIL_MS && attackerView.rig.muzzle?.(this.scratch)) {
+      if (!event.projectile && attackerView?.character && now >= event.releaseAt - TRAIL_LEAD_MS && now <= event.releaseAt + TRAIL_TAIL_MS && attackerView.rig.muzzle(this.scratch)) {
         const color = this.weaponGlow(event.attackerId);
         const from = pending.lastTip ?? this.scratch;
         const steps = Math.min(TRAIL_MAX_STEPS, Math.max(1, Math.ceil(from.distanceTo(this.scratch) / TRAIL_SPACING)));
@@ -748,7 +743,7 @@ export class GameRenderer {
   private createEntityView(entity: ClientEntity): EntityView {
     const creature = entity.creatureId ? GAME_CONTENT.creatures.get(entity.creatureId) : undefined;
     const character = !creature && entity.appearance ? new CharacterRig(entity.appearance, entity.gear) : null;
-    const rig: EntityRig = creature ? createCreatureRig(creature.model) : (character as CharacterRig);
+    const rig: EntityRig = creature ? new CreatureRig(creature.model) : (character as CharacterRig);
     rig.root.userData.pick = { kind: 'entity', entityId: entity.id };
     const pickProxy = new Mesh(ENTITY_PICK_GEOMETRY, PICK_PROXY_MATERIAL);
     pickProxy.name = 'pick-proxy';

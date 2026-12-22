@@ -7,7 +7,7 @@ import { ACTOR_MATERIALS, FLASH_MATERIALS } from './actorMaterials.ts';
 const LAYERS: readonly MeshLayer[] = ['solid', 'glow', 'glass'];
 const FULL_WEIGHT = 255;
 const IDENTITY = new Matrix4();
-const REACH = new Sphere(new Vector3(0, 0.9, 0), 2.2);
+const PERSON_REACH = new Sphere(new Vector3(0, 0.9, 0), 2.2);
 
 export class JointSkeleton extends Skeleton {
   private moved = true;
@@ -33,7 +33,7 @@ export interface SkinnedLayer {
   readonly geometry: BufferGeometry;
 }
 
-export function skinLayers(model: ModelData, stance: readonly Matrix4[]): readonly SkinnedLayer[] {
+export function skinLayers(model: ModelData, stance: readonly Matrix4[], reach: Sphere = PERSON_REACH): readonly SkinnedLayer[] {
   const mesh = meshModel(model, { textured: false });
   bakeFormShade(mesh, model, stance);
   return LAYERS.flatMap((layer) => {
@@ -49,7 +49,7 @@ export function skinLayers(model: ModelData, stance: readonly Matrix4[]): readon
     geometry.deleteAttribute('lowpolyTexel');
     geometry.setAttribute('skinIndex', new BufferAttribute(joints, 4));
     geometry.setAttribute('skinWeight', new BufferAttribute(weights, 4, true));
-    geometry.boundingSphere = REACH.clone();
+    geometry.boundingSphere = reach.clone();
     return [{ layer, geometry }];
   });
 }
@@ -70,7 +70,7 @@ export class SkinnedModel {
       mesh.name = layer;
       mesh.bindMode = 'detached';
       mesh.bind(skeleton, IDENTITY);
-      mesh.boundingSphere = REACH;
+      if (geometry.boundingSphere) mesh.boundingSphere = geometry.boundingSphere;
       mesh.castShadow = layer === 'solid';
       mesh.receiveShadow = layer !== 'glow';
       this.root.add(mesh);
