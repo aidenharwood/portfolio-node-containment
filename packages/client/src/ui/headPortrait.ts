@@ -13,5 +13,5 @@ export function createHeadPortrait(size: number): HeadPortrait {
   element.width = pixels;
   element.height = pixels;
   element.setAttribute('aria-hidden', 'true');
-  return { element, show: (appearance, gear = []) => portraitStudio.headShot(element, { appearance, gear }) };
+  return { element, show: (appearance, gear = []) => portraitStudio().headShot(element, { appearance, gear }) };
 }

@@ -6,6 +6,8 @@ export const OWN_MAPPING = -1;
 export const OPAQUE = 255;
 export const PRIORITY_LEVELS = 16;
 
+export type Point = readonly [number, number, number];
+
 export interface ModelData {
   readonly x: Int16Array;
   readonly y: Int16Array;
@@ -31,9 +33,4 @@ export const faceCountOf = (model: ModelData): number => model.a.length;
 export function recolour(model: ModelData, swaps: ReadonlyMap<number, number>): ModelData {
   if (swaps.size === 0) return model;
   return { ...model, colour: model.colour.map((value) => swaps.get(value) ?? value) };
-}
-
-export function retexture(model: ModelData, swaps: ReadonlyMap<number, number>): ModelData {
-  if (swaps.size === 0) return model;
-  return { ...model, texture: model.texture.map((value) => swaps.get(value) ?? value) };
 }

@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry } from 'three';
-import { SURFACE_MEAN, SURFACES } from '../../lowpoly/surfaces.ts';
+import { library } from '../../cache/library.ts';
+import { isLevelled, SURFACE_MEAN } from '../../lowpoly/textureIds.ts';
 
 export type Rgb = readonly [number, number, number];
 export type Weights = readonly [number, number, number, number];
@@ -13,14 +14,14 @@ const NO_WEIGHTS: Weights = [0, 0, 0, 0];
 const TEXEL_ORIGIN = 96;
 
 const LINEAR = Float32Array.from({ length: 256 }, (_, byte) => (byte <= 10 ? byte / 255 / 12.92 : ((byte / 255 + 0.055) / 1.055) ** 2.4));
-const TILES_PER_REPEAT = new Map(SURFACES.map((surface) => [surface.id, surface.tilesPerRepeat] as const));
-const LEVELLED = new Set(SURFACES.filter((surface) => surface.mean !== undefined).map((surface) => surface.id));
+
+export const repeatsPerTile = (layer: number): number => (layer < 0 ? 1 : 1 / library().textures[layer]!.tilesPerRepeat);
 
 export const rgbOf = (hex: number): Rgb => [LINEAR[(hex >> 16) & 255] as number, LINEAR[(hex >> 8) & 255] as number, LINEAR[hex & 255] as number];
 
 export const scaled = (colour: Rgb, amount: number): Rgb => [colour[0] * amount, colour[1] * amount, colour[2] * amount];
 
-export const inkOn = (hex: number, layer: number): Rgb => (layer === SPLAT || LEVELLED.has(layer) ? scaled(rgbOf(hex), 1 / SURFACE_MEAN) : rgbOf(hex));
+export const inkOn = (hex: number, layer: number): Rgb => (layer === SPLAT || isLevelled(layer) ? scaled(rgbOf(hex), 1 / SURFACE_MEAN) : rgbOf(hex));
 
 export interface SheetPoint {
   readonly x: number;
@@ -71,12 +72,12 @@ export class SurfaceSheet {
   flat(point: SheetPoint, layer: number, turned = false): number {
     const across = point.x + 0.5 - this.originX;
     const along = point.z + 0.5 - this.originZ;
-    const share = layer < 0 ? 1 : 1 / (TILES_PER_REPEAT.get(layer) ?? 1);
+    const share = repeatsPerTile(layer);
     return turned ? this.vertex(point, layer, along * share, across * share) : this.vertex(point, layer, across * share, along * share);
   }
 
   upright(point: SheetPoint, layer: number, along: number): number {
-    const share = layer < 0 ? 1 : 1 / (TILES_PER_REPEAT.get(layer) ?? 1);
+    const share = repeatsPerTile(layer);
     return this.vertex(point, layer, (along + 0.5) * share, -point.y * share);
   }
 

@@ -1,5 +1,4 @@
-import type { AppearanceDefinition, ColourSwaps, GearDefinition, KitDefinition, KitSlot } from './config.ts';
-import { faceCountOf, recolour, vertexCountOf, type ModelData } from './model.ts';
+import { faceCountOf, vertexCountOf, type ModelData } from './model.ts';
 
 const MAX_VERTICES = 0xffff;
 const EDGE_STRIDE = 0x10000;
@@ -99,35 +98,4 @@ export function mergeModels(models: readonly ModelData[]): ModelData {
     mappingBase += model.mapP.length;
   });
   return merged;
-}
-
-export interface Wardrobe {
-  readonly models: ReadonlyMap<number, { readonly model: ModelData }>;
-  readonly kits: ReadonlyMap<number, KitDefinition>;
-  readonly gear: ReadonlyMap<number, GearDefinition>;
-}
-
-export interface Outfit {
-  readonly hidden: ReadonlySet<KitSlot>;
-  readonly kits: readonly KitDefinition[];
-  readonly gear: readonly GearDefinition[];
-}
-
-export function outfitOf(wardrobe: Wardrobe, appearance: AppearanceDefinition): Outfit {
-  const gear = appearance.gear.map((id) => wardrobe.gear.get(id)).filter((piece): piece is GearDefinition => piece !== undefined);
-  const hidden = new Set(gear.flatMap((piece) => piece.hides));
-  const kits = appearance.kits.map((id) => wardrobe.kits.get(id)).filter((kit): kit is KitDefinition => kit !== undefined && !hidden.has(kit.slot));
-  return { hidden, kits, gear };
-}
-
-export function composeAppearance(wardrobe: Wardrobe, appearance: AppearanceDefinition): ModelData {
-  const outfit = outfitOf(wardrobe, appearance);
-  const parts: ModelData[] = [];
-  const wear = (id: number, swaps: ColourSwaps): void => {
-    const model = wardrobe.models.get(id)?.model;
-    if (model) parts.push(recolour(model, new Map([...appearance.colours, ...swaps])));
-  };
-  for (const kit of outfit.kits) wear(kit.model, []);
-  for (const piece of outfit.gear) wear(appearance.female ? (piece.femaleModel ?? piece.model) : piece.model, piece.recolour ?? []);
-  return mergeModels(parts);
 }

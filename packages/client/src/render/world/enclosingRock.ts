@@ -1,10 +1,10 @@
 import { TILE_KINDS, type ResolvedLevel } from '@containment/shared';
+import { WALL_TOP } from '../../lowpoly/wallSet.ts';
 import { BufferAttribute, BufferGeometry, Color, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { receiveFieldLights } from '../surface/fieldLights.ts';
 import { darken, mix, noise3 } from '../surface/tint.ts';
 import { LAND } from './landPalette.ts';
 import { smoothNoise } from './noise.ts';
-import { WALL_TOP } from '../../lowpoly/walls/face.ts';
 import { CELL } from './worldScale.ts';
 
 const MARGIN = 60;

@@ -1,6 +1,5 @@
-import {
-  CHUNK_SIZE, GAME_CONTENT, type GameContent, type ChunkCoord, type Facing, type InstanceId, type ObjectPlacement, type TilePoint, type TileRect, type WorldObjectDefinition,
-} from '@containment/shared';
+import { CHUNK_SIZE, GAME_CONTENT, type ChunkCoord, type Facing, type GameContent, type InstanceId, type ObjectPlacement, type TilePoint, type TileRect, type WorldObjectDefinition } from '@containment/shared';
+import { LAMP_HEIGHT, PIECE } from '../../lowpoly/wallSet.ts';
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, RingGeometry, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
 import type { DrawnZone } from '../../state/worldState.ts';
 import { hex } from '../surface/tint.ts';
@@ -14,8 +13,8 @@ import { LiquidSurface, STILLWATER_WATER, WATER_PALETTE } from './liquidSurface.
 import { decalsForLevel } from './floorDecals.ts';
 import { BEAM_GEOMETRY, createLightBeam } from './lightBeams.ts';
 import { DecorMerger, OBJECT_FACING_YAW, objectGround, objectModelOrigin, occupiedTiles, scatterMeshes, type ChunkObjects, type IndexedPlacement } from './chunkObjects.ts';
-import { GROUND_MATERIALS, OBJECT_MATERIALS, WALL_BATCH } from './objectMaterials.ts';
-import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectAnimation, type ObjectFacts } from './objectMeshes.ts';
+import { worldMaterials } from './objectMaterials.ts';
+import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectFacts } from './objectMeshes.ts';
 import { freezeMatrices } from './frozenMatrices.ts';
 import { releaseArraysOnUpload } from './releasedArrays.ts';
 import { groundAt } from './ground.ts';
@@ -24,7 +23,7 @@ import { BatchSheet, type PieceBox, type Turn } from './batchSheet.ts';
 import type { ObjectsJob, StructureJob } from './chunkMesher.ts';
 import { SIDES, type Side } from './wallFaces.ts';
 import { stampOf } from './stamps.ts';
-import { LAMP_HEIGHT, wallLamp } from '../../lowpoly/walls/lamp.ts';
+import type { Part } from '../../lowpoly/partMotion.ts';
 import { FACE_OUT } from './buildingWalls.ts';
 
 export interface LightSource {
@@ -69,7 +68,7 @@ export interface ObjectView {
   readonly objectiveRing: Mesh;
   readonly height: number;
   readonly ground: number;
-  readonly animated: readonly { readonly part: Object3D; readonly animate: ObjectAnimation }[];
+  readonly animated: readonly { readonly shape: Object3D; readonly part: Part }[];
   readonly seed: number;
 }
 
@@ -102,7 +101,6 @@ const GLOW_INTENSITY = 0.45;
 const GLOW_MIN_RADIUS = 1.6;
 const GLOW_MAX_RADIUS = 3.2;
 const AWAY_FROM_WALL: Readonly<Record<Facing, Side>> = { north: 'south', south: 'north', west: 'east', east: 'west' };
-const LAMPS = { working: wallLamp(false), failing: wallLamp(true) } as const;
 
 export { objectModelOrigin } from './chunkObjects.ts';
 
@@ -308,18 +306,18 @@ export class ChunkView {
   private addFloors(): void {
     const structure = this.structure;
     if (!structure) return;
-    const floor = layeredObject(structure.floor, { castShadow: false, materials: GROUND_MATERIALS });
+    const floor = layeredObject(structure.floor, { castShadow: false, materials: worldMaterials().ground });
     floor.name = 'floor';
     this.root.add(floor);
   }
 
   private addWallBand(band: number): void {
     const buildings = this.structure?.buildings[band];
-    if (buildings && buildings.parts.count > 0) this.addBatch('buildings', buildings.tiles, new FadeBatch(buildings.parts, WALL_BATCH), this.walls);
+    if (buildings && buildings.parts.count > 0) this.addBatch('buildings', buildings.tiles, new FadeBatch(buildings.parts, worldMaterials().walls), this.walls);
   }
 
   private addPieces(name: string, parts: BatchParts): FadeBatch {
-    const batch = new FadeBatch(parts, WALL_BATCH);
+    const batch = new FadeBatch(parts, worldMaterials().walls);
     batch.root.name = name;
     this.root.add(batch.root);
     this.batches.push(batch);
@@ -382,17 +380,16 @@ export class ChunkView {
     }
 
     const parts = OBJECT_LIBRARY.meshesOf(model, variant);
-    const animations = facts.animatedParts > 0 ? OBJECT_LIBRARY.animationsOf(model, variant) : [];
+    const moving = OBJECT_LIBRARY.partsOf(model, variant);
     const group = new Group();
     group.position.set(origin.x, ground, origin.z);
     group.scale.setScalar(scale);
     group.rotation.y = OBJECT_FACING_YAW[placement.facing ?? 'south'];
-    group.add(layeredObject(parts.base, { materials: OBJECT_MATERIALS }));
-    const animated = parts.animated.flatMap((meshes, at) => {
-      const part = layeredObject(meshes, { castShadow: false, materials: OBJECT_MATERIALS });
-      group.add(part);
-      const animate = animations[at];
-      return animate ? [{ part, animate }] : [];
+    group.add(layeredObject(parts.base, { materials: worldMaterials().objects }));
+    const animated = moving.map((part, index) => {
+      const shape = layeredObject(parts.animated[index]!, { castShadow: false, materials: worldMaterials().objects });
+      group.add(shape);
+      return { shape, part };
     });
     group.userData.pick = { kind: 'object', instanceId: placement.instanceId };
     const height = facts.height * scale;
@@ -442,19 +439,18 @@ export class ChunkView {
   private buildDecor(band: number): void {
     const merged = this.received ? this.received.decor.find((entry) => entry.band === band)?.meshes : this.decor.take(band);
     if (!merged) return;
-    const decor = layeredObject(merged, { materials: OBJECT_MATERIALS });
+    const decor = layeredObject(merged, { materials: worldMaterials().objects });
     decor.name = 'decor';
     this.root.add(decor);
   }
 
   private buildFixtures(): void {
-    if (this.fixtureTiles.length > 0) this.addBatch('wallFixtures', this.fixtureTiles, new FadeBatch(this.fixtureSheet.parts(), WALL_BATCH), this.fixtures);
+    if (this.fixtureTiles.length > 0) this.addBatch('wallFixtures', this.fixtureTiles, new FadeBatch(this.fixtureSheet.parts(), worldMaterials().walls), this.fixtures);
   }
 
   private addSconce(spot: SconceSpot): void {
     const ground = groundAt(this.layout, spot.floor.x, spot.floor.y);
-    const kind = spot.failing ? 'failing' : 'working';
-    this.fixtureSheet.stamp(stampOf(`wall lamp ${kind}`, LAMPS[kind]), { x: spot.wall.x, y: ground, z: spot.wall.y, turn: SIDES.indexOf(AWAY_FROM_WALL[spot.facing]) as Turn, out: FACE_OUT });
+    this.fixtureSheet.stamp(stampOf(PIECE.lamp(spot.failing)), { x: spot.wall.x, y: ground, z: spot.wall.y, turn: SIDES.indexOf(AWAY_FROM_WALL[spot.facing]) as Turn, out: FACE_OUT });
     this.fixtureSheet.close();
     this.fixtureTiles.push(spot.wall);
     const step = FACING_STEP[spot.facing];

@@ -1,5 +1,5 @@
 import { TILE_KINDS, type TileKindId, type TilePoint } from '@containment/shared';
-import { TEXTURE } from '../../lowpoly/surfaces.ts';
+import { TEXTURE } from '../../lowpoly/textureIds.ts';
 import { darken, jitter, lighten, mix, noise3 } from '../surface/tint.ts';
 import { doorGround, doorwayAt } from './doorways.ts';
 import { LAND } from './landPalette.ts';

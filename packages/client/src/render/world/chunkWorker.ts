@@ -1,4 +1,5 @@
 import { GAME_CONTENT } from '@containment/shared';
+import { openCache } from '../../cache/library.ts';
 import { decalsForLevel } from './floorDecals.ts';
 import { ownedLayoutOf, packStructure, planChunkStructure } from './chunkStructure.ts';
 import { buildChunkObjects, MeshShelf, packObjects } from './chunkObjects.ts';
@@ -11,6 +12,10 @@ const shelf = new MeshShelf(SHELVED_MODELS);
 
 scope.onmessage = (event) => {
   const request = event.data;
+  if ('cache' in request) {
+    openCache(request.cache);
+    return;
+  }
   const { id, levelId } = request;
   try {
     const level = GAME_CONTENT.levels.get(levelId);

@@ -63,7 +63,7 @@ A tower, block, clinic or works that rises over the street is a real place, not 
 
 - **A window is a hole with glass in it.** You see through it, from both sides, to whatever is really there: a room, the street or the rain. Both sides of a wall agree on where the window is.
 - **Glass is tinted, never painted.** No flat lit panels, no pictures of rooms and no silhouettes of people standing in for a room.
-- **Frames are machines.** Cut-corner armoured housings, light strips, louvres and panoramic bands. `lowpoly/glazing.ts` holds the kit.
+- **Frames are machines.** Cut-corner armoured housings, light strips, louvres and panoramic bands. `client/models/walls/glazing.ts` holds the kit.
 - **`glass` tiles are screens.** Use them for lobby fronts, partitions and observation rooms. They have posts and a header, block walking and leave the view open.
 
 ## Terrain

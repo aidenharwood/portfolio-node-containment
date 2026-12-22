@@ -1,4 +1,5 @@
 import type { TileRect } from '@containment/shared';
+import { library } from '../../cache/library.ts';
 import { unpackObjects, type ChunkObjects, type PackedObjects } from './chunkObjects.ts';
 import { OBJECT_LIBRARY } from './objectMeshes.ts';
 import { unpackStructure, type ChunkStructure, type PackedStructure } from './chunkStructure.ts';
@@ -26,7 +27,11 @@ export interface ObjectsRequest extends StructureRequest {
   readonly held: readonly string[];
 }
 
-export type WorkerRequest = StructureRequest | ObjectsRequest;
+export interface CacheDelivery {
+  readonly cache: Uint8Array;
+}
+
+export type WorkerRequest = StructureRequest | ObjectsRequest | CacheDelivery;
 
 export type WorkerResult =
   | { readonly id: number; readonly structure: PackedStructure }
@@ -37,7 +42,7 @@ export type StructureReply = WorkerResult | { readonly ready: true };
 
 interface Pending {
   readonly id: number;
-  readonly make: (id: number) => WorkerRequest;
+  readonly make: (id: number) => StructureRequest | ObjectsRequest;
   readonly priority: () => number;
   readonly job: PoolJob;
   readonly settle: (reply: WorkerResult) => void;
@@ -187,7 +192,7 @@ export class ChunkMesherPool {
     this.queue = this.queue.filter((pending) => pending.job !== job);
   }
 
-  private enqueue(job: PoolJob, make: (id: number) => WorkerRequest, priority: () => number, settle: (reply: WorkerResult) => void): void {
+  private enqueue(job: PoolJob, make: Pending['make'], priority: () => number, settle: (reply: WorkerResult) => void): void {
     if (this.broken) {
       job.fail();
       return;
@@ -249,6 +254,10 @@ export function chunkMesherPool(): ChunkMesherPool | null {
     return shared;
   }
   const size = workerCountFor(navigator.hardwareConcurrency, isConstrained());
-  shared = new ChunkMesherPool(size, () => new Worker(new URL('./chunkWorker.ts', import.meta.url), { type: 'module' }) as MesherWorker);
+  shared = new ChunkMesherPool(size, () => {
+    const worker = new Worker(new URL('./chunkWorker.ts', import.meta.url), { type: 'module' }) as MesherWorker;
+    worker.postMessage({ cache: library().archive.bytes });
+    return worker;
+  });
   return shared;
 }

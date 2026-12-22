@@ -3,13 +3,15 @@ import { test } from 'node:test';
 import { GAME_CONTENT, objectFootprintSize, STOREY_STEPS, type WorldObjectDefinition, type WorldObjectModel } from '@containment/shared';
 import { Object3D } from 'three';
 import { faceCountOf, UNITS_PER_TILE, type ModelData } from '../src/lowpoly/model.ts';
-import { PROPS } from '../src/lowpoly/props/index.ts';
-import type { Prop, PropDesign, PropPart } from '../src/lowpoly/props/kit.ts';
-import { propGlow, propHeight } from '../src/lowpoly/props/outline.ts';
-import { GROWTH } from '../src/lowpoly/props/growth.ts';
+import { playPart } from '../src/lowpoly/partMotion.ts';
+import { PROPS } from '../models/props/index.ts';
+import type { Prop, PropDesign, PropPart } from '../models/props/kit.ts';
+import { propGlow, propHeight } from '../models/props/outline.ts';
+import { GROWTH } from '../models/props/growth.ts';
 import { meshObject, propMeshes } from '../src/render/world/objectMeshes.ts';
 import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
 import { hitsBetween } from './support/rays.ts';
+import './support/cache.ts';
 
 const VARIANTS = 8;
 const OVERHANG = 0.4;
@@ -22,9 +24,9 @@ const definitionsOf = (model: WorldObjectModel): WorldObjectDefinition[] => [...
 const facesIn = ({ base, parts }: Prop): number => [base, ...parts.map((part) => part.model)].reduce((total, model) => total + faceCountOf(model), 0);
 const signature = (model: ModelData): string => [model.x, model.y, model.z, model.colour].map((lane) => lane.join(' ')).join('|');
 
-function posed({ animate }: PropPart, time: number, used: boolean, part = new Object3D()): Object3D {
-  animate(part, time, 0, used);
-  return part;
+function posed(part: PropPart, time: number, used: boolean, shape = new Object3D()): Object3D {
+  playPart(part, shape, time, 0, used);
+  return shape;
 }
 
 const DECK_DEPTH = 1.5;

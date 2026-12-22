@@ -11,6 +11,7 @@ import { decalsForLevel } from '../src/render/world/floorDecals.ts';
 import { LevelScene } from '../src/render/world/levelScene.ts';
 import { freezeMatrices } from '../src/render/world/frozenMatrices.ts';
 import { OBJECT_LIBRARY } from '../src/render/world/objectMeshes.ts';
+import './support/cache.ts';
 
 const chunks = [...FIXTURE_CONTENT.levels.values()].flatMap((level) => {
   const zone = zoneOfLevel(FIXTURE_CONTENT, level);

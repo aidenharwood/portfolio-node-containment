@@ -23,14 +23,14 @@
 | Write a quest                      | `shared/src/content/meridian/quests/*.ts`, then list it in `quests/index.ts` |
 | Build or modify a district         | `scripts/meridian/*.ts`, then run `node scripts/meridian/write.ts` |
 | Look at or edit a district or level | `npm run plan -- <district> [room]`, or `npm run dev`, open `/editor.html` and press Edit |
-| Dress rooms with props             | `put` and `scatter` in `scripts/meridian/*.ts`, following the furnishing rules in `WORLD_DESIGN.md`; the props are in `shared/src/content/catalog/{cityKit,streetKit}.ts` and their models in `client/src/lowpoly/props/` |
+| Dress rooms with props             | `put` and `scatter` in `scripts/meridian/*.ts`, following the furnishing rules in `WORLD_DESIGN.md`; the props are in `shared/src/content/catalog/{cityKit,streetKit}.ts` and their models in `client/models/props/` |
 | Say how a prop stands and where it belongs | the prop's `furnishing` profile and the homes in `shared/src/content/furnishingCatalogue.ts` and `content/meridian/fixtureKit.ts` |
 | Add a level or a storey            | `shared/src/content/meridian/places.ts`             |
 | Add a recipe, material or resource node | `shared/src/content/catalog/{items,nodes}.ts`  |
 | Change a game rule                 | `shared/src/{character,gear,quests,rules}`          |
 | Add a client→server command        | `shared/src/protocol/clientMessages.ts` → `server/src/gameplay/gameplay.ts` |
-| Give a prop its own look | a `prop(…)` design in `client/src/lowpoly/props/`; `props.test.ts` checks its footing, size and triangle budget, and that a model made to hang on a wall does not stand in the open |
-| Change how something looks         | `client/src/lowpoly/*` for models, `client/src/render/world` for levels |
+| Give a prop its own look | a `prop(…)` design in `client/models/props/`; `props.test.ts` checks its footing, size and triangle budget, and that a model made to hang on a wall does not stand in the open |
+| Change how something looks         | `client/models/*` for models, `client/src/render/world` for levels. Open `/cache.html` to see any model on its own |
 | Change the HUD                     | `client/src/hud/*`, `client/src/styles/hud.css`     |
 
 ## Progression rule
@@ -43,8 +43,8 @@ Characters differ only in how they look. There are no classes, origins or attrib
 
 1. Append an `ItemDefinition` to `ITEMS` with an `equipment` block: `slot`, `stats`, optional `requirements`, and a `visual`.
 2. `icon` decides both the inventory sprite and how the item looks when worn. It must be one of the shapes `EQUIPMENT_SHAPES` lists for the item's slot (`shared/src/gear/slots.ts`); `npm test` enforces this. `visual` only sets the colours.
-3. For a new shape, add it to `EQUIPMENT_SHAPES` and make sure `client/src/lowpoly/wardrobe.ts` can draw it worn: by motif and slot, or with an entry in `ONE_OFFS`. The inventory picture is taken of that same model. `wardrobe.test.ts` fails when a wearable item does not show. Something nobody wears needs a shape in `client/src/lowpoly/items/shapes.ts`.
-4. Ladder gear made in `catalog/items.ts` gets its tier's `form` automatically. A new body shape or weapon kind also needs a model in `client/src/lowpoly/armour.ts`, and must pass `items.test.ts`, which fails when two tiers look the same.
+3. For a new shape, add it to `EQUIPMENT_SHAPES` and make sure `client/src/lowpoly/wardrobe.ts` can draw it worn: by motif and slot, or with an entry in `ONE_OFFS`. The inventory picture is taken of that same model. `wardrobe.test.ts` fails when a wearable item does not show. Something nobody wears needs a shape in `client/models/items.ts`.
+4. Ladder gear made in `catalog/items.ts` gets its tier's `form` automatically. A new body shape or weapon kind also needs a model in `client/models/body/armour.ts`, and must pass `items.test.ts`, which fails when two tiers look the same.
 5. Give it a recipe. See "Add a craftable item".
 
 ### Add a craftable item
@@ -56,7 +56,7 @@ Characters differ only in how they look. There are no classes, origins or attrib
    - gear goes on the `fabricator`; medicine goes on the `synthesiser`;
    - its level must be at least the item's highest equip requirement.
 3. Make sure every ingredient can be sourced, either refined on the `refinery` or gathered raw. A raw source is a resource node or a creature drop placed in a district.
-4. For new raw stock, add a node in `content/catalog/nodes.ts` and place it in a hostile area. Give its model a design in `client/src/lowpoly/props/`.
+4. For new raw stock, add a node in `content/catalog/nodes.ts` and place it in a hostile area. Give its model a design in `client/models/props/`.
 
 ### Add a unique drop
 
@@ -105,7 +105,7 @@ Read `WORLD_DESIGN.md` first: it holds the rules, and `findContentIssues` enforc
 ### Add a multi-tile object or bridge
 
 1. Add one world object per distinct piece (as in `content/catalog/transit.ts`), each with its own `WorldObjectModel`. Pieces people walk on need `deck: true` and `blocksMovement: false`.
-2. Give each model a design in `client/src/lowpoly/props/`. Make the edges match the neighbouring pieces.
+2. Give each model a design in `client/models/props/`. Make the edges match the neighbouring pieces.
 3. Add an `AssemblyDefinition` beside them: a `layout` grid, a `pieces` legend (with `turns` for rotated reuse), and a `stretchRow` if it should fit spans of any length.
 4. Place it with a district's `assemblies` list. Use `facing` to turn it and `span` to stretch it.
 5. Run `npm test`. `findAssemblyIssues` checks the definition and every placement.
@@ -116,12 +116,12 @@ Creatures are passive by default. Set `aggressive: true` only for creatures that
 
 1. Add a `CreatureDefinition` to `content/meridian/creatures.ts`: level, integrity, defence, an attack profile, aggro and leash radii, respawn ticks and a loot table.
 2. Stand it on the map with `enemy` in `scripts/meridian/`. Use `recovery` on dangerous districts so incapacitated players wake somewhere safe.
-3. Give it a look: add a `CreatureModel` id, a design in `client/src/lowpoly/bestiary/` and its line in `bestiary/index.ts`. `creature({ bones, height, build, act })` takes the parts for each bone and one function that poses them for idling, moving, striking, flinching and dying. Run `bestiary.test.ts` to check the result.
+3. Give it a look: add a `CreatureModel` id, a design in `client/models/bestiary/` and its line in `bestiary/index.ts`. `creature({ bones, height, build, act })` takes the parts for each bone and one function that poses them for idling, moving, striking, flinching and dying. Run `bestiary.test.ts` to check the result.
 4. Reference it from quests with a `defeat` objective. `findContentIssues` validates creature ids, placements and loot items.
 
 ### Add a weapon or consumable
 
-- **Weapon:** add `weapon: { kind, range, speedTicks }` under `equipment`, with an `icon` equal to `kind`. The kind decides style, grip, animation and projectile (see `WEAPON_KIND_INFO`). Melee rating comes from Power and Close Quarters, ranged from Accuracy and Marksmanship. Match a new weapon's damage per tick to the other weapons of its tier; a new kind needs an entry in `WEAPON_KIND_INFO`, a shape in `EQUIPMENT_SHAPES.primary`, a model and a `tip` in `ARSENAL` (`client/src/lowpoly/arsenal.ts`), a family in `FAMILY_OF` and, for a new motion, keyframes in `ATTACK_KEYS` (`client/src/lowpoly/motions.ts`).
+- **Weapon:** add `weapon: { kind, range, speedTicks }` under `equipment`, with an `icon` equal to `kind`. The kind decides style, grip, animation and projectile (see `WEAPON_KIND_INFO`). Melee rating comes from Power and Close Quarters, ranged from Accuracy and Marksmanship. Match a new weapon's damage per tick to the other weapons of its tier; a new kind needs an entry in `WEAPON_KIND_INFO`, a shape in `EQUIPMENT_SHAPES.primary`, a model and a `tip` in `ARSENAL` (`client/models/body/arsenal.ts`), a family in `FAMILY_OF` (`client/src/lowpoly/handling.ts`) and, for a new motion, keyframes in `ATTACK_KEYS` (`client/models/body/motions.ts`).
 - **Consumable:** add `consumable: { verb, heal }`. The inventory shows the verb as the item's default action.
 
 ### Add a shop or stock

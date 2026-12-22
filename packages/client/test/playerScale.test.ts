@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BUILDING_MODELS, GAME_CONTENT, HAIR_STYLES, HEIGHT_RANGE, PHYSIQUES, PLAYER_SCALE, randomAppearance, type ItemId, type WorldObjectModel } from '@containment/shared';
-import { ModelBuilder } from '../src/lowpoly/builder.ts';
+import { ModelBuilder } from '../models/kit/builder.ts';
 import { UNITS_PER_TILE, type ModelData } from '../src/lowpoly/model.ts';
-import { PROPS } from '../src/lowpoly/props/index.ts';
-import { propHeight } from '../src/lowpoly/props/outline.ts';
-import { doorway, storeys } from '../src/lowpoly/props/scale.ts';
+import { PROPS } from '../models/props/index.ts';
+import { propHeight } from '../models/props/outline.ts';
+import { doorway, storeys } from '../models/props/scale.ts';
 import { attireFor } from '../src/lowpoly/wardrobe.ts';
+import './support/cache.ts';
 
 const VARIANTS = [0, 1, 2, 3, 4, 5, 6, 7];
 const BUILDINGS = Object.entries(BUILDING_MODELS) as [WorldObjectModel, string][];

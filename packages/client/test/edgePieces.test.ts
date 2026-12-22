@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { BLOCK_TALL, FENCE_TALL, RAIL_TALL } from '../src/lowpoly/wallSet.ts';
 import { PLAYER_SCALE } from '@containment/shared';
-import { BLOCK_TALL, FENCE_TALL, RAIL_TALL } from '../src/lowpoly/walls/edges.ts';
 import { BatchSheet } from '../src/render/world/batchSheet.ts';
 import { layDoorway } from '../src/render/world/doorFrames.ts';
 import { isEdge, layEdge } from '../src/render/world/edgePieces.ts';
 import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
 import { OUTWARD, SIDES } from '../src/render/world/wallFaces.ts';
 import { Cast, planOf, type Vec } from './support/rays.ts';
+import './support/cache.ts';
 
 const laid = (layout: OwnedLayout): Cast => {
   const sheet = new BatchSheet();

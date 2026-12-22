@@ -1,5 +1,5 @@
 import type { TileLayout, TileRect } from '@containment/shared';
-import { TEXTURE } from '../../lowpoly/surfaces.ts';
+import { TEXTURE } from '../../lowpoly/textureIds.ts';
 import { noise3 } from '../surface/tint.ts';
 import { inkOn, scaled, UP, type GroundSheets, type Rgb, type Spot } from './surfaceSheet.ts';
 import { trackPieceAt, type TrackSide } from './trackPieces.ts';

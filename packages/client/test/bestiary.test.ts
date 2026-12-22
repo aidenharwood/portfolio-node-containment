@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GAME_CONTENT, type CreatureModel } from '@containment/shared';
 import { Matrix4, Ray, Vector3 } from 'three';
-import { BESTIARY } from '../src/lowpoly/bestiary/index.ts';
-import { strikeAt, type CreatureDesign, type Moment } from '../src/lowpoly/bestiary/kit.ts';
+import { BESTIARY } from '../models/bestiary/index.ts';
+import { strikeAt, type CreatureDesign, type Moment } from '../models/bestiary/kit.ts';
 import { FACE_GLOW, faceCountOf, OPAQUE, UNITS_PER_TILE, vertexCountOf, type ModelData } from '../src/lowpoly/model.ts';
 import { jointMatrices, Pose } from '../src/lowpoly/pose.ts';
 import { CreatureRig } from '../src/render/actors/creatureRig.ts';
+import './support/cache.ts';
 
 const STILL: Moment = { time: 0, travelled: 0, pace: 0, strike: 0, hurt: 0, dying: 0 };
 const LOWEST = -0.06;

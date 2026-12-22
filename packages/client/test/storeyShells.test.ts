@@ -11,6 +11,7 @@ import { StoreyCut, STREET_PLANE, type ActivePlane } from '../src/render/world/s
 import { layShell, planeOf, shellPlanOf } from '../src/render/world/storeyShells.ts';
 import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
 import { Cast, type Vec } from './support/rays.ts';
+import './support/cache.ts';
 
 const STOREY = STOREY_STEPS * STEP_HEIGHT;
 const content = storeyContent();

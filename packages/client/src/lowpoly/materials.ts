@@ -1,7 +1,8 @@
 import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, MeshBasicMaterial, MeshLambertMaterial, RepeatWrapping, RGBAFormat, SRGBColorSpace, UnsignedByteType, Vector4, type Material } from 'three';
 import { receiveFieldLights } from '../render/surface/fieldLights.ts';
 import { ACTOR_FILL, SURFACE_MATERIALS } from '../render/surface/materials.ts';
-import { averageColour, paintSprite, spriteRgba, TEXTURE_SIZE, type TextureDefinition } from './textures.ts';
+import type { TextureImage } from '../cache/records.ts';
+import { TEXTURE_HEIGHTS, TEXTURE_SIZE } from './textureIds.ts';
 
 const RELIEF_DEPTH = 0.025;
 const SPLAT_HEIGHT = 0.6;
@@ -13,23 +14,24 @@ export interface TextureLibrary {
   readonly layers: number;
   readonly scroll: ReadonlyMap<number, readonly [number, number]>;
   readonly repeats: readonly number[];
-  readonly averages: readonly number[];
 }
 
-export function buildTextureLibrary(definitions: readonly TextureDefinition[]): TextureLibrary {
-  const layers = Math.max(1, ...definitions.map((definition) => definition.id + 1));
-  const texels = TEXTURE_SIZE * TEXTURE_SIZE * 4;
-  const data = new Uint8Array(texels * layers).fill(255);
-  const scroll = new Map<number, readonly [number, number]>();
-  const repeats = new Array<number>(layers).fill(1);
-  const averages = new Array<number>(layers).fill(0xffff);
-  for (const definition of definitions) {
-    const sprite = paintSprite(definition);
-    data.set(spriteRgba(sprite), definition.id * texels);
-    if (definition.scroll) scroll.set(definition.id, definition.scroll);
-    repeats[definition.id] = 1 / definition.tilesPerRepeat;
-    averages[definition.id] = averageColour(sprite);
-  }
+function texelsOf({ ramp, levels, heights }: TextureImage): Uint8Array {
+  const texels = new Uint8Array(levels.length * 4);
+  levels.forEach((level, index) => {
+    texels.set(ramp[level]!, index * 4);
+    texels[index * 4 + 3] = (heights[index]! * 255) / TEXTURE_HEIGHTS;
+  });
+  return texels;
+}
+
+export function buildTextureLibrary(images: readonly TextureImage[]): TextureLibrary {
+  const layers = Math.max(1, images.length);
+  const size = TEXTURE_SIZE * TEXTURE_SIZE * 4;
+  const data = new Uint8Array(size * layers).fill(255);
+  images.forEach((image, layer) => data.set(texelsOf(image), layer * size));
+  const scroll = new Map(images.flatMap((image, layer) => (image.scroll ? [[layer, image.scroll] as const] : [])));
+  const repeats = images.map(({ tilesPerRepeat }) => 1 / tilesPerRepeat);
   const texture = new DataArrayTexture(data, TEXTURE_SIZE, TEXTURE_SIZE, layers);
   texture.format = RGBAFormat;
   texture.type = UnsignedByteType;
@@ -41,7 +43,7 @@ export function buildTextureLibrary(definitions: readonly TextureDefinition[]): 
   texture.generateMipmaps = true;
   texture.anisotropy = 8;
   texture.needsUpdate = true;
-  return { texture, layers, scroll, repeats, averages };
+  return { texture, layers, scroll, repeats };
 }
 
 const drifts = (scroll: TextureLibrary['scroll']): string => [...scroll].map(([layer, [u, v]]) => `if ( abs( layer - ${layer.toFixed(1)} ) < 0.5 ) return vec2( ${u.toFixed(5)}, ${v.toFixed(5)} ) * fieldTime;`).join('\n\t');

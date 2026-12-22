@@ -29,6 +29,7 @@ import { STREET_PLANE, StoreyCut, type ActivePlane, type ShelledChunk } from './
 import { chunkMesherPool, type ChunkMesherPool } from './chunkMesher.ts';
 import { ChunkView, chunkRegion, type ChunkContents, type IndexedPlacement, type LightSource, type ObjectView, type WallPiece } from './chunkView.ts';
 import { isConstrained } from '../../state/deviceBudget.ts';
+import { playPart } from '../../lowpoly/partMotion.ts';
 
 export type { LightSource, ObjectView, WallPiece } from './chunkView.ts';
 
@@ -464,10 +465,10 @@ export class LevelScene {
       if (view.definition.door) this.slideDoor(view, doors, nearDoors);
       const depleted = depletedObjects.has(view.instanceId);
       const used = usedObjects.has(view.instanceId) || this.blackedOut(view.placement.position.x,view.placement.position.y);
-      for (const { part, animate } of view.animated) {
-        animate(part, time, view.seed, used);
-        part.updateMatrix();
-        if (depleted) part.visible = false;
+      for (const { shape, part } of view.animated) {
+        playPart(part, shape, time, view.seed, used);
+        shape.updateMatrix();
+        if (depleted) shape.visible = false;
       }
       const baseScale = view.definition.modelScale ?? 1;
       const targetHeight = baseScale * (depleted ? DEPLETED_HEIGHT : 1);

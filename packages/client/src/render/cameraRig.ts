@@ -4,7 +4,6 @@ const PITCH_RANGE = { minimum: MathUtils.degToRad(10), maximum: MathUtils.degToR
 const DISTANCE_RANGE = { minimum: 3.5, maximum: 30 } as const;
 const DEFAULT_ORBIT = { yaw: MathUtils.degToRad(18), pitch: MathUtils.degToRad(32), distance: 15.5 } as const;
 const PORTRAIT_ORBIT = { pitch: MathUtils.degToRad(41), distance: 22 } as const;
-// Clear the top-left objective panel and look under the cell canopy.
 const PORTRAIT_INTAKE = { pitch: MathUtils.degToRad(27), distance: 25.4 } as const;
 const INTAKE_ORBIT = { pitch: MathUtils.degToRad(32), distance: 21.5 } as const;
 const CLIP_PLANES = { near: 0.3, far: 900 } as const;

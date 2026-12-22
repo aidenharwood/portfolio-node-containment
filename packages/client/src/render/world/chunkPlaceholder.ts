@@ -1,6 +1,6 @@
 import type { TileKindId, TileRect } from '@containment/shared';
+import { BLOCK_TALL } from '../../lowpoly/wallSet.ts';
 import { BufferAttribute, BufferGeometry, Color, type Group } from 'three';
-import { BLOCK_TALL } from '../../lowpoly/walls/edges.ts';
 import { layeredObject } from '../surface/materials.ts';
 import { groundTint } from './groundLooks.ts';
 import type { OwnedLayout } from './ownedLayout.ts';

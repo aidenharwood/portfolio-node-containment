@@ -45,6 +45,7 @@ export interface Clip {
 const euler = new Euler(0, 0, 0, 'YXZ');
 const turn = new Quaternion();
 const other = new Quaternion();
+const STILL = new Quaternion();
 const radians = (steps: number): number => (steps / ANGLE_STEPS) * Math.PI * 2;
 
 export function clipOf(animation: Animation, skeleton: Skeleton): Clip {
@@ -74,6 +75,17 @@ export function mixPose(into: Pose, from: Pose, to: Pose, weight: Weights): void
       const slot = joint * SHIFT + axis;
       into.shifts[slot] = from.shifts[slot]! + (to.shifts[slot]! - from.shifts[slot]!) * share;
     }
+  }
+}
+
+export function layPose(into: Pose, layer: Pose, weight = 1): void {
+  if (weight <= 0) return;
+  for (let joint = 0; joint < into.joints; joint++) {
+    const at = joint * TURN;
+    other.fromArray(layer.turns, at);
+    if (weight < 1) other.slerpQuaternions(STILL, other, weight);
+    turn.fromArray(into.turns, at).multiply(other).toArray(into.turns, at);
+    for (let axis = 0; axis < SHIFT; axis++) into.shifts[joint * SHIFT + axis]! += layer.shifts[joint * SHIFT + axis]! * weight;
   }
 }
 

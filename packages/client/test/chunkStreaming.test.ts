@@ -7,6 +7,7 @@ import { chunkRegion } from '../src/render/world/chunkView.ts';
 import { LevelScene, streamReachFor } from '../src/render/world/levelScene.ts';
 import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
 import { openField } from './support/fields.ts';
+import './support/cache.ts';
 
 const { content, zone } = openField(128, 96);
 

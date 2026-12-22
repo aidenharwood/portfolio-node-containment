@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { TEXTURE } from '../src/lowpoly/textureIds.ts';
 import { GAME_CONTENT, type TileKindId, type TilePoint, type TileRect } from '@containment/shared';
 import type { BufferGeometry } from 'three';
-import { TEXTURE } from '../src/lowpoly/surfaces.ts';
 import { cityLook } from '../src/render/world/cityGround.ts';
 import { ownedLayoutOf } from '../src/render/world/chunkStructure.ts';
 import { decalsForLevel } from '../src/render/world/floorDecals.ts';
@@ -13,6 +13,7 @@ import { buildGround } from '../src/render/world/groundMesh.ts';
 import { LiquidSurface, WATER_PALETTE } from '../src/render/world/liquidSurface.ts';
 import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
 import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
+import './support/cache.ts';
 
 type Point = readonly [number, number, number];
 

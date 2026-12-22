@@ -1,11 +1,11 @@
 import type { TileLayout } from '@containment/shared';
+import { HARBOUR_LAUNCHES, PIECE, SHORE_BAY, SHORE_TOWERS, type SHORE_YARDS } from '../../lowpoly/wallSet.ts';
 import { Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, type Object3D } from 'three';
-import { arcology, cargoLaunch, channelBuoy, coolingTower, dockCrane, freightStack, SHORE_BAY, shoreQuay, tankFarm } from '../../lowpoly/harbour.ts';
 import { receiveAir } from '../sky/air.ts';
 import { layeredObject, SURFACE_MATERIALS } from '../surface/materials.ts';
 import { BatchSheet, type Turn } from './batchSheet.ts';
 import { OPEN_WATER_REACH, STILLWATER_WATER } from './liquidSurface.ts';
-import { OBJECT_MATERIALS } from './objectMaterials.ts';
+import { worldMaterials } from './objectMaterials.ts';
 import { stampOf, type Stamp } from './stamps.ts';
 
 const WATER = STILLWATER_WATER.level;
@@ -25,23 +25,7 @@ function hazy(material: MeshLambertMaterial, share: number): MeshLambertMaterial
 
 export const SHORE_MATERIALS = { solid: hazy(new MeshLambertMaterial({ vertexColors: true }), SHORE_HAZE), emissive: SURFACE_MATERIALS.emissive } as const;
 
-const LAUNCHES: readonly Stamp[] = [
-  stampOf('harbour launch cyan', cargoLaunch('cyan', ['rust', 'hazardDeep'])),
-  stampOf('harbour launch amber', cargoLaunch('amber', ['teal', 'plum'])),
-  stampOf('harbour launch pink', cargoLaunch('pink', ['navy', 'rust'])),
-  stampOf('harbour launch green', cargoLaunch('green', ['plum', 'teal'])),
-];
-
-const YARDS: readonly (() => Stamp)[] = [
-  () => stampOf('shore freight 1', freightStack(1)),
-  () => stampOf('shore crane', dockCrane),
-  () => stampOf('shore tanks', tankFarm),
-  () => stampOf('shore freight 2', freightStack(2)),
-  () => stampOf('shore cooling', coolingTower),
-  () => stampOf('shore freight 3', freightStack(3)),
-  () => stampOf('shore crane', dockCrane),
-];
-const TOWERS = 7;
+const YARDS: readonly (typeof SHORE_YARDS)[number][] = ['freight 1', 'crane', 'tanks', 'freight 2', 'cooling', 'freight 3', 'crane'];
 
 interface Shoreline {
   readonly corner: readonly [x: number, z: number];
@@ -71,25 +55,25 @@ function drawn(sheet: BatchSheet, materials: Parameters<typeof layeredObject>[1]
 function markersAlong(line: Shoreline): Group {
   const sheet = new BatchSheet();
   const place = placer(sheet, line);
-  const [port, starboard] = [stampOf('channel buoy red', channelBuoy('red')), stampOf('channel buoy green', channelBuoy('green'))];
+  const [port, starboard] = [stampOf(PIECE.buoy('red')), stampOf(PIECE.buoy('green'))];
   for (let along = MARKERS.from; along < line.length; along += MARKERS.every) {
     place(starboard, along, MARKERS.near);
     place(port, along, MARKERS.far);
   }
-  return drawn(sheet, { materials: OBJECT_MATERIALS, castShadow: false });
+  return drawn(sheet, { materials: worldMaterials().objects, castShadow: false });
 }
 
 function shoreAlong(line: Shoreline, side: number): Group {
   const sheet = new BatchSheet();
   const place = placer(sheet, line);
-  const quay = stampOf('shore quay', shoreQuay);
+  const quay = stampOf(PIECE.shoreQuay);
   const bays = Math.ceil(line.length / SHORE_BAY) + SHORE.overhang * 2;
   for (let bay = 0; bay < bays; bay++) {
     const along = (bay - SHORE.overhang + 0.5) * SHORE_BAY;
     place(quay, along, SHORE.near, true);
-    if ((bay + side) % 5 !== 4) place(YARDS[(bay * 3 + side * 2) % YARDS.length]!(), along, SHORE.near, true);
-    const tower = (bay * 5 + side * 3) % TOWERS;
-    place(stampOf(`shore tower ${tower}`, arcology(tower)), along + (bay % 2 ? 2.4 : -1.6), SHORE.far + (bay % 3) * 3, true);
+    if ((bay + side) % 5 !== 4) place(stampOf(PIECE.shoreYard(YARDS[(bay * 3 + side * 2) % YARDS.length]!)), along, SHORE.near, true);
+    const tower = (bay * 5 + side * 3) % SHORE_TOWERS;
+    place(stampOf(PIECE.shoreTower(tower)), along + (bay % 2 ? 2.4 : -1.6), SHORE.far + (bay % 3) * 3, true);
   }
   return drawn(sheet, { materials: SHORE_MATERIALS, castShadow: false, receiveShadow: false });
 }
@@ -112,10 +96,10 @@ export class FloodlineHarbour {
     ];
     shorelines.forEach((line, side) => this.root.add(markersAlong(line), shoreAlong(line, side)));
     this.root.add(this.bed());
-    this.boats = LAUNCHES.map((stamp) => {
+    this.boats = HARBOUR_LAUNCHES.map((neon) => {
       const sheet = new BatchSheet();
-      sheet.stamp(stamp, { x: 0, y: 0, z: 0 });
-      const boat = drawn(sheet, { materials: OBJECT_MATERIALS, castShadow: false });
+      sheet.stamp(stampOf(PIECE.launch(neon)), { x: 0, y: 0, z: 0 });
+      const boat = drawn(sheet, { materials: worldMaterials().objects, castShadow: false });
       boat.name = 'harbour launch';
       return boat;
     });

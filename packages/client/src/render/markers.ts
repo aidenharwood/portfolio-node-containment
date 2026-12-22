@@ -1,11 +1,9 @@
 import type { NpcQuestMarker } from '@containment/shared';
 import { AdditiveBlending, BoxGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, DoubleSide, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, RingGeometry, type Material } from 'three';
-import { ModelBuilder, type Paint, type Point } from '../lowpoly/builder.ts';
-import { colourOf } from '../lowpoly/colour.ts';
-import { hull, ribbon, type Outline } from '../lowpoly/hardware.ts';
-import type { ModelData } from '../lowpoly/model.ts';
-import { DARK, south } from '../lowpoly/scenery.ts';
+import { library } from '../cache/library.ts';
+import { PIECE } from '../lowpoly/wallSet.ts';
 import { plainModel } from './plainModel.ts';
+
 export type QuestMarkerKind = NonNullable<NpcQuestMarker> | 'target';
 
 const CONTAINMENT_FIELD_GEOMETRY = new EdgesGeometry(new BoxGeometry(1, 1.4, 1));
@@ -25,12 +23,6 @@ export function setContainmentFieldOpacity(field: Group, opacity: number): void 
   }
 }
 
-const MARKER_COLORS: Readonly<Record<QuestMarkerKind, readonly [number, number]>> = {
-  available: [0xffad31, 0xfff1a8],
-  objective: [0x25ddea, 0xc8f6ff],
-  target: [0xff5e3a, 0xffc4a8],
-};
-
 const BEACON_HEIGHT = 2.6;
 
 export function createAreaBeacon(): Group {
@@ -48,28 +40,8 @@ export function createAreaBeacon(): Group {
   return beacon;
 }
 
-const MARKER_TALL = 0.2;
-const MARKER_WIDE = 0.16;
-const DIAMOND: Outline = [[0, -MARKER_TALL], [MARKER_WIDE, 0], [0, MARKER_TALL], [-MARKER_WIDE, 0]];
-const MARKER_MODELS = new Map<QuestMarkerKind, ModelData>();
-
-function markerModel(kind: QuestMarkerKind): ModelData {
-  const known = MARKER_MODELS.get(kind);
-  if (known) return known;
-  const [outer, inner] = MARKER_COLORS[kind].map((colour): Paint => ({ colour: colourOf(colour), glow: true })) as [Paint, Paint];
-  const b = new ModelBuilder();
-  for (let quarter = 0; quarter < 4; quarter++) {
-    b.at({ yaw: (quarter * Math.PI) / 2 }, () => ribbon(b, south(0, 0, 0), DIAMOND, 0.045, outer, { closed: true, depth: 0.022, side: DARK.face }));
-  }
-  const ring = (y: number, half: number): Point[] => [[half, y, 0], [0, y, half], [-half, y, 0], [0, y, -half]];
-  hull(b, [ring(-0.09, 0.002), ring(0, 0.065), ring(0.09, 0.002)], () => inner);
-  const model = b.build();
-  MARKER_MODELS.set(kind, model);
-  return model;
-}
-
 export function createQuestMarker(kind: QuestMarkerKind): Group {
-  const marker = plainModel(markerModel(kind), { castShadow: false, receiveShadow: false });
+  const marker = plainModel(library().piece(PIECE.questMarker(kind)), { castShadow: false, receiveShadow: false });
   marker.name = `marker:${kind}`;
   return marker;
 }

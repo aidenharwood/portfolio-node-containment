@@ -3,7 +3,6 @@ import { linearOf } from './colour.ts';
 import { FACE_FLAT, FACE_GLOW, NO_TEXTURE, OPAQUE, UNITS_PER_TILE, faceCountOf, vertexCountOf, type ModelData } from './model.ts';
 
 export const NO_LAYER = -1;
-export const SPLAT_LAYER = -2;
 export const PRIORITY_LIFT = 1 / 256;
 const MITRE_LIMIT = 2;
 const SAME_PLANE = 0.999;
@@ -22,11 +21,6 @@ export interface ModelMesh {
   readonly glow: MeshPart | null;
   readonly glass: MeshPart | null;
   readonly triangles: number;
-}
-
-export interface MeshOptions {
-  readonly textured?: boolean;
-  readonly textureColour?: (texture: number) => number | undefined;
 }
 
 const FORM_LIGHT = new Vector3(-0.3, 0.72, 0.62).normalize();
@@ -124,8 +118,7 @@ export function textureCoordinates(model: ModelData, face: number): Float32Array
   return coordinates;
 }
 
-export function meshModel(model: ModelData, options: MeshOptions = {}): ModelMesh {
-  const textured = options.textured ?? true;
+export function meshModel(model: ModelData, textured = true): ModelMesh {
   const faces = faceCountOf(model);
   const faceNormal = faceNormals(model);
   const vertexNormal = smoothNormals(model, faceNormal);
@@ -133,7 +126,6 @@ export function meshModel(model: ModelData, options: MeshOptions = {}): ModelMes
   const buckets: Record<MeshLayer, number[]> = { solid: [], glow: [], glass: [] };
   for (let face = 0; face < faces; face++) buckets[layerOf(model, face)].push(face);
   const colour = new Color();
-  const tint = new Color();
   const build = (layer: MeshLayer): MeshPart | null => {
     const chosen = buckets[layer];
     if (chosen.length === 0) return null;
@@ -152,10 +144,8 @@ export function meshModel(model: ModelData, options: MeshOptions = {}): ModelMes
       const length = Math.hypot(nx, ny, nz) || 1;
       const lift = model.priority[face]! * PRIORITY_LIFT;
       const texture = model.texture[face]!;
-      const average = texture !== NO_TEXTURE ? options.textureColour?.(texture) : undefined;
       const sampled = textured && texture !== NO_TEXTURE && layer !== 'glow';
       linearOf(model.colour[face]!, colour);
-      if (!sampled && average !== undefined) colour.multiply(linearOf(average, tint));
       const uv = sampled ? textureCoordinates(model, face) : null;
       [model.a[face]!, model.b[face]!, model.c[face]!].forEach((vertex, corner) => {
         const at = slot * 3 + corner;
@@ -212,40 +202,7 @@ export function bakeStandingShade(mesh: ModelMesh): void {
     colour.needsUpdate = true;
   }
 }
-
-const normalMatrix = new Matrix3();
 const point = new Vector3();
-
-export function poseMesh(mesh: ModelMesh, model: ModelData, poses: readonly (Matrix4 | null | undefined)[]): void {
-  for (const part of [mesh.solid, mesh.glow, mesh.glass]) {
-    if (!part) continue;
-    const position = part.geometry.getAttribute('position') as BufferAttribute;
-    const normal = part.geometry.getAttribute('normal') as BufferAttribute;
-    const positions = position.array as Float32Array;
-    const normals = normal.array as Float32Array;
-    let group = -1;
-    let pose: Matrix4 | null | undefined = null;
-    for (let index = 0; index < part.source.length; index++) {
-      const next = model.group[part.source[index]!]!;
-      if (next !== group) {
-        group = next;
-        pose = poses[group];
-        if (pose) normalMatrix.getNormalMatrix(pose);
-      }
-      const at = index * 3;
-      if (!pose) {
-        positions.set(part.restPosition.subarray(at, at + 3), at);
-        normals.set(part.restNormal.subarray(at, at + 3), at);
-        continue;
-      }
-      point.fromArray(part.restPosition, at).applyMatrix4(pose).toArray(positions, at);
-      point.fromArray(part.restNormal, at).applyMatrix3(normalMatrix).normalize().toArray(normals, at);
-    }
-    position.needsUpdate = true;
-    normal.needsUpdate = true;
-    part.geometry.computeBoundingSphere();
-  }
-}
 
 export function bakeFormShade(mesh: ModelMesh, model: ModelData, poses: readonly (Matrix4 | null | undefined)[] = []): void {
   const turns = poses.map((pose) => (pose ? new Matrix3().getNormalMatrix(pose) : null));

@@ -1,9 +1,10 @@
 import { GAME_CONTENT, storeyIndexOf, streetLevelOf, type CharacterAppearance, type ItemId, type TilePoint, type WorldLocation } from '@containment/shared';
-import { Group, MathUtils, PerspectiveCamera, Scene, Vector3 } from 'three';
+import { FIXED_COLOUR, GEAR_COLOUR } from '../../lowpoly/gearColours.ts';
+import { Group, PerspectiveCamera, Scene, Vector3 } from 'three';
+import { library } from '../../cache/library.ts';
 import { colourOf } from '../../lowpoly/colour.ts';
 import { recolour } from '../../lowpoly/model.ts';
-import { pedestalModel } from '../../lowpoly/pedestal.ts';
-import { FIXED_COLOUR, GEAR_COLOUR } from '../../lowpoly/plating.ts';
+import { PIECE } from '../../lowpoly/wallSet.ts';
 import { frameIntervalFor, gameSettings, weatherDensityFor, type GameSettings } from '../../state/gameSettings.ts';
 import { zoneOfLevel } from '../../state/levelZone.ts';
 import type { ActiveZone } from '../../state/worldState.ts';
@@ -72,7 +73,7 @@ const STAGE_LIGHTS = [
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const buildPad = (): Group =>
-  plainModel(recolour(pedestalModel(), new Map([[GEAR_COLOUR.glow, colourOf(PAD_LIGHT)], [FIXED_COLOUR.signal, colourOf(PAD_REAR)]])), { castShadow: false, receiveShadow: true });
+  plainModel(recolour(library().piece(PIECE.pedestal), new Map([[GEAR_COLOUR.glow, colourOf(PAD_LIGHT)], [FIXED_COLOUR.signal, colourOf(PAD_REAR)]])), { castShadow: false, receiveShadow: true });
 
 const scenesOf = ({ street, upper }: Pick<Placing, 'street' | 'upper'>): LevelScene[] => (upper ? [street, upper] : [street]);
 

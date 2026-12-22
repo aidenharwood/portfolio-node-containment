@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { WALL_TOP } from '../src/lowpoly/wallSet.ts';
 import type { WallMaterialId } from '@containment/shared';
 import { Mesh } from 'three';
-import { WALL_TOP } from '../src/lowpoly/walls/face.ts';
 import { windowAt } from '../src/render/world/buildingWalls.ts';
 import { buildChunkPlaceholder } from '../src/render/world/chunkPlaceholder.ts';
 import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';

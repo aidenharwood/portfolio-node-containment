@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GAME_CONTENT, type ResolvedLevel } from '@containment/shared';
-import { LETTERS } from '../src/lowpoly/glyphs.ts';
-import { signWidth } from '../src/lowpoly/walls/rooftop.ts';
+import './support/cache.ts';
+import { library } from '../src/cache/library.ts';
 import { BatchSheet } from '../src/render/world/batchSheet.ts';
 import { ownedLayoutOf } from '../src/render/world/chunkStructure.ts';
 import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
 import { layRoof } from '../src/render/world/roofMesh.ts';
 import { roofPlanOf, type RoofBuilding } from '../src/render/world/roofs.ts';
-import { signOf } from '../src/render/world/signs.ts';
+import { signOf, signWidth } from '../src/render/world/signs.ts';
 import { planOf } from './support/rays.ts';
 
 const city = GAME_CONTENT.levels.get('floodline') as ResolvedLevel;
@@ -33,8 +33,9 @@ test('both tram stations carry their name over the street door', () => {
 
 test('each name sign is lit, spelled in letters the signage has, and stays inside the width of its building', () => {
   const { places: _places, ...unnamed } = street;
+  const known = new Set(library().font.letters.map(({ char }) => char));
   for (const { building, sign } of signed) {
-    for (const letter of sign.text.replaceAll(' ', '')) assert.ok(LETTERS[letter], letter);
+    for (const letter of sign.text.replaceAll(' ', '')) assert.ok(known.has(letter), letter);
     assert.ok(signWidth(sign.text) <= building.bounds.width - 0.6, `${sign.text} is ${signWidth(sign.text).toFixed(2)} wide on ${building.bounds.width} tiles`);
     const [lit, plain] = [litRoof(street, building), litRoof(unnamed, building)];
     assert.ok(lit.length / 3 > plain.length / 3 + sign.text.replaceAll(' ', '').length * 8, sign.text);

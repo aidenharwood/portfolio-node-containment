@@ -1,11 +1,9 @@
 import type { BodyType, CharacterAppearance, ItemId, Physique, WeaponKind } from '@containment/shared';
 import { Group, Matrix4, Vector3 } from 'three';
-import { tipOf, type ArsenalKind } from '../../lowpoly/arsenal.ts';
-import { HUMANOID } from '../../lowpoly/figure.ts';
-import { FRAMES, JOINT } from '../../lowpoly/frame.ts';
+import { library } from '../../cache/library.ts';
+import { FAMILY_OF } from '../../lowpoly/handling.ts';
+import { JOINT, JOINT_COUNT } from '../../lowpoly/joints.ts';
 import { UNITS_PER_TILE } from '../../lowpoly/model.ts';
-import { FAMILY_OF } from '../../lowpoly/motions.ts';
-import { gripOf } from '../../lowpoly/plating.ts';
 import { jointMatrices, Pose, sampleClip } from '../../lowpoly/pose.ts';
 import { attireFor, serviceToolModel } from '../../lowpoly/wardrobe.ts';
 import type { PoseMotion } from '../../state/attackTiming.ts';
@@ -21,7 +19,7 @@ const GIRTH: Readonly<Record<BodyType, readonly [across: number, deep: number]>>
 interface Look {
   readonly body: readonly SkinnedLayer[];
   readonly weapon: readonly SkinnedLayer[];
-  readonly weaponKind: ArsenalKind | null;
+  readonly weaponKind: WeaponKind | null;
   wearers: number;
   usedAt: number;
 }
@@ -31,8 +29,8 @@ const tools = new Map<Physique, readonly SkinnedLayer[]>();
 let uses = 0;
 
 function stanceOf(weapon: WeaponKind | null): Matrix4[] {
-  const pose = sampleClip(idleClip(gripOfWeapon(weapon)), 0, new Pose(HUMANOID.joints.length));
-  return jointMatrices(HUMANOID, pose, []);
+  const pose = sampleClip(idleClip(gripOfWeapon(weapon)), 0, new Pose(JOINT_COUNT));
+  return jointMatrices(library().skeleton('humanoid'), pose, []);
 }
 
 function takeLook(key: string, appearance: CharacterAppearance, gear: readonly ItemId[]): Look {
@@ -84,7 +82,7 @@ export interface CharacterPose {
 export class CharacterRig implements EntityRig {
   readonly root = new Group();
   private readonly frame = new Group();
-  private readonly skeleton = new JointSkeleton(HUMANOID.joints.length);
+  private readonly skeleton = new JointSkeleton(JOINT_COUNT);
   private readonly performer = new Performer();
   private readonly matrices: Matrix4[] = [];
   private appearance: CharacterAppearance;
@@ -92,7 +90,7 @@ export class CharacterRig implements EntityRig {
   private body: SkinnedModel | null = null;
   private weapon: SkinnedModel | null = null;
   private tool: SkinnedModel | null = null;
-  private weaponKind: ArsenalKind | null = null;
+  private weaponKind: WeaponKind | null = null;
   private walkPhase: number | null = null;
   private flashing = false;
 
@@ -140,7 +138,7 @@ export class CharacterRig implements EntityRig {
       hurtProgress: pose.hurtProgress ?? null,
       dying: pose.dying ?? 0,
     });
-    jointMatrices(HUMANOID, shown, this.matrices);
+    jointMatrices(library().skeleton('humanoid'), shown, this.matrices);
     this.skeleton.place(this.matrices);
     this.showTool(this.performer.working && FAMILY_OF[this.weaponKind ?? 'unarmed'] !== 'heavy');
   }
@@ -157,12 +155,12 @@ export class CharacterRig implements EntityRig {
   }
 
   muzzle(out: Vector3): boolean {
-    this.at(JOINT.handR, tipOf(this.weaponKind, FRAMES[this.appearance.physique]), out);
+    this.at(JOINT.handR, library().tip(this.weaponKind, this.appearance.physique), out);
     return true;
   }
 
   hand(side: 'left' | 'right', out: Vector3): boolean {
-    const [x, y, z] = gripOf(FRAMES[this.appearance.physique]);
+    const [x, y, z] = library().grip(this.appearance.physique);
     this.at(side === 'left' ? JOINT.handL : JOINT.handR, [side === 'left' ? -x : x, y, z], out);
     return true;
   }

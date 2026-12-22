@@ -1,10 +1,11 @@
 import type { BufferAttribute, BufferGeometry } from 'three';
 import { BufferAttribute as Attribute } from 'three';
-import { ModelBuilder } from '../../lowpoly/builder.ts';
+import { library } from '../../cache/library.ts';
 import { bakeStandingShade, meshModel, type MeshPart, type ModelMesh } from '../../lowpoly/meshing.ts';
-import type { ModelData } from '../../lowpoly/model.ts';
-import { SURFACES } from '../../lowpoly/surfaces.ts';
+import { NO_TEXTURE } from '../../lowpoly/model.ts';
+import { isLevelled } from '../../lowpoly/textureIds.ts';
 import { weld } from '../../lowpoly/weld.ts';
+import { repeatsPerTile } from './surfaceSheet.ts';
 
 export interface StampPart {
   readonly count: number;
@@ -22,9 +23,6 @@ export interface Stamp {
   readonly glass: StampPart | null;
 }
 
-type StampBuild = (b: ModelBuilder) => void;
-
-const SURFACE_OF = new Map(SURFACES.map((surface) => [surface.id, surface] as const));
 const STAMPS = new Map<string, Stamp>();
 const WHITE = 0.99;
 
@@ -39,15 +37,15 @@ function annotate(part: MeshPart, takesGlow: boolean): void {
     const nx = Math.abs(edge(1, 1) * edge(2, 2) - edge(1, 2) * edge(2, 1));
     const ny = Math.abs(edge(1, 2) * edge(2, 0) - edge(1, 0) * edge(2, 2));
     const nz = Math.abs(edge(1, 0) * edge(2, 1) - edge(1, 1) * edge(2, 0));
-    const surface = texel ? SURFACE_OF.get(texel.getZ(first)) : undefined;
-    const share = surface ? 1 / surface.tilesPerRepeat : 0;
+    const layer = texel ? texel.getZ(first) : NO_TEXTURE;
+    const share = layer === NO_TEXTURE ? 0 : repeatsPerTile(layer);
     const red = colour.getX(first);
     const grey = red === colour.getY(first) && red === colour.getZ(first);
-    const tinted = takesGlow ? grey : grey && red > WHITE && surface?.mean !== undefined;
+    const tinted = takesGlow ? grey : grey && red > WHITE && isLevelled(layer);
     for (let corner = 0; corner < 3; corner++) {
       const vertex = first + corner;
       const [x, y, z] = [at(corner, 0), at(corner, 1), at(corner, 2)];
-      if (texel && surface) {
+      if (texel && layer !== NO_TEXTURE) {
         if (ny > nx && ny > nz) texel.setXY(vertex, x * share, z * share);
         else texel.setXY(vertex, (nx > nz ? z : x) * share, -y * share);
       }
@@ -87,11 +85,9 @@ const partsOf = (mesh: ModelMesh): Stamp => {
   return { solid: stampPart(mesh.solid), emissive: stampPart(mesh.glow), glass: stampPart(mesh.glass) };
 };
 
-export const stampOf = (key: string, build: StampBuild): Stamp =>
-  kept(key, () => {
-    const b = new ModelBuilder();
-    build(b);
-    const mesh = meshModel(b.build());
+export const stampOf = (piece: string): Stamp =>
+  kept(piece, () => {
+    const mesh = meshModel(library().piece(piece));
     if (mesh.solid) annotate(mesh.solid, false);
     if (mesh.glow) annotate(mesh.glow, true);
     if (mesh.glass) annotate(mesh.glass, true);
@@ -100,9 +96,9 @@ export const stampOf = (key: string, build: StampBuild): Stamp =>
 
 const LAYERS = ['solid', 'glow', 'glass'] as const;
 
-export const stampOfModel = (key: string, model: ModelData): Stamp =>
-  kept(key, () => {
-    const mesh = meshModel(model);
+export const stampOfModel = (id: number): Stamp =>
+  kept(`model ${id}`, () => {
+    const mesh = meshModel(library().model(id));
     for (const layer of LAYERS) {
       const geometry = mesh[layer]?.geometry;
       geometry?.setAttribute('notes', new Attribute(new Float32Array(geometry.getAttribute('position').count * 2), 2));
