@@ -1,7 +1,7 @@
 import { Group } from 'three';
-import { CharacterRig } from '../render/models/characterModel.ts';
+import { CharacterRig } from '../render/actors/characterRig.ts';
 import { createCreatureRig } from '../render/models/creatureModels.ts';
-import type { EntityRig } from '../render/models/entityRig.ts';
+import type { EntityRig } from '../render/actors/entityRig.ts';
 import type { ActorSpec } from './actorSpecs.ts';
 
 interface Actor {
@@ -28,7 +28,7 @@ export class ActorLayer {
       actor.rig.root.position.set(spec.position.x, ground(spec.position.x, spec.position.y), spec.position.y);
       next.set(spec.id, actor);
     }
-    for (const [id, actor] of this.actors) if (next.get(id) !== actor) this.root.remove(actor.rig.root);
+    for (const [id, actor] of this.actors) if (next.get(id) !== actor) this.drop(actor);
     this.actors = next;
   }
 
@@ -43,7 +43,12 @@ export class ActorLayer {
   }
 
   dispose(): void {
-    for (const actor of this.actors.values()) this.root.remove(actor.rig.root);
+    for (const actor of this.actors.values()) this.drop(actor);
     this.actors = new Map();
+  }
+
+  private drop({ rig }: Actor): void {
+    this.root.remove(rig.root);
+    rig.dispose?.();
   }
 }

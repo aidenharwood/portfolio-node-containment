@@ -45,8 +45,8 @@ Characters differ only in how they look. There are no classes, origins or attrib
 
 1. Append an `ItemDefinition` to `ITEMS` with an `equipment` block: `slot`, `stats`, optional `requirements`, and a `visual`.
 2. `icon` decides both the inventory sprite and how the item looks when worn. It must be one of the shapes `EQUIPMENT_SHAPES` lists for the item's slot (`shared/src/gear/slots.ts`); `npm test` enforces this. `visual` only sets the colours.
-3. For a new shape, add it to `EQUIPMENT_SHAPES`, add an icon builder in `client/src/render/items/itemModels.ts`, and add a renderer to the matching record in `client/src/render/models/characterModel.ts`. The typecheck fails until all three exist.
-4. Ladder gear made in `ward/items.ts` gets its tier's `form` automatically. A new body shape or weapon kind also needs a case in each form pass (`gearFormWorn.ts`, `itemFormPasses.ts`), and must pass `gearForms.test.ts`, which fails when two tiers share a silhouette.
+3. For a new shape, add it to `EQUIPMENT_SHAPES`, add an icon builder in `client/src/render/items/itemModels.ts`, and make sure `client/src/lowpoly/wardrobe.ts` can draw it worn: by motif and slot, or with an entry in `ONE_OFFS`. `wardrobe.test.ts` fails when a wearable item does not show.
+4. Ladder gear made in `ward/items.ts` gets its tier's `form` automatically. A new body shape or weapon kind also needs a low-poly model in `client/src/lowpoly/armour.ts` and a case in `itemFormPasses.ts`, and must pass `gearForms.test.ts`, which fails when the icons of two tiers share a silhouette.
 5. Give it a recipe. See "Add a craftable item".
 
 ### Add a craftable item
@@ -144,7 +144,7 @@ Creatures are passive by default. Set `aggressive: true` only for creatures that
 
 ### Add a weapon or consumable
 
-- **Weapon:** add `weapon: { kind, range, speedTicks }` under `equipment`, with an `icon` equal to `kind`. The kind decides style, grip, animation and projectile (see `WEAPON_KIND_INFO`). Melee rating comes from Power and Close Quarters, ranged from Accuracy and Marksmanship. Match a new weapon's damage per tick to the other weapons of its tier; a new kind needs an entry in `WEAPON_KIND_INFO`, a shape in `EQUIPMENT_SHAPES.primary`, an icon builder, a held renderer and, for a new motion, a pose in `weaponPoses.ts`.
+- **Weapon:** add `weapon: { kind, range, speedTicks }` under `equipment`, with an `icon` equal to `kind`. The kind decides style, grip, animation and projectile (see `WEAPON_KIND_INFO`). Melee rating comes from Power and Close Quarters, ranged from Accuracy and Marksmanship. Match a new weapon's damage per tick to the other weapons of its tier; a new kind needs an entry in `WEAPON_KIND_INFO`, a shape in `EQUIPMENT_SHAPES.primary`, an icon builder, a model and a `tip` in `ARSENAL` (`client/src/lowpoly/arsenal.ts`), a family in `FAMILY_OF` and, for a new motion, keyframes in `ATTACK_KEYS` (`client/src/lowpoly/motions.ts`).
 - **Consumable:** add `consumable: { verb, heal }`. The inventory shows the verb as the item's default action.
 
 ### Add a shop or stock

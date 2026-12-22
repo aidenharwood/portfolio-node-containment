@@ -7,7 +7,7 @@ import { ACTOR_OPTIONS, createVoxelObject } from '../voxel/voxelMaterials.ts';
 import type { VoxelMeshes } from '../voxel/voxelMesher.ts';
 import { VoxelModel } from '../voxel/voxelModel.ts';
 import { CHARACTER_VOXEL_SIZE } from '../world/worldScale.ts';
-import { swingCurve, type EntityPose, type EntityRig } from './entityRig.ts';
+import { swingCurve, type EntityPose, type EntityRig } from '../actors/entityRig.ts';
 import { WARD_CREATURE_FACTORIES } from './wardCreatureModels.ts';
 
 const PLACEHOLDER_HIDE = 0x6a6f74;

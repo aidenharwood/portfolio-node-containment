@@ -167,11 +167,11 @@ export function boots(b: ModelBuilder, body: Frame): void {
       b,
       [
         loop(footRow(body, 0, 0.9), 'rubber', foot),
-        loop(toe(4, 1), 'hazard'),
-        loop(toe(5.4, 0.8), ['graphite', 'graphite', 'graphiteDeep', 'graphite', 'graphiteDeep', 'graphite']),
-        loop(footRow(body, 2, 0.6, 1), ['graphiteLight', 'graphite', 'graphite', 'graphite', 'graphite', 'graphite']),
+        loop(toe(4, 1), 'glow'),
+        loop(toe(5.4, 0.8), ['main', 'main', 'graphiteDeep', 'graphite', 'graphiteDeep', 'main']),
+        loop(footRow(body, 2, 0.6, 1), ['light', 'graphite', 'graphite', 'graphite', 'graphite', 'graphite']),
         loop(shaftRow(body, 24, 2.8), ['graphiteLight', 'graphite', 'graphiteDeep', 'graphiteDeep', 'graphiteDeep', 'graphite'], shin),
-        loop(shaftRow(body, 38, 4.6), 'graphiteLight', shin),
+        loop(shaftRow(body, 38, 4.6), 'main', shin),
         loop(shaftRow(body, 40, 4.6), 'graphiteDeep', shin),
         loop(shaftRow(body, 38, 0.4)),
       ],
@@ -186,7 +186,7 @@ const SLAT = { face: 'graphiteLight', top: 'steel', under: 'graphiteDeep', side:
 const SLATS: readonly (readonly [x: number, wide: number, foot: number, lean: number])[] = [[-25, 11, 104, -3], [-12.5, 11, 88, -1.5], [0, 11, 80, 0], [12.5, 11, 88, 1.5], [25, 11, 104, 3]];
 
 export function cloak(b: ModelBuilder, body: Frame): void {
-  const { pelvis, chest } = JOINT;
+  const { chest, drape } = JOINT;
   const slim = body.physique === 'female' ? 0.9 : 1;
   b.part(chest, () => {
     block(b, [-9, 156, -30], [9, 192, -13], 2.4, FRAME);
@@ -202,10 +202,10 @@ export function cloak(b: ModelBuilder, body: Frame): void {
       return [[left, y, z], [right, y, z], [right, y, z - depth], [left, y, z - depth]];
     };
     const middle = (184 + foot) / 2 - 4;
-    b.part(chest, () => prism(b, [at(middle + 4, lean * 0.5, 3, 3), at(184, 0, 0, 3)], toneBy(SLAT), ['graphiteDeep', 'graphiteLight']));
-    b.part(pelvis, () => prism(b, [at(foot, lean, 7, 3), at(middle, lean * 0.5, 3.4, 3)], toneBy(SLAT), ['graphiteDeep', 'graphiteLight']));
+    b.part(drape, () => prism(b, [at(middle + 4, lean * 0.5, 3, 3), at(184, 0, 0, 3)], toneBy(SLAT), ['graphiteDeep', 'graphiteLight']));
+    b.part(drape, () => prism(b, [at(foot, lean, 7, 3), at(middle, lean * 0.5, 3.4, 3)], toneBy(SLAT), ['graphiteDeep', 'graphiteLight']));
     const face = (y: number, push: number, drift: number): ReturnType<typeof panelAt> => panelAt([x * slim + drift, y, back - push - 3], BEHIND);
-    b.part(chest, () => louvres(b, face((middle + 184) / 2 + 2, 1.6, lean * 0.25), [0, 0], [wide * slim - 4, 16], 3, gearPaint('graphiteDeep'), 1.2));
-    b.part(pelvis, () => patch(b, face(foot + 7, 6.6, lean * 0.9), [0, 0], [wide * slim - 4, 3], gearPaint('glow'), 1.4));
+    b.part(drape, () => louvres(b, face((middle + 184) / 2 + 2, 1.6, lean * 0.25), [0, 0], [wide * slim - 4, 16], 3, gearPaint('graphiteDeep'), 1.2));
+    b.part(drape, () => patch(b, face(foot + 7, 6.6, lean * 0.9), [0, 0], [wide * slim - 4, 3], gearPaint('glow'), 1.4));
   }
 }

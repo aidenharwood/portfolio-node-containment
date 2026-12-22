@@ -1,8 +1,8 @@
 import { GAME_CONTENT, objectFootprintSize, PREFABS, type Facing, type GameContent, type WorldObjectDefinition } from '@containment/shared';
 import { Group, type Object3D } from 'three';
-import { CharacterRig } from '../render/models/characterModel.ts';
+import { CharacterRig } from '../render/actors/characterRig.ts';
 import { createCreatureRig } from '../render/models/creatureModels.ts';
-import type { EntityRig } from '../render/models/entityRig.ts';
+import type { EntityRig } from '../render/actors/entityRig.ts';
 import { buildObjectModel } from '../render/models/objectModels.ts';
 import { createVoxelObject } from '../render/voxel/voxelMaterials.ts';
 import { MODEL_VOXEL_SIZE } from '../render/world/worldScale.ts';

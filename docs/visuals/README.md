@@ -28,7 +28,7 @@ Start a recruit and reset the camera with Home. The first view should show the w
 
 Use a silhouette first. Kade wears a tool apron, Vale wears a peaked cap and Tam carries a radio. A player’s equipped piece replaces the uniform in that slot. The kit should still read as the same item on the ground, on the character and in a small inventory icon.
 
-- Assign NPC clothing in the shared Span cast and shape it in [uniforms.ts](../../packages/client/src/render/models/uniforms.ts).
+- Assign NPC clothing in the shared Span cast and shape it in [wardrobe.ts](../../packages/client/src/lowpoly/wardrobe.ts) (`UNIFORM_ISSUE`).
 - Share visor, plate and crown details through [gearDetails.ts](../../packages/client/src/render/items/gearDetails.ts). In the dev server, open [the gear gallery](http://localhost:5173/gear.html?one) to compare silhouettes and icons by tier.
 - Give anomalies a feature that reads from above. The Vault Echo has separated bands of light, the Glass Hound has a transparent body and the Red Twin has a paired head.
 

@@ -3,7 +3,7 @@ import { darken, jitter, lighten, mix, noise3 } from '../voxel/palette.ts';
 import { VOXEL_EMISSIVE, VOXEL_GLASS } from '../voxel/voxelKinds.ts';
 import { VoxelModel } from '../voxel/voxelModel.ts';
 import { CITY, cylinder, grain, holoFrame, NEON, parts, rise } from './cityModels.ts';
-import { columnCells, columnHeight, glyphOutline, KANA, lettersOf, SYMBOLS, textCells, textWidth, type Glyph } from './glyphs.ts';
+import { columnCells, columnHeight, glyphOutline, KANA, lettersOf, SYMBOLS, textCells, textWidth, type Glyph } from '../../lowpoly/glyphs.ts';
 import type { ObjectModelParts } from './objectModels.ts';
 
 export type StreetModel = Extract<WorldObjectModel, 'bladeSign' | 'acUnit' | 'wallVent' | 'rollShutter' | 'holoPanel' | 'cableRun' | 'streetStall' | 'trashBags' | 'parkedBike'>;

@@ -9,11 +9,12 @@ import {
   SRGBColorSpace,
   WebGLRenderer,
 } from 'three';
-import type { CharacterRig } from './models/characterModel.ts';
-import { VOXEL_EMISSIVE } from './voxel/voxelKinds.ts';
-import { createVoxelObject } from './voxel/voxelMaterials.ts';
-import { VoxelModel } from './voxel/voxelModel.ts';
-import { noise3 } from './voxel/palette.ts';
+import type { CharacterRig } from './actors/characterRig.ts';
+import { colourOf } from '../lowpoly/colour.ts';
+import { recolour } from '../lowpoly/model.ts';
+import { pedestalModel } from '../lowpoly/pedestal.ts';
+import { FIXED_COLOUR, GEAR_COLOUR } from '../lowpoly/plating.ts';
+import { plainModel } from './plainModel.ts';
 
 export interface PortraitSubject {
   readonly canvas: HTMLCanvasElement;
@@ -110,22 +111,10 @@ class PortraitStudio {
   };
 }
 
-function buildPedestal(): Group {
-  const model = new VoxelModel();
-  for (let x = -14; x <= 14; x++) {
-    for (let z = -14; z <= 14; z++) {
-      const distance = Math.hypot(x, z);
-      if (distance <= 12) model.set(x, -1, z, distance > 10.5 ? 0x2f4250 : noise3(x, 0, z) > 0.5 ? 0x15212a : 0x1a2730);
-      if (distance <= 12) model.set(x, -2, z, 0x1b2236);
-      if (distance > 12 && distance <= 13.5) {
-        const angle = Math.atan2(z, x);
-        const tick = Math.cos(angle * 8) > 0.75;
-        if (!tick) model.set(x, -1, z, z < -8 ? 0xff237d : 0x13d4e8, VOXEL_EMISSIVE);
-        model.set(x, -2, z, tick ? 0x9ba8bf : 0x233049);
-      }
-    }
-  }
-  return createVoxelObject(model.mesh(0.045), { castShadow: false, receiveShadow: false });
-}
+const PEDESTAL_LIGHT = '#13d4e8';
+const PEDESTAL_REAR = '#ff237d';
+
+const buildPedestal = (): Group =>
+  plainModel(recolour(pedestalModel(), new Map([[GEAR_COLOUR.glow, colourOf(PEDESTAL_LIGHT)], [FIXED_COLOUR.signal, colourOf(PEDESTAL_REAR)]])), { castShadow: false, receiveShadow: false });
 
 export const portraitStudio = new PortraitStudio();

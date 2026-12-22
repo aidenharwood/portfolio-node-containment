@@ -55,7 +55,11 @@ export function mirrorOf(upward: number, red: number, green: number, blue: numbe
 
 export const HD_SURFACE_VERTEX_DECLARATIONS = 'varying vec3 vFieldLocal;';
 
-export const HD_SURFACE_VERTEX = 'vFieldLocal = transformed;';
+export const HD_SURFACE_VERTEX = `#ifdef USE_SKINNING
+vFieldLocal = position;
+#else
+vFieldLocal = transformed;
+#endif`;
 
 export const HD_SURFACE_DECLARATIONS = `varying vec3 vFieldLocal;
 float fieldGloss = 0.0;

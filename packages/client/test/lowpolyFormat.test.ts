@@ -14,7 +14,8 @@ import { faceCountOf, FACE_FLAT, FACE_GLOW, UNITS_PER_TILE, vertexCountOf, type 
 import { changedGroups, Pack, PackWriter } from '../src/lowpoly/pack.ts';
 import { streetTerrain } from '../src/lowpoly/places.ts';
 import { SAMPLE_GROUNDS, SAMPLE_OBJECTS, SAMPLE_TEXTURES } from '../src/lowpoly/samples.ts';
-import { ANIMATION_SAMPLES, HUMANOID } from '../src/lowpoly/stance.ts';
+import { HUMANOID } from '../src/lowpoly/figure.ts';
+import { ANIMATION_SAMPLES } from '../src/lowpoly/stance.ts';
 import { decodeTerrain, encodeTerrain, shapeForCorners } from '../src/lowpoly/terrain.ts';
 import { decodeTexture, encodeTexture } from '../src/lowpoly/textures.ts';
 

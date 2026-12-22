@@ -4,11 +4,10 @@ import { Color, CylinderGeometry, Group, MathUtils, Plane, Raycaster, Scene, Vec
 import type { ClientEntity, CombatHitEvent, WorldEffectEvent, WorldState } from '../state/worldState.ts';
 import { CameraRig } from './cameraRig.ts';
 import { FarView, farReachFor } from './far/farView.ts';
-import { CharacterRig } from './models/characterModel.ts';
+import { CharacterRig } from './actors/characterRig.ts';
 import { createCreatureRig } from './models/creatureModels.ts';
-import type { EntityRig } from './models/entityRig.ts';
-import { attackDurationMs } from '../state/attackTiming.ts';
-import { WORK_CONTACT, WORK_MS } from './models/weaponPoses.ts';
+import { STEP_PHASE_PER_TILE, type EntityRig } from './actors/entityRig.ts';
+import { attackDurationMs, WORK_CONTACT, WORK_MS } from '../state/attackTiming.ts';
 import { DEATH_ANIMATION_MS } from '../state/combatClock.ts';
 import { ParticleLayer } from './particleLayer.ts';
 import { setVoxelObjectFlash } from './voxel/voxelMaterials.ts';
@@ -91,7 +90,7 @@ const ENRAGE_MARK = 'enrage-mark';
 const HURT_ANIMATION_MS = 300;
 const MUZZLE_REACH = 0.5;
 const FLASH_MS = 90;
-const STEP_PHASE_PER_TILE = 4.3;
+
 const TRAIL_LEAD_MS = 60;
 const TRAIL_TAIL_MS = 25;
 const HIT_SPARK = 0xfff1c8;
@@ -231,7 +230,7 @@ export class GameRenderer {
     this.rock?.dispose();
     this.rock = null;
     this.arrival = 0;
-    for (const view of this.entities.values()) this.scene.remove(view.rig.root);
+    for (const view of this.entities.values()) this.dropRig(view);
     this.entities.clear();
     const active = this.world.zone;
     if (!active) return;
@@ -496,7 +495,7 @@ export class GameRenderer {
   private syncEntities(now: number, delta: number, overlay: RenderOverlay): void {
     for (const [id, view] of this.entities) {
       if (!this.world.entities.has(id)) {
-        this.scene.remove(view.rig.root);
+        this.dropRig(view);
         this.entities.delete(id);
       }
     }
@@ -513,7 +512,8 @@ export class GameRenderer {
       const flashing = now >= entity.hurtAt && now < entity.hurtAt + FLASH_MS;
       if (flashing !== view.flashing) {
         view.flashing = flashing;
-        setVoxelObjectFlash(view.rig.root, flashing);
+        if (view.rig.flash) view.rig.flash(flashing);
+        else setVoxelObjectFlash(view.rig.root, flashing);
       }
       const lift = this.groundOf(position.x, position.y);
       view.ground = Number.isNaN(view.ground) || Math.abs(lift - view.ground) > GROUND_SNAP ? lift : view.ground + (lift - view.ground) * Math.min(1, delta * GROUND_EASE);
@@ -546,8 +546,9 @@ export class GameRenderer {
         if (dying < 1) this.containmentMotes(view);
       } else {
         view.rig.root.scale.setScalar(view.shattered ? 0 : view.scale);
-        view.rig.root.rotation.z = view.rig.airborne ? 0 : -dying * 1.4;
-        view.rig.root.position.y = view.ground + (view.rig.airborne ? 0 : -dying * 0.15);
+        const topples = !view.rig.airborne && !view.rig.collapses;
+        view.rig.root.rotation.z = topples ? -dying * 1.4 : 0;
+        view.rig.root.position.y = view.ground - (topples ? dying * 0.15 : 0);
       }
       if (view.rig.spirit && !entity.contained && dying > SPIRIT_SQUASH_FROM && !view.shattered) view.rig.root.scale.y = view.scale * Math.max(0.05, 1 - (dying - SPIRIT_SQUASH_FROM) / (1 - SPIRIT_SQUASH_FROM));
       if (dying >= 1 && !view.shattered && entity.kind === 'creature') this.shatter(view, entity.contained);
@@ -555,6 +556,11 @@ export class GameRenderer {
       this.updateQuestMarker(view, this.markerFor(entity, overlay), now);
       this.updateEnrageMark(view, entity.enraged, now);
     }
+  }
+
+  private dropRig({ rig }: EntityView): void {
+    this.scene.remove(rig.root);
+    rig.dispose?.();
   }
 
   private resolveHits(now: number): void {

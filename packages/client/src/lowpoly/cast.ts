@@ -1,49 +1,10 @@
 import { EYE_COLORS, HAIR_COLORS, SKIN_TONES } from '@containment/shared';
 import { gearSet, issuedWeapon } from './armour.ts';
-import { KIT, SLOT } from './body.ts';
-import { colourOf, hueOf, lightnessOf, packColour, saturationOf, shade } from './colour.ts';
-import type { AppearanceDefinition, ColourSwaps } from './config.ts';
+import { KIT } from './body.ts';
+import type { AppearanceDefinition } from './config.ts';
 import { ANIMATION } from './stance.ts';
 import { garmentsOf } from './streetwear.ts';
-
-interface Palette {
-  readonly skin: string;
-  readonly hair: string;
-  readonly eye: string;
-  readonly top?: string;
-  readonly under?: string;
-  readonly legs?: string;
-  readonly shoes?: string;
-}
-
-function swapsFor(palette: Palette): ColourSwaps {
-  const tone = colourOf(palette.skin);
-  const skin = packColour(hueOf(tone), saturationOf(tone) * 0.82, lightnessOf(tone) * 0.92);
-  const hair = colourOf(palette.hair);
-  const top = colourOf(palette.top ?? '#40586a');
-  const legs = colourOf(palette.legs ?? '#343a46');
-  const shoes = colourOf(palette.shoes ?? '#3c2c20');
-  return [
-    [SLOT.skin, skin],
-    [SLOT.skinDeep, shade(skin, -0.07)],
-    [SLOT.lips, shade(skin, -0.13)],
-    [SLOT.eye, shade(colourOf(palette.eye), -0.12)],
-    [SLOT.hair, hair],
-    [SLOT.hairLight, shade(hair, 0.07)],
-    [SLOT.hairDeep, shade(hair, -0.06)],
-    [SLOT.top, top],
-    [SLOT.topLight, shade(top, 0.07)],
-    [SLOT.topDeep, shade(top, -0.07)],
-    [SLOT.topTrim, shade(top, -0.13)],
-    [SLOT.under, colourOf(palette.under ?? '#8a8478')],
-    [SLOT.legs, legs],
-    [SLOT.legsLight, shade(legs, 0.07)],
-    [SLOT.legsDeep, shade(legs, -0.06)],
-    [SLOT.shoes, shoes],
-    [SLOT.shoesLight, shade(shoes, 0.09)],
-    [SLOT.shoesDeep, shade(shoes, -0.06)],
-  ];
-}
+import { swapsFor, type Palette } from './wardrobe.ts';
 
 const MALE = [KIT.headMale, KIT.teeMale, KIT.shortSleevesMale, KIT.handsMale, KIT.trousersMale, KIT.shoesMale];
 const FEMALE = [KIT.headFemale, KIT.teeFemale, KIT.shortSleevesFemale, KIT.handsFemale, KIT.trousersFemale, KIT.shoesFemale];

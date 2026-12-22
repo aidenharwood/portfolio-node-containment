@@ -12,7 +12,7 @@ import type { TransitModel } from './transitModels.ts';
 import type { QuestPropModel } from './questPropModels.ts';
 import type { StreetModel } from './streetModels.ts';
 import type { ContainmentModel } from './containmentModels.ts';
-import { glyphCells, glyphInterior, glyphOutline, SYMBOLS, textCells, textWidth, type Glyph } from './glyphs.ts';
+import { glyphCells, glyphInterior, glyphOutline, SYMBOLS, textCells, textWidth, type Glyph } from '../../lowpoly/glyphs.ts';
 import { MODEL_VOXEL_SIZE } from '../world/worldScale.ts';
 
 type CityModel = Exclude<WorldObjectModel, 'placeholder' | TransitModel | MegaModel | NatureModel | StreetModel | ContainmentModel | QuestPropModel>;

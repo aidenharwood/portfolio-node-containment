@@ -1,7 +1,7 @@
 import { VOXEL_EMISSIVE as lit } from '../voxel/voxelKinds.ts';
 import type { VoxelModel } from '../voxel/voxelModel.ts';
 import type { AnimatedPart, ObjectModelParts } from './objectModels.ts';
-import { textCells, textWidth } from './glyphs.ts';
+import { textCells, textWidth } from '../../lowpoly/glyphs.ts';
 
 export const black=0x090d1b, rubber=0x151b2c, iron=0x31394c, steel=0x66758a, white=0xb9c6d4;
 export const crimson=0x98203d, red=0xff1539, hot=0xff4278, violet=0xc346ff;
