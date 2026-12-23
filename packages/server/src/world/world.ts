@@ -43,6 +43,7 @@ export interface WorldOptions {
   readonly tickMs: number;
   readonly random?: () => number;
   readonly capacityOverride?: number;
+  readonly safeAreas?: boolean;
 }
 
 export const DEFAULT_ZONE_CAPACITY = 50;
@@ -58,6 +59,7 @@ export class World {
   private readonly hooks: WorldHooks;
   private readonly random: () => number;
   private readonly capacityOverride: number | undefined;
+  private readonly safeAreas: boolean;
   private readonly layers = new Map<LevelId, LevelInstance[]>();
   private readonly playerLayers = new Map<string, LevelInstance>();
   private tickCount = 0;
@@ -68,7 +70,8 @@ export class World {
     this.tickMs = options.tickMs;
     this.random = options.random ?? Math.random;
     this.capacityOverride = options.capacityOverride;
-    for (const definition of content.levels.values()) this.layers.set(definition.id, [new LevelInstance(definition, content, 1)]);
+    this.safeAreas = options.safeAreas ?? true;
+    for (const definition of content.levels.values()) this.layers.set(definition.id, [new LevelInstance(definition, content, 1, this.safeAreas)]);
   }
 
   *instances(): Generator<LevelInstance> {
@@ -369,7 +372,7 @@ export class World {
   }
 
   private openLayer(definition: ResolvedLevel, layer: number): LevelInstance {
-    const created = new LevelInstance(definition, this.content, layer);
+    const created = new LevelInstance(definition, this.content, layer, this.safeAreas);
     this.layers.set(definition.id, [...this.layersOf(definition.id), created].sort((a, b) => a.layer - b.layer));
     return created;
   }

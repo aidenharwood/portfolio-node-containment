@@ -151,6 +151,7 @@ export class SettingsWindow {
     const customButton = preset.element.lastElementChild;
     if (customButton instanceof HTMLButtonElement) customButton.disabled = true;
     const hd = toggleControl('HD mode', (value) => store.update({ hd: value }));
+    const hideRoofs = toggleControl('Hide roofs', (value) => store.update({ hideRoofs: value }));
     const renderScale = choiceRow('Resolution', RENDER_SCALES, RENDER_SCALE_LABELS, (value) => store.update({ renderScale: value }));
     const antialiasing = choiceRow('Anti-aliasing', ANTIALIASING_MODES, ANTIALIASING_LABELS, (value) => store.update({ antialiasing: value }));
     const frameCap = choiceRow('Frame rate', FRAME_CAPS, FRAME_CAP_LABELS, (value) => store.update({ frameCap: value }));
@@ -184,6 +185,7 @@ export class SettingsWindow {
         group('Display',
           row('Resolution', 'How many pixels the 3D view draws. Native is sharpest; Performance is fastest.', renderScale.element, true),
           row('Anti-aliasing', 'Smooths jagged block edges. Auto picks a level from your resolution.', antialiasing.element, true),
+          row('Hide roofs', 'Takes the roofs and the floors above you off every building, so you can see inside.', hideRoofs.element),
           row('Frame rate', 'Caps how often the view redraws to save power and heat.', frameCap.element, true),
         ),
         group('Lighting',
@@ -221,6 +223,7 @@ export class SettingsWindow {
     this.unsubscribe = store.subscribe((settings: GameSettings) => {
       preset.sync(presetOf(settings));
       hd.sync(settings.hd);
+      hideRoofs.sync(settings.hideRoofs);
       renderScale.sync(settings.renderScale);
       antialiasing.sync(settings.antialiasing);
       frameCap.sync(settings.frameCap);

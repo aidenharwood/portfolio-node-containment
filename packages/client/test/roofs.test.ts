@@ -7,7 +7,7 @@ import { ownedLayoutOf, packStructure, planChunkStructure, unpackStructure } fro
 import { decalsForLevel } from '../src/render/world/floorDecals.ts';
 import type { OwnedLayout } from '../src/render/world/ownedLayout.ts';
 import { layRoof, type RoofScope } from '../src/render/world/roofMesh.ts';
-import { blockAt, roofPlanOf, segmentHitsBox, storeysOver, type RoofBuilding } from '../src/render/world/roofs.ts';
+import { blockAt, roofPlanOf, grownBox, segmentHitsBox, storeysOver, type RoofBuilding } from '../src/render/world/roofs.ts';
 import { signOf } from '../src/render/world/signs.ts';
 import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
 import { Cast, planOf } from './support/rays.ts';
@@ -100,6 +100,13 @@ test('a building knows how many storeys stand over each of its tiles', () => {
   assert.deepEqual([3, 7, 10].map((x) => storeysOver(street, { x, y: 3 })), [2, 1, 0]);
   assert.deepEqual(blockAt(street, { x: 3, y: 3 }), { material: 'cladding', eaves: 2 * STEP_HEIGHT + WALL_TOP, storeys: 2 });
   assert.equal(blockAt(street, { x: 0, y: 0 }), null);
+});
+
+test('a box grows evenly on every side, so a faded roof lingers past its own edge', () => {
+  const box = [0, 0, 0, 2, 1, 2] as const;
+  const [from, to] = [{ x: -1, y: 1.2, z: 1 }, { x: 3, y: 1.2, z: 1 }];
+  assert.equal(segmentHitsBox(from, to, grownBox(box, 0)), false);
+  assert.equal(segmentHitsBox(from, to, grownBox(box, 0.35)), true);
 });
 
 test('a segment meets a box only between its ends', () => {

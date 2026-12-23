@@ -135,9 +135,10 @@ export interface PlacedObject {
 export class LevelInstance {
   readonly definition: ResolvedLevel;
   readonly layout: LevelLayout;
-  readonly grid: WalkabilityGrid;
+  grid: WalkabilityGrid;
   readonly creatureGrid: WalkabilityGrid;
-  readonly doors: DoorTiles;
+  doors: DoorTiles;
+  private readonly content: GameContent;
   readonly players = new Map<EntityId, Player>();
   readonly npcs = new Map<InstanceId, Npc>();
   readonly objects = new Map<InstanceId, PlacedObject>();
@@ -150,11 +151,14 @@ export class LevelInstance {
   readonly depletedUntil = new Map<InstanceId, number>();
   private readonly nodeCharges = new Map<InstanceId, number>();
   readonly layer: number;
+  private readonly safeAreas: boolean;
   emptySinceTick: number | null = null;
 
-  constructor(definition: ResolvedLevel, content: GameContent, layer: number) {
+  constructor(definition: ResolvedLevel, content: GameContent, layer: number, safeAreas = true) {
     this.definition = definition;
+    this.content = content;
     this.layer = layer;
+    this.safeAreas = safeAreas;
     this.layout = definition.layout;
     this.areaIndex = buildAreaIndex(this.layout, definition.areas);
 
@@ -163,9 +167,8 @@ export class LevelInstance {
       if (objectDefinition) this.objects.set(placement.instanceId, { placement, definition: objectDefinition });
     }
     this.grid = createObjectWalkabilityGrid(this.layout, definition.objects, (objectId) => content.worldObjects.get(objectId));
-    const grid = this.grid;
     this.doors = doorTilesOf(definition.objects, (objectId) => content.worldObjects.get(objectId));
-    this.creatureGrid = { isWalkable: (point) => grid.isWalkable(point) && !this.isSafe(point) };
+    this.creatureGrid = { isWalkable: (point) => this.grid.isWalkable(point) && !this.isSafe(point) };
 
     for (const placement of definition.creatures) {
       const creatureDefinition = content.creatures.get(placement.creatureId);
@@ -333,7 +336,7 @@ export class LevelInstance {
 
   isSafe(point: TilePoint): boolean {
     const index = this.tileIndex(point);
-    return index >= 0 && this.areaIndex.safe[index] === 1;
+    return this.safeAreas && index >= 0 && this.areaIndex.safe[index] === 1;
   }
 
   gridWithDoors(openDoors: ReadonlySet<WorldObjectId>): WalkabilityGrid {
@@ -444,10 +447,43 @@ export class LevelInstance {
     const placement = { instanceId: `${summoner.placement.instanceId}/add-${this.transientCount}`, creatureId: definition.id, position: near };
     const creature = new Creature(placement, definition, summoner.entityId);
     creature.position = this.freeAnchorNear(creature, near);
+    this.addCreature(creature);
+    return creature;
+  }
+
+  addNpc(npc: Npc): void {
+    this.npcs.set(npc.placement.instanceId, npc);
+    this.broadcastNear(npc.position, { type: 'world.entitySpawned', entity: npc.snapshot() });
+  }
+
+  removeNpc(npc: Npc): void {
+    if (!this.npcs.delete(npc.placement.instanceId)) return;
+    this.broadcastNear(npc.position, { type: 'world.entityDespawned', entityId: npc.entityId });
+  }
+
+  addObject(placement: ObjectPlacement, definition: WorldObjectDefinition): void {
+    this.objects.set(placement.instanceId, { placement, definition });
+    this.relayGround();
+  }
+
+  removeObject(instanceId: InstanceId): void {
+    if (!this.objects.delete(instanceId)) return;
+    this.restoreNode(instanceId);
+    this.relayGround();
+  }
+
+  private relayGround(): void {
+    const placements = [...this.objects.values()].map(({ placement }) => placement);
+    const definitionOf = (objectId: WorldObjectId) => this.content.worldObjects.get(objectId);
+    this.grid = createObjectWalkabilityGrid(this.layout, placements, definitionOf);
+    this.doors = doorTilesOf(placements, definitionOf);
+    this.sizedGrids.clear();
+  }
+
+  addCreature(creature: Creature): void {
     this.creatures.set(creature.entityId, creature);
     this.occupy(creature);
     this.broadcastNear(creature.position, { type: 'world.entitySpawned', entity: creature.snapshot() });
-    return creature;
   }
 
   removeCreature(creature: Creature): void {

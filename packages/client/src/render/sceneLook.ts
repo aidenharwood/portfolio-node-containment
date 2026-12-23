@@ -7,7 +7,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { HdPass } from './hdPass.ts';
 import { assignLights, type LightAssignment } from './lightAssignment.ts';
 import { neonNow, setNeonMoves, setNeonTime } from '../lowpoly/neonBeat.ts';
-import { buildFieldLightGrid, clearFieldLights, FIELD_LIGHT_LIMIT, fieldLightFade, KEY_LIGHT_OFFSET, setFieldAtmosphere, setFieldHd, setFieldLights, setFieldMirrorMask, setFieldTime, type FieldLight } from './surface/fieldLights.ts';
+import { buildFieldLightGrid, clearFieldLights, FIELD_LIGHT_LIMIT, fieldLightFade, KEY_LIGHT_OFFSET, setFieldAmbientGlow, setFieldAtmosphere, setFieldHd, setFieldLights, setFieldMirrorMask, setFieldTime, type FieldLight } from './surface/fieldLights.ts';
+import { BROKEN_PIXEL, HEALED_PIXEL, modernise } from './surface/soundPixels.ts';
 import { lighten } from './surface/tint.ts';
 import { SkyDome } from './sky/skyDome.ts';
 import { createSkyLook, skyLookFor } from './sky/skyLook.ts';
@@ -29,6 +30,7 @@ const AMBIENT_GROUND_LIFT = 0.32;
 const NIGHT_FILL_CUT = 0.23;
 const NIGHT_KEY_CUT = 0.25;
 const NIGHT_MIST_CUT = 0.45;
+const AMBIENT_CATCH = 2;
 const NIGHT_HOT_CORE = 0.75;
 const HOT_FROM = 2.2;
 const HOT_TO = 4.4;
@@ -59,8 +61,30 @@ const NIGHT_TOE = 0.025;
 const DAY_VIGNETTE = 0.3;
 const NIGHT_VIGNETTE = 0.18;
 const NO_LIGHTS: LightAssignment<LightSource> = { lights: [], edge: Infinity };
+const EDGE_FLOOR = 0.045;
+const EDGE_CONTRAST = 0.14;
+const EDGE_SPAN = 6;
+const SMOOTH_EDGES = `float edgeLuma( vec3 c ) { return dot( c, vec3( 0.299, 0.587, 0.114 ) ); }
+vec3 smoothEdge( vec2 uv, vec3 here ) {
+  vec2 half_ = texel * 0.5;
+  float nw = edgeLuma( texture2D( tDiffuse, uv + vec2( -half_.x, half_.y ) ).rgb );
+  float ne = edgeLuma( texture2D( tDiffuse, uv + half_ ).rgb );
+  float sw = edgeLuma( texture2D( tDiffuse, uv - half_ ).rgb );
+  float se = edgeLuma( texture2D( tDiffuse, uv + vec2( half_.x, -half_.y ) ).rgb );
+  float middle = edgeLuma( texture2D( tDiffuse, uv ).rgb );
+  float low = min( middle, min( min( nw, ne ), min( sw, se ) ) );
+  float high = max( middle, max( max( nw, ne ), max( sw, se ) ) );
+  if ( high - low < max( ${EDGE_FLOOR.toFixed(3)}, high * ${EDGE_CONTRAST.toFixed(3)} ) ) return here;
+  vec2 along = vec2( ( sw + se ) - ( nw + ne ), ( nw + sw ) - ( ne + se ) );
+  float shrink = max( ( nw + ne + sw + se ) * 0.03125, 0.0078125 );
+  along = clamp( along / ( min( abs( along.x ), abs( along.y ) ) + shrink ), - ${EDGE_SPAN.toFixed(1)}, ${EDGE_SPAN.toFixed(1)} ) * texel;
+  vec3 close = 0.5 * ( texture2D( tDiffuse, uv - along / 6.0 ).rgb + texture2D( tDiffuse, uv + along / 6.0 ).rgb );
+  vec3 wide = close * 0.5 + 0.25 * ( texture2D( tDiffuse, uv - along * 0.5 ).rgb + texture2D( tDiffuse, uv + along * 0.5 ).rgb );
+  float found = edgeLuma( wide );
+  return found < low || found > high ? close : wide;
+}`;
 const FINISH_SHADER = {
-  uniforms: { tDiffuse: { value: null }, texel: { value: new Vector2(1, 1) }, sharpen: { value: 0.15 }, grade: { value: 1 }, saturation: { value: 1 + GRADE_SATURATION }, curve: { value: GRADE_CURVE }, toe: { value: 0 }, vignette: { value: DAY_VIGNETTE }, grain: { value: 1 }, time: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, texel: { value: new Vector2(1, 1) }, sharpen: { value: 0.15 }, grade: { value: 1 }, saturation: { value: 1 + GRADE_SATURATION }, curve: { value: GRADE_CURVE }, toe: { value: 0 }, vignette: { value: DAY_VIGNETTE }, grain: { value: 1 }, time: { value: 0 }, smoothing: { value: 1 } },
   vertexShader: `varying vec2 vUv;
 void main() {
   vUv = uv;
@@ -76,12 +100,15 @@ uniform float toe;
 uniform float vignette;
 uniform float grain;
 uniform float time;
+uniform float smoothing;
 varying vec2 vUv;
+${SMOOTH_EDGES}
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
 void main() {
   vec3 c = texture2D( tDiffuse, vUv ).rgb;
   vec3 n = texture2D( tDiffuse, vUv + vec2( texel.x, 0.0 ) ).rgb + texture2D( tDiffuse, vUv - vec2( texel.x, 0.0 ) ).rgb + texture2D( tDiffuse, vUv + vec2( 0.0, texel.y ) ).rgb + texture2D( tDiffuse, vUv - vec2( 0.0, texel.y ) ).rgb;
   c = max( c + ( c * 4.0 - n ) * sharpen, 0.0 );
+  if ( smoothing > 0.0 ) c = smoothEdge( vUv, c );
   float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
   vec3 g = mix( vec3( l ), c, saturation );
   g = mix( g, g * g * ( 3.0 - 2.0 * g ), curve );
@@ -131,8 +158,10 @@ uniform vec2 sourceTexel;
 uniform float luminosityThreshold;
 uniform float smoothWidth;
 varying vec2 vUv;
+${BROKEN_PIXEL}
 vec3 brightPart( vec2 uv ) {
   vec3 c = texture2D( tDiffuse, uv ).rgb;
+  if ( brokenPixel( c ) ) return vec3( 0.0 );
   float peak = max( c.r, max( c.g, c.b ) );
   float soft = clamp( peak - luminosityThreshold + smoothWidth, 0.0, 2.0 * smoothWidth );
   soft = soft * soft / ( 4.0 * smoothWidth + 1e-5 );
@@ -240,6 +269,8 @@ export class SceneLook {
   private readonly nightLook = nightLookFor(0);
   private readonly output = new OutputPass();
   private readonly hotCore = { value: 0 };
+  private readonly healTexel = { value: new Vector2(1, 1) };
+  private wantedSize: { readonly width: number; readonly height: number } | null = null;
   private shadowHalf = 0;
   private shadowStandoff = 0;
   private assignedLights: LightAssignment<LightSource> = NO_LIGHTS;
@@ -250,6 +281,8 @@ export class SceneLook {
   private lastAmbience: BlendedAmbience | null = null;
   private readonly hazeColor = new Color();
   private readonly mistColor = new Color();
+  private readonly ambientGlow = new Color();
+  private flashesLit = false;
   private readonly snappedFocus = new Vector3();
   private readonly finish = new ShaderPass(FINISH_SHADER);
   private readonly flashColor = new Color(FLASH_SKY);
@@ -280,10 +313,11 @@ export class SceneLook {
     this.hd.watch(camera);
     this.composer.addPass(this.hd);
     this.composer.addPass(this.bloom);
-    Object.assign(this.output.uniforms, { hotCore: this.hotCore });
+    Object.assign(this.output.uniforms, { hotCore: this.hotCore, healTexel: this.healTexel });
     this.output.material.fragmentShader = this.output.material.fragmentShader
-      .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\nuniform float hotCore;')
-      .replace('gl_FragColor = texture2D( tDiffuse, vUv );', `gl_FragColor = texture2D( tDiffuse, vUv );\nfloat hotPeak = max( max( gl_FragColor.r, gl_FragColor.g ), gl_FragColor.b );\ngl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( hotPeak ), smoothstep( ${HOT_FROM.toFixed(2)}, ${HOT_TO.toFixed(2)}, hotPeak ) * hotCore );`);
+      .replace('uniform sampler2D tDiffuse;', `uniform sampler2D tDiffuse;\nuniform float hotCore;\nuniform vec2 healTexel;\n${HEALED_PIXEL}`)
+      .replace('gl_FragColor = texture2D( tDiffuse, vUv );', `gl_FragColor = healedPixel( tDiffuse, vUv, healTexel );\nfloat hotPeak = max( max( gl_FragColor.r, gl_FragColor.g ), gl_FragColor.b );\ngl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( hotPeak ), smoothstep( ${HOT_FROM.toFixed(2)}, ${HOT_TO.toFixed(2)}, hotPeak ) * hotCore );`);
+    modernise(this.output.material);
     this.composer.addPass(this.output);
     this.composer.addPass(this.finish);
     const highPass = this.bloom.materialHighPassFilter;
@@ -300,6 +334,7 @@ export class SceneLook {
   }
 
   warm(root: Object3D, scene: Scene, camera: Camera): void {
+    this.fitCanvas();
     const target = this.renderer.getRenderTarget();
     this.renderer.setRenderTarget(this.composer.renderTarget1);
     this.renderer.compile(root, camera, scene);
@@ -307,6 +342,13 @@ export class SceneLook {
   }
 
   resize(width: number, height: number): void {
+    this.wantedSize = { width, height };
+  }
+
+  private fitCanvas(): void {
+    if (!this.wantedSize) return;
+    const { width, height } = this.wantedSize;
+    this.wantedSize = null;
     const pixelRatio = pixelRatioFor(this.graphics.renderScale, window.devicePixelRatio);
     this.pixelRatio = pixelRatio;
     this.renderer.setPixelRatio(pixelRatio);
@@ -314,8 +356,7 @@ export class SceneLook {
     this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(width, height);
     this.applySamples(samplesFor(this.graphics.antialiasing, pixelRatio));
-    this.finish.uniforms.texel!.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
-    this.bloom.materialHighPassFilter.uniforms['sourceTexel']!.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
+    for (const texel of [this.finish.uniforms.texel!, this.bloom.materialHighPassFilter.uniforms['sourceTexel']!, this.healTexel]) texel.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
     this.applyFinish();
   }
 
@@ -329,7 +370,8 @@ export class SceneLook {
     uniforms.toe!.value = this.finishLook.toe;
     uniforms.vignette!.value = vignette ? this.finishLook.vignette : 0;
     uniforms.grain!.value = grain ? 1 : 0;
-    this.finish.enabled = grading || vignette || grain || uniforms.sharpen!.value > 0;
+    uniforms.smoothing!.value = this.graphics.antialiasing === 'off' ? 0 : 1;
+    this.finish.enabled = grading || vignette || grain || uniforms.sharpen!.value > 0 || uniforms.smoothing!.value > 0;
   }
 
   private applySamples(samples: number): void {
@@ -421,6 +463,7 @@ export class SceneLook {
       this.hemisphere.intensity = SURVEY_AMBIENT;
       this.keyLight.intensity = SURVEY_KEY;
     }
+    setFieldAmbientGlow(this.ambientGlow.copy(this.hemisphere.color).multiplyScalar((this.hemisphere.intensity * AMBIENT_CATCH) / Math.PI));
     const darkness = this.survey ? 0 : ambience.darkness;
     finishFor(darkness, ambience.daylight, this.finishLook);
     this.bloom.radius = MathUtils.lerp(BLOOM_RADIUS, NIGHT_BLOOM_RADIUS, nightOf(darkness));
@@ -470,29 +513,33 @@ export class SceneLook {
     this.lightTimer = 0;
   }
 
-  updateLights(sources: readonly LightSource[], delta: number, time: number, focus: Vector3): void {
+  updateLights(sources: readonly LightSource[], delta: number, time: number, focus: Vector3, flashes: readonly LightSource[] = []): void {
     this.lightTimer -= delta;
     const reassigned = this.lightTimer <= 0;
     if (reassigned) {
       this.lightTimer = LIGHT_REASSIGN_SECONDS;
       this.assignedLights = assignLights(sources, focus, this.lightLimit);
     }
-    const { lights: field, edge } = this.assignedLights;
-    const strength = (source: LightSource) => {
+    const { lights: settled, edge } = this.assignedLights;
+    const shining = this.lightLimit > 0 ? flashes : [];
+    const field = shining.length > 0 ? [...settled.slice(0, FIELD_LIGHT_LIMIT - shining.length), ...shining] : settled;
+    const strength = (source: LightSource, index: number) => {
       const flicker = source.flicker ? 0.78 + 0.22 * (Math.sin(time * 7.3 + source.seed) * 0.5 + Math.sin(time * 17.1 + source.seed * 3) * 0.5) : 1;
-      return source.intensity * LIGHT_INTENSITY_SCALE * flicker * (source.neon ? neonNow(source.neon) : 1) * fieldLightFade(Math.sqrt(source.position.distanceToSquared(focus)), edge);
+      return source.intensity * LIGHT_INTENSITY_SCALE * flicker * (source.neon ? neonNow(source.neon) : 1) * (index >= field.length - shining.length ? 1 : fieldLightFade(Math.sqrt(source.position.distanceToSquared(focus)), edge));
     };
     if (field.length !== this.activeFieldLights.length) this.activeFieldLights = this.fieldLights.slice(0, field.length);
     field.forEach((source, index) => {
       const target = this.fieldLights[index]!;
       target.position.copy(source.position);
-      target.color.setHex(source.color).multiplyScalar(strength(source));
+      target.color.setHex(source.color).multiplyScalar(strength(source, index));
       target.reach = source.radius * LIGHT_REACH;
     });
-    if (reassigned) buildFieldLightGrid(this.activeFieldLights, focus);
+    if (reassigned || shining.length > 0 || this.flashesLit) buildFieldLightGrid(this.activeFieldLights, focus);
+    this.flashesLit = shining.length > 0;
   }
 
   render(camera: Camera, delta: number): void {
+    this.fitCanvas();
     this.time += delta;
     this.finish.uniforms.time!.value = this.time;
     this.sky.setTime(this.time);
@@ -507,6 +554,7 @@ export class SceneLook {
   }
 
   renderPlain(scene: Scene, camera: Camera): void {
+    this.fitCanvas();
     this.renderer.render(scene, camera);
   }
 

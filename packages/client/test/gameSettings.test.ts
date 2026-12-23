@@ -137,3 +137,11 @@ test('a settings store resets to the defaults it was made with', () => {
   store.reset();
   assert.deepEqual(store.current, CONSTRAINED_DEFAULT_SETTINGS);
 });
+
+test('hiding roofs is off until a player asks for it, is kept, and belongs to no preset', () => {
+  assert.equal(DEFAULT_SETTINGS.hideRoofs, false);
+  const hidden = normalizeSettings({ ...DEFAULT_SETTINGS, hideRoofs: true });
+  assert.equal(hidden.hideRoofs, true);
+  assert.equal(presetOf(hidden), presetOf(DEFAULT_SETTINGS));
+  assert.equal(normalizeSettings({ hideRoofs: 'yes' }).hideRoofs, false);
+});

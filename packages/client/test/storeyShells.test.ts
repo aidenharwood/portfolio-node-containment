@@ -112,6 +112,17 @@ test('storeys hide only when they stand over the player or between them and the 
   assert.deepEqual(looking(STREET_PLANE, { x: ox + 4, y: 9, z: oy + 14 }, local(4, 0)), [1, 2], 'a tower between the player and the camera steps aside');
 });
 
+test('hiding roofs takes every storey above the player away, and nothing at or below them', () => {
+  const outside = { x: ox + 4, y: oy + 14 };
+  const looks = (plane: ActivePlane): number[] => {
+    const shells = [1, 2].map((storey): ShellView => ({ group: 1, storey, box: [ox, storey * STOREY, oy, ox + 8, (storey + 1) * STOREY, oy + 8], batch: { setHidden: () => {} } as unknown as ShellView['batch'], index: storey, hidden: false }));
+    new StoreyCut(street).update([{ key: KEY, shells }], plane, FAR_SOUTH, { x: outside.x, y: 1, z: outside.y }, 0, outside, false);
+    return shells.filter(({ hidden }) => hidden).map(({ storey }) => storey);
+  };
+  assert.deepEqual(looks(STREET_PLANE), [1, 2]);
+  assert.deepEqual(looks({ storey: 1, draws: () => false }), [2]);
+});
+
 test('the player’s own storey hands over from its outside to the real thing only once that is drawn', () => {
   const inside = local(4, 3);
   const upstairs = (draws: boolean): ActivePlane => ({ storey: 1, draws: () => draws });

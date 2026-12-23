@@ -37,6 +37,26 @@ Open http://localhost:5173. The Vite client proxies `/ws` to the game server on 
 
 Environment variables for the server: `GAME_SERVER_PORT` (default 7420), `DATABASE_PATH` (default `data/containment.sqlite`) and `CLIENT_DIST_PATH`. For the client dev server, `GAME_SERVER_URL` sets the proxy target.
 
+## Developer sandbox
+
+Listed accounts get a **Dev** button at the top of the screen (or press `` ` ``). It opens a sandbox: a separate copy of the city on the same server, where you can spawn items, people, creatures and objects and edit your skills. Real players never see it, and nothing in it is saved. A server restart wipes it.
+
+Who gets it is a text file called `developers.txt` in the same folder as the database: `/data` in the container, `data` on your own machine. Put one sign-in username on each line. Anything after a `#` is a note.
+
+On the cluster, with the namespace the game runs in:
+
+```bash
+kubectl exec deploy/portfolio-containment -- sh -c 'echo your_username >> /data/developers.txt'
+```
+
+On your own machine:
+
+```bash
+echo your_username >> data/developers.txt
+```
+
+The server reads the file every time it checks, so there is nothing to restart. Refresh the page to see the button. Taking a name out sends that developer back to the live world the next time they use the tools. List only usernames that are already registered. [How it is kept apart](ARCHITECTURE.md#developer-sandbox)
+
 ## What exists today
 
 - **Auth:** scrypt-hashed passwords. Session tokens are stored as SHA-256 hashes and expire after 14 days. Failed logins are throttled.

@@ -100,7 +100,7 @@ export class StorageWindow implements InventoryMode {
               ),
         ),
         h('footer', { className: 'shop-footer' },
-          h('span', { className: 'tab-hint' }, `${primaryGesture()} to withdraw one · ${secondaryGesture()} for more · deposit from your inventory`),
+          h('span', { className: 'tab-hint' }, `${primaryGesture()} for one · ${secondaryGesture()} for more`),
           h('button', { className: 'button small', type: 'button', onclick: () => this.connection.send({ type: 'storage.depositAll' }) }, 'Deposit pack'),
         ),
       ),

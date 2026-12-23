@@ -153,6 +153,7 @@ export class ChunkView {
   private nextStep = 0;
   private readonly separateObjects: boolean;
   private readonly objectLights = new Map<InstanceId, LightSource[]>();
+  private readonly objectBeams = new Map<InstanceId, Mesh>();
   private readonly footprints: Footprint[] = [];
   private readonly layout: DrawnZone['layout'];
 
@@ -360,6 +361,8 @@ export class ChunkView {
       if (lightAt >= 0) this.lights.splice(lightAt, 1);
     }
     this.objectLights.delete(instanceId);
+    this.objectBeams.get(instanceId)?.removeFromParent();
+    this.objectBeams.delete(instanceId);
     return view;
   }
 
@@ -433,7 +436,11 @@ export class ChunkView {
     const position = local.multiplyScalar(scale).applyAxisAngle(UP, OBJECT_FACING_YAW[placement.facing ?? 'south']).add(new Vector3(origin.x, ground, origin.z));
     if (definition.light) {
       this.lights.push({ position, color: hex(definition.light.color), intensity: definition.light.intensity, radius: definition.light.radius, flicker: definition.light.flicker ?? false, seed });
-      if (definition.light.beam) this.root.add(createLightBeam(position, hex(definition.light.color), definition.light.beam, ground));
+      if (definition.light.beam) {
+        const beam = createLightBeam(position, hex(definition.light.color), definition.light.beam, ground);
+        this.objectBeams.set(placement.instanceId, beam);
+        this.root.add(beam);
+      }
     } else if (glow) {
       this.lights.push({ position, color: glow.color, intensity: GLOW_INTENSITY, radius: Math.min(GLOW_MAX_RADIUS, GLOW_MIN_RADIUS + glow.size * scale * 1.5), flicker: false, seed });
     }

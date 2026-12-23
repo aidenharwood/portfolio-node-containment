@@ -28,6 +28,11 @@ import {
   type WeaponKind,
   type CombatStyle,
   type HazardKind,
+  type LevelId,
+  LIVE_WORLD,
+  type ObjectPlacement,
+  placedObjectsByLevel,
+  type SandboxView,
 } from '@containment/shared';
 import type { GameConnection } from '../net/gameConnection.ts';
 import { Motion, TickClock } from './motionPlayback.ts';
@@ -89,7 +94,7 @@ export interface ActiveZone {
 
 export type DrawnZone = Pick<ActiveZone, 'definition' | 'layout'>;
 
-type WorldEvent = 'zoneChanged' | 'selfChanged' | 'vitalsChanged';
+type WorldEvent = 'zoneChanged' | 'selfChanged' | 'vitalsChanged' | 'sandboxChanged';
 
 export interface CombatHitEvent {
   readonly attackerId: EntityId;
@@ -129,6 +134,7 @@ export const projectileOf = (style: CombatStyle, weapon: WeaponKind | null, over
 };
 
 const WHOLE_DISTRICT = 'district';
+const NOTHING_PLACED: readonly ObjectPlacement[] = [];
 
 export class WorldState {
   zone: ActiveZone | null = null;
@@ -138,6 +144,8 @@ export class WorldState {
   layer = 1;
   self: SelfState | null = null;
   usedObjects: ReadonlySet<string> = new Set();
+  sandbox: SandboxView = LIVE_WORLD;
+  private placed: ReadonlyMap<LevelId, readonly ObjectPlacement[]> = new Map();
   selfVitals: EntityVitals | null = null;
   combatTargetId: EntityId | null = null;
   private readonly hitListeners = new Set<(event: CombatHitEvent) => void>();
@@ -233,6 +241,12 @@ export class WorldState {
         else this.depletedObjects.delete(instanceId);
         this.nodeCharges.delete(instanceId);
       }),
+      connection.on('sandbox.state', ({ active, spawns }) => {
+        this.sandbox = { active, spawns };
+        this.placed = placedObjectsByLevel(spawns);
+        if (this.zone) this.zone = { ...this.zone, grid: this.gridOf(this.zone.definition) };
+        this.emit('sandboxChanged');
+      }),
       connection.on('world.nodeCharge', ({ instanceId, remaining }) => this.nodeCharges.set(instanceId, remaining)),
       connection.on('combat.death', ({ entityId, containedBy }) => {
         const entity = this.entities.get(entityId);
@@ -251,6 +265,16 @@ export class WorldState {
 
   get selfEntity(): ClientEntity | undefined {
     return this.selfEntityId ? this.entities.get(this.selfEntityId) : undefined;
+  }
+
+  placedObjectsIn(levelId: LevelId): readonly ObjectPlacement[] {
+    return this.placed.get(levelId) ?? NOTHING_PLACED;
+  }
+
+  private gridOf(definition: ResolvedLevel): WalkabilityGrid {
+    const definitionOf = (objectId: string) => GAME_CONTENT.worldObjects.get(objectId);
+    const objects = [...definition.objects, ...this.placedObjectsIn(definition.id)];
+    return withOpenDoors(createObjectWalkabilityGrid(definition.layout, objects, definitionOf), definition.layout, doorTilesOf(objects, definitionOf), (objectId) => this.openDoors.has(objectId));
   }
 
   currentSector() {
@@ -388,10 +412,7 @@ export class WorldState {
     this.hazards.clear();
     const definition = GAME_CONTENT.levels.get(message.levelId);
     if (!definition) return;
-    const definitionOf = (objectId: string) => GAME_CONTENT.worldObjects.get(objectId);
-    const baseGrid = createObjectWalkabilityGrid(definition.layout, definition.objects, definitionOf);
-    const grid = withOpenDoors(baseGrid, definition.layout, doorTilesOf(definition.objects, definitionOf), (objectId) => this.openDoors.has(objectId));
-    this.zone = { definition, layout: definition.layout, grid };
+    this.zone = { definition, layout: definition.layout, grid: this.gridOf(definition) };
     this.selfEntityId = message.selfEntityId;
     this.tickMs = message.tickMs;
     this.tickClock.reset(message.tickMs);
@@ -423,7 +444,8 @@ export class WorldState {
     for (const [id, item] of this.groundItems) {
       if (chunks.has(chunkKeyOf(item.position))) this.groundItems.delete(id);
     }
-    for (const placement of this.zone?.definition.objects ?? []) {
+    const level = this.zone?.definition;
+    for (const placement of level ? [...level.objects, ...this.placedObjectsIn(level.id)] : []) {
       if (!chunks.has(chunkKeyOf(placement.position))) continue;
       this.depletedObjects.delete(placement.instanceId);
       this.nodeCharges.delete(placement.instanceId);

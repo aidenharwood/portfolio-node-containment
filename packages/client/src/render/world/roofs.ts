@@ -163,6 +163,8 @@ export interface Point3 {
   readonly z: number;
 }
 
+export const grownBox = ([x0, y0, z0, x1, y1, z1]: PieceBox, margin: number): PieceBox => [x0 - margin, y0 - margin, z0 - margin, x1 + margin, y1 + margin, z1 + margin];
+
 export function segmentHitsBox(from: Point3, to: Point3, box: PieceBox): boolean {
   let near = 0;
   let far = 1;

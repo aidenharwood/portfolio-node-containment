@@ -5,19 +5,26 @@ import {
   BufferGeometry,
   CanvasTexture,
   Color,
+  CustomBlending,
+  DoubleSide,
   DynamicDrawUsage,
   Group,
-  LineBasicMaterial,
-  LineSegments,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
   MathUtils,
+  Mesh,
   NormalBlending,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   Points,
   PointsMaterial,
   ShaderMaterial,
+  Vector3,
   type Blending,
+  type Object3D,
   type Texture,
-  type Vector3,
 } from 'three';
+import { FIELD_GLOW_VERTEX, fieldGlowUniforms } from '../surface/fieldLights.ts';
 import type { BlendedAmbience } from './ambienceBlend.ts';
 import type { LightSource } from './levelScene.ts';
 
@@ -26,10 +33,23 @@ const CEILING = 9;
 const SPAWN_TRIES = 4;
 const HIDDEN = -50;
 const DEFAULT_DISTANCE = 11;
+const DEFAULT_FOV = 40;
 const CAMERA_CLEARANCE = 2.5;
 const RIPPLE_LIFE = 0.35;
 const FLASH_MIN_GAP = 20;
 const FLASH_MAX_GAP = 55;
+
+const FLASH_RISE = 0.05;
+const FLASH_STROKES = [{ at: 0, peak: 1, fall: 7 }, { at: 0.13, peak: 0.85, fall: 5 }] as const;
+const FLASH_GONE = 0.01;
+
+export function lightningAt(seconds: number): number {
+  const level = Math.max(...FLASH_STROKES.map(({ at, peak, fall }) => {
+    const since = seconds - at;
+    return since <= 0 ? 0 : peak * MathUtils.smoothstep(since, 0, FLASH_RISE) * Math.exp(-Math.max(0, since - FLASH_RISE) * fall);
+  }));
+  return level > FLASH_GONE ? level : 0;
+}
 
 export interface SkyTest {
   isOpen(x: number, z: number): boolean;
@@ -45,9 +65,9 @@ export interface WeatherFrame {
   readonly enabled: boolean;
   readonly density: number;
   readonly sources: readonly LightSource[];
-  readonly pixelRatio: number;
   readonly viewportHeight: number;
   readonly ground?: number;
+  readonly fov?: number;
 }
 
 interface Pass {
@@ -62,7 +82,7 @@ interface Pass {
 }
 
 interface WeatherSystem {
-  readonly object: Points | LineSegments;
+  readonly object: Object3D;
   update(pass: Pass, weight: number): void;
 }
 
@@ -99,47 +119,89 @@ interface PrecipitationStyle {
   readonly count: number;
   readonly speed: number;
   readonly length: number;
+  readonly width: number;
   readonly drift: number;
   readonly color: number;
   readonly opacity: number;
   readonly splash: number;
 }
 
+const LAMP_CATCH = 0.05;
+const STREAK_PIXELS = 1.15;
+
+const STREAK_VERTEX = `
+attribute vec3 dropAt;
+uniform vec3 color;
+uniform vec3 lean;
+uniform float opacity;
+uniform float width;
+uniform float pixelSpan;
+varying vec4 vStreak;
+varying vec2 vAcross;
+${FIELD_GLOW_VERTEX}
+void main() {
+  vec4 foot = modelMatrix * vec4( dropAt, 1.0 );
+  vec3 low = ( viewMatrix * foot ).xyz;
+  vec3 high = ( viewMatrix * vec4( foot.xyz + lean, 1.0 ) ).xyz;
+  vec3 side = normalize( cross( high - low, low ) + vec3( 1e-6, 0.0, 0.0 ) );
+  float thinnest = max( - low.z, 0.1 ) * pixelSpan;
+  float drawn = max( width, thinnest );
+  vec3 light = fieldGlowAt( foot.xyz, low ) * ${LAMP_CATCH.toFixed(3)};
+  vStreak = vec4( color + light, opacity * width / drawn * ( 1.0 + min( 1.6, dot( light, vec3( 0.7 ) ) ) ) );
+  vAcross = vec2( position.x * 2.0, position.y );
+  gl_Position = projectionMatrix * vec4( mix( low, high, position.y ) + side * drawn * position.x, 1.0 );
+}`;
+
+const STREAK_FRAGMENT = `
+varying vec4 vStreak;
+varying vec2 vAcross;
+void main() {
+  float shown = vStreak.a * ( 1.0 - vAcross.x * vAcross.x * 0.7 ) * smoothstep( 0.0, 0.12, vAcross.y ) * ( 1.0 - vAcross.y ) * 1.7;
+  gl_FragColor = vec4( vStreak.rgb * shown, shown * 0.55 );
+}`;
+
 const RIPPLE_VERTEX = `
 attribute float age;
 uniform float pointScale;
 varying float vAge;
+varying vec3 vCaught;
+${FIELD_GLOW_VERTEX}
 void main() {
   vAge = age;
-  vec4 viewPosition = modelViewMatrix * vec4( position, 1.0 );
+  vec4 world = modelMatrix * vec4( position, 1.0 );
+  vec4 viewPosition = viewMatrix * world;
+  vCaught = fieldGlowAt( world.xyz, viewPosition.xyz ) * ${LAMP_CATCH.toFixed(3)};
   gl_Position = projectionMatrix * viewPosition;
   float t = clamp( age / ${RIPPLE_LIFE.toFixed(2)}, 0.0, 1.0 );
-  gl_PointSize = mix( 0.25, 0.9, t ) * pointScale / - viewPosition.z;
+  gl_PointSize = mix( 0.2, 0.85, t ) * pointScale / - viewPosition.z;
 }`;
 
 const RIPPLE_FRAGMENT = `
 uniform vec3 color;
 uniform float opacity;
 varying float vAge;
+varying vec3 vCaught;
 void main() {
   float t = vAge / ${RIPPLE_LIFE.toFixed(2)};
   if ( t >= 1.0 ) discard;
   vec2 uv = gl_PointCoord * 2.0 - 1.0;
+  float crown = t < 0.45 ? ( 1.0 - smoothstep( 0.03, 0.1, abs( uv.x ) ) ) * smoothstep( 0.0, 0.1, - uv.y ) * ( 1.0 - smoothstep( 0.2, 0.75 - t, - uv.y ) ) * ( 1.0 - t / 0.45 ) : 0.0;
   uv.y *= 1.6;
   float ring = 1.0 - smoothstep( 0.0, 0.12, abs( length( uv ) - 0.75 ) );
   float fade = ( 1.0 - t ) * ( 1.0 - t );
-  gl_FragColor = vec4( color, ring * opacity * fade );
+  gl_FragColor = vec4( color + vCaught, max( ring * fade, crown * 0.7 ) * opacity );
 }`;
 
 class Precipitation implements WeatherSystem {
-  readonly object: LineSegments;
+  readonly object: Mesh<InstancedBufferGeometry, ShaderMaterial>;
   private readonly style: PrecipitationStyle;
   private readonly sky: SkyTest;
   private readonly x: Float32Array;
   private readonly y: Float32Array;
   private readonly z: Float32Array;
-  private readonly positions: Float32Array;
-  private readonly material: LineBasicMaterial;
+  private readonly drops: Float32Array;
+  private readonly dropsAttribute: InstancedBufferAttribute;
+  private readonly material: ShaderMaterial;
   private readonly ripples: Points;
   private readonly ripplePositions: Float32Array;
   private readonly rippleAge: Float32Array;
@@ -154,12 +216,28 @@ class Precipitation implements WeatherSystem {
     this.x = new Float32Array(style.count);
     this.y = new Float32Array(style.count).fill(HIDDEN);
     this.z = new Float32Array(style.count);
-    this.positions = new Float32Array(style.count * 6);
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(this.positions, 3).setUsage(DynamicDrawUsage));
-    this.material = new LineBasicMaterial({ color: style.color, transparent: true, opacity: style.opacity, depthWrite: false });
-    this.object = new LineSegments(geometry, this.material);
+    this.drops = new Float32Array(style.count * 3);
+    this.dropsAttribute = new InstancedBufferAttribute(this.drops, 3).setUsage(DynamicDrawUsage) as InstancedBufferAttribute;
+    const geometry = new InstancedBufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3));
+    geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    geometry.setAttribute('dropAt', this.dropsAttribute);
+    geometry.instanceCount = 0;
+    this.material = new ShaderMaterial({
+      uniforms: { ...fieldGlowUniforms, color: { value: new Color(style.color) }, lean: { value: new Vector3() }, opacity: { value: style.opacity }, width: { value: style.width }, pixelSpan: { value: 0.001 } },
+      vertexShader: STREAK_VERTEX,
+      fragmentShader: STREAK_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      side: DoubleSide,
+      forceSinglePass: true,
+      blending: CustomBlending,
+      blendSrc: OneFactor,
+      blendDst: OneMinusSrcAlphaFactor,
+    });
+    this.object = new Mesh(geometry, this.material);
     this.object.frustumCulled = false;
+    this.object.renderOrder = 3;
     const rippleCount = Math.max(1, Math.floor(style.count / 3));
     this.ripplePositions = new Float32Array(rippleCount * 3).fill(HIDDEN);
     this.rippleAge = new Float32Array(rippleCount).fill(RIPPLE_LIFE);
@@ -167,7 +245,7 @@ class Precipitation implements WeatherSystem {
     rippleGeometry.setAttribute('position', new BufferAttribute(this.ripplePositions, 3).setUsage(DynamicDrawUsage));
     rippleGeometry.setAttribute('age', new BufferAttribute(this.rippleAge, 1).setUsage(DynamicDrawUsage));
     this.rippleMaterial = new ShaderMaterial({
-      uniforms: { color: { value: new Color(style.color) }, opacity: { value: style.splash }, pointScale: { value: 400 } },
+      uniforms: { ...fieldGlowUniforms, color: { value: new Color(style.color) }, opacity: { value: style.splash }, pointScale: { value: 400 } },
       vertexShader: RIPPLE_VERTEX,
       fragmentShader: RIPPLE_FRAGMENT,
       transparent: true,
@@ -204,10 +282,10 @@ class Precipitation implements WeatherSystem {
       return;
     }
     this.frameCount++;
-    this.material.opacity = this.style.opacity * Math.min(1.6, pass.frame.pixelRatio ** 0.7);
+    this.material.uniforms.pixelSpan!.value = (STREAK_PIXELS * 2 * Math.tan(MathUtils.degToRad(pass.frame.fov ?? DEFAULT_FOV) / 2)) / Math.max(1, pass.frame.viewportHeight);
     this.rippleMaterial.uniforms.pointScale!.value = pass.frame.viewportHeight / 2;
     const sway = drift * pass.gust;
-    const lean = (sway / speed) * length;
+    this.material.uniforms.lean!.value.set((-sway / speed) * length, length, 0);
     for (let index = 0; index < active; index++) {
       if (!this.seeded) {
         this.respawn(index, pass, true);
@@ -225,19 +303,14 @@ class Precipitation implements WeatherSystem {
           }
         }
       }
-      const base = index * 6;
-      const y = this.y[index]!;
-      this.positions[base] = this.x[index]!;
-      this.positions[base + 1] = y;
-      this.positions[base + 2] = this.z[index]!;
-      this.positions[base + 3] = this.x[index]! - lean;
-      this.positions[base + 4] = y + length;
-      this.positions[base + 5] = this.z[index]!;
+      const base = index * 3;
+      this.drops[base] = this.x[index]!;
+      this.drops[base + 1] = this.y[index]!;
+      this.drops[base + 2] = this.z[index]!;
     }
     this.seeded = true;
-    const geometry = this.object.geometry;
-    geometry.setDrawRange(0, active * 2);
-    geometry.attributes.position!.needsUpdate = true;
+    this.object.geometry.instanceCount = active;
+    this.dropsAttribute.needsUpdate = true;
     this.ageRipples(pass.step);
   }
 
@@ -427,8 +500,8 @@ export class WeatherLayer {
 
   constructor(sky: SkyTest) {
     this.systems = {
-      rain: new Precipitation({ count: 1100, speed: 21, length: 0.55, drift: 2.2, color: 0x9fc4d8, opacity: 0.32, splash: 0.35 }, sky),
-      drizzle: new Precipitation({ count: 800, speed: 9, length: 0.16, drift: 1.6, color: 0xa8c4d4, opacity: 0.28, splash: 0.3 }, sky),
+      rain: new Precipitation({ count: 1100, speed: 21, length: 0.75, width: 0.012, drift: 2.2, color: 0x7d9fb4, opacity: 0.38, splash: 0.42 }, sky),
+      drizzle: new Precipitation({ count: 800, speed: 9, length: 0.22, width: 0.011, drift: 1.6, color: 0x86a2b2, opacity: 0.34, splash: 0.34 }, sky),
       mist: new Motes({ count: 40, size: 9, colors: [0xffffff], opacity: 0.05, blending: NormalBlending, floor: 1, ceiling: 2.2, rise: 0, sway: 0.15, drift: 0.25, haze: true }, sky),
       embers: new Motes(
         {
@@ -508,8 +581,6 @@ export class WeatherLayer {
       this.sinceFlash = 0;
     }
     this.sinceFlash += step;
-    const t = this.sinceFlash;
-    const pulse = t < 0.08 ? 1 : t < 0.15 ? 0 : t < 0.22 ? 1 : t < 0.4 ? 0.6 * (1 - (t - 0.22) / 0.18) : 0;
-    this.flash = pulse * rain;
+    this.flash = lightningAt(this.sinceFlash) * rain;
   }
 }

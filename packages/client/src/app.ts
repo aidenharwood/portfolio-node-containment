@@ -17,6 +17,7 @@ export interface AppNavigator {
   readonly connection: GameConnection;
   readonly world: WorldState;
   readonly username: string;
+  readonly developer: boolean;
   readonly stage: OperativeStage;
   logout(): void;
   showRoster(): void;
@@ -27,6 +28,7 @@ export class App implements AppNavigator {
   readonly connection: GameConnection;
   readonly world: WorldState;
   username = '';
+  developer = false;
   private readonly root: HTMLElement;
   private screen: Screen | null = null;
   private screenName: ScreenName = 'connecting';
@@ -94,9 +96,10 @@ export class App implements AppNavigator {
   }
 
   private listen(): void {
-    this.connection.on('auth.accepted', ({ token, username }) => {
+    this.connection.on('auth.accepted', ({ token, username, developer }) => {
       this.resuming = false;
       this.username = username;
+      this.developer = developer === true;
       tokenStore.write(token);
     });
     this.connection.on('auth.rejected', () => {

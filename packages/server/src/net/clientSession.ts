@@ -9,6 +9,7 @@ export class ClientSession implements MessageSink {
   readonly remoteAddress: string;
   account: IssuedSession | null = null;
   player: Player | null = null;
+  inSandbox = false;
   private readonly socket: WebSocket;
   private budgetWindowStart = Date.now();
   private messagesInWindow = 0;
@@ -24,6 +25,7 @@ export class ClientSession implements MessageSink {
 
   detach(reason: string): void {
     this.player = null;
+    this.inSandbox = false;
     this.send({ type: 'error', message: reason });
     this.socket.close(4000, 'displaced');
   }

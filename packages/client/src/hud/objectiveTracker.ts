@@ -73,7 +73,6 @@ export class ObjectiveTracker {
     const underLevel = quest.recommendedLevel !== undefined && yours < quest.recommendedLevel;
     return h('div', { className: `objective-quest category-${quest.category}` },
       h('p', { className: 'objective-quest-name' }, quest.name),
-      !optionalHint && step.fieldNote && fieldNote(step.fieldNote),
       underLevel && h('p', { className: 'objective-level' }, `Recommended combat level ${quest.recommendedLevel} · yours ${yours}`),
       step.either && h('p', { className: 'objective-either' }, 'Either of these:'),
       h('ul', {},
@@ -85,6 +84,7 @@ export class ObjectiveTracker {
           ),
         ),
       ),
+      !optionalHint && step.fieldNote && fieldNote(step.fieldNote),
       !self.quests[quest.id] && placeOf(tracked) && h('p', { className: 'objective-lead' }, `In ${placeOf(tracked)}`),
       this.route.via && h('p', { className: 'objective-via' }, `Next: ${this.route.via}`),
       optionalHint && h('details', {

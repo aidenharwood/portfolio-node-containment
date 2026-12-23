@@ -43,6 +43,8 @@ export * from './social/chatCommands.ts';
 export * from './social/friends.ts';
 export * from './social/party.ts';
 
+export * from './sandbox/sandbox.ts';
+
 export * from './rules/conditions.ts';
 export * from './rules/effects.ts';
 

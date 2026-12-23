@@ -1,6 +1,7 @@
-import { Color, DataTexture, MathUtils, NearestFilter, RGBAFormat, UnsignedByteType, Vector2, Vector3, Vector4, type Material, type Matrix4, type Texture } from 'three';
+import { Color, DataTexture, MathUtils, NearestFilter, RGBAFormat, ShaderChunk, UnsignedByteType, Vector2, Vector3, Vector4, type Material, type Matrix4, type Texture } from 'three';
 import { receiveAir } from '../sky/air.ts';
 import { STEP_HEIGHT } from '../world/worldScale.ts';
+import { BROKEN_PIXEL } from './soundPixels.ts';
 import { HD_LAMBERT_DIRECT, HD_SURFACE_DECLARATIONS, HD_SURFACE_MIRROR, HD_SURFACE_SHINE, HD_SURFACE_VERTEX, HD_SURFACE_VERTEX_DECLARATIONS, hdSurfaceDetail } from './hdSurface.ts';
 
 export const FIELD_LIGHT_LIMIT = 96;
@@ -37,6 +38,42 @@ const STREAK_WEIGHT = 0.09;
 const MIRROR_STREAK_WEIGHT = 0.04;
 const HORIZON_SHEEN = 0.4;
 const MIST_SCATTER = 0.03;
+const RAIN_RING = { scale: 1.4, rate: 0.95, reach: 0.44, width: 0.12, tilt: 0.2, fade: 0.045 } as const;
+const RIM = { power: 2.6, scatter: 0.055, tint: 0.45 } as const;
+const SHADOW_RIM = 0.09;
+
+const RAIN_RINGS = `vec2 fieldRainRing( vec2 at, float time ) {
+	vec2 cell = floor( at );
+	float seed = fieldHash( cell );
+	float beat = time * ${RAIN_RING.rate.toFixed(2)} + seed * 7.0;
+	float life = fract( beat );
+	float strike = floor( beat );
+	vec2 centre = 0.3 + 0.4 * vec2( fieldHash( cell + strike + 3.7 ), fieldHash( cell - strike + 9.1 ) );
+	vec2 away = fract( at ) - centre;
+	float radius = length( away );
+	float front = radius - life * ${RAIN_RING.reach.toFixed(2)};
+	float wave = sin( front * 34.0 ) * ( 1.0 - smoothstep( 0.0, ${RAIN_RING.width.toFixed(3)}, abs( front ) ) );
+	return away / max( radius, 1e-3 ) * wave * ( 1.0 - life ) * ( 1.0 - life );
+}
+vec3 fieldRainTilt( vec2 at, float amount, float grain ) {
+	float shown = amount * ( 1.0 - smoothstep( ${(RAIN_RING.fade / 2).toFixed(3)}, ${RAIN_RING.fade.toFixed(3)}, grain ) );
+	if ( shown <= 0.0 ) return vec3( 0.0 );
+	vec2 tilt = fieldRainRing( at * ${RAIN_RING.scale.toFixed(2)}, fieldTime ) + fieldRainRing( at.yx * ${(RAIN_RING.scale * 1.31).toFixed(3)} + 5.3, fieldTime * 1.17 ).yx;
+	return mat3( viewMatrix ) * vec3( tilt.x, 0.0, tilt.y ) * ( shown * ${RAIN_RING.tilt.toFixed(2)} );
+}`;
+
+const SHADOW_FADED = ShaderChunk.shadowmap_pars_fragment.replace('return mix( 1.0, shadow, shadowIntensity );', `vec2 shadowRim = min( shadowCoord.xy, 1.0 - shadowCoord.xy );
+		return mix( 1.0, shadow, shadowIntensity * smoothstep( 0.0, ${SHADOW_RIM.toFixed(2)}, min( shadowRim.x, shadowRim.y ) ) );`);
+
+const FIELD_PLACEMENT = `#ifdef USE_INSTANCING
+mat4 fieldPlacement = modelMatrix * instanceMatrix;
+#else
+mat4 fieldPlacement = modelMatrix;
+#endif
+vFieldWorld = ( fieldPlacement * vec4( transformed, 1.0 ) ).xyz;
+vFieldNormal = normalize( mat3( fieldPlacement ) * objectNormal );`;
+const UNBROKEN_SHADE = 0.25;
+const UNBROKEN_FRAGMENT = `if ( brokenPixel( gl_FragColor.rgb ) || brokenPixel( gl_FragColor.aaa ) ) gl_FragColor = vec4( brokenPixel( diffuseColor.rgb ) ? vec3( 0.0 ) : diffuseColor.rgb * ${UNBROKEN_SHADE.toFixed(2)}, 1.0 );`;
 
 export type FieldSurface = 'ground' | 'mirror';
 
@@ -67,7 +104,42 @@ const uniforms = {
   fieldSkyOrigin: { value: new Vector2() },
   fieldHd: { value: 0 },
   fieldMirrorMask: { value: 0 },
+  fieldAmbientGlow: { value: new Color(0.2, 0.2, 0.2) },
 };
+
+export const fieldGlowUniforms = {
+  fieldLightPositions: uniforms.fieldLightPositions,
+  fieldLightColors: uniforms.fieldLightColors,
+  fieldLightGrid: uniforms.fieldLightGrid,
+  fieldLightGridOrigin: uniforms.fieldLightGridOrigin,
+  fieldLightGridEnabled: uniforms.fieldLightGridEnabled,
+  fieldAmbientGlow: uniforms.fieldAmbientGlow,
+};
+
+export const FIELD_GLOW_VERTEX = `uniform vec4 fieldLightPositions[ ${FIELD_LIGHT_LIMIT} ];
+uniform vec3 fieldLightColors[ ${FIELD_LIGHT_LIMIT} ];
+uniform sampler2D fieldLightGrid;
+uniform vec2 fieldLightGridOrigin;
+uniform int fieldLightGridEnabled;
+uniform vec3 fieldAmbientGlow;
+vec3 fieldGlowAt( vec3 world, vec3 view ) {
+	ivec2 cell = ivec2( floor( ( world.xz - fieldLightGridOrigin ) / ${GRID_CELL.toFixed(1)} ) );
+	vec3 sum = vec3( 0.0 );
+	if ( fieldLightGridEnabled == 0 || cell.x < 0 || cell.y < 0 || cell.x >= ${GRID_CELLS} || cell.y >= ${GRID_CELLS} ) return sum;
+	for ( int slot = 0; slot < ${FIELD_LIGHTS_PER_CELL}; slot ++ ) {
+		int index = int( texelFetch( fieldLightGrid, ivec2( cell.x * ${CELL_TEXELS} + slot / 4, cell.y ), 0 )[ slot % 4 ] * 255.0 + 0.5 );
+		if ( index >= ${FIELD_LIGHT_LIMIT} ) break;
+		vec4 light = fieldLightPositions[ index ];
+		float ratio = min( 1.0, distance( light.xyz, view ) / max( light.w, 1e-3 ) );
+		float falloff = 1.0 - ratio * ratio;
+		sum += fieldLightColors[ index ] * falloff * falloff;
+	}
+	return sum;
+}`;
+
+export function setFieldAmbientGlow(color: Color): void {
+  uniforms.fieldAmbientGlow.value.copy(color);
+}
 
 export function setFieldHd(on: boolean): void {
   uniforms.fieldHd.value = on ? 1 : 0;
@@ -100,11 +172,13 @@ export function setFieldSkyMask(texture: Texture, originX: number, originZ: numb
 
 export const fieldLightFootprint = (light: FieldLight): number => light.reach;
 
+const cellCandidates: { index: number; distance: number }[][] = Array.from({ length: GRID_CELLS * GRID_CELLS }, () => []);
+
 export function buildFieldLightGrid(lights: readonly FieldLight[], centre: Vector3): void {
   const originX = Math.round(centre.x) - (GRID_CELLS * GRID_CELL) / 2;
   const originZ = Math.round(centre.z) - (GRID_CELLS * GRID_CELL) / 2;
   uniforms.fieldLightGridOrigin.value.set(originX, originZ);
-  const candidates: { index: number; distance: number }[][] = Array.from({ length: GRID_CELLS * GRID_CELLS }, () => []);
+  for (const cell of cellCandidates) cell.length = 0;
   const count = Math.min(lights.length, FIELD_LIGHT_LIMIT);
   for (let index = 0; index < count; index++) {
     const light = lights[index]!;
@@ -120,12 +194,12 @@ export function buildFieldLightGrid(lights: readonly FieldLight[], centre: Vecto
         const nearestZ = MathUtils.clamp(light.position.z, originZ + cellZ * GRID_CELL, originZ + (cellZ + 1) * GRID_CELL);
         const distance = Math.hypot(nearestX - light.position.x, nearestZ - light.position.z);
         if (distance > footprint) continue;
-        candidates[cellZ * GRID_CELLS + cellX]!.push({ index, distance });
+        cellCandidates[cellZ * GRID_CELLS + cellX]!.push({ index, distance });
       }
     }
   }
   gridData.fill(EMPTY_SLOT);
-  candidates.forEach((cell, cellIndex) => {
+  cellCandidates.forEach((cell, cellIndex) => {
     if (cell.length === 0) return;
     if (cell.length > FIELD_LIGHTS_PER_CELL) cell.sort((a, b) => a.distance - b.distance);
     const base = cellIndex * FIELD_LIGHTS_PER_CELL;
@@ -166,19 +240,21 @@ export function receiveFieldLights<T extends Material>(material: T, actorFill = 
   const wetGate = surface === 'ground' ? 'fieldWetness > 0.0 && vFieldNormal.y > 0.9' : 'false';
   const streakGate = surface === 'mirror' ? 'vFieldNormal.y > 0.9' : wetGate;
   const mirror = surface === 'mirror' ? `reflectedLight.directDiffuse += min( fieldStreak, vec3( ${STREAK_LIMIT.toFixed(1)} ) ) * ${MIRROR_STREAK_WEIGHT.toFixed(3)};` : '';
-  const fill = actorFill > 0 ? `reflectedLight.indirectDiffuse += diffuseColor.rgb * ${actorFill.toFixed(3)} * ( 0.4 + 0.6 * max( dot( geometryNormal, geometryViewDir ), 0.0 ) );` : '';
+  const fill = actorFill > 0 ? `reflectedLight.indirectDiffuse += diffuseColor.rgb * ${actorFill.toFixed(3)} * ( 0.4 + 0.6 * max( dot( geometryNormal, geometryViewDir ), 0.0 ) );
+reflectedLight.directDiffuse += min( fieldScatter * ${RIM.scatter.toFixed(3)}, vec3( 0.6 ) ) * mix( vec3( 0.3 ), diffuseColor.rgb, ${RIM.tint.toFixed(2)} ) * pow( 1.0 - clamp( dot( geometryNormal, geometryViewDir ), 0.0, 1.0 ), ${RIM.power.toFixed(1)} );` : '';
   const detailed = surface === 'ground';
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vFieldWorld;\nvarying vec3 vFieldNormal;\n${detailed ? HD_SURFACE_VERTEX_DECLARATIONS : ''}`)
-      .replace('#include <project_vertex>', `#include <project_vertex>\nvFieldWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\nvFieldNormal = normalize( mat3( modelMatrix ) * objectNormal );\n${detailed ? HD_SURFACE_VERTEX : ''}`);
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${FIELD_PLACEMENT}\n${detailed ? HD_SURFACE_VERTEX : ''}`);
     if (detailed) {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>\n${HD_LAMBERT_DIRECT}`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${hdSurfaceDetail(actorFill === 0)}`);
     }
     shader.fragmentShader = shader.fragmentShader
+      .replace('#include <shadowmap_pars_fragment>', SHADOW_FADED)
       .replace(
         '#include <lights_pars_begin>',
         `#include <lights_pars_begin>
@@ -206,6 +282,7 @@ uniform float fieldHd;
 uniform float fieldMirrorMask;
 varying vec3 vFieldWorld;
 varying vec3 vFieldNormal;
+${BROKEN_PIXEL}
 float fieldHash( vec2 p ) {
 	return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
 }
@@ -238,6 +315,7 @@ float fieldFogDensity( vec3 p, float detail ) {
 	float billow = smoothstep( 0.4, 0.78, body * 0.68 + curl * 0.32 );
 	return exp( - ${FOG_FALLOFF.toFixed(3)} * max( p.y, 0.0 ) ) * ( 0.04 + 1.6 * billow * billow );
 }
+${RAIN_RINGS}
 vec2 fieldGround( vec2 xz ) {
 	ivec2 texel = ivec2( floor( xz + 0.5 ) - fieldSkyOrigin );
 	if ( texel.x < 0 || texel.y < 0 || texel.x >= ${SKY_MASK_TEXELS} || texel.y >= ${SKY_MASK_TEXELS} ) return vec2( 0.0, -1e4 );
@@ -255,7 +333,9 @@ vec3 fieldStreak = vec3( 0.0 );
 vec2 fieldGroundHere = fieldGround( vFieldWorld.xz );
 vec3 fieldAlong = normalize( geometryViewDir - geometryNormal * dot( geometryViewDir, geometryNormal ) + vec3( 1e-4 ) );
 float fieldPuddle = step( vFieldWorld.y, fieldGroundHere.y + ${PUDDLE_RISE.toFixed(2)} ) * smoothstep( 0.45, 0.75, fieldNoise( vFieldWorld.xz * 0.9 ) );
-vec3 fieldWetNormal = normalize( geometryNormal + fieldAlong * ( fieldHash( floor( vFieldWorld.xz * 8.0 ) ) - 0.5 ) * mix( 0.2, 0.05, fieldPuddle ) );
+vec3 fieldWetNormal = normalize( geometryNormal + fieldAlong * ( fieldNoise( vFieldWorld.xz * 9.0 ) - 0.5 ) * mix( 0.2, 0.05, fieldPuddle ) );
+float fieldGrainSpan = length( fwidth( vFieldWorld.xz ) );
+if ( ${wetGate} && fieldPuddle > 0.02 ) fieldWetNormal = normalize( fieldWetNormal + fieldRainTilt( vFieldWorld.xz, fieldPuddle * min( fieldWetness, 1.0 ) * fieldGroundHere.x, fieldGrainSpan ) );
 vec3 fieldEyeRay = normalize( geometryPosition );
 vec3 fieldStreakAcross = normalize( cross( geometryNormal, fieldEyeRay ) + vec3( 1e-5 ) );
 vec3 fieldStreakAlong = cross( fieldEyeRay, fieldStreakAcross );
@@ -276,7 +356,7 @@ if ( fieldLightGridEnabled == 1 && fieldCell.x >= 0 && fieldCell.y >= 0 && field
 			float fieldDistance = length( fieldVector );
 			if ( fieldDistance >= fieldLight.w ) continue;
 			IncidentLight fieldIncident;
-			fieldIncident.direction = fieldVector / fieldDistance;
+			fieldIncident.direction = fieldVector / max( fieldDistance, 1e-4 );
 			float fieldRatio = fieldDistance / fieldLight.w;
 			float fieldFalloff = 1.0 - fieldRatio * fieldRatio;
 			fieldIncident.color = fieldLightColors[ fieldIndex ] * ( fieldFalloff * fieldFalloff );
@@ -342,11 +422,12 @@ if ( fieldGroundFog > 0.0 && vFieldWorld.y < FIELD_FOG_CEILING ) {
 	fieldMist = fieldLow;
 }
 #include <fog_fragment>
-${detailed ? HD_SURFACE_MIRROR : ''}`,
+${detailed ? HD_SURFACE_MIRROR : ''}
+${UNBROKEN_FRAGMENT}`,
       );
     receiveAir(shader);
   };
-  material.customProgramCacheKey = () => `field-light-point-${FIELD_LIGHT_LIMIT}-${GRID_CELLS}-lit-${LIT_KNEE}-${LIT_CEILING}-atmosphere-${SKY_MASK_TEXELS}-facing-${FACING_SHADE}-${KEY_FACING.x.toFixed(3)}-${KEY_FACING.y.toFixed(3)}-actor-${actorFill}-volfog${FOG_STEPS}-${FOG_CEILING}-${FOG_THICKNESS}-${FOG_FALLOFF}-${FOG_JITTER}-puddle4-${surface}-streak-${STREAK_ACROSS}-${STREAK_ALONG}-${STREAK_WEIGHT}-air-scatter-${MIST_SCATTER}-hd`;
+  material.customProgramCacheKey = () => `field-light-point-${FIELD_LIGHT_LIMIT}-${GRID_CELLS}-lit-${LIT_KNEE}-${LIT_CEILING}-atmosphere-${SKY_MASK_TEXELS}-facing-${FACING_SHADE}-${KEY_FACING.x.toFixed(3)}-${KEY_FACING.y.toFixed(3)}-actor-${actorFill}-volfog${FOG_STEPS}-${FOG_CEILING}-${FOG_THICKNESS}-${FOG_FALLOFF}-${FOG_JITTER}-puddle4-${surface}-streak-${STREAK_ACROSS}-${STREAK_ALONG}-${STREAK_WEIGHT}-air-scatter-${MIST_SCATTER}-hd-sound-rings-rim`;
   return material;
 }
 

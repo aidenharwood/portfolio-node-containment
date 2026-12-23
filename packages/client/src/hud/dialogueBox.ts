@@ -10,7 +10,7 @@ export class DialogueBox {
   private readonly connection: GameConnection;
   private readonly unsubscribers: (() => void)[];
   private view: DialogueView | null = null;
-  private typing: { timer: number; full: string; target: HTMLElement } | null = null;
+  private typing: { timer: number; full: string; typed: HTMLElement; untyped: HTMLElement } | null = null;
 
   constructor(connection: GameConnection) {
     this.connection = connection;
@@ -56,7 +56,8 @@ export class DialogueBox {
     this.view = view;
     this.element.hidden = false;
     this.stopTyping();
-    const text = h('p', { className: 'dialogue-text' });
+    const typed = h('span');
+    const untyped = h('span', { className: 'dialogue-untyped' }, view.text);
     const footer = view.options
       ? h('ol', { className: 'dialogue-options' },
           ...view.options.map((option, position) =>
@@ -70,16 +71,18 @@ export class DialogueBox {
     replaceChildren(
       this.element,
       h('header', { className: `dialogue-speaker speaker-${view.speaker}` }, h('span', { className: 'speaker-name' }, view.speakerName), view.speakerTitle && h('span', { className: 'speaker-title' }, view.speakerTitle)),
-      text,
+      h('p', { className: 'visually-hidden' }, view.text),
+      h('p', { className: 'dialogue-text', ariaHidden: 'true' }, typed, untyped),
       footer,
       h('button', { className: 'dialogue-close', type: 'button', ariaLabel: 'Close dialogue', onclick: () => this.connection.send({ type: 'dialogue.close' }) }, '×'),
     );
-    this.typeOut(text, view.text);
+    this.typeOut(typed, untyped, view.text);
   }
 
   private advance(): void {
     if (this.typing) {
-      this.typing.target.textContent = this.typing.full;
+      this.typing.typed.textContent = this.typing.full;
+      this.typing.untyped.textContent = '';
       this.stopTyping();
       return;
     }
@@ -92,14 +95,15 @@ export class DialogueBox {
     this.element.hidden = true;
   }
 
-  private typeOut(target: HTMLElement, full: string): void {
+  private typeOut(typed: HTMLElement, untyped: HTMLElement, full: string): void {
     const startedAt = performance.now();
     const step = () => {
       const visible = Math.floor(((performance.now() - startedAt) / 1000) * CHARACTERS_PER_SECOND);
-      target.textContent = full.slice(0, visible);
+      typed.textContent = full.slice(0, visible);
+      untyped.textContent = full.slice(visible);
       if (visible >= full.length) this.stopTyping();
     };
-    this.typing = { timer: window.setInterval(step, 16), full, target };
+    this.typing = { timer: window.setInterval(step, 16), full, typed, untyped };
   }
 
   private stopTyping(): void {

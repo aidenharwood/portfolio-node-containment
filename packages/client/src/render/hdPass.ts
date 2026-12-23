@@ -1,6 +1,7 @@
 import { MathUtils, Matrix4, NoBlending, ShaderMaterial, UniformsUtils, UnsignedByteType, Vector2, WebGLRenderTarget, type Camera, type Texture, type WebGLRenderer } from 'three';
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import { CopyShader } from 'three/addons/shaders/CopyShader.js';
+import { HEALED_PIXEL } from './surface/soundPixels.ts';
 import { CELL } from './world/worldScale.ts';
 
 const OCCLUSION_RADIUS = 1;
@@ -127,6 +128,7 @@ uniform mat4 projection;
 uniform float pixelsPerUnit;
 uniform float bevelled;
 varying vec2 vUv;
+${HEALED_PIXEL}
 bool onScreen( vec2 uv ) {
 	return all( greaterThanEqual( uv, vec2( 0.0 ) ) ) && all( lessThanEqual( uv, vec2( 1.0 ) ) );
 }
@@ -188,7 +190,7 @@ vec3 mirrored( vec2 hit ) {
 	return sum / 6.0;
 }
 void main() {
-	vec4 color = texture2D( tDiffuse, vUv );
+	vec4 color = healedPixel( tDiffuse, vUv, texel );
 	if ( isSky( vUv ) ) {
 		gl_FragColor = color;
 		return;
@@ -235,7 +237,7 @@ void main() {
 			shaded += mirrored( hit.xy ) * mirror * response * hit.z;
 		}
 	}
-	gl_FragColor = vec4( shaded, 1.0 );
+	gl_FragColor = vec4( brokenPixel( shaded ) ? color.rgb : shaded, 1.0 );
 }`,
 };
 

@@ -161,6 +161,19 @@ function markRoad(sheets: GroundSheets, layout: TileLayout, tx: number, ty: numb
   if (width % 2 === 0 && row === width / 2) bar(-0.5, -0.45, -0.45, 0.45, colours.centre);
 }
 
+const QUAY_BARE: ReadonlySet<TileKindId> = new Set<TileKindId>(['asphalt', 'grate', 'plating', 'hazard']);
+const quayHatch = (kind: TileKindId, tx: number, ty: number): boolean => !QUAY_BARE.has(kind) && tx !== 45 && tx !== 54 && tx % 7 === 2 && ty % 4 === 0;
+const spillHatch = (kind: TileKindId, tx: number, ty: number): boolean => (kind === 'concrete' || kind === 'paving') && tx % 4 === 1 && ty % 3 === 2;
+const STREET: ReadonlySet<TileKindId> = new Set<TileKindId>(['concrete', 'paving']);
+
+export function hatchAt(layout: OwnedLayout, tx: number, ty: number): boolean {
+  if (!layout.floodline) return false;
+  const kind = layout.tileAt({ x: tx, y: ty });
+  if (!STREET.has(kind) || layout.interiorAt?.({ x: tx, y: ty })) return false;
+  if (tx < CENTRAL_X) return spillHatch(kind, tx, ty);
+  return tx >= FLOODLINE_X && quayHatch(kind, tx - FLOODLINE_X, ty);
+}
+
 function hatchCover(sheets: GroundSheets, tx: number, ty: number, rim: number): void {
   sheets.rect(tx - 0.4, ty - 0.4, tx + 0.4, ty + 0.4, { hex: rim, layer: TEXTURE.plaster }, 1);
   sheets.rect(tx - 0.34, ty - 0.34, tx + 0.34, ty + 0.34, { hex: 0x161a28 }, 2);
@@ -184,7 +197,7 @@ function markQuay(sheets: GroundSheets, layout: TileLayout, kind: TileKindId, x:
     sheets.rect(x - 0.2, ty - 0.12, x + 0.2, ty, { hex: ICE, lit: true }, 2);
     return;
   }
-  if (tx % 7 === 2 && ty % 4 === 0) hatchCover(sheets, x, ty, 0x6c8096);
+  if (quayHatch(kind, tx, ty)) hatchCover(sheets, x, ty, 0x6c8096);
 }
 
 function markSpill(sheets: GroundSheets, layout: TileLayout, kind: TileKindId, tx: number, ty: number): void {
@@ -192,7 +205,7 @@ function markSpill(sheets: GroundSheets, layout: TileLayout, kind: TileKindId, t
     markRoad(sheets, layout, tx, ty, false, { edge: { hex: 0xca8862, layer: TEXTURE.road }, centre: { hex: 0xe3bf8d, layer: TEXTURE.road }, broken: true, eye: ty < 30 ? LILAC : MINT });
     return;
   }
-  if ((kind === 'concrete' || kind === 'paving') && tx % 4 === 1 && ty % 3 === 2) hatchCover(sheets, tx, ty, 0x80535f);
+  if (spillHatch(kind, tx, ty)) hatchCover(sheets, tx, ty, 0x80535f);
   if (kind === 'grate' && tx >= 54) sheets.rect(tx - 0.42, ty - 0.05, tx + 0.32, ty + 0.05, { hex: ty < 30 ? LILAC : MINT, lit: true }, 2);
 }
 

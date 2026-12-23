@@ -1,7 +1,7 @@
 import { particleDensityFor, weatherDensityFor, type GameSettings } from '../state/gameSettings.ts';
 import {
   FLOODLINE, GAME_CONTENT, sharesStack, storeyIndexOf, streetLevelOf, WEAPON_KIND_INFO,
-  type EntityId, type Facing, type ItemId, type NpcQuestMarker, type ResolvedLevel, type TilePoint, type WorldObjectDefinition,
+  type EntityId, type Facing, type HazardKind, type ItemId, type NpcQuestMarker, type ResolvedLevel, type TileKindId, type TilePoint, type WorldObjectDefinition,
 } from '@containment/shared';
 import { Color, CylinderGeometry, Group, MathUtils, Plane, Raycaster, Scene, Vector2, Vector3, MeshBasicMaterial, Mesh, OctahedronGeometry, type Object3D } from 'three';
 import type { ActiveZone, ClientEntity, CombatHitEvent, WorldEffectEvent, WorldState } from '../state/worldState.ts';
@@ -11,19 +11,22 @@ import { CreatureRig } from './actors/creatureRig.ts';
 import { STEP_PHASE_PER_TILE, type EntityRig } from './actors/entityRig.ts';
 import { attackDurationMs, WORK_CONTACT, WORK_MS } from '../state/attackTiming.ts';
 import { DEATH_ANIMATION_MS } from '../state/combatClock.ts';
-import { ParticleLayer } from './particleLayer.ts';
+import { ParticleLayer, type ParticlePreset } from './particleLayer.ts';
 import { STYLE_COLOR } from './encounterLayer.ts';
 import type { ProjectileKind } from '@containment/shared';
 import { createAreaBeacon, createClickMarker, createContactShadow, createContainmentField, createGroundRing, createQuestMarker, setContainmentFieldOpacity, type QuestMarkerKind } from './markers.ts';
 import { GroundItemLayer } from './items/groundItemLayer.ts';
 import { ProjectileLayer } from './projectileLayer.ts';
+import { AmbientEffects } from './effects/ambientEffects.ts';
+import { SpriteBatch } from './effects/spriteBatch.ts';
 import { RouteLayer } from './routeLayer.ts';
 import { EncounterLayer } from './encounterLayer.ts';
 import { objectCoversTile, samePickTarget, type ClickMarker, type PickTarget } from './pickTarget.ts';
 import { hex, lighten } from './surface/tint.ts';
 import { copyAmbience, createBlendedAmbience, easeAmbience, sampleAmbience } from './world/ambienceBlend.ts';
 import { SceneLook } from './sceneLook.ts';
-import { LevelScene } from './world/levelScene.ts';
+import { LevelScene, type LightSource } from './world/levelScene.ts';
+import { FLASH_LIGHT_LIMIT } from './effects/flashLights.ts';
 import { createShaderWarmup } from './world/shaderWarmup.ts';
 import { chunkMesherPool } from './world/chunkMesher.ts';
 import { WeatherLayer } from './world/weatherLayer.ts';
@@ -84,6 +87,20 @@ interface PendingChips {
   readonly position: Vector3;
   readonly colors: readonly number[];
 }
+
+const FOOTFALL_PHASE = STEP_PHASE_PER_TILE * 0.95;
+const FOOTFALL_ASIDE = 0.1;
+const SPLASHING_RAIN = 0.25;
+const SPLASH_TINT = 0xa9c8dc;
+const LOOSE_GROUND: ReadonlySet<TileKindId> = new Set<TileKindId>(['dirt', 'gravel', 'soil', 'grass', 'concrete']);
+const MUZZLE_FLASHES: ReadonlySet<ProjectileKind> = new Set<ProjectileKind>(['dart', 'bolt', 'tracer', 'pellets', 'pulse']);
+const HAZARD_RATE = 0.9;
+const HAZARD_EFFECT = {
+  fire: { preset: 'embers', colors: [0xff8a3a, 0xffb04f] },
+  coolant: { preset: 'steam', colors: [0x9fdcf5] },
+  static: { preset: 'glimmer', colors: [0x7cf0ff] },
+  salt: { preset: 'scuff', colors: [0xe8e2d0] },
+} as const satisfies Readonly<Record<HazardKind, { readonly preset: ParticlePreset; readonly colors: readonly number[] }>>;
 
 const FOOTPRINT_MODEL_SCALE: Readonly<Record<number, number>> = { 1: 1, 2: 1.75 };
 
@@ -156,12 +173,15 @@ export class GameRenderer {
   private readonly weather: WeatherLayer;
   private readonly skyMask = new SkyMask();
   private weatherDensity = 1;
+  private roofsHidden = false;
   private readonly ambience = createBlendedAmbience();
   private readonly ambienceTarget = createBlendedAmbience();
   private ambienceTile: string | null = null;
   private readonly groundItems = new GroundItemLayer();
-  private readonly projectiles = new ProjectileLayer((kind, at, travel, color) => this.projectileImpact(kind, at, travel, color));
-  private readonly particles = new ParticleLayer();
+  private readonly sprites = new SpriteBatch();
+  private readonly projectiles = new ProjectileLayer(this.sprites, (kind, at, travel, color) => this.projectileImpact(kind, at, travel, color));
+  private readonly particles = new ParticleLayer(this.sprites);
+  private readonly ambientEffects = new AmbientEffects(this.particles);
   private readonly pendingHits: PendingHit[] = [];
   private readonly pendingChips: PendingChips[] = [];
   private readonly stopEffectListener: () => void;
@@ -187,7 +207,8 @@ export class GameRenderer {
     this.stopEffectListener = world.onEffect((event) => this.worldEffect(event));
     this.weather = new WeatherLayer(this.skyMask);
     this.scene.matrixAutoUpdate = false;
-    this.scene.add(this.projectiles.root, this.particles.root, this.groundItems.root, this.hoverRing, this.selfRing, this.click.group, this.route.mesh, this.encounters.mesh, this.weather.root);
+    this.particles.groundAt = this.groundOfTile;
+    this.scene.add(this.sprites.mesh, this.particles.root, this.groundItems.root, this.hoverRing, this.selfRing, this.click.group, this.route.mesh, this.encounters.mesh, this.weather.root);
   }
 
   resize(): void {
@@ -200,6 +221,7 @@ export class GameRenderer {
   applyGraphics(settings: GameSettings): void {
     this.weatherDensity = weatherDensityFor(settings.weather);
     this.particles.density = particleDensityFor(settings.particles);
+    this.roofsHidden = settings.hideRoofs;
     if (this.look.applyGraphics(settings)) this.resize();
   }
 
@@ -310,7 +332,7 @@ export class GameRenderer {
     this.followAmbience(new Vector3(start.x, 0, start.y), 0, true);
     if (this.warmed) return;
     this.warmed = true;
-    this.look.warm(this.shaderWarmup, this.scene, this.cameraRig.camera);
+    for (const root of [this.shaderWarmup, this.particles.root, this.sprites.mesh, this.weather.root]) this.look.warm(root, this.scene, this.cameraRig.camera);
   }
 
   render(now: number, overlay: RenderOverlay): void {
@@ -328,9 +350,13 @@ export class GameRenderer {
     this.groundItems.sync(this.world.groundItems, this.groundOfTile);
     this.resolveHits(now);
     this.resolveChips(now);
-    this.projectiles.update(now);
     this.particles.setFocus(this.cameraRig.focusPoint);
+    if (this.world.zone) this.ambientEffects.update(this.world.zone.definition, this.cameraRig.focusPoint, time, this.world.depletedObjects);
+    this.smoulderHazards(delta);
+    this.sprites.begin();
+    this.projectiles.update(now);
     this.particles.update(delta);
+    this.sprites.commit();
     const self = this.world.selfEntity;
     if (self) {
       const position = this.world.renderPosition(self, now);
@@ -344,7 +370,10 @@ export class GameRenderer {
     this.cameraRig.update(delta, this.rock ? this.eyeGroundOfTile : this.groundOfTile);
 
     const focus = this.cameraRig.focusPoint;
-    for (const scene of this.scenes) scene.stream({ x: focus.x, y: focus.z });
+    for (const scene of this.scenes) {
+      scene.stream({ x: focus.x, y: focus.z });
+      scene.showPlaced(this.world.placedObjectsIn(scene.levelId));
+    }
     this.settleStorey();
     if (this.deploying) {
       this.arrival = street.loading ? this.arrival + delta : ARRIVAL_HOLD;
@@ -357,12 +386,14 @@ export class GameRenderer {
     this.look.matchBloomToDistance(viewDistance);
     const standing = this.world.selfEntity?.to ?? null;
     for (const scene of this.scenes) {
+      scene.showRoofs(!this.roofsHidden);
+      scene.showStoreysAbove(!this.roofsHidden);
       scene.update(time, overlay.objectiveObjectIds, this.world.depletedObjects, this.world.usedObjects, { open: this.world.openDoors, self: scene === zone ? standing : null }, this.world.self);
       scene.updateCutaway(this.cameraRig.camera.position, focus, standing);
     }
     if (this.rock) cutRockAlong(this.cameraRig.camera.position, focus);
     const lights = this.scenes.flatMap((scene) => scene.lights);
-    this.look.updateLights(lights, delta, time, focus);
+    this.look.updateLights(lights, delta, time, focus, this.flashes);
     if (this.skyMask.follow(this.world.zone?.definition, focus.x, focus.z)) setFieldSkyMask(this.skyMask.texture, this.skyMask.originX, this.skyMask.originZ);
     this.weather.update({
       delta,
@@ -373,7 +404,7 @@ export class GameRenderer {
       enabled: this.weatherDensity > 0,
       density: this.weatherDensity,
       sources: lights,
-      pixelRatio: this.look.renderer.getPixelRatio(),
+      fov: this.cameraRig.camera.fov,
       viewportHeight: this.look.renderer.domElement.height,
       ground: focus.y - FOCUS_HEIGHT,
     });
@@ -484,7 +515,7 @@ export class GameRenderer {
     this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
     this.stopHitListener();
     this.stopEffectListener();
-    this.projectiles.dispose();
+    this.sprites.dispose();
     this.particles.dispose();
     for (const scene of this.scenes) scene.dispose();
     this.leaving?.scene.dispose();
@@ -519,7 +550,9 @@ export class GameRenderer {
       from.set(muzzle.x, attackerGround + attackerHeight * 0.55, muzzle.y);
       if (attacker.kind !== 'creature') from.lerp(to, Math.min(0.45, MUZZLE_REACH / Math.max(0.001, from.distanceTo(to))));
     }
-    this.projectiles.launch(event.projectile, from, to, this.projectileColor(attacker), now, Math.max(1, event.impactAt - now));
+    const color = this.projectileColor(attacker);
+    if (MUZZLE_FLASHES.has(event.projectile)) this.particles.emit('muzzle', from, { color, direction: to.clone().sub(from) });
+    this.projectiles.launch(event.projectile, from, to, color, now, Math.max(1, event.impactAt - now));
   }
 
   private projectileColor(attacker: ClientEntity): number {
@@ -566,7 +599,10 @@ export class GameRenderer {
       }
       const position = this.world.bodyPosition(entity, now);
       const moving = this.world.isMoving(entity, now);
+      const stepsBefore = Math.floor(entity.walkPhase / FOOTFALL_PHASE);
       if (view.last) entity.walkPhase += Math.hypot(position.x - view.last.x, position.y - view.last.y) * STEP_PHASE_PER_TILE;
+      const steps = Math.floor(entity.walkPhase / FOOTFALL_PHASE);
+      if (moving && steps !== stepsBefore && !view.rig.spirit) this.footfall(view, position, steps);
       view.last = { x: position.x, y: position.y };
       const flashing = now >= entity.hurtAt && now < entity.hurtAt + FLASH_MS;
       if (flashing !== view.flashing) {
@@ -654,7 +690,7 @@ export class GameRenderer {
     if (toward.lengthSq() > 1e-6) toward.normalize();
     const at = new Vector3(to.x, targetView.ground + targetView.rig.height * targetView.scale * 0.55, to.y).addScaledVector(toward, 0.25);
     if (event.outcome === 'miss') this.particles.emit('puff', at, { color: MISS_PUFF });
-    else this.particles.emit('sparks', at, { color: attacker.kind === 'creature' ? HIT_SPARK : this.weaponGlow(attacker.id), direction: toward });
+    else this.particles.emit('slash', at, { color: attacker.kind === 'creature' ? HIT_SPARK : this.weaponGlow(attacker.id), direction: toward });
   }
 
   private projectileImpact(kind: ProjectileKind, at: Vector3, travel: Vector3, color: number): void {
@@ -681,6 +717,31 @@ export class GameRenderer {
       case 'spit':
         this.particles.emit('droplets', at, { color });
         return;
+    }
+  }
+
+  private get flashes(): LightSource[] {
+    return [...this.projectiles.lights.slice(0, FLASH_LIGHT_LIMIT), ...this.particles.lights];
+  }
+
+  private footfall(view: EntityView, position: { readonly x: number; readonly y: number }, step: number): void {
+    const aside = step % 2 === 0 ? FOOTFALL_ASIDE : -FOOTFALL_ASIDE;
+    const at = new Vector3(position.x + Math.cos(view.yaw) * aside, view.ground + 0.03, position.y - Math.sin(view.yaw) * aside);
+    if (this.weatherDensity > 0 && this.ambience.weather.rain > SPLASHING_RAIN && this.skyMask.isOpen(at.x, at.z)) {
+      this.particles.emit('splash', at, { color: SPLASH_TINT });
+      return;
+    }
+    const kind = this.world.zone?.layout.tileAt({ x: Math.round(at.x), y: Math.round(at.z) });
+    if (kind && LOOSE_GROUND.has(kind)) this.particles.emit('scuff', at);
+  }
+
+  private smoulderHazards(delta: number): void {
+    for (const { hazard, tiles } of this.world.hazards.values()) {
+      const { preset, colors } = HAZARD_EFFECT[hazard];
+      for (const tile of tiles) {
+        if (Math.random() > HAZARD_RATE * delta * this.particles.density) continue;
+        this.particles.emit(preset, new Vector3(tile.x, this.groundOf(tile.x, tile.y) + 0.1, tile.y), { colors, spawnBox: new Vector3(0.9, 0.05, 0.9) });
+      }
     }
   }
 
@@ -719,7 +780,7 @@ export class GameRenderer {
     switch (event.kind) {
       case 'telegraphResolved': {
         const color = STYLE_COLOR[event.telegraph.style];
-        event.telegraph.tiles.slice(0, TELEGRAPH_SPARK_CAP / 2).forEach((tile) => this.particles.emit('sparks', new Vector3(tile.x, 0.05, tile.y), { color, direction: new Vector3(0, 1, 0), count: 2 }));
+        event.telegraph.tiles.slice(0, TELEGRAPH_SPARK_CAP / 2).forEach((tile) => this.particles.emit('sparks', new Vector3(tile.x, this.groundOf(tile.x, tile.y) + 0.08, tile.y), { color, direction: new Vector3(0, 1, 0), count: 3 }));
         return;
       }
       case 'depleted': {
@@ -740,12 +801,12 @@ export class GameRenderer {
     const now = performance.now();
     const feet = view.rig.root.getWorldPosition(new Vector3());
     if (cue === 'levelUp') {
-      for (let n = 0; n < 4; n++) this.particles.emit('motes', feet.clone().add(new Vector3(0, 0.2 + n * 0.3, 0)), { color: LEVEL_GOLD, count: 10 });
-      this.particles.emit('ring', feet.clone().setY(view.ground + 0.05), { color: LEVEL_GOLD, count: 16 });
+      this.particles.emit('aura', feet.clone().setY(view.ground + 0.06), { colors: [LEVEL_GOLD, lighten(LEVEL_GOLD, 0.45)], spawnBox: new Vector3(0.9, 0.12, 0.9) });
       return;
     }
     if (cue === 'heal') {
-      this.particles.emit('motes', feet.clone().setY(view.ground + 0.4), { color: HEAL_GREEN, count: 10 });
+      this.particles.emit('motes', feet.clone().setY(view.ground + 0.5), { colors: [HEAL_GREEN, lighten(HEAL_GREEN, 0.4)], count: 16, spawnBox: new Vector3(0.7, 0.8, 0.7) });
+      this.particles.emit('ring', feet.clone().setY(view.ground + 0.05), { color: HEAL_GREEN, count: 0.5 });
       return;
     }
     if (this.world.isMoving(entity, now)) return;
