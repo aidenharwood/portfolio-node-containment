@@ -21,6 +21,8 @@ const FOG_REACH = 12;
 const FOG_THICKNESS = 1.5;
 const FOG_OPACITY = 0.55;
 const FOG_FALLOFF = 0.85;
+const FOG_JITTER = 0.4;
+const FOG_DETAIL = { until: 0.5, gone: 1.3 } as const;
 const FOG_SCALE_XZ = 0.32;
 const FOG_SCALE_Y = 0.7;
 const FOG_WIND_X = 0.16;
@@ -226,13 +228,13 @@ float fieldNoise3( vec3 p ) {
 	float b = mix( mix( fieldHash3( i + vec3( 0.0, 0.0, 1.0 ) ), fieldHash3( i + vec3( 1.0, 0.0, 1.0 ) ), u.x ), mix( fieldHash3( i + vec3( 0.0, 1.0, 1.0 ) ), fieldHash3( i + vec3( 1.0, 1.0, 1.0 ) ), u.x ), u.y );
 	return mix( a, b, u.z );
 }
-float fieldFogDensity( vec3 p ) {
+float fieldFogDensity( vec3 p, float detail ) {
 	float t = fieldTime;
 	vec3 q = p * vec3( ${FOG_SCALE_XZ.toFixed(3)}, ${FOG_SCALE_Y.toFixed(3)}, ${FOG_SCALE_XZ.toFixed(3)} );
 	q.xz += vec2( sin( q.z * 1.3 + t * 0.21 ), cos( q.x * 1.1 + t * 0.17 ) ) * 0.45;
 	q += vec3( ${FOG_WIND_X.toFixed(3)}, -0.05, ${FOG_WIND_Z.toFixed(3)} ) * t;
 	float body = fieldNoise3( q );
-	float curl = fieldNoise3( q * 2.7 + vec3( -0.31, 0.12, 0.23 ) * t );
+	float curl = mix( 0.5, fieldNoise3( q * 2.7 + vec3( -0.31, 0.12, 0.23 ) * t ), detail );
 	float billow = smoothstep( 0.4, 0.78, body * 0.68 + curl * 0.32 );
 	return exp( - ${FOG_FALLOFF.toFixed(3)} * max( p.y, 0.0 ) ) * ( 0.04 + 1.6 * billow * billow );
 }
@@ -329,10 +331,11 @@ if ( fieldGroundFog > 0.0 && vFieldWorld.y < FIELD_FOG_CEILING ) {
 	vec3 fogEye = fogToEye / max( fogEyeDistance, 1e-4 );
 	float fogSpan = min( min( fogEyeDistance, FIELD_FOG_REACH ), fogEye.y > 1e-3 ? ( FIELD_FOG_CEILING - vFieldWorld.y ) / fogEye.y : FIELD_FOG_REACH );
 	float fogStep = fogSpan / float( FIELD_FOG_STEPS );
-	float fogJitter = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+	float fogJitter = 0.5 + ${FOG_JITTER.toFixed(2)} * ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5 );
+	float fogDetail = 1.0 - smoothstep( ${FOG_DETAIL.until.toFixed(2)}, ${FOG_DETAIL.gone.toFixed(2)}, fogStep );
 	float fogDepth = 0.0;
 	for ( int fogIndex = 0; fogIndex < FIELD_FOG_STEPS; fogIndex ++ ) {
-		fogDepth += fieldFogDensity( vFieldWorld + fogEye * fogStep * ( float( fogIndex ) + fogJitter ) );
+		fogDepth += fieldFogDensity( vFieldWorld + fogEye * fogStep * ( float( fogIndex ) + fogJitter ), fogDetail );
 	}
 	float fieldLow = ( 1.0 - exp( - fogDepth * fogStep * fieldGroundFog * FIELD_FOG_THICKNESS ) ) * FIELD_FOG_OPACITY;
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, fieldMistColor + fieldScatter * ${MIST_SCATTER.toFixed(3)}, fieldLow );
@@ -343,7 +346,7 @@ ${detailed ? HD_SURFACE_MIRROR : ''}`,
       );
     receiveAir(shader);
   };
-  material.customProgramCacheKey = () => `field-light-point-${FIELD_LIGHT_LIMIT}-${GRID_CELLS}-lit-${LIT_KNEE}-${LIT_CEILING}-atmosphere-${SKY_MASK_TEXELS}-facing-${FACING_SHADE}-${KEY_FACING.x.toFixed(3)}-${KEY_FACING.y.toFixed(3)}-actor-${actorFill}-volfog${FOG_STEPS}-${FOG_CEILING}-${FOG_THICKNESS}-${FOG_FALLOFF}-puddle4-${surface}-streak-${STREAK_ACROSS}-${STREAK_ALONG}-${STREAK_WEIGHT}-air-scatter-${MIST_SCATTER}-hd`;
+  material.customProgramCacheKey = () => `field-light-point-${FIELD_LIGHT_LIMIT}-${GRID_CELLS}-lit-${LIT_KNEE}-${LIT_CEILING}-atmosphere-${SKY_MASK_TEXELS}-facing-${FACING_SHADE}-${KEY_FACING.x.toFixed(3)}-${KEY_FACING.y.toFixed(3)}-actor-${actorFill}-volfog${FOG_STEPS}-${FOG_CEILING}-${FOG_THICKNESS}-${FOG_FALLOFF}-${FOG_JITTER}-puddle4-${surface}-streak-${STREAK_ACROSS}-${STREAK_ALONG}-${STREAK_WEIGHT}-air-scatter-${MIST_SCATTER}-hd`;
   return material;
 }
 
