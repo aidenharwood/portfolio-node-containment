@@ -1,11 +1,11 @@
-import type { EntityId, EntitySnapshot, Facing, NpcDefinition, NpcPlacement, TilePoint } from '@containment/shared';
+import { FACING_STEP, type EntityId, type EntitySnapshot, type Heading, type NpcDefinition, type NpcPlacement, type TilePoint } from '@containment/shared';
 
 export class Npc {
   readonly entityId: EntityId;
   readonly placement: NpcPlacement;
   readonly definition: NpcDefinition;
   position: TilePoint;
-  facing: Facing = 'south';
+  heading: Heading = FACING_STEP.south;
   path: TilePoint[] = [];
   readonly listeners = new Set<EntityId>();
   nextStop = 0;
@@ -29,7 +29,7 @@ export class Npc {
       name: this.definition.name,
       title: this.definition.title,
       position: this.position,
-      facing: this.facing,
+      heading: this.heading,
       appearance: this.definition.appearance,
       gear: this.definition.gear,
       npcId: this.definition.id,

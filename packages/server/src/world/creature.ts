@@ -5,9 +5,10 @@ import type {
   EntitySnapshot,
   EntityVitals,
   Facing,
+  Heading,
   TilePoint,
 } from '@containment/shared';
-import { creatureAttackProfile, enragedSpeedTicks, sizeOf, type AttackProfile, type EncounterPhase, type FootprintSize, type GearMotif } from '@containment/shared';
+import { creatureAttackProfile, enragedSpeedTicks, FACING_STEP, facingOf, sizeOf, type AttackProfile, type EncounterPhase, type FootprintSize, type GearMotif } from '@containment/shared';
 import { EncounterState } from './encounterState.ts';
 
 export type CreatureState = 'alive' | 'dying' | 'despawned';
@@ -17,7 +18,7 @@ export class Creature {
   readonly placement: CreaturePlacement;
   readonly definition: CreatureDefinition;
   position: TilePoint;
-  facing: Facing = 'south';
+  heading: Heading = FACING_STEP.south;
   path: TilePoint[] = [];
   integrity: number;
   state: CreatureState = 'alive';
@@ -43,6 +44,10 @@ export class Creature {
     this.integrity = definition.integrity;
     this.encounter = definition.encounter ? new EncounterState() : null;
     this.summoner = summoner;
+  }
+
+  get facing(): Facing {
+    return facingOf(this.heading);
   }
 
   get transient(): boolean {
@@ -114,7 +119,7 @@ export class Creature {
       name: this.definition.name,
       title: this.definition.designation ?? '',
       position: this.position,
-      facing: this.facing,
+      heading: this.heading,
       appearance: null,
       gear: [],
       creatureId: this.definition.id,

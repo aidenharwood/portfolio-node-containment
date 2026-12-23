@@ -11,11 +11,13 @@ import {
   type ChunkKey,
   WEAPON_KIND_INFO,
   type EntityCue,
+  type EntityFocus,
   type EntityId,
   type EntityVitals,
   type GroundItemSnapshot,
   type EntitySnapshot,
-  type Facing,
+  headingBetween,
+  type Heading,
   type ItemId,
   type SelfState,
   type ServerMessageOf,
@@ -58,7 +60,8 @@ export interface ClientEntity {
   lastImpactAt: number;
   despawnAfter: number | null;
   gear: readonly ItemId[];
-  facing: Facing;
+  heading: Heading;
+  focus: EntityFocus | null;
   to: TilePoint;
   readonly motion: Motion;
   walkPhase: number;
@@ -204,6 +207,12 @@ export class WorldState {
         }
       }),
       connection.on('world.tick', (message) => this.applyMovements(message)),
+      connection.on('world.entityFocus', ({ entityId, heading, focus }) => {
+        const entity = this.entities.get(entityId);
+        if (!entity) return;
+        entity.heading = heading;
+        entity.focus = focus;
+      }),
       connection.on('world.chunksEntered', (message) => this.enterChunks(message)),
       connection.on('world.chunksLeft', ({ chunks }) => this.leaveChunks(new Set(chunks))),
       connection.on('world.entityGearChanged', ({ entityId, gear }) => {
@@ -340,6 +349,20 @@ export class WorldState {
     return entity.motion.isMoving(playbackAt, this.tickMs);
   }
 
+  focusTarget(entity: ClientEntity): ClientEntity | undefined {
+    return entity.focus ? this.entities.get(entity.focus.targetId) : undefined;
+  }
+
+  headingOf(entity: ClientEntity, now: number): Heading {
+    if (this.isMoving(entity, now)) return headingBetween(entity.motion.from, entity.motion.to, entity.heading);
+    const target = this.focusTarget(entity);
+    return target ? headingBetween(this.bodyPosition(entity, now), this.bodyPosition(target, now), entity.heading) : entity.heading;
+  }
+
+  isStudying(entity: ClientEntity, now: number): boolean {
+    return entity.focus?.studying === true && this.focusTarget(entity)?.dyingAt === null && !this.isMoving(entity, now);
+  }
+
   motionEndsAt(entity: ClientEntity): number {
     return entity.motion.endsAt(this.tickMs) + this.tickClock.delayMs;
   }
@@ -458,7 +481,7 @@ export class WorldState {
     const moved = message.movements.filter((movement) => {
       const entity = this.entities.get(movement.entityId);
       if (!entity) return false;
-      entity.facing = movement.facing;
+      entity.heading = movement.heading;
       return entity.to.x !== movement.position.x || entity.to.y !== movement.position.y;
     });
     if (moved.length === 0) return;
@@ -497,7 +520,8 @@ function toClientEntity(snapshot: EntitySnapshot): ClientEntity {
     lastImpactAt: -Infinity,
     despawnAfter: null,
     gear: snapshot.gear,
-    facing: snapshot.facing,
+    heading: snapshot.heading,
+    focus: snapshot.focus ?? null,
     to: snapshot.position,
     motion: new Motion(snapshot.position),
     walkPhase: 0,

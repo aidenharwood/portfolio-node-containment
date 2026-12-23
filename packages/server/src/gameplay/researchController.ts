@@ -10,6 +10,7 @@ import {
   studyExperience,
   weaknessOf,
   COMBAT_STYLE_INFO,
+  type EntityCue,
   type GameContent,
   type InstanceId,
   type NoticeTone,
@@ -23,6 +24,7 @@ import type { EffectRunner } from './effectRunner.ts';
 const NOTES_SETTLING = 'Your notes need half a minute to settle.';
 
 export interface ResearchHost {
+  cue(player: Player, cue: EntityCue): void;
   notify(player: Player, tone: NoticeTone, text: string): void;
   sendActivity(player: Player, label: string | null, ticksPerAction?: number, remaining?: number | null): void;
 }
@@ -101,7 +103,7 @@ export class ResearchController {
     }
     if (activity.dueTick === null) {
       player.path = [];
-      this.world.face(player, creature.position);
+      this.world.faceBody(player, creature);
       player.activity = { ...activity, dueTick: tick + STUDY_TICKS, lastApproach: null };
       this.host.sendActivity(player, `Studying ${creature.definition.name}`, STUDY_TICKS);
       return;
@@ -135,6 +137,7 @@ export class ResearchController {
       return;
     }
     instance.notedBy.add(player.record.id);
+    this.host.cue(player, 'studied');
     const firstStudy = player.addFlag(studiedFlag(creature.id));
     if (!firstStudy) player.lastNoteTick = this.currentTick;
     const label = creature.designation ? `${creature.designation} (${creature.name})` : creature.name;

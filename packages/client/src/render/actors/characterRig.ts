@@ -1,7 +1,7 @@
 import type { BodyType, CharacterAppearance, ItemId, Physique, WeaponKind } from '@containment/shared';
 import { Group, Matrix4, Vector3 } from 'three';
 import { library } from '../../cache/library.ts';
-import { FAMILY_OF } from '../../lowpoly/handling.ts';
+import { FAMILY_OF, PROBE_REACH } from '../../lowpoly/handling.ts';
 import { JOINT, JOINT_COUNT } from '../../lowpoly/joints.ts';
 import { UNITS_PER_TILE } from '../../lowpoly/model.ts';
 import { jointMatrices, Pose, sampleClip } from '../../lowpoly/pose.ts';
@@ -77,6 +77,7 @@ export interface CharacterPose {
   readonly attackMotion?: PoseMotion | null;
   readonly hurtProgress?: number | null;
   readonly dying?: number;
+  readonly studying?: boolean;
 }
 
 export class CharacterRig implements EntityRig {
@@ -137,10 +138,11 @@ export class CharacterRig implements EntityRig {
       attackMotion: pose.attackMotion ?? null,
       hurtProgress: pose.hurtProgress ?? null,
       dying: pose.dying ?? 0,
+      studying: pose.studying ?? false,
     });
     jointMatrices(library().skeleton('humanoid'), shown, this.matrices);
     this.skeleton.place(this.matrices);
-    this.showTool(this.performer.working && FAMILY_OF[this.weaponKind ?? 'unarmed'] !== 'heavy');
+    this.showTool(this.performer.studying || (this.performer.working && FAMILY_OF[this.weaponKind ?? 'unarmed'] !== 'heavy'));
   }
 
   private showTool(shown: boolean): void {
@@ -157,6 +159,11 @@ export class CharacterRig implements EntityRig {
   muzzle(out: Vector3): boolean {
     this.at(JOINT.handR, library().tip(this.weaponKind, this.appearance.physique), out);
     return true;
+  }
+
+  probe(out: Vector3): Vector3 {
+    const [x, y, z] = library().grip(this.appearance.physique);
+    return this.at(JOINT.handR, [x, y, z + PROBE_REACH], out);
   }
 
   hand(side: 'left' | 'right', out: Vector3): boolean {

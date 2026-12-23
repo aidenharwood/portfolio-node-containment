@@ -1,4 +1,4 @@
-import { GAME_CONTENT, mapScenery, pointsOfInterest, storeyIndexOf, streetLevelOf, type Facing, type MapSceneryKind, type PointOfInterest, type TilePoint } from '@containment/shared';
+import { GAME_CONTENT, mapScenery, pointsOfInterest, storeyIndexOf, streetLevelOf, type MapSceneryKind, type PointOfInterest, type TilePoint } from '@containment/shared';
 import type { WorldState } from '../state/worldState.ts';
 import { h, replaceChildren } from '../ui/dom.ts';
 import { placeName } from '../ui/placeName.ts';
@@ -58,7 +58,6 @@ function clampToEdge(x: number, y: number, margin: number): { readonly x: number
   return { x: x / reach, y: y / reach, clamped: true };
 }
 
-const FACING_ANGLE: Readonly<Record<Facing, number>> = { north: -Math.PI / 2, east: 0, south: Math.PI / 2, west: Math.PI };
 
 interface MapView {
   readonly centerX: number;
@@ -204,7 +203,8 @@ export class Minimap {
     this.settleDestination(position, now);
     if (this.destination) this.paintDestination(context, this.destination, position, rotation);
     this.paintViewCone(context);
-    this.paintSelfArrow(context, rotation + FACING_ANGLE[self.facing]);
+    const heading = this.world.headingOf(self, now);
+    this.paintSelfArrow(context, rotation + Math.atan2(heading.y, heading.x));
     this.paintNorth(context, rotation);
     this.paintFrame(context);
   }

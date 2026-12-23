@@ -2,15 +2,17 @@ import {
   chunkKeyOf,
   chunkOf,
   climbLanding,
-  facingBetween,
+  footprintCentre,
   frontTileOf,
+  headingBetween,
   samePoint,
   sharesStack,
   storeyFrom,
   walkableTilesNear,
-  type Facing,
   type AreaId,
+  type EntityFocus,
   type GameContent,
+  type Heading,
   type TilePoint,
   type DistrictId,
   type LevelId,
@@ -35,7 +37,7 @@ interface Walker {
   readonly entityId: string;
   readonly home: TilePoint;
   position: TilePoint;
-  facing: Facing;
+  heading: Heading;
   path: TilePoint[];
 }
 
@@ -52,6 +54,8 @@ const WALK_SNAP_ATTEMPTS = 8;
 
 const NPC_WANDER_CHANCE_PER_TICK = 0.04;
 const NPC_WANDER_SEARCH_LIMIT = 200;
+
+const sameFocus = (a: EntityFocus | null, b: EntityFocus | null): boolean => a?.targetId === b?.targetId && a?.studying === b?.studying;
 
 export class World {
   readonly tickMs: number;
@@ -210,17 +214,34 @@ export class World {
   }
 
   face(player: Player, target: TilePoint): void {
-    player.facing = facingBetween(player.position, target, player.facing);
+    player.heading = headingBetween(player.position, target, player.heading);
     this.levelOf(player).broadcastNear(player.position, {
       type: 'world.tick',
-      movements: [{ entityId: player.entityId, position: player.position, facing: player.facing }],
+      movements: [{ entityId: player.entityId, position: player.position, heading: player.heading }],
     });
   }
 
-  faceNpc(npc: Walker, target: TilePoint, level: LevelInstance): void {
-    npc.facing = facingBetween(npc.position, target, npc.facing);
+  faceBody(player: Player, { position, size }: Creature): void {
+    this.face(player, footprintCentre(position, size));
+  }
+
+  shareFocus(): void {
+    for (const level of this.instances()) {
+      for (const player of level.players.values()) {
+        const { focus } = player;
+        const target = focus && level.creatures.get(focus.targetId);
+        if (target && player.path.length === 0) player.heading = headingBetween(player.position, footprintCentre(target.position, target.size), player.heading);
+        if (sameFocus(focus, player.sharedFocus)) continue;
+        player.sharedFocus = focus;
+        level.broadcastNear(player.position, { type: 'world.entityFocus', entityId: player.entityId, heading: player.heading, focus });
+      }
+    }
+  }
+
+  faceNpc(npc: Walker, target: TilePoint, level: LevelInstance, size = 1): void {
+    npc.heading = headingBetween(footprintCentre(npc.position, size), target, npc.heading);
     npc.path = [];
-    level.broadcastNear(npc.position, { type: 'world.tick', movements: [{ entityId: npc.entityId, position: npc.position, facing: npc.facing }] });
+    level.broadcastNear(npc.position, { type: 'world.tick', movements: [{ entityId: npc.entityId, position: npc.position, heading: npc.heading }] });
   }
 
   tick(): void {
@@ -245,9 +266,9 @@ export class World {
         const next = player.path.shift();
         if (next) {
           const from = player.position;
-          player.facing = facingBetween(player.position, next, player.facing);
+          player.heading = headingBetween(player.position, next, player.heading);
           player.position = next;
-          moves.push({ from, movement: { entityId: player.entityId, position: next, facing: player.facing } });
+          moves.push({ from, movement: { entityId: player.entityId, position: next, heading: player.heading } });
           this.refreshAreas(player, level);
         }
         if (player.path.length === 0 && player.pendingInteraction) arrived.push(player);
@@ -302,9 +323,9 @@ export class World {
     }
     creature.path.shift();
     const from = creature.position;
-    creature.facing = facingBetween(creature.position, next, creature.facing);
+    creature.heading = headingBetween(creature.position, next, creature.heading);
     level.moveBody(creature, next);
-    moves.push({ from, movement: { entityId: creature.entityId, position: next, facing: creature.facing } });
+    moves.push({ from, movement: { entityId: creature.entityId, position: next, heading: creature.heading } });
   }
 
   private detour(creature: Creature, level: LevelInstance): TilePoint[] {
@@ -331,9 +352,9 @@ export class World {
     const next = walker.path.shift();
     if (!next) return;
     const from = walker.position;
-    walker.facing = facingBetween(walker.position, next, walker.facing);
+    walker.heading = headingBetween(walker.position, next, walker.heading);
     walker.position = next;
-    moves.push({ from, movement: { entityId: walker.entityId, position: next, facing: walker.facing } });
+    moves.push({ from, movement: { entityId: walker.entityId, position: next, heading: walker.heading } });
   }
 
   private wanderPath(walker: Walker, radius: number, level: LevelInstance): TilePoint[] {

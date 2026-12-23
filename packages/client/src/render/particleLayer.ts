@@ -6,7 +6,7 @@ import type { LightSource } from './world/chunkView.ts';
 
 export type ParticlePreset =
   | 'sparks' | 'puff' | 'debris' | 'chips' | 'motes' | 'ring' | 'droplets' | 'trail'
-  | 'muzzle' | 'slash' | 'splash' | 'scuff' | 'steam' | 'smoulder' | 'embers' | 'arc' | 'aura' | 'glimmer';
+  | 'muzzle' | 'slash' | 'splash' | 'scuff' | 'steam' | 'smoulder' | 'embers' | 'arc' | 'aura' | 'glimmer' | 'reading';
 
 type Range = readonly [number, number];
 type Fade = 'out' | 'bell' | 'twinkle';
@@ -115,6 +115,7 @@ export const PARTICLE_PRESETS: Readonly<Record<ParticlePreset, Preset>> = {
     light: { intensity: 1.3, radius: 4.5, seconds: 0.9 },
   },
   glimmer: { spread: 0.7, parts: [{ shape: 'soft', count: 1, speed: [0.08, 0.2], cone: 0.8, upBias: 0.8, gravity: 0.08, drag: 0.3, life: [1.4, 2.6], size: [0.09, 0.03], gain: 1.5, swirl: 0.5, fade: 'twinkle' }] },
+  reading: { spread: 0.4, parts: [{ shape: 'soft', count: 1, speed: [1.5, 2.3], cone: 0.22, upBias: 0.12, gravity: 0, drag: 0.35, life: [0.55, 1], size: [0.13, 0.04], gain: 1.9, swirl: 0.5, fade: 'twinkle' }] },
 };
 
 export interface EmitOptions {

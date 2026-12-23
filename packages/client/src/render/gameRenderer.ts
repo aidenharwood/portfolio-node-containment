@@ -1,7 +1,7 @@
 import { particleDensityFor, weatherDensityFor, type GameSettings } from '../state/gameSettings.ts';
 import {
   FLOODLINE, GAME_CONTENT, sharesStack, storeyIndexOf, streetLevelOf, WEAPON_KIND_INFO,
-  type EntityId, type Facing, type HazardKind, type ItemId, type NpcQuestMarker, type ResolvedLevel, type TileKindId, type TilePoint, type WorldObjectDefinition,
+  type EntityCue, type EntityId, type HazardKind, type Heading, type ItemId, type NpcQuestMarker, type ResolvedLevel, type TileKindId, type TilePoint, type WorldObjectDefinition,
 } from '@containment/shared';
 import { Color, CylinderGeometry, Group, MathUtils, Plane, Raycaster, Scene, Vector2, Vector3, MeshBasicMaterial, Mesh, OctahedronGeometry, type Object3D } from 'three';
 import type { ActiveZone, ClientEntity, CombatHitEvent, WorldEffectEvent, WorldState } from '../state/worldState.ts';
@@ -19,6 +19,7 @@ import { GroundItemLayer } from './items/groundItemLayer.ts';
 import { ProjectileLayer } from './projectileLayer.ts';
 import { AmbientEffects } from './effects/ambientEffects.ts';
 import { SpriteBatch } from './effects/spriteBatch.ts';
+import { StudyScanLayer, type StudyScan } from './effects/studyScanLayer.ts';
 import { RouteLayer } from './routeLayer.ts';
 import { EncounterLayer } from './encounterLayer.ts';
 import { objectCoversTile, samePickTarget, type ClickMarker, type PickTarget } from './pickTarget.ts';
@@ -72,6 +73,7 @@ interface EntityView {
   flashing: boolean;
   shattered: boolean;
   workAt: number;
+  studyingFrom: number | null;
   ground: number;
 }
 
@@ -103,6 +105,8 @@ const HAZARD_EFFECT = {
 } as const satisfies Readonly<Record<HazardKind, { readonly preset: ParticlePreset; readonly colors: readonly number[] }>>;
 
 const FOOTPRINT_MODEL_SCALE: Readonly<Record<number, number>> = { 1: 1, 2: 1.75 };
+
+const SCAN_RADIUS = 0.62;
 
 const CONTAINMENT_FIELD = 'containment-field';
 const ENRAGE_MARK = 'enrage-mark';
@@ -144,7 +148,7 @@ const animationProgress = (startedAt: number, duration: number, now: number): nu
   return progress >= 0 && progress < 1 ? progress : null;
 };
 
-const FACING_YAW: Readonly<Record<Facing, number>> = { south: 0, north: Math.PI, east: Math.PI / 2, west: -Math.PI / 2 };
+const yawOf = ({ x, y }: Heading): number => Math.atan2(x, y);
 
 interface StoreyScene {
   readonly scene: LevelScene;
@@ -182,6 +186,7 @@ export class GameRenderer {
   private readonly projectiles = new ProjectileLayer(this.sprites, (kind, at, travel, color) => this.projectileImpact(kind, at, travel, color));
   private readonly particles = new ParticleLayer(this.sprites);
   private readonly ambientEffects = new AmbientEffects(this.particles);
+  private readonly studyScans = new StudyScanLayer(this.sprites, this.particles);
   private readonly pendingHits: PendingHit[] = [];
   private readonly pendingChips: PendingChips[] = [];
   private readonly stopEffectListener: () => void;
@@ -355,6 +360,7 @@ export class GameRenderer {
     this.smoulderHazards(delta);
     this.sprites.begin();
     this.projectiles.update(now);
+    this.studyScans.update(this.scansInView(now), delta);
     this.particles.update(delta);
     this.sprites.commit();
     const self = this.world.selfEntity;
@@ -613,11 +619,10 @@ export class GameRenderer {
       view.ground = Number.isNaN(view.ground) || Math.abs(lift - view.ground) > GROUND_SNAP ? lift : view.ground + (lift - view.ground) * Math.min(1, delta * GROUND_EASE);
       view.rig.root.position.set(position.x, view.ground, position.y);
 
-      const dx = entity.motion.to.x - entity.motion.from.x;
-      const dz = entity.motion.to.y - entity.motion.from.y;
-      const desiredYaw = moving && (dx !== 0 || dz !== 0) ? Math.atan2(dx, dz) : FACING_YAW[entity.facing];
-      view.yaw += shortestAngle(view.yaw, desiredYaw) * Math.min(1, delta * 12);
+      view.yaw += shortestAngle(view.yaw, yawOf(this.world.headingOf(entity, now))) * Math.min(1, delta * 12);
       view.rig.root.rotation.y = view.yaw;
+      const studying = this.world.isStudying(entity, now);
+      view.studyingFrom = studying ? (view.studyingFrom ?? now) : null;
       const working = now - view.workAt < WORK_MS;
       const attackMotion = working ? 'work' : entity.attackWeapon ? WEAPON_KIND_INFO[entity.attackWeapon].motion : null;
       const dying = entity.dyingAt === null ? 0 : Math.min(1, Math.max(0, (now - entity.dyingAt) / DEATH_ANIMATION_MS));
@@ -630,6 +635,7 @@ export class GameRenderer {
         attackMotion,
         hurtProgress: animationProgress(entity.hurtAt, HURT_ANIMATION_MS, now),
         dying,
+        studying,
       });
       view.shadow.visible = entity.dyingAt === null;
       if (entity.contained) {
@@ -647,6 +653,25 @@ export class GameRenderer {
       this.updateQuestMarker(view, this.markerFor(entity, overlay), now);
       this.updateEnrageMark(view, entity.enraged, now);
     }
+  }
+
+  private scanOf(entity: ClientEntity, now: number): StudyScan | null {
+    const target = this.world.focusTarget(entity);
+    const view = this.entities.get(entity.id);
+    const subject = target && this.entities.get(target.id);
+    if (!target || !subject || !view?.character) return null;
+    const { x, y } = this.world.bodyPosition(target, now);
+    return {
+      probe: view.character.probe(new Vector3()),
+      feet: new Vector3(x, subject.ground, y),
+      height: subject.rig.height * subject.scale,
+      radius: this.world.bodySize(target) * SCAN_RADIUS,
+      seconds: (now - (view.studyingFrom ?? now)) / 1000,
+    };
+  }
+
+  private scansInView(now: number): StudyScan[] {
+    return [...this.world.entities.values()].flatMap((entity) => (this.world.isStudying(entity, now) ? (this.scanOf(entity, now) ?? []) : []));
   }
 
   private dropRig({ rig }: EntityView): void {
@@ -794,7 +819,7 @@ export class GameRenderer {
     }
   }
 
-  private entityCue(entityId: EntityId, cue: 'levelUp' | 'heal' | 'work', instanceId?: string): void {
+  private entityCue(entityId: EntityId, cue: EntityCue, instanceId?: string): void {
     const entity = this.world.entities.get(entityId);
     const view = this.entities.get(entityId);
     if (!entity || !view) return;
@@ -807,6 +832,11 @@ export class GameRenderer {
     if (cue === 'heal') {
       this.particles.emit('motes', feet.clone().setY(view.ground + 0.5), { colors: [HEAL_GREEN, lighten(HEAL_GREEN, 0.4)], count: 16, spawnBox: new Vector3(0.7, 0.8, 0.7) });
       this.particles.emit('ring', feet.clone().setY(view.ground + 0.05), { color: HEAL_GREEN, count: 0.5 });
+      return;
+    }
+    if (cue === 'studied') {
+      const scan = this.scanOf(entity, now);
+      if (scan) this.studyScans.finish(scan);
       return;
     }
     if (this.world.isMoving(entity, now)) return;
@@ -875,7 +905,7 @@ export class GameRenderer {
     rig.root.scale.setScalar(scale);
     const shadow = createContactShadow();
     rig.root.add(shadow);
-    const view: EntityView = { rig, character, gear: entity.gear, yaw: FACING_YAW[entity.facing], marker: null, markerKind: null, scale, shadow, last: null, flashing: false, shattered: false, workAt: -Infinity, ground: Number.NaN };
+    const view: EntityView = { rig, character, gear: entity.gear, yaw: yawOf(entity.heading), marker: null, markerKind: null, scale, shadow, last: null, flashing: false, shattered: false, workAt: -Infinity, studyingFrom: null, ground: Number.NaN };
     this.entities.set(entity.id, view);
     return view;
   }

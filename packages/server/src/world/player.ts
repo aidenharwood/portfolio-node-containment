@@ -2,6 +2,7 @@ import {
   boostStats,
   equipmentStats,
   equippedItemIds,
+  FACING_STEP,
   storeBoosts,
   sumStats,
   type ActiveBoost,
@@ -13,9 +14,10 @@ import {
   type CharacterRecord,
   type CraftingStation,
   type DialogueId,
+  type EntityFocus,
   type EntityId,
   type EntitySnapshot,
-  type Facing,
+  type Heading,
   type InstanceId,
   type ServerMessage,
   type TilePoint,
@@ -63,7 +65,8 @@ export class Player {
   readonly sink: MessageSink;
   record: CharacterRecord;
   position: TilePoint;
-  facing: Facing = 'south';
+  heading: Heading = FACING_STEP.south;
+  sharedFocus: EntityFocus | null = null;
   path: TilePoint[] = [];
   pendingInteraction: PendingInteraction | null = null;
   dialogue: DialogueSession | null = null;
@@ -157,6 +160,13 @@ export class Player {
     return this.integrity <= 0;
   }
 
+  get focus(): EntityFocus | null {
+    const study = this.activity?.kind === 'study' ? this.activity : null;
+    const targetId = this.combatTargetId ?? study?.creatureEntityId;
+    if (!targetId) return null;
+    return { targetId, studying: study?.creatureEntityId === targetId && study.dueTick !== null };
+  }
+
   get isRidingTram(): boolean {
     return this.activity?.kind === 'tram' && this.activity.stage === 'riding';
   }
@@ -190,16 +200,18 @@ export class Player {
   }
 
   snapshot(): EntitySnapshot {
+    const { focus } = this;
     return {
       id: this.entityId,
       kind: 'player',
       name: this.record.name,
       title: '',
       position: this.position,
-      facing: this.facing,
+      heading: this.heading,
       appearance: this.record.appearance,
       gear: equippedItemIds(this.record.equipment),
       vitals: this.vitals(),
+      ...(focus ? { focus } : {}),
     };
   }
 }

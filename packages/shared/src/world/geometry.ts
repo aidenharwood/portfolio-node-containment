@@ -41,10 +41,19 @@ export const DIAGONAL_OFFSETS: readonly TilePoint[] = [
 
 export type Facing = 'north' | 'east' | 'south' | 'west';
 
-export function facingBetween(from: TilePoint, to: TilePoint, fallback: Facing): Facing {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  if (dx === 0 && dy === 0) return fallback;
-  if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 'east' : 'west';
-  return dy > 0 ? 'south' : 'north';
+export const FACING_STEP: Readonly<Record<Facing, TilePoint>> = {
+  north: { x: 0, y: -1 },
+  east: { x: 1, y: 0 },
+  south: { x: 0, y: 1 },
+  west: { x: -1, y: 0 },
+};
+
+export type Heading = TilePoint;
+
+export const headingBetween = (from: TilePoint, to: TilePoint, fallback: Heading): Heading =>
+  samePoint(from, to) ? fallback : { x: to.x - from.x, y: to.y - from.y };
+
+export function facingOf({ x, y }: Heading): Facing {
+  if (Math.abs(x) >= Math.abs(y)) return x > 0 ? 'east' : 'west';
+  return y > 0 ? 'south' : 'north';
 }

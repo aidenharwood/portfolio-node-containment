@@ -120,6 +120,12 @@ The client plays each step from the previous tile to the new one over one tick (
 - **`Motion`** queues each entity's steps. Rendering runs behind real time by the clock's delay (at least 10ms, at most a third of a tick), so on a normal link the next step is already queued when the current one ends. Walking stays continuous and the walk pose holds across tiles. A step that arrives later than that starts from where the entity stands rather than jumping ahead.
 - `entity.to` is always the latest authoritative tile for game logic; `entity.motion` is only for drawing.
 
+### Headings and focus
+
+People and creatures carry a `Heading`, the exact direction they last stepped or turned, as an offset in tiles (`headingBetween` in `world/geometry.ts`). It is sent with every movement and snapshot, so somebody who stops keeps facing the way they were travelling, diagonals included. The four-way `Facing` is for things placed on the map. A creature's `facing` is its heading rounded by `facingOf`, which aims its line and cone telegraphs.
+
+`Player.focus` is the creature a player is fighting or studying, and whether the study has begun. At the end of each tick `World.shareFocus` turns standing players toward their focus and sends `world.entityFocus` when it changes; snapshots carry it for anyone who arrives later. On the client `WorldState.headingOf` decides which way to draw an entity: along its step while it moves, toward its focus as that moves, and otherwise along its last heading.
+
 ### Interest management
 
 Levels are split into 32 × 32 tile chunks (`world/chunks.ts`). A player's **interest set** is the 3 × 3 block of chunks around the chunk they last received (`Player.interestChunk`).
@@ -251,13 +257,15 @@ On the client, `models/bestiary/` holds one `CreatureDesign` per `CreatureModel`
   - **Flashes:** hits, muzzles and projectiles in flight light their surroundings through `SceneLook.updateLights`, at most `FLASH_LIGHT_LIMIT` of each at once.
   - **Standing effects** (`render/effects/ambientEffects.ts`): steam from street hatches and food stalls, embers and smoke from barrels, sparks from broken panels. `MODEL_PLUMES` maps an object model to what it gives off. Feet splash in the rain and scuff loose ground, and hazards smoulder.
 
+  - **Study scan** (`render/effects/studyScanLayer.ts`): while a focus is `studying`, beams from the operative's probe follow a ring up and down the subject, and readings drift back. Everyone nearby sees it.
+
   Presets are fired for:
   - melee sparks, misses and weapon-tip trails
   - per-kind projectile impacts
   - deaths and containment
   - resolved telegraphs and depleted nodes
   - entity cues
-- **Cues:** the server broadcasts `world.entityCue` for level-ups, heals and each gather or craft action (`EffectHost.cue`), so nearby players see them. A work cue plays a client-only chop that holsters ranged and psionic weapons.
+- **Cues:** the server broadcasts `world.entityCue` for level-ups, heals, finished studies and each gather or craft action (`EffectHost.cue`), so nearby players see them. A work cue plays a client-only chop that holsters ranged and psionic weapons.
 
 ### Scaling and fairness
 
@@ -435,7 +443,7 @@ Everything in the world is built procedurally; there are no model or texture ass
 - **`render/actors/`** draws characters and creatures from the low-poly models.
   - `characterRig.ts` is `CharacterRig`. It dresses a `CharacterAppearance` and its gear through `lowpoly/wardrobe.ts`. Looks are cached and counted, so NPCs that look the same share geometry.
   - `skinnedModel.ts` turns a model into skinned meshes. Every vertex follows one joint, and one skeleton moves the body, weapon and tool meshes of a rig. A rig owns a bone texture, so call `dispose()` when it leaves the scene.
-  - `performer.ts` picks and blends the motion. Its modes are idle, move, ready, attack, work and death. It crossfades on a change of mode, drives the stride by distance travelled so feet do not slide, and blends walking into running by speed. An attack on the move uses only the upper body. Hurt is a flinch on top, and the cape joint swings with speed.
+  - `performer.ts` picks and blends the motion. Its modes are idle, move, ready, attack, work, study and death. It crossfades on a change of mode, drives the stride by distance travelled so feet do not slide, and blends walking into running by speed. An attack on the move uses only the upper body. Hurt is a flinch on top, and the cape joint swings with speed.
   - `creatureRig.ts` is `CreatureRig`. It plays the record and clips the cache holds for a `CreatureModel`: the idle loop, with walking (by distance, so feet do not slide), striking, flinching and dying laid over it. All creatures of a model share their geometry. The design behind it (`models/bestiary/`) is a list of bones, a `build` that sculpts each bone's part and an `act` that poses them from one `Moment`: time, distance travelled, pace, strike, hurt and dying. `strike` runs from a small wind-up below zero to 1 at the shared contact time. Legs use `act.leg`, which solves the hip and knee so a planted foot stays on the ground while the body lunges, flinches or sinks. `height`, `reach`, `accent`, `spirit` and `muzzle` tell the renderer how tall it is, how far its limbs swing (for culling), how it glows, whether it fades to motes and where its shots start.
   - Every rig plays its own death, so `GameRenderer` never tips a body over.
 - **`gameRenderer.ts`** handles:

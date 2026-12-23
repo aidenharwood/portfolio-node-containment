@@ -203,7 +203,7 @@ export class CombatController implements EncounterHost {
         return;
       }
       this.engageBoth(player, creature, tick);
-      this.world.face(player, creature.position);
+      this.world.faceBody(player, creature);
       player.nextAttackTick = tick + attack.speedTicks;
       player.lastCombatTick = tick;
       const studied = player.hasFlag(studiedFlag(creature.definition.id));
@@ -279,7 +279,7 @@ export class CombatController implements EncounterHost {
       this.disengage(player);
       return;
     }
-    this.world.face(player, creature.position);
+    this.world.faceBody(player, creature);
     player.lastCombatTick = tick;
     this.defeatCreature(creature, level, player, tick, player);
   }
@@ -348,7 +348,7 @@ export class CombatController implements EncounterHost {
       creature.path = [];
       if (tick < creature.nextAttackTick) return;
       creature.nextAttackTick = tick + attack.speedTicks;
-      this.world.faceNpc(creature, target.position, level);
+      this.world.faceNpc(creature, target.position, level, creature.size);
       this.resolveCreatureAttack(creature, target, attack, level, tick, true);
       return;
     }

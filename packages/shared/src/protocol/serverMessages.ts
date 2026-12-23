@@ -20,11 +20,16 @@ import type { CharacterId, EntityId, ItemId, LevelId, NpcId, TramStationId, Worl
 import type { ChunkKey } from '../world/chunks.ts';
 import type { QuestLog } from '../quests/questProgress.ts';
 import type { SandboxSpawn } from '../sandbox/sandbox.ts';
-import type { Facing, TilePoint } from '../world/geometry.ts';
+import type { Heading, TilePoint } from '../world/geometry.ts';
 
 export interface EntityVitals {
   readonly integrity: number;
   readonly maxIntegrity: number;
+}
+
+export interface EntityFocus {
+  readonly targetId: EntityId;
+  readonly studying: boolean;
 }
 
 export interface EntitySnapshot {
@@ -33,7 +38,7 @@ export interface EntitySnapshot {
   readonly name: string;
   readonly title: string;
   readonly position: TilePoint;
-  readonly facing: Facing;
+  readonly heading: Heading;
   readonly appearance: CharacterAppearance | null;
   readonly gear: readonly ItemId[];
   readonly npcId?: NpcId;
@@ -42,6 +47,7 @@ export interface EntitySnapshot {
   readonly vitals?: EntityVitals;
   readonly phase?: number;
   readonly enraged?: boolean;
+  readonly focus?: EntityFocus;
 }
 
 export interface GroundItemSnapshot {
@@ -60,7 +66,7 @@ export interface NodeCharge {
 export interface EntityMovement {
   readonly entityId: EntityId;
   readonly position: TilePoint;
-  readonly facing: Facing;
+  readonly heading: Heading;
 }
 
 export interface SelfState {
@@ -104,7 +110,7 @@ export type ChatChannel = 'local' | 'party' | 'site' | 'whisper' | 'system' | 'q
 
 export type NoticeTone = 'info' | 'success' | 'warning';
 
-export const ENTITY_CUES = ['levelUp', 'heal', 'work'] as const;
+export const ENTITY_CUES = ['levelUp', 'heal', 'work', 'studied'] as const;
 
 export type EntityCue = (typeof ENTITY_CUES)[number];
 
@@ -137,6 +143,7 @@ export type ServerMessage =
     }
   | { readonly type: 'world.chunksLeft'; readonly chunks: readonly ChunkKey[] }
   | { readonly type: 'world.tick'; readonly movements: readonly EntityMovement[] }
+  | { readonly type: 'world.entityFocus'; readonly entityId: EntityId; readonly heading: Heading; readonly focus: EntityFocus | null }
   | { readonly type: 'world.entityGearChanged'; readonly entityId: EntityId; readonly gear: readonly ItemId[] }
   | { readonly type: 'world.speech'; readonly entityId: EntityId; readonly text: string }
   | { readonly type: 'player.state'; readonly self: SelfState }

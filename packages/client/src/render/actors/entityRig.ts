@@ -11,6 +11,7 @@ export interface EntityPose {
   readonly attackMotion?: PoseMotion | null;
   readonly hurtProgress: number | null;
   readonly dying?: number;
+  readonly studying?: boolean;
 }
 
 export interface EntityRig {

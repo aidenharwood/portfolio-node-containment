@@ -1,4 +1,5 @@
 import {
+  FACING_STEP,
   failure,
   footprintTiles,
   objectFootprintTiles,
@@ -93,7 +94,7 @@ export class Spawner {
     if (!level.grid.isWalkable(position)) return failure(BLOCKED);
     const { route: _route, ...standing } = definition;
     const npc = new Npc({ instanceId, npcId: definitionId, position }, standing);
-    npc.facing = facing;
+    npc.heading = FACING_STEP[facing];
     level.addNpc(npc);
     return success(position);
   }
@@ -105,7 +106,7 @@ export class Spawner {
     const home = level.freeAnchorNear(clicked, position);
     if (!level.creatureGridFor(clicked.size).isWalkable(home) || !level.isBodyFree(home, clicked.size, clicked.entityId)) return failure(BLOCKED);
     const creature = new Creature({ instanceId, creatureId: definitionId, position: home }, definition);
-    creature.facing = facing;
+    creature.heading = FACING_STEP[facing];
     level.addCreature(creature);
     return success(home);
   }

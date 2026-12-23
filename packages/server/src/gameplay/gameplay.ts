@@ -356,6 +356,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.research.tick(this.tickNumber);
     this.crafting.tick(this.tickNumber, this.online.values());
     this.trams.tick(this.tickNumber);
+    this.world.shareFocus();
     for (const player of this.online.values()) {
       if (player.relay && player.relay.expires <= this.tickNumber) {
         this.notify(player, 'warning', 'Blackout. Return to ' + player.relay.restart + ' to start again.');

@@ -12,7 +12,7 @@ import { HUMANOID } from '../body/figure.ts';
 import { FRAMES, type Frame } from '../body/frame.ts';
 import { FAMILIES, GRIPS } from '../../src/lowpoly/handling.ts';
 import { KEEPSAKES, serviceTool } from '../body/keepsakes.ts';
-import { ATTACK_KEYS, attackAnimation, deathAnimation, readyCycle, workAnimation, workCycle } from '../body/motions.ts';
+import { ATTACK_KEYS, attackAnimation, deathAnimation, readyCycle, studyCycle, workAnimation, workCycle } from '../body/motions.ts';
 import { gripOf } from '../body/plating.ts';
 import { idleCycle, runCycle, walkCycle } from '../body/stance.ts';
 import { GARMENTS } from '../body/streetwear.ts';
@@ -51,6 +51,7 @@ export const HUMAN_CLIPS: Readonly<Record<string, () => Animation>> = {
   'work': () => workAnimation(false),
   'work heavy': () => workAnimation(true),
   'stoop': workCycle,
+  'study': studyCycle,
   'death': deathAnimation,
 };
 

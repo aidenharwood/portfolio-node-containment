@@ -1,6 +1,6 @@
 import type { GearMotif } from '../gear/items.ts';
 import { footprintTiles, isInFootprint } from '../world/footprint.ts';
-import { CARDINAL_OFFSETS, tileKey, type Facing, type TilePoint } from '../world/geometry.ts';
+import { CARDINAL_OFFSETS, FACING_STEP, tileKey, type Facing, type TilePoint } from '../world/geometry.ts';
 import type { CreatureAttack, CreatureId } from './creatures.ts';
 import type { CombatStyle } from './weapons.ts';
 
@@ -66,13 +66,6 @@ export interface EncounterDefinition {
 export const MIN_TELEGRAPH_WINDUP = 3;
 export const MIN_SURROUND_WINDUP = 4;
 export const HAZARD_SEED_RADIUS = 3;
-
-const FACING_STEP: Readonly<Record<Facing, TilePoint>> = {
-  north: { x: 0, y: -1 },
-  east: { x: 1, y: 0 },
-  south: { x: 0, y: 1 },
-  west: { x: -1, y: 0 },
-};
 
 export function telegraphHitShare(tier: number): number {
   if (tier <= 2) return 0.25;
