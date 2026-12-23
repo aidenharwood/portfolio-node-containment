@@ -3,6 +3,7 @@ import { cacheOpen } from './cache/library.ts';
 import { loadCache } from './cache/loading.ts';
 import type { GameConnection } from './net/gameConnection.ts';
 import { OperativeStage } from './render/stage/operativeStage.ts';
+import { chunkMesherPool } from './render/world/chunkMesher.ts';
 import { createCreatorScreen } from './screens/creatorScreen.ts';
 import { createGameScreen } from './screens/gameScreen.ts';
 import { createLoginScreen } from './screens/loginScreen.ts';
@@ -50,6 +51,7 @@ export class App implements AppNavigator {
   async start(): Promise<void> {
     this.listen();
     loadCache().catch(() => undefined);
+    chunkMesherPool();
     this.mount('connecting', statusScreen('Establishing secure uplink…'));
     try {
       await this.connection.connect();
@@ -120,8 +122,9 @@ export class App implements AppNavigator {
     });
     this.connection.on('world.entered', () => {
       if (this.screenName === 'game') return;
-      this.strikeStage();
-      this.mount('game', createGameScreen(this));
+      const handover = this.operativeStage?.handOver() ?? null;
+      this.operativeStage = null;
+      this.mount('game', createGameScreen(this, handover));
     });
     this.connection.onStatus((status) => {
       if (status === 'closed') this.mount('connecting', statusScreen('Connection to world lost.', true));

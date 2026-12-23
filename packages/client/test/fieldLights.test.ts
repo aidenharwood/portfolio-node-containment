@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Color, MeshLambertMaterial, MeshStandardMaterial, ShaderLib, Vector3, type Material } from 'three';
 import { buildFieldLightGrid, FIELD_LIGHTS_PER_CELL, fieldLightsAt, receiveFieldLights, type FieldLight } from '../src/render/surface/fieldLights.ts';
+import { HOLD_LEVELS, LIQUID_HOLD } from '../src/render/surface/puddles.ts';
 
 const random = (() => {
   let state = 7;
@@ -51,6 +52,14 @@ const patched = (material: Material, base: 'lambert' | 'standard') => {
   material.onBeforeCompile(shader, undefined as never);
   return shader;
 };
+
+test('water drawn as plain ground in the distance is soaked but never puddled, and wetness fades out where the sky mask ends', () => {
+  const { fragmentShader } = patched(receiveFieldLights(new MeshLambertMaterial()), 'lambert');
+  const share = Number(/float holds = ground\.b > ([\d.]+) \? - 1\.0/.exec(fragmentShader)?.[1]);
+  assert.ok(share > HOLD_LEVELS / 255 && share < LIQUID_HOLD / 255);
+  assert.ok(fragmentShader.includes('if ( ground.x <= 0.0 ) return vec2( - 1.0, step( ground.x, - 0.5 ) );'));
+  assert.match(fragmentShader, /ground\.r \* smoothstep\( 0\.0, [\d.]+, rim \)/);
+});
 
 test('HD detail is patched into ground materials, without grain on actors and not at all on liquid surfaces', () => {
   const ground = patched(receiveFieldLights(new MeshLambertMaterial()), 'lambert');

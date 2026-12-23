@@ -9,7 +9,7 @@ import { STEP_HEIGHT } from './worldScale.ts';
 
 export const SHORE_REACH = 8;
 const DEEP_AT = 5;
-export const OPEN_WATER_REACH = 96;
+export const OPEN_WATER_REACH = 160;
 const LAP_DEPTH = 0.2;
 const MIRROR_ORDER = 1.5;
 const CORNER_TILES = [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const;
@@ -82,7 +82,7 @@ const FRAGMENT_DECLARATIONS = `
 `;
 
 const MIST_VEIL = 0.3;
-const HD_WATER = { murk: 0.85, shallow: 0.7, deep: 0.8, clear: 0.42, bankCalm: 0.6, roughness: 0.2, sky: { least: 0.04, most: 0.8, gain: 1.7 }, glint: 1.1 } as const;
+const HD_WATER = { murk: 0.85, shallow: 0.7, deep: 0.8, clear: 0.42, bankCalm: 0.6, roughness: 0.2, sky: { least: 0.04, most: 0.8, gain: 1.7, near: 14, far: 56 }, glint: 1.1 } as const;
 
 const FRAGMENT_ROUGHNESS = `
   #include <roughnessmap_fragment>
@@ -146,7 +146,7 @@ const FRAGMENT_GLOW = `
 const FRAGMENT_HORIZON = `
   #ifdef USE_FOG
   float grazing = 1.0 - clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0);
-  if (fieldHd > 0.0) outgoingLight = mix(outgoingLight, fogColor * ${HD_WATER.sky.gain.toFixed(2)}, ${HD_WATER.sky.least.toFixed(2)} + ${HD_WATER.sky.most.toFixed(2)} * pow(grazing, 3.0));
+  if (fieldHd > 0.0) outgoingLight = mix(outgoingLight, fogColor * mix(${HD_WATER.sky.gain.toFixed(2)}, 1.0, smoothstep(${HD_WATER.sky.near.toFixed(1)}, ${HD_WATER.sky.far.toFixed(1)}, length(vViewPosition))), ${HD_WATER.sky.least.toFixed(2)} + ${HD_WATER.sky.most.toFixed(2)} * pow(grazing, 3.0));
   else outgoingLight = mix(outgoingLight, fogColor, 0.04 + 0.46 * pow(grazing, 3.0));
   #endif
   #include <opaque_fragment>

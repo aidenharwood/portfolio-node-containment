@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isConstrained, isConstrainedDevice, workerCountFor, type DeviceTraits } from '../src/state/deviceBudget.ts';
+import { hasLittleMemory, isConstrained, isConstrainedDevice, workerCountFor, type DeviceTraits } from '../src/state/deviceBudget.ts';
 
 const desktop: DeviceTraits = {
   userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
@@ -21,13 +21,19 @@ test('phones, tablets and low-memory machines are constrained, desktops are not'
   assert.equal(isConstrainedDevice({ ...desktop, coarsePointer: true, finePointer: true, maxTouchPoints: 10 }), false);
 });
 
-test('constrained devices mesh in one worker, others in up to three, leaving a core free', () => {
+test('constrained devices mesh in up to two workers, others in up to three, leaving a core free', () => {
   assert.equal(workerCountFor(8, false), 3);
   assert.equal(workerCountFor(3, false), 2);
   assert.equal(workerCountFor(1, false), 1);
   assert.equal(workerCountFor(0, false), 3);
-  assert.equal(workerCountFor(8, true), 1);
+  assert.equal(workerCountFor(8, true), 2);
   assert.equal(workerCountFor(2, true), 1);
+});
+
+test('only a reported small memory counts as little, since iPhones report none', () => {
+  assert.equal(hasLittleMemory({ ...desktop, deviceMemory: 4 }), true);
+  assert.equal(hasLittleMemory(desktop), false);
+  assert.equal(hasLittleMemory({ ...desktop, deviceMemory: undefined }), false);
 });
 
 test('outside a browser nothing is constrained', () => {

@@ -104,6 +104,48 @@ test('a job that outlives its timeout fails and its worker is replaced', async (
   pool.dispose();
 });
 
+test('a worker is handed jobs ahead, spread evenly, so it never waits for the page between them', async () => {
+  const workers = [new FakeWorker(), new FakeWorker()];
+  let next = 0;
+  const pool = new ChunkMesherPool(2, () => workers[next++]!, 2);
+  const jobs = [0, 1, 2, 3, 4].map((at) => pool.request('fx-floor', { ...region, x: at * 32 }, () => at));
+  await settle();
+  assert.deepEqual(workers.map(({ received }) => received.length), [2, 2]);
+  assert.deepEqual(workers.flatMap(({ received }) => received.map(({ region: { x } }) => x / 32)).sort(), [0, 1, 2, 3]);
+  const [worker] = workers as [FakeWorker, FakeWorker];
+  const first = worker.received[0]!;
+  worker.onmessage?.({ data: { id: first.id, structure: packStructure(runPlan()).packed } } as MessageEvent<StructureReply>);
+  assert.ok(jobs[first.region.x / 32]!.structure);
+  assert.equal(worker.received[2]!.region.x, 4 * 32);
+  pool.dispose();
+  assert.ok(jobs.filter(({ structure }) => !structure).every(({ failed }) => failed));
+});
+
+test('jobs waiting behind one that times out go to the replacement worker', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const workers: FakeWorker[] = [];
+  const pool = new ChunkMesherPool(
+    1,
+    () => {
+      const worker = new FakeWorker();
+      workers.push(worker);
+      return worker;
+    },
+    2,
+  );
+  const stuck = pool.request('fx-floor', region, () => 0);
+  const behind = pool.request('fx-floor', { ...region, x: 0 }, () => 1);
+  await settle();
+  workers[0]!.boot();
+  context.mock.timers.tick(25000);
+  assert.ok(stuck.failed);
+  assert.equal(behind.failed, false);
+  assert.equal(workers[1]!.received[0]!.region.x, 0);
+  workers[1]!.reply(runPlan());
+  assert.ok(behind.structure);
+  pool.dispose();
+});
+
 test('a worker that never boots fails its job and stops the pool', async (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   const worker = new FakeWorker();

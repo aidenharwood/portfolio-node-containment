@@ -1,7 +1,7 @@
 import { Color, DataTexture, MathUtils, NearestFilter, RGBAFormat, ShaderChunk, UnsignedByteType, Vector2, Vector3, Vector4, type Material, type Matrix4, type Texture } from 'three';
 import { receiveAir } from '../sky/air.ts';
 import { STEP_HEIGHT } from '../world/worldScale.ts';
-import { HOLD_LEVELS, PUDDLE_FIELD, puddleMap } from './puddles.ts';
+import { HOLD_LEVELS, LIQUID_HOLD, PUDDLE_FIELD, puddleMap } from './puddles.ts';
 import { RAIN_RINGS } from './rainRings.ts';
 import { BROKEN_PIXEL } from './soundPixels.ts';
 import { HD_LAMBERT_DIRECT, HD_SURFACE_DECLARATIONS, HD_SURFACE_SHINE, HD_SURFACE_VERTEX, HD_SURFACE_VERTEX_DECLARATIONS, hdSurfaceDetail, hdSurfaceMask } from './hdSurface.ts';
@@ -15,6 +15,7 @@ const EMPTY_SLOT = 255;
 const LIT_KNEE = 0.5;
 const LIT_CEILING = 0.85;
 const SKY_MASK_TEXELS = 128;
+const SKY_MASK_FADE = 14;
 const FACING_SHADE = 0.18;
 export const KEY_LIGHT_OFFSET: readonly [number, number, number] = [-4, 12, 9];
 const KEY_FACING = new Vector2(KEY_LIGHT_OFFSET[0], KEY_LIGHT_OFFSET[2]).normalize();
@@ -379,10 +380,12 @@ float fieldShoulder( vec3 radiance ) {
 ${RAIN_RINGS}
 ${PUDDLE_FIELD}
 vec4 fieldGround( vec2 xz ) {
-	ivec2 texel = ivec2( floor( xz + 0.5 ) - fieldSkyOrigin );
-	if ( texel.x < 0 || texel.y < 0 || texel.x >= ${SKY_MASK_TEXELS} || texel.y >= ${SKY_MASK_TEXELS} ) return vec4( 0.0, -1e4, 0.0, 0.0 );
-	vec4 ground = texelFetch( fieldSkyMask, texel, 0 );
-	return vec4( ground.r, ground.g * ${(255 * STEP_HEIGHT).toFixed(2)}, min( ground.b * ${(255 / HOLD_LEVELS).toFixed(4)}, 1.0 ), ground.a );
+	vec2 at = xz + 0.5 - fieldSkyOrigin;
+	float rim = min( min( at.x, at.y ), ${SKY_MASK_TEXELS.toFixed(1)} - max( at.x, at.y ) );
+	if ( rim <= 0.0 ) return vec4( 0.0, -1e4, 0.0, 0.0 );
+	vec4 ground = texelFetch( fieldSkyMask, ivec2( at ), 0 );
+	float holds = ground.b > ${((HOLD_LEVELS + LIQUID_HOLD) / 2 / 255).toFixed(4)} ? - 1.0 : ground.b * ${(255 / HOLD_LEVELS).toFixed(4)};
+	return vec4( ground.r * smoothstep( 0.0, ${SKY_MASK_FADE.toFixed(1)}, rim ), ground.g * ${(255 * STEP_HEIGHT).toFixed(2)}, holds, ground.a );
 }
 ${detailed ? HD_SURFACE_DECLARATIONS : ''}`,
       )

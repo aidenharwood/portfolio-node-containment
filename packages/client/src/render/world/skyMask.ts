@@ -28,7 +28,6 @@ function underSky(plane: OwnedLayout, point: TilePoint): boolean {
 }
 
 function guttersAt(plane: OwnedLayout, point: TilePoint): number {
-  if (plane.tileAt(point) !== 'asphalt') return 0;
   const height = plane.heightAt(point);
   return GUTTER_SIDES.reduce((bits, [ox, oy], side) => {
     const beside = { x: point.x + ox, y: point.y + oy };
@@ -71,9 +70,10 @@ export class SkyMask {
         const plane = highestPlaneAt(layout, point);
         const at = (row * SKY_MASK_SIZE + column) * CHANNELS;
         this.data[at] = underSky(plane, point) ? OPEN : 0;
+        const kind = plane.tileAt(point);
         this.data[at + 1] = Math.min(HEIGHT_LIMIT, Math.max(0, plane.heightAt(point)));
-        this.data[at + 2] = TILE_KINDS[plane.tileAt(point)].structure === 'liquid' ? LIQUID_HOLD : Math.round(holdsWater(plane.tileAt(point)) * HOLD_LEVELS);
-        this.data[at + 3] = guttersAt(plane, point);
+        this.data[at + 2] = TILE_KINDS[kind].structure === 'liquid' ? LIQUID_HOLD : Math.round(holdsWater(kind) * HOLD_LEVELS);
+        this.data[at + 3] = kind === 'asphalt' ? guttersAt(plane, point) : 0;
       }
     }
     this.texture.needsUpdate = true;

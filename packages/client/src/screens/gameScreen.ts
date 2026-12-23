@@ -57,6 +57,7 @@ import { SocialState } from '../state/socialState.ts';
 import { createSkillsTab } from '../hud/tabs/skillsTab.ts';
 import { actionsForTarget, type ActionContext } from '../input/worldActions.ts';
 import { GameRenderer } from '../render/gameRenderer.ts';
+import type { StageHandover } from '../render/stage/operativeStage.ts';
 import type { ClickMarker, PickTarget } from '../render/pickTarget.ts';
 import { h, isTextEntry, replaceChildren, type Screen } from '../ui/dom.ts';
 import { placeName } from '../ui/placeName.ts';
@@ -96,10 +97,11 @@ interface DragState {
   rotating: boolean;
 }
 
-export function createGameScreen(app: AppNavigator): Screen {
+export function createGameScreen(app: AppNavigator, handover: StageHandover | null = null): Screen {
   const { connection, world } = app;
-  const canvas = h('canvas', { className: 'world-canvas' });
-  const renderer = new GameRenderer(canvas, world);
+  const canvas = handover?.canvas ?? h('canvas');
+  canvas.className = 'world-canvas';
+  const renderer = new GameRenderer(canvas, world, handover);
   const menu = new ContextMenu();
   const social = new SocialState(connection);
   const chat = new ChatLog(connection, social);

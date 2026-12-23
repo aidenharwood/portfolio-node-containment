@@ -6,6 +6,7 @@ import { library } from '../cache/library.ts';
 import { colourOf } from '../lowpoly/colour.ts';
 import { recolour } from '../lowpoly/model.ts';
 import { PIECE } from '../lowpoly/wallSet.ts';
+import { programsLinked } from './linking.ts';
 import { plainModel } from './plainModel.ts';
 
 export interface PortraitSubject {
@@ -35,6 +36,7 @@ class PortraitStudio {
   private readonly subjects = new Set<PortraitSubject>();
   private readonly headShots = new Map<HTMLCanvasElement, HeadShot>();
   private sitter: CharacterRig | null = null;
+  private linked = false;
   private frame = 0;
   private lastFrame = performance.now();
 
@@ -99,16 +101,30 @@ class PortraitStudio {
 
   private takeHeadShots(): void {
     const due = [...this.headShots].slice(0, HEAD_SHOTS_PER_FRAME);
+    if (due.length === 0) return;
     this.pedestal.visible = false;
+    if (!this.linked) this.linked = this.linkFor(due[0]![1]);
+    if (!this.linked) return;
     for (const [canvas, { appearance, gear }] of due) {
       this.headShots.delete(canvas);
-      this.sitter ??= new CharacterRig(appearance, gear);
-      this.sitter.setLook(appearance, gear);
-      const height = this.sitter.height;
+      const sitter = (this.sitter ??= new CharacterRig(appearance, gear));
+      sitter.setLook(appearance, gear);
+      const height = sitter.height;
       this.camera.position.set(0, height * (HEAD_SHOT.aim + HEAD_SHOT.rise), height * HEAD_SHOT.distance);
       this.camera.lookAt(0, height * HEAD_SHOT.aim, 0);
-      this.photograph(canvas, this.sitter, HEAD_SHOT.yaw);
+      this.photograph(canvas, sitter, HEAD_SHOT.yaw);
     }
+  }
+
+  private linkFor({ appearance, gear }: HeadShot): boolean {
+    const renderer = this.ensureRenderer();
+    if (!this.sitter) {
+      this.sitter = new CharacterRig(appearance, gear);
+      this.stage.add(this.sitter.root);
+      renderer.compile(this.scene, this.camera);
+      this.stage.remove(this.sitter.root);
+    }
+    return programsLinked(renderer);
   }
 
   private photograph(canvas: HTMLCanvasElement, rig: CharacterRig, yaw: number): void {

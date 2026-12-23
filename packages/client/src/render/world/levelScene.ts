@@ -17,7 +17,7 @@ import {
   type GameContent,
   GAME_CONTENT,
 } from '@containment/shared';
-import { AdditiveBlending, Group, Mesh, MeshBasicMaterial, type Vector3 } from 'three';
+import { AdditiveBlending, Group, MathUtils, Mesh, MeshBasicMaterial, type Vector3 } from 'three';
 import type { DrawnZone } from '../../state/worldState.ts';
 import { chunkSignature, objectChanges, type ChunkSignature } from './chunkSignature.ts';
 import { planWallLighting, type FillLight, type SconceSpot, type WallLighting } from './wallLights.ts';
@@ -30,7 +30,8 @@ import { grownBox, roofPlanOf, segmentHitsBox } from './roofs.ts';
 import { STREET_PLANE, StoreyCut, type ActivePlane, type ShelledChunk } from './storeyCut.ts';
 import { chunkMesherPool, type ChunkMesherPool } from './chunkMesher.ts';
 import { ChunkView, chunkRegion, type ChunkContents, type IndexedPlacement, type LightSource, type ObjectView, type WallPiece } from './chunkView.ts';
-import { isConstrained } from '../../state/deviceBudget.ts';
+import { isConstrained, isShortOnMemory } from '../../state/deviceBudget.ts';
+import { WINDOW_EDGE } from '../sky/air.ts';
 import { playPart } from '../../lowpoly/partMotion.ts';
 
 export type { LightSource, ObjectView, WallPiece } from './chunkView.ts';
@@ -55,9 +56,12 @@ const DEPLETED_HEIGHT = 0.35;
 export const BUILD_RADIUS = 1;
 const RETAIN_RADIUS = 2;
 const BUILD_BUDGET_MS = 5;
+const BUILD_BUDGET_SHARE = 0.3;
+export const HIDDEN_BUDGET_MS = 40;
 const SETTLE_DELAY_MS = 300;
 const CENTRE_BUDGET_SCALE = 3;
 const PLACEHOLDERS_PER_FRAME = 2;
+const STAND_IN_RADIUS = Math.ceil(WINDOW_EDGE / CHUNK_SIZE) + 1;
 const NO_REGION = { x: 0, y: 0, width: 0, height: 0 };
 const NO_CONTENTS: ChunkContents = { objects: [], sconces: [], fills: [] };
 
@@ -72,13 +76,26 @@ export interface StreamReach {
   readonly retain: number;
   readonly ahead?: number;
   readonly keep?: number;
+  readonly standIn?: number;
 }
 
-const DEFAULT_REACH: StreamReach = { build: BUILD_RADIUS, retain: RETAIN_RADIUS, ahead: PREFETCH_RADIUS };
-const WORKER_REACH: StreamReach = { build: 2, retain: 3, ahead: 1 };
-const CONSTRAINED_REACH: StreamReach = { build: BUILD_RADIUS, retain: RETAIN_RADIUS, ahead: 0, keep: 12 };
+export interface DeviceReach {
+  readonly workers: boolean;
+  readonly constrained: boolean;
+  readonly shortOnMemory: boolean;
+}
 
-export const streamReachFor = (workers: boolean, constrained: boolean): StreamReach => (constrained ? CONSTRAINED_REACH : workers ? WORKER_REACH : DEFAULT_REACH);
+const DEFAULT_REACH: StreamReach = { build: BUILD_RADIUS, retain: RETAIN_RADIUS, ahead: PREFETCH_RADIUS, standIn: STAND_IN_RADIUS };
+const WORKER_REACH: StreamReach = { build: 3, retain: 4, ahead: 1, standIn: STAND_IN_RADIUS };
+const CONSTRAINED_REACH: StreamReach = { build: 2, retain: 3, ahead: 0, keep: 28, standIn: STAND_IN_RADIUS };
+const SMALL_REACH: StreamReach = { build: BUILD_RADIUS, retain: RETAIN_RADIUS, ahead: 0, keep: 12, standIn: STAND_IN_RADIUS };
+
+export function streamReachFor({ workers, constrained, shortOnMemory }: DeviceReach): StreamReach {
+  if (constrained) return workers && !shortOnMemory ? CONSTRAINED_REACH : SMALL_REACH;
+  return workers ? WORKER_REACH : DEFAULT_REACH;
+}
+
+export const buildBudgetFor = (frameSeconds: number): number => MathUtils.clamp(frameSeconds * 1000 * BUILD_BUDGET_SHARE, BUILD_BUDGET_MS, HIDDEN_BUDGET_MS);
 
 function groupByChunk<T>(entries: readonly T[], positionOf: (entry: T) => TilePoint): Map<ChunkKey, T[]> {
   const grouped = new Map<ChunkKey, T[]>();
@@ -119,6 +136,7 @@ export class LevelScene {
   private awaitingPaint = false;
   private pendingNearby = true;
   private readonly placeholders = new Map<ChunkKey, { readonly coord: ChunkCoord; readonly group: Group }>();
+  private readonly standIns = new Map<ChunkKey, { readonly coord: ChunkCoord; readonly group: Group }>();
   private lastFocus: TilePoint | null = null;
   private heading = { x: 0, y: 0 };
   private centre: ChunkCoord | null = null;
@@ -152,6 +170,10 @@ export class LevelScene {
 
   get levelId(): LevelId {
     return this.zone.definition.id;
+  }
+
+  draws({ definition, layout }: DrawnZone): boolean {
+    return this.zone.definition === definition && this.zone.layout === layout;
   }
 
   showPlaced(placements: readonly ObjectPlacement[]): void {
@@ -317,13 +339,13 @@ export class LevelScene {
   }
 
   stream(focus: TilePoint, budgetMs = BUILD_BUDGET_MS, reachOverride?: StreamReach): void {
-    const reach = reachOverride ?? streamReachFor(this.mesher !== null, isConstrained());
+    const reach = reachOverride ?? streamReachFor({ workers: this.mesher !== null, constrained: isConstrained(), shortOnMemory: isShortOnMemory() });
     const centre = chunkOf({ x: Math.round(focus.x), y: Math.round(focus.y) });
     this.centre = centre;
     this.streamed = reach;
     this.followHeading(focus);
     const centreView = this.ensureChunk(centre);
-    if (this.mesher && centreView && !centreView.ready && !this.displayed(chunkKey(centre))) this.placeholderFor(centre);
+    if (this.mesher && this.root.visible && centreView && !centreView.ready && !this.displayed(chunkKey(centre))) this.placeholderFor(centre);
     if (!this.mesher && centreView && !centreView.ready && !this.retiring.has(chunkKey(centre)) && !this.placeholders.has(chunkKey(centre))) {
       const key = chunkKey(centre);
       if (this.deferredCentre !== key) {
@@ -361,11 +383,11 @@ export class LevelScene {
       const entry = this.chunks.get(chunkKey(coord));
       return entry ? !entry.view.ready : chunkRegion(coord, this.zone) !== null;
     });
-    this.showPlaceholders(queue);
     for (const [key, { coord, view }] of this.chunks) {
       if (chunkDistance(coord, centre) > reach.retain) this.drop(key, view);
     }
     if (reach.keep !== undefined && this.chunks.size > reach.keep) this.dropSpare(reach.keep, queue);
+    if (this.root.visible || !this.pendingNearby) this.showPlaceholders(queue, reach.standIn === undefined ? [] : this.distantOf(centre, reach.standIn, queue), deadline);
   }
 
   rebuildAfterContextRestored(): void {
@@ -428,18 +450,38 @@ export class LevelScene {
     this.heading = { x: this.heading.x + (dx / length - this.heading.x) * HEADING_EASE, y: this.heading.y + (dy / length - this.heading.y) * HEADING_EASE };
   }
 
-  private showPlaceholders(wanted: readonly ChunkCoord[]): void {
-    const keep = new Set(wanted.map(chunkKey));
+  private distantOf(centre: ChunkCoord, radius: number, near: readonly ChunkCoord[]): ChunkCoord[] {
+    const nearby = new Set(near.map(chunkKey));
+    const out: ChunkCoord[] = [];
+    const first = chunkOf({ x: 0, y: 0 });
+    const last = chunkOf({ x: this.zone.layout.width - 1, y: this.zone.layout.height - 1 });
+    for (let cy = Math.max(first.cy, centre.cy - radius); cy <= Math.min(last.cy, centre.cy + radius); cy++) {
+      for (let cx = Math.max(first.cx, centre.cx - radius); cx <= Math.min(last.cx, centre.cx + radius); cx++) {
+        if (!nearby.has(chunkKey({ cx, cy }))) out.push({ cx, cy });
+      }
+    }
+    return out.sort((a, b) => this.priorityOf(a) - this.priorityOf(b));
+  }
+
+  private showPlaceholders(near: readonly ChunkCoord[], distant: readonly ChunkCoord[], deadline: number): void {
+    const keep = new Set([...near, ...distant].map(chunkKey));
     for (const key of [...this.placeholders.keys()]) {
       if (keep.has(key) && !this.displayed(key)) continue;
       this.dropPlaceholder(key);
     }
+    for (const [key, { group }] of this.standIns) if (!keep.has(key)) this.forgetStandIn(key, group);
     let allowance = this.placeholders.size === 0 ? Infinity : PLACEHOLDERS_PER_FRAME;
-    for (const coord of wanted) {
+    for (const coord of near) {
       if (allowance <= 0) return;
       const key = chunkKey(coord);
       if (this.placeholders.has(key) || this.displayed(key)) continue;
       allowance--;
+      this.placeholderFor(coord);
+    }
+    for (const coord of distant) {
+      const key = chunkKey(coord);
+      if (this.placeholders.has(key) || this.displayed(key)) continue;
+      if (!this.standIns.has(key) && performance.now() >= deadline) return;
       this.placeholderFor(coord);
     }
   }
@@ -447,24 +489,41 @@ export class LevelScene {
   private placeholderFor(coord: ChunkCoord): void {
     const key = chunkKey(coord);
     if (this.placeholders.has(key)) return;
+    const standIn = this.standIns.get(key) ?? this.buildStandIn(coord);
+    if (!standIn) return;
+    this.placeholders.set(key, standIn);
+    this.root.add(standIn.group);
+  }
+
+  private buildStandIn(coord: ChunkCoord): { readonly coord: ChunkCoord; readonly group: Group } | null {
     const region = chunkRegion(coord, this.zone);
     const layout = this.owned;
-    if (!region || layout.aloft) return;
+    if (!region || layout.aloft) return null;
     const group = buildChunkPlaceholder(layout, region);
-    if (!group) return;
+    if (!group) return null;
     freezeMatrices(group);
-    this.placeholders.set(key, { coord, group });
-    this.root.add(group);
+    const standIn = { coord, group };
+    if (!this.editable) this.standIns.set(chunkKey(coord), standIn);
+    return standIn;
   }
 
   private dropPlaceholder(key: ChunkKey): void {
     const placeholder = this.placeholders.get(key);
     if (!placeholder) return;
     placeholder.group.removeFromParent();
-    placeholder.group.traverse((child) => {
+    this.placeholders.delete(key);
+    if (!this.standIns.has(key)) this.disposeStandIn(placeholder.group);
+  }
+
+  private forgetStandIn(key: ChunkKey, group: Group): void {
+    this.standIns.delete(key);
+    this.disposeStandIn(group);
+  }
+
+  private disposeStandIn(group: Group): void {
+    group.traverse((child) => {
       if (child instanceof Mesh) child.geometry.dispose();
     });
-    this.placeholders.delete(key);
   }
 
   get placeholderChunks(): readonly ChunkKey[] {
@@ -597,6 +656,7 @@ export class LevelScene {
 
   dispose(): void {
     for (const key of [...this.placeholders.keys()]) this.dropPlaceholder(key);
+    for (const [key, { group }] of [...this.standIns]) this.forgetStandIn(key, group);
     for (const { view } of this.chunks.values()) view.dispose();
     for (const view of this.retiring.values()) view.dispose();
     this.placedView?.dispose();

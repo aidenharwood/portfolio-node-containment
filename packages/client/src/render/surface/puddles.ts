@@ -193,7 +193,7 @@ ${GUTTER_SIDES.map(([ox, oz], side) => `	if ( ( bits & ${1 << side} ) != 0 ) nea
 	return ( run - nearest ) * ${GUTTER.share.toFixed(3)} - max( nearest - ${GUTTER.fades.toFixed(2)}, 0.0 ) * ${GUTTER.fall.toFixed(2)};
 }
 vec2 fieldPool( vec2 xz, vec2 ground, float wetness, vec4 span ) {
-	if ( ground.x <= 0.0 ) return vec2( - 1.0, 0.0 );
+	if ( ground.x <= 0.0 ) return vec2( - 1.0, step( ground.x, - 0.5 ) );
 	vec2 map = fieldPoolMap( xz, span );
 	float area = fieldPoolMap( xz * ${AREA_SCALE.toFixed(3)} + ${(AREA_SHIFT * PUDDLE_PERIOD).toFixed(2)}, span * ${AREA_SCALE.toFixed(3)} ).g - 0.5;
 	float level = max( map.r * 2.0 - 1.0 + area * ${AREA_SPREAD.toFixed(3)}, fieldGutter( xz, ground.y, span ) ) - ( 1.0 - ground.x ) * ${DRAINED.toFixed(3)} - ( 1.0 - min( wetness, 1.0 ) ) * ${LIGHT_RAIN.toFixed(3)};

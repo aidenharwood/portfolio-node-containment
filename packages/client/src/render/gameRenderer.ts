@@ -4,7 +4,7 @@ import {
   type EntityCue, type EntityId, type HazardKind, type Heading, type ItemId, type NpcQuestMarker, type ResolvedLevel, type TileKindId, type TilePoint, type WorldObjectDefinition,
 } from '@containment/shared';
 import { Color, CylinderGeometry, Group, MathUtils, Plane, Raycaster, Scene, Vector2, Vector3, MeshBasicMaterial, Mesh, OctahedronGeometry, type Object3D } from 'three';
-import type { ActiveZone, ClientEntity, CombatHitEvent, WorldEffectEvent, WorldState } from '../state/worldState.ts';
+import type { ActiveZone, ClientEntity, CombatHitEvent, DrawnZone, WorldEffectEvent, WorldState } from '../state/worldState.ts';
 import { CameraRig } from './cameraRig.ts';
 import { CharacterRig } from './actors/characterRig.ts';
 import { CreatureRig } from './actors/creatureRig.ts';
@@ -26,10 +26,11 @@ import { objectCoversTile, samePickTarget, type ClickMarker, type PickTarget } f
 import { hex, lighten } from './surface/tint.ts';
 import { copyAmbience, createBlendedAmbience, easeAmbience, sampleAmbience, wetnessOf } from './world/ambienceBlend.ts';
 import { SceneLook } from './sceneLook.ts';
-import { LevelScene, type LightSource } from './world/levelScene.ts';
+import { buildBudgetFor, HIDDEN_BUDGET_MS, LevelScene, type LightSource } from './world/levelScene.ts';
 import { FLASH_LIGHT_LIMIT } from './effects/flashLights.ts';
 import { createShaderWarmup } from './world/shaderWarmup.ts';
 import { chunkMesherPool } from './world/chunkMesher.ts';
+import type { StageHandover } from './stage/operativeStage.ts';
 import { WeatherLayer } from './world/weatherLayer.ts';
 import { SkyMask } from './world/skyMask.ts';
 import { STREET_PLANE } from './world/storeyCut.ts';
@@ -57,6 +58,7 @@ export interface ScreenAnchor {
 
 const GROUND_EASE = 14;
 const ARRIVAL_HOLD = 1.5;
+const SHADER_HOLD = 4;
 const FOCUS_HEIGHT = 0.8;
 const GROUND_SNAP = 2;
 
@@ -199,15 +201,19 @@ export class GameRenderer {
   private readonly stopHitListener: () => void;
   private readonly shaderWarmup = createShaderWarmup();
   private warmed = false;
+  private shaderWait = 0;
+  private readonly inherited: LevelScene[];
   private lastFrame = performance.now();
   private readonly onContextRestored = (): void => {
     for (const scene of this.scenes) scene.rebuildAfterContextRestored();
   };
 
-  constructor(canvas: HTMLCanvasElement, world: WorldState) {
+  constructor(canvas: HTMLCanvasElement, world: WorldState, handover: StageHandover | null = null) {
     this.canvas = canvas;
     this.world = world;
-    this.look = new SceneLook(canvas, this.scene, this.cameraRig.camera);
+    this.inherited = [...(handover?.scenes ?? [])];
+    this.look = handover?.look ?? new SceneLook(canvas, this.scene, this.cameraRig.camera);
+    if (handover) this.look.moveTo(this.scene, this.cameraRig.camera);
     canvas.addEventListener('webglcontextrestored', this.onContextRestored);
     chunkMesherPool();
     this.stopHitListener = world.onCombatHit((event) => this.pendingHits.push({ event, launched: false, impacted: false, lastTip: null }));
@@ -262,6 +268,20 @@ export class GameRenderer {
     return [this.street, this.upper?.scene].filter((scene) => scene != null);
   }
 
+  private openScene(zone: DrawnZone): LevelScene {
+    const at = this.inherited.findIndex((scene) => scene.draws(zone));
+    const scene = (at < 0 ? undefined : this.inherited.splice(at, 1)[0]) ?? new LevelScene(zone);
+    this.scene.add(scene.root);
+    return scene;
+  }
+
+  private dropInherited(): void {
+    for (const scene of this.inherited.splice(0)) {
+      scene.root.removeFromParent();
+      scene.dispose();
+    }
+  }
+
   private drop(storey: StoreyScene | null): void {
     if (!storey) return;
     this.scene.remove(storey.scene.root);
@@ -281,9 +301,8 @@ export class GameRenderer {
     }
     if (this.leaving) this.drop(from);
     else this.leaving = from;
-    const scene = new LevelScene(active);
+    const scene = this.openScene(active);
     scene.root.visible = false;
-    this.scene.add(scene.root);
     this.upper = { scene, storey };
   }
 
@@ -321,9 +340,10 @@ export class GameRenderer {
     this.entities.clear();
     if (!active) return;
     const street = GAME_CONTENT.levels.get(streetLevelOf(active.definition)) ?? active.definition;
-    this.street = new LevelScene({ definition: street, layout: street.layout });
-    this.scene.add(this.street.root);
+    this.street = this.openScene({ definition: street, layout: street.layout });
+    this.street.root.visible = true;
     if (street !== active.definition) this.climbTo(active);
+    this.dropInherited();
     if (isEnclosedLevel(street)) {
       this.rock = buildEnclosingRock(street);
       this.scene.add(this.rock.mesh);
@@ -334,7 +354,7 @@ export class GameRenderer {
     this.cameraRig.frameSiteIntake(street.id === FLOODLINE);
     this.cameraRig.follow(new Vector3(start.x, 0.8 + this.groundOf(start.x, start.y), start.y));
     this.cameraRig.snapToFocus();
-    for (const scene of this.scenes) scene.stream(start);
+    for (const scene of this.scenes) scene.stream(start, HIDDEN_BUDGET_MS);
     this.ambienceTile = null;
     this.followAmbience(new Vector3(start.x, 0, start.y), 0, true);
     if (this.warmed) return;
@@ -379,11 +399,15 @@ export class GameRenderer {
 
     const focus = this.cameraRig.focusPoint;
     for (const scene of this.scenes) {
-      scene.stream({ x: focus.x, y: focus.z });
+      scene.stream({ x: focus.x, y: focus.z }, this.deploying ? HIDDEN_BUDGET_MS : buildBudgetFor(delta));
       scene.showPlaced(this.world.placedObjectsIn(scene.levelId));
     }
     this.settleStorey();
     if (this.deploying) {
+      if (!this.look.shadersReady && this.shaderWait < SHADER_HOLD) {
+        this.shaderWait += delta;
+        return;
+      }
       this.arrival = street.loading ? this.arrival + delta : ARRIVAL_HOLD;
       if (this.deploying) return;
     }
@@ -527,6 +551,7 @@ export class GameRenderer {
     this.particles.dispose();
     for (const scene of this.scenes) scene.dispose();
     this.leaving?.scene.dispose();
+    this.dropInherited();
     this.look.dispose();
   }
 

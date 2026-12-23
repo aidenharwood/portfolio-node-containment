@@ -62,6 +62,13 @@ export function contentCachePlugin(): Plugin {
       const asset = this.emitFile({ type: 'asset', name: 'content.cache', source: readFileSync(file) });
       return `export default import.meta.ROLLUP_FILE_URL_${asset};`;
     },
+    transformIndexHtml: {
+      order: 'post',
+      handler: (_html, { bundle }) => {
+        const file = Object.keys(bundle ?? {}).find((name) => name.endsWith('.cache'));
+        return file ? [{ tag: 'link', attrs: { rel: 'preload', as: 'fetch', crossorigin: true, href: `/${file}` }, injectTo: 'head' }] : [];
+      },
+    },
     configureServer(server) {
       server.watcher.add(SOURCES);
       server.watcher.on('change', (path) => {
