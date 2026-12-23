@@ -37,7 +37,7 @@ import type { GameConnection } from '../net/gameConnection.ts';
 import type { GuidanceTracking } from '../state/guidanceTracking.ts';
 import type { WorldState } from '../state/worldState.ts';
 import { h, replaceChildren } from '../ui/dom.ts';
-import { isCompactLayout } from '../ui/viewport.ts';
+import { isCoarsePointer, isCompactLayout, primaryGesture } from '../ui/viewport.ts';
 import { drawPoiIcon, poiLegend } from './poiIcons.ts';
 
 const MAP_PADDING = 14;
@@ -49,6 +49,7 @@ const READABLE_SCALE = 5;
 const FINE_PRINT_SCALE = 3.6;
 const LABEL_REACH = 8;
 const ZOOM_STEP = 1.4;
+const STATION_LABEL_RISE = 24;
 const ICON_SIZE = 18;
 const RESOURCE_ICON_SIZE = 13;
 const ICON_LABEL_SCALE = 10;
@@ -223,8 +224,9 @@ export class WorldMap {
     const transit = this.mode === 'transit';
     const local = !transit && this.streetId === shown.id;
     const storey = storeyIndexOf(this.planeOf(shown));
-    const hint = local ? (isCompactLayout() ? 'Tap for directions · Pinch to zoom' : 'Click for directions · Scroll to zoom')
-      : transit && boarding ? `On the platform at ${boarding.name}` : 'Drag to pan, pinch or scroll to zoom';
+    const zoomHint = isCoarsePointer() ? 'Pinch to zoom' : 'Scroll to zoom';
+    const hint = local ? `${primaryGesture()} for directions · ${zoomHint}`
+      : transit && boarding ? `On the platform at ${boarding.name}` : `Drag to pan · ${zoomHint}`;
 
     replaceChildren(
       this.element,
@@ -256,7 +258,7 @@ export class WorldMap {
   private facilityBar(level: ResolvedLevel): HTMLElement {
     const route = this.facilityRoute.current(this.world.zone, this.world.selfEntity?.to);
     if (!route && level.id === FLOODLINE) return h('div', { className: 'facility-key' },
-      h('span', {}, 'Tap a landmark to plan a walk'), h('span', {}, '◆ Objective'),
+      h('span', {}, `${primaryGesture()} a landmark to plan a walk`), h('span', {}, '◆ Objective'),
     );
     if (!route) return h('div', { className: 'facility-key' },
       h('span', {}, 'Safe sector'), h('span', {}, 'Hostile sector'), h('span', {}, '◆ Objective'),
@@ -748,12 +750,13 @@ export class WorldMap {
       context.stroke();
       if (!known) continue;
       context.font = '600 13px "Rajdhani", sans-serif';
-      context.textAlign = 'left';
+      context.textAlign = 'center';
       const labelWidth = context.measureText(station.name).width + 10;
+      const labelY = y - STATION_LABEL_RISE;
       context.fillStyle = 'rgba(3, 8, 11, 0.75)';
-      context.fillRect(x + 11, y - 10, labelWidth, 20);
+      context.fillRect(x - labelWidth / 2, labelY - 10, labelWidth, 20);
       context.fillStyle = '#e8f4f8';
-      context.fillText(station.name, x + 16, y);
+      context.fillText(station.name, x, labelY);
       hits.push({ station, x, y });
     }
     context.textAlign = 'center';

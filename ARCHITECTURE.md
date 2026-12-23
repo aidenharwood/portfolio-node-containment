@@ -386,6 +386,20 @@ A `DialogueDefinition` has ordered `entries`. The first entry whose conditions p
 
 To move to Postgres, re-implement the three repository classes. Nothing else touches SQL.
 
+### Developer sandbox
+
+`Sandbox` (`server/src/sandbox/sandbox.ts`) is a second `Gameplay` in the same process, so it has its own world, order book, parties, chat and ground items. It shares only the immutable content with the live one.
+
+- **Access:** `DeveloperAccess` reads usernames from `developers.txt` beside the database, afresh for every check, so an edit applies at once. With no file, nobody has access. `MessageRouter` checks the account on every `sandbox.*` message, and ignores spawning and editing outside the sandbox. A developer taken off the list is returned to the live world on their next command. The client learns that it may offer the tools from `developer` on `auth.accepted`, which grants nothing by itself.
+- **Characters:** `sandbox.enter` takes the operative out of the live world, which saves them, then puts a copy loaded from the database into the sandbox. Copies live in memory for the life of the process. `sandbox.leave` drops back to the saved character. Nothing in the sandbox holds a database handle, so no save, autosave or trade can write to one.
+- **Placing things:** `Spawner` adds people, creatures and objects to the sandbox's `LevelInstance`, up to `SANDBOX_SPAWN_LIMIT`. Placed people stay put instead of walking their route, and creatures respawn like any other. Placing an object rebuilds the level's walkability.
+- **State:** `sandbox.state` lists everything placed. `WorldState` adds the objects to its walkability, and `LevelScene.showPlaced` draws them in a `ChunkView` of their own.
+- **Safe areas are off** (`safeAreas: false`), because most of the street level is safe and creatures cannot stand there otherwise.
+- **Failures:** the sandbox ticks after the live world, and an error in its tick is logged rather than thrown.
+- **Client:** the panel is in `client/src/dev`. The game screen imports it only for developers, so nobody else downloads it.
+
+Skills are the only stats to edit, as everything else derives from them and from gear.
+
 ### Client rendering (Three.js, low-poly)
 
 Everything in the world is built procedurally; there are no model or texture assets. The models, walls, roofs and ground are low-poly (see [Low-poly models and the content cache](#low-poly-models-and-the-content-cache)). One world unit is one tile. Tile `(x, y)` maps to world `(x, 0, y)`.
@@ -457,6 +471,8 @@ To add a look:
 - **New gear model:** build it in its line's file under `models/body/` and add a `GearPiece` to `armour.ts`, or add a one-off to `keepsakes.ts` and name it in `ONE_OFFS` in `wardrobe.ts`.
 
 The HUD is plain DOM (`ui/dom.ts` → `h()`), with one class or factory per widget in `hud/`. `hud/interactionBubble.ts` is the cursor-following hover bubble: primary action, NPC title, objective tag, and left/right-click hints. `hud/speechLayer.ts` projects overhead chat into screen space.
+
+The HUD has four layouts, all in CSS. `styles/hud.css` is the desktop one, and `styles/mobile.css` changes it for phones in portrait, phones in landscape and tablets in portrait. A phone in landscape is often under 760px wide, so a rule for portrait phones must also ask for `(min-height: 521px)` or `(orientation: portrait)`. `gameScreen.ts` (`fitHudColumns`) measures what CSS cannot: it moves the vitals, objectives and activity bar between columns, and publishes `--objectives-room`, `--hud-chat-top`, `--dialogue-height` and `--side-panel-height`. `--side-width` is the width of the right-hand column, wider under a finger than under a mouse. Copy that names a gesture uses `primaryGesture()` and `secondaryGesture()` (`ui/viewport.ts`).
 
 ### Low-poly models and the content cache
 

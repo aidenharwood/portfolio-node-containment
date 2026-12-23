@@ -123,6 +123,9 @@ export const normalizeSkills = (stored: Partial<SkillExperience>): SkillExperien
 export const createStartingSkills = (bonusExperience: Partial<SkillExperience> = {}): SkillExperience =>
   Object.fromEntries(SKILL_IDS.map((id) => [id, bonusExperience[id] ?? 0])) as SkillExperience;
 
+export const withSkillLevels = (skills: SkillExperience, levels: Partial<Record<SkillId, number>>): SkillExperience =>
+  Object.fromEntries(SKILL_IDS.map((id) => [id, levels[id] === undefined ? skills[id] : experienceForLevel(levels[id])])) as SkillExperience;
+
 export function combatLevel(skills: SkillExperience): number {
   const fortitude = levelForExperience(skills.fortitude);
   const [best = 1, second = 1, third = 1] = [skills.closeQuarters, skills.marksmanship, skills.psionics]

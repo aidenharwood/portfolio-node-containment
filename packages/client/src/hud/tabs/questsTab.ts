@@ -12,6 +12,7 @@ import {
 import { guidedQuest } from '../../state/guidanceGoals.ts';
 import type { GuidanceTracking } from '../../state/guidanceTracking.ts';
 import { h, replaceChildren } from '../../ui/dom.ts';
+import { primaryGesture, secondaryGesture } from '../../ui/viewport.ts';
 import type { ContextMenu, MenuAction } from '../contextMenu.ts';
 import { canTrackQuest, type QuestInfoWindow } from '../questInfoWindow.ts';
 import type { PanelTab } from '../sidePanel.ts';
@@ -117,7 +118,7 @@ export function createQuestsTab(menu: ContextMenu, tracking: GuidanceTracking, i
           ];
         }),
       ),
-      h('p', { className: 'tab-hint' }, 'Tap a quest for details. Right-click or hold to track.'),
+      h('p', { className: 'tab-hint' }, `${primaryGesture()} a quest for details. ${secondaryGesture()} to track.`),
     );
   };
 

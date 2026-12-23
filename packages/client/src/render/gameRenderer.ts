@@ -370,7 +370,10 @@ export class GameRenderer {
     this.cameraRig.update(delta, this.rock ? this.eyeGroundOfTile : this.groundOfTile);
 
     const focus = this.cameraRig.focusPoint;
-    for (const scene of this.scenes) scene.stream({ x: focus.x, y: focus.z });
+    for (const scene of this.scenes) {
+      scene.stream({ x: focus.x, y: focus.z });
+      scene.showPlaced(this.world.placedObjectsIn(scene.levelId));
+    }
     this.settleStorey();
     if (this.deploying) {
       this.arrival = street.loading ? this.arrival + delta : ARRIVAL_HOLD;

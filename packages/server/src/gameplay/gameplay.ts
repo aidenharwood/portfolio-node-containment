@@ -95,6 +95,7 @@ export interface GameplayOptions {
   readonly combatRandom?: () => number;
   readonly gatheringRandom?: () => number;
   readonly levelCapacity?: number;
+  readonly safeAreas?: boolean;
   readonly market?: MarketStore;
   readonly now?: () => number;
 }
@@ -130,7 +131,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.content = content;
     this.store = store;
     this.tickMs = options.tickMs;
-    this.world = new World(content, this, { tickMs: options.tickMs, random: options.random, capacityOverride: options.levelCapacity });
+    this.world = new World(content, this, { tickMs: options.tickMs, random: options.random, capacityOverride: options.levelCapacity, safeAreas: options.safeAreas });
     this.effects = new EffectRunner(content, this);
     this.quests = new QuestTracker(content, (player, effects) => this.effects.apply(player, effects));
     this.dialogues = new DialogueController(content, this.world, this.effects, this);
@@ -475,6 +476,21 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
 
   forgetCharacter(characterId: CharacterId): void {
     this.market.removeOwner(characterId);
+  }
+
+  dismissNpc(level: LevelInstance, instanceId: string): void {
+    const npc = level.npcs.get(instanceId);
+    if (!npc) return;
+    for (const player of level.players.values()) {
+      if (player.dialogue?.npcInstanceId === instanceId) this.dialogues.close(player);
+      if (player.shopSession?.vendorInstanceId === instanceId) this.shops.close(player);
+    }
+    level.removeNpc(npc);
+  }
+
+  dismissCreature(level: LevelInstance, instanceId: string): void {
+    const creature = level.creatureByInstance(instanceId);
+    if (creature) this.combat.dismiss(creature, level);
   }
 
   private stopActivities(player: Player): void {

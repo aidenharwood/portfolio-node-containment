@@ -60,7 +60,7 @@
 
   --color-hostile: #ff7a6a;
 
-  --text-micro: 10px;
+  --text-micro: 11px;
   --text-label: 11px;
   --text-small: 12px;
   --text-body: 13px;
@@ -74,6 +74,7 @@
   --hud-gap: 10px;
   --window-padding: 16px 20px 14px;
   --touch-target: 44px;
+  --side-width: 272px;
 
   --radius: 1px;
   --bevel: 10px;

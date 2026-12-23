@@ -17,6 +17,17 @@ export function gridFit(space: FitSpace, count: number, columns: number, gap: nu
   };
 }
 
+const UI_SCALE_REFERENCE_HEIGHT = 600;
+const UI_SCALE_REFERENCE_WIDTH = 960;
+const UI_SCALE_CEILING = 1.5;
+const COMPACT_UI_SCALE_MAX = 1.1;
+
+export function uiScaleCeiling(viewport: { readonly width: number; readonly height: number }, compact: boolean): number {
+  const byHeight = viewport.height / UI_SCALE_REFERENCE_HEIGHT;
+  const room = compact ? Math.min(byHeight, COMPACT_UI_SCALE_MAX) : Math.min(byHeight, viewport.width / UI_SCALE_REFERENCE_WIDTH, UI_SCALE_CEILING);
+  return Math.max(1, room);
+}
+
 // Leave the normal camera clearance on tall phones. On shorter screens, share
 // it with the drawer until four rows of items and the panel controls fit.
 export function portraitPanelLimit(available: number, scale: number, cameraBand: number): number {

@@ -93,7 +93,7 @@
   position: absolute;
   top: var(--hud-inset);
   right: var(--hud-inset);
-  width: 272px;
+  width: var(--side-width);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -145,13 +145,21 @@
 }
 
 .objectives-list {
-  max-height: 30vh;
+  max-height: min(30vh, var(--objectives-room, 30vh));
   overflow-y: auto;
   overscroll-behavior: contain;
   pointer-events: auto;
   padding: 9px 12px 11px;
   background: linear-gradient(96deg, #0a0c1ef5, #0a0c1eb3);
   border-left: 2px solid var(--color-warning);
+}
+
+.hud-objectives.cramped .objectives-list {
+  display: none;
+}
+
+.hud-objectives.clipped .objectives-list {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
 }
 
 .objective-quest-name {
@@ -339,7 +347,7 @@
   position: absolute;
   right: var(--hud-inset);
   bottom: var(--hud-inset);
-  width: 272px;
+  width: var(--side-width);
   height: max(180px, min(440px, calc(100% - var(--top-right-height, 270px) - 34px)));
   display: flex;
   flex-direction: column-reverse;
@@ -1347,6 +1355,10 @@
   min-height: 3.3em;
 }
 
+.dialogue-untyped {
+  visibility: hidden;
+}
+
 .dialogue-options {
   list-style: none;
   margin: 12px 0 0;
@@ -2233,7 +2245,7 @@
   gap: 4px;
 }
 
-.shop-footer > :first-child {
+.shop-footer > :first-child:not(.tab-hint) {
   flex: none;
   white-space: nowrap;
 }
@@ -2241,6 +2253,14 @@
 .shop-footer .tab-hint {
   min-width: 0;
   text-align: right;
+}
+
+.shop-footer .tab-hint:first-child {
+  text-align: left;
+}
+
+.shop-footer > .button {
+  flex: none;
 }
 
 .shop-footer {
@@ -2464,7 +2484,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (min-height: 521px), (max-width: 760px) and (orientation: portrait) {
   .crafting-columns {
     grid-template-columns: 1fr;
   }
@@ -2967,7 +2987,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (min-height: 521px), (max-width: 760px) and (orientation: portrait) {
   .world-map.transit .world-map-body {
     flex-direction: column;
   }
@@ -3153,9 +3173,6 @@
 .bestiary-entry-where {
   font-size: var(--text-label);
   color: var(--color-text-faint);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .bestiary-entry-level {
@@ -3213,6 +3230,7 @@
   padding: var(--window-padding);
   z-index: 30;
   border-color: var(--color-line-strong);
+  container: market / inline-size;
 }
 
 .market-tabs {
@@ -3374,14 +3392,20 @@
   color: var(--color-warning);
 }
 
-@media (max-width: 760px) {
+@container market (max-width: 620px) {
   .market-columns {
     grid-template-columns: 1fr;
     overflow: visible;
   }
+}
 
-  .market-body {
-    overflow: visible;
+@container market (max-width: 400px) {
+  .market-order {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+
+  .market-order-actions {
+    grid-column: 2;
   }
 }
 
@@ -3404,6 +3428,7 @@
 }
 
 .chat-action {
+  min-height: var(--hud-control);
   background: var(--color-accent-dim);
   color: var(--color-text);
   border: 1px solid var(--color-line-strong);
@@ -3574,9 +3599,11 @@
 }
 
 .party-leave {
+  min-height: var(--hud-control);
+  margin-block: -5px;
   background: none;
   border: none;
-  padding: 0;
+  padding: 0 4px;
   font: inherit;
   font-size: var(--text-label);
   color: var(--color-text-muted);
@@ -3980,7 +4007,7 @@
   padding: 8px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (min-height: 521px), (max-width: 760px) and (orientation: portrait) {
   .crafting-tools {
     flex: 1 1 100%;
   }
@@ -4623,7 +4650,7 @@
 
 .quest-info-window {
   position: absolute;
-  right: calc(2 * var(--hud-inset) + 272px);
+  right: calc(2 * var(--hud-inset) + var(--side-width));
   bottom: var(--hud-inset);
   width: min(340px, calc(100% - 32px));
   max-height: min(520px, calc(100% - 120px));
@@ -4687,17 +4714,40 @@
 @media (min-width: 761px) and (min-height: 521px) and (orientation: landscape) {
   .crafting-window,
   .market-window {
-    left: calc((100% - 272px - var(--hud-inset)) / 2);
-    width: min(760px, calc(100% - 272px - 3 * var(--hud-inset) - 16px));
+    left: calc((100% - var(--side-width) - var(--hud-inset)) / 2);
+    width: min(760px, calc(100% - var(--side-width) - 3 * var(--hud-inset) - 16px));
   }
 }
 
-@media (min-width: 761px) and (min-height: 521px) and (max-height: 800px) {
+@media (min-width: 1100px) and (min-height: 521px) and (orientation: landscape) {
+  .crafting-window,
+  .market-window {
+    left: calc(50% + (290px - var(--side-width)) / 2);
+    width: min(760px, max(520px, calc(100% - 290px - var(--side-width) - 4 * var(--hud-inset))));
+  }
+}
+
+@media (min-width: 761px) and (min-height: 521px) and (orientation: landscape) {
+  .shop-window,
+  .storage-window {
+    left: min(50%, calc(100% - var(--side-width) - 2 * var(--hud-inset) - 240px));
+  }
+
+  .contract-window {
+    top: var(--hud-inset);
+    left: calc(50% + (290px - var(--side-width)) / 2);
+    transform: translateX(-50%);
+    width: min(640px, max(360px, calc(100% - 290px - var(--side-width) - 4 * var(--hud-inset))));
+    max-height: calc((var(--hud-chat-top, 100vh) - 2 * var(--hud-inset)) / var(--ui-scale, 1));
+  }
+}
+
+@media (min-width: 761px) and (min-height: 521px) and (max-height: 860px) {
   .hud-dialogue {
     left: var(--hud-inset);
     bottom: var(--hud-inset);
     transform: none;
-    width: min(560px, calc(100% - 314px));
+    width: min(560px, calc(100% - var(--side-width) - 42px));
     max-height: calc(100% - 2 * var(--hud-inset));
     z-index: 25;
   }
