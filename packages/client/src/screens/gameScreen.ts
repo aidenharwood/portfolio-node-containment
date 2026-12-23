@@ -72,12 +72,7 @@ const ORBIT_PITCH_PER_PIXEL = 0.006;
 const ZOOM_STEP = 1.12;
 const HUD_COLUMN_GAP = 8;
 const CRAMPED_OBJECTIVES_PX = 44;
-const PLAYER_CLEARANCE_PX = 60;
-const TOP_WINDOWS = ['.shop-window', '.storage-window', '.market-window', '.contract-window', '.quest-info-window', '.skill-guide-window', '.item-sources-window'];
-const DESKTOP_TOP_WINDOWS = ['.shop-window', '.storage-window', '.crafting-window', '.market-window', '.contract-window', '.settings-window', '.skill-guide-window', '.item-sources-window'];
-const PLAYER_HEAD_ROOM_PX = 75;
 const AVATAR_BAND_PX = 200;
-const PLAYER_FEET_ROOM_PX = 125;
 const COMPACT_PORTRAIT_QUERY = '(max-width: 760px) and (min-height: 521px)';
 
 const isSalvageNode = (id: string): boolean => {
@@ -731,7 +726,6 @@ export function createGameScreen(app: AppNavigator): Screen {
       topLeft.style.removeProperty('max-height');
       const besideChat = topLeft.getBoundingClientRect().right <= chat.element.getBoundingClientRect().left;
       limitObjectives(besideChat ? window.innerHeight : chatTop, false);
-      frameCamera(null);
       return;
     }
     const scale = parseFloat(getComputedStyle(topLeft).zoom) || 1;
@@ -755,60 +749,6 @@ export function createGameScreen(app: AppNavigator): Screen {
     } else {
       element.style.removeProperty('--portrait-panel-max');
     }
-    frameCamera(portraitPanelOpen ? columnTop : null);
-  };
-  const visibleRect = (candidate: HTMLElement): DOMRect | null => {
-    if (candidate.hidden || candidate.offsetParent === null) return null;
-    const rect = candidate.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0 ? rect : null;
-  };
-  const frameCamera = (portraitColumnTop: number | null) => {
-    const centreX = window.innerWidth / 2;
-    const centreY = window.innerHeight / 2;
-    const dialogueRect = visibleRect(dialogue.element);
-    const leftDock = compactLandscape.matches
-      ? [dialogue.element, questInfo.element, skillGuideWindow.element, itemSourcesWindow.element].map(visibleRect).find((rect) => rect !== null)
-      : null;
-    if (leftDock) {
-      const targetX = (leftDock.right + window.innerWidth) / 2;
-      renderer.cameraRig.shiftView(Math.min(0, centreX - targetX), 0);
-      return;
-    }
-    const shown = (names: readonly string[]) => names.flatMap((name) => {
-      const candidate = document.querySelector<HTMLElement>(name);
-      const rect = candidate ? visibleRect(candidate) : null;
-      return rect && getComputedStyle(candidate as HTMLElement).visibility !== 'hidden' ? [rect] : [];
-    });
-    if (portraitColumnTop !== null) {
-      const covers = [...topRight.children, ...topLeft.children].flatMap((candidate) => {
-        const rect = candidate instanceof HTMLElement ? visibleRect(candidate) : null;
-        return rect && getComputedStyle(candidate).visibility !== 'hidden' ? [rect] : [];
-      });
-      const freeTop = Math.max(0, ...[...covers, ...shown(TOP_WINDOWS)].map((rect) => rect.bottom));
-      const middle = portraitColumnTop > freeTop ? (freeTop + portraitColumnTop) / 2 : portraitColumnTop / 2;
-      const roomy = portraitColumnTop - freeTop >= AVATAR_BAND_PX;
-      const target = roomy ? Math.min(Math.max(middle, freeTop + PLAYER_HEAD_ROOM_PX), portraitColumnTop - PLAYER_FEET_ROOM_PX) : middle;
-      renderer.cameraRig.shiftView(0, centreY - target);
-      return;
-    }
-    if (dialogueRect && dialogueRect.top < centreY + PLAYER_CLEARANCE_PX) {
-      renderer.cameraRig.shiftView(0, Math.max(0, centreY - dialogueRect.top / 2));
-      return;
-    }
-    if (!isCompactLayout()) {
-      const quest = visibleRect(questInfo.element);
-      if (quest && quest.left < centreX + PLAYER_CLEARANCE_PX) {
-        renderer.cameraRig.shiftView(Math.max(0, centreX - quest.left / 2), 0);
-        return;
-      }
-      const top = shown(DESKTOP_TOP_WINDOWS).find((rect) => rect.bottom > centreY - PLAYER_CLEARANCE_PX && rect.left < centreX && rect.right > centreX);
-      if (top) {
-        const target = (top.bottom + window.innerHeight) / 2;
-        renderer.cameraRig.shiftView(0, Math.min(0, centreY - target));
-        return;
-      }
-    }
-    renderer.cameraRig.shiftView(0, 0);
   };
   compactLandscape.addEventListener('change', fitHudColumns);
 
