@@ -5,6 +5,10 @@ import type { TextureImage } from '../cache/records.ts';
 import { TEXTURE_HEIGHTS, TEXTURE_SIZE } from './textureIds.ts';
 
 const RELIEF_DEPTH = 0.025;
+const RELIEF_SPREAD = 2;
+const RELIEF_TEXELS = 1.5;
+const RELIEF_FADE = { from: 3, to: 5 } as const;
+const CAVITY_SHADE = 0.12;
 const SPLAT_HEIGHT = 0.6;
 const SPLAT_SOFTNESS = 0.18;
 export const ACTOR_GLOW = 0.32;
@@ -64,6 +68,23 @@ vec2 lowpolyDrift( float layer ) {
 vec4 lowpolySample( float layer, vec2 uv, vec2 dx, vec2 dy ) {
 	if ( layer < 0.0 ) return vec4( 1.0, 1.0, 1.0, 0.5 );
 	return textureGrad( lowpolyTextures, vec3( uv + lowpolyDrift( layer ), layer ), dx, dy );
+}
+float lowpolyHeight( float layer, vec2 uv, float level ) {
+	return textureLod( lowpolyTextures, vec3( uv, layer ), level ).a;
+}
+vec2 lowpolySlope( float layer, vec2 uv, vec2 dx, vec2 dy ) {
+	if ( fieldHd <= 0.0 || layer < 0.0 ) return vec2( 0.0 );
+	vec2 texels = vec2( length( dx ), length( dy ) ) * ${TEXTURE_SIZE.toFixed(1)};
+	float shown = 1.0 - smoothstep( ${RELIEF_FADE.from.toFixed(1)}, ${RELIEF_FADE.to.toFixed(1)}, max( texels.x, texels.y ) );
+	if ( shown <= 0.0 ) return vec2( 0.0 );
+	vec2 spread = max( vec2( ${RELIEF_SPREAD.toFixed(1)} ), ${RELIEF_TEXELS.toFixed(1)} / max( texels, vec2( 1e-3 ) ) );
+	vec2 across = dx * spread.x;
+	vec2 up = dy * spread.y;
+	float level = max( 0.0, log2( max( texels.x * spread.x, texels.y * spread.y ) ) );
+	vec2 at = uv + lowpolyDrift( layer );
+	return shown * 0.5 * vec2(
+		lowpolyHeight( layer, at + across, level ) - lowpolyHeight( layer, at - across, level ),
+		lowpolyHeight( layer, at + up, level ) - lowpolyHeight( layer, at - up, level ) ) / spread;
 }`;
 
 const SAMPLE = `vec2 lowpolyUv = vLowpolyTexel.xy;
@@ -72,10 +93,8 @@ vec2 lowpolyDy = dFdy( lowpolyUv );
 float lowpolyLayer = floor( vLowpolyTexel.z + 0.5 );
 if ( lowpolyLayer >= 0.0 ) {
 	vec4 lowpolyHere = lowpolySample( lowpolyLayer, lowpolyUv, lowpolyDx, lowpolyDy );
-	float lowpolyRight = lowpolySample( lowpolyLayer, lowpolyUv + lowpolyDx, lowpolyDx, lowpolyDy ).a;
-	float lowpolyAbove = lowpolySample( lowpolyLayer, lowpolyUv + lowpolyDy, lowpolyDx, lowpolyDy ).a;
 	diffuseColor.rgb *= lowpolyHere.rgb;
-	lowpolyRise = vec2( lowpolyRight, lowpolyAbove ) - lowpolyHere.a;
+	lowpolyRise = lowpolySlope( lowpolyLayer, lowpolyUv, lowpolyDx, lowpolyDy );
 }
 #ifdef LOWPOLY_SPLAT
 else if ( lowpolyLayer < -1.5 ) {
@@ -94,7 +113,7 @@ else if ( lowpolyLayer < -1.5 ) {
 		vec2 dy = lowpolyDy * repeats;
 		vec4 here = lowpolySample( layer, uv, dx, dy );
 		lowpolyColours[ slot ] = here.rgb;
-		lowpolyHeights[ slot ] = vec3( here.a, lowpolySample( layer, uv + dx, dx, dy ).a, lowpolySample( layer, uv + dy, dx, dy ).a );
+		lowpolyHeights[ slot ] = vec3( here.a, lowpolySlope( layer, uv, dx, dy ) );
 		lowpolyPeak = max( lowpolyPeak, lowpolyWeights[ slot ] + here.a * ${SPLAT_HEIGHT.toFixed(3)} );
 	}
 	vec3 lowpolyColour = vec3( 0.0 );
@@ -110,13 +129,18 @@ else if ( lowpolyLayer < -1.5 ) {
 	lowpolyColour /= max( lowpolyTotal, 1e-4 );
 	lowpolyHeight /= max( lowpolyTotal, 1e-4 );
 	diffuseColor.rgb *= lowpolyColour;
-	lowpolyRise = lowpolyHeight.yz - lowpolyHeight.x;
+	lowpolyRise = lowpolyHeight.yz;
 }
 #endif`;
 
 const RELIEF = `vec3 lowpolyAcross = dFdx( - vViewPosition );
 vec3 lowpolyUp = dFdy( - vViewPosition );
-if ( fieldHd > 0.0 && dot( lowpolyRise, lowpolyRise ) > 0.0 ) normal = fieldRelief( lowpolyAcross, lowpolyUp, normal, lowpolyRise * ${RELIEF_DEPTH.toFixed(4)}, faceDirection );`;
+if ( fieldHd > 0.0 && dot( lowpolyRise, lowpolyRise ) > 0.0 ) {
+	vec3 lowpolyFlat = normal;
+	normal = fieldRelief( lowpolyAcross, lowpolyUp, normal, lowpolyRise * ${RELIEF_DEPTH.toFixed(4)}, faceDirection );
+	fieldCavity = fieldSteepness( normal, lowpolyFlat );
+	diffuseColor.rgb *= 1.0 - fieldCavity * ${CAVITY_SHADE.toFixed(2)};
+}`;
 
 function sampleLibrary<T extends MeshLambertMaterial>(material: T, library: TextureLibrary, ground: Vector4 | null): T {
   const fieldCompile = material.onBeforeCompile;
@@ -138,7 +162,7 @@ function sampleLibrary<T extends MeshLambertMaterial>(material: T, library: Text
       .replace('#include <color_fragment>', `#include <color_fragment>\n${SAMPLE}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${RELIEF}`);
   };
-  material.customProgramCacheKey = () => `${fieldKey.call(material)}-lowpoly-${library.layers}-${RELIEF_DEPTH}-${splat ? `splat-${SPLAT_HEIGHT}-${SPLAT_SOFTNESS}` : 'plain'}`;
+  material.customProgramCacheKey = () => `${fieldKey.call(material)}-lowpoly-${library.layers}-${RELIEF_DEPTH}-${RELIEF_SPREAD}-${RELIEF_TEXELS}-${splat ? `splat-${SPLAT_HEIGHT}-${SPLAT_SOFTNESS}` : 'plain'}`;
   return material;
 }
 

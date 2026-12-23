@@ -1,7 +1,8 @@
-import { MathUtils, Matrix4, NoBlending, ShaderMaterial, UniformsUtils, UnsignedByteType, Vector2, WebGLRenderTarget, type Camera, type Texture, type WebGLRenderer } from 'three';
+import { HalfFloatType, MathUtils, Matrix4, NoBlending, ShaderMaterial, UniformsUtils, UnsignedByteType, Vector2, WebGLRenderTarget, type Camera, type Texture, type WebGLRenderer } from 'three';
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import { CopyShader } from 'three/addons/shaders/CopyShader.js';
-import { HEALED_PIXEL } from './surface/soundPixels.ts';
+import { ACTOR_MASK } from './surface/hdSurface.ts';
+import { BROKEN_PIXEL, HEALED_PIXEL } from './surface/soundPixels.ts';
 import { CELL } from './world/worldScale.ts';
 
 const OCCLUSION_RADIUS = 1;
@@ -12,12 +13,16 @@ const OCCLUSION_MIN_PIXELS = 3;
 const OCCLUSION_MAX_PIXELS = 96;
 const OCCLUSION_FADE = { from: 45, to: 140 } as const;
 const BLUR_DEPTH_TOLERANCE = 0.04;
-const RIDGE_GAIN = 0.6;
+const RIDGE_GAIN = 0.45;
 const VALLEY_GAIN = 0.3;
 const RIDGE_SILHOUETTE = { from: 2.5, to: 4.5 } as const;
-const RIDGE_PIXELS = { from: 1.6, to: 3.5 } as const;
+const RIDGE_PIXELS = { from: 6, to: 14 } as const;
 const BEVEL_SHARE = 0.22;
 const BEVEL_MAX_PIXELS = 3;
+const BEVEL_NOTICE = 0.04;
+const EXPOSED = { from: 3, to: 6 } as const;
+const BEVEL_TURN = { from: 0.16, to: 0.45 } as const;
+const ACTOR_SHARE = { from: 1 + (ACTOR_MASK - 1) * 0.05, to: 1 + (ACTOR_MASK - 1) * 0.3 } as const;
 const GLOW_FROM = 0.95;
 const GLOW_TO = 1.6;
 const MIRROR_STEPS = 48;
@@ -36,6 +41,10 @@ const MIRROR_BLUR = 0.08;
 const MIRROR_BLUR_MIN_PIXELS = 1;
 const MIRROR_BLUR_MAX_PIXELS = 10;
 const MIRROR_MINIMUM = 0.004;
+const MIRROR_BRIGHTEST = 6;
+const MIRROR_SMEAR = 0.11;
+const MIRROR_SMEAR_PIXELS = { from: 3, to: 26 } as const;
+const MIRROR_SCALE = 0.5;
 
 const VIEW_RECONSTRUCTION = `uniform sampler2D tDepth;
 uniform mat4 projectionInverse;
@@ -109,26 +118,22 @@ void main() {
 }`,
 };
 
-const COMPOSITE_SHADER = {
+const MIRROR_SHADER = {
   uniforms: {
     tDiffuse: { value: null as Texture | null },
-    tOcclusion: { value: null as Texture | null },
     tDepth: { value: null as Texture | null },
     projectionInverse: { value: new Matrix4() },
     projection: { value: new Matrix4() },
     texel: { value: new Vector2(1, 1) },
     pixelsPerUnit: { value: 1 },
-    bevelled: { value: 1 },
   },
   vertexShader: OCCLUSION_SHADER.vertexShader,
   fragmentShader: `${VIEW_RECONSTRUCTION}
 uniform sampler2D tDiffuse;
-uniform sampler2D tOcclusion;
 uniform mat4 projection;
 uniform float pixelsPerUnit;
-uniform float bevelled;
 varying vec2 vUv;
-${HEALED_PIXEL}
+${BROKEN_PIXEL}
 bool onScreen( vec2 uv ) {
 	return all( greaterThanEqual( uv, vec2( 0.0 ) ) ) && all( lessThanEqual( uv, vec2( 1.0 ) ) );
 }
@@ -190,6 +195,84 @@ vec3 mirrored( vec2 hit ) {
 	return sum / 6.0;
 }
 void main() {
+	gl_FragColor = vec4( 0.0 );
+	float mirror = clamp( 1.0 - texture2D( tDiffuse, vUv ).a, 0.0, 1.0 );
+	if ( isSky( vUv ) || mirror <= ${MIRROR_MINIMUM.toFixed(3)} ) return;
+	vec3 centre = viewAt( vUv );
+	vec4 hit = mirrorHit( centre, normalAt( vUv, centre ), - centre.z / pixelsPerUnit, mirror );
+	if ( hit.w <= 0.0 ) return;
+	vec3 seen = mirrored( hit.xy );
+	if ( ! brokenPixel( seen ) ) gl_FragColor = vec4( min( seen, vec3( ${MIRROR_BRIGHTEST.toFixed(1)} ) ) * hit.z, hit.z );
+}`,
+};
+
+const SOFTEN_SHADER = {
+  uniforms: {
+    tMirror: { value: null as Texture | null },
+    tDepth: { value: null as Texture | null },
+    projectionInverse: { value: new Matrix4() },
+    texel: { value: new Vector2(1, 1) },
+    pixelsPerUnit: { value: 1 },
+    along: { value: new Vector2(1, 0) },
+  },
+  vertexShader: OCCLUSION_SHADER.vertexShader,
+  fragmentShader: `${VIEW_RECONSTRUCTION}
+uniform sampler2D tMirror;
+uniform float pixelsPerUnit;
+uniform vec2 along;
+varying vec2 vUv;
+void main() {
+	float reach = clamp( ${MIRROR_SMEAR.toFixed(3)} * pixelsPerUnit / max( - viewAt( vUv ).z, 1e-3 ), ${MIRROR_SMEAR_PIXELS.from.toFixed(1)}, ${MIRROR_SMEAR_PIXELS.to.toFixed(1)} );
+	vec4 sum = vec4( 0.0 );
+	float total = 0.0;
+	for ( int index = - 4; index <= 4; index ++ ) {
+		float at = float( index ) / 4.0;
+		float share = exp( - 3.0 * at * at );
+		sum += texture2D( tMirror, vUv + along * texel * at * reach ) * share;
+		total += share;
+	}
+	gl_FragColor = sum / total;
+}`,
+};
+
+const COMPOSITE_SHADER = {
+  uniforms: {
+    tDiffuse: { value: null as Texture | null },
+    tOcclusion: { value: null as Texture | null },
+    tDepth: { value: null as Texture | null },
+    projectionInverse: { value: new Matrix4() },
+    tMirror: { value: null as Texture | null },
+    texel: { value: new Vector2(1, 1) },
+    pixelsPerUnit: { value: 1 },
+    bevelled: { value: 1 },
+  },
+  vertexShader: OCCLUSION_SHADER.vertexShader,
+  fragmentShader: `${VIEW_RECONSTRUCTION}
+uniform sampler2D tDiffuse;
+uniform sampler2D tOcclusion;
+uniform sampler2D tMirror;
+uniform float pixelsPerUnit;
+uniform float bevelled;
+varying vec2 vUv;
+${HEALED_PIXEL}
+float edgeLift( vec2 along, vec3 centre, vec3 normal, float span, inout float exposed ) {
+	vec2 near = vUv + along;
+	vec2 far = near + along;
+	if ( isSky( near ) || isSky( far ) ) {
+		exposed = 0.0;
+		return 0.0;
+	}
+	vec3 beside = viewAt( near );
+	float lift = dot( beside - centre, normal ) / span;
+	float size = abs( lift );
+	float further = dot( viewAt( far ) - centre, normal ) / ( span * 2.0 );
+	exposed *= 1.0 - smoothstep( ${EXPOSED.from.toFixed(1)}, ${EXPOSED.to.toFixed(1)}, max( size, abs( further ) ) );
+	if ( size < ${BEVEL_NOTICE.toFixed(2)} ) return 0.0;
+	if ( lift * further <= 0.0 ) return 0.0;
+	float turn = smoothstep( ${BEVEL_TURN.from.toFixed(2)}, ${BEVEL_TURN.to.toFixed(2)}, 1.0 - dot( normal, normalAt( near, beside ) ) );
+	return sign( lift ) * min( size, abs( further ) ) * turn * ( 1.0 - smoothstep( ${RIDGE_SILHOUETTE.from.toFixed(2)}, ${RIDGE_SILHOUETTE.to.toFixed(2)}, size ) );
+}
+void main() {
 	vec4 color = healedPixel( tDiffuse, vUv, texel );
 	if ( isSky( vUv ) ) {
 		gl_FragColor = color;
@@ -213,15 +296,17 @@ void main() {
 	float footprint = distance / pixelsPerUnit;
 	float cellPixels = ${CELL.toFixed(4)} / footprint;
 	float bevel = clamp( cellPixels * ${BEVEL_SHARE.toFixed(3)}, 1.0, ${BEVEL_MAX_PIXELS.toFixed(1)} );
+	vec2 reach = texel * bevel;
+	float exposed = 1.0;
 	float curvature = 0.0;
-	vec2 steps[ 4 ] = vec2[ 4 ]( vec2( 1.0, 0.0 ), vec2( -1.0, 0.0 ), vec2( 0.0, 1.0 ), vec2( 0.0, -1.0 ) );
-	for ( int index = 0; index < 4; index ++ ) {
-		vec2 uv = vUv + steps[ index ] * texel * bevel;
-		if ( isSky( uv ) ) continue;
-		float lift = dot( viewAt( uv ) - centre, normal ) / ( footprint * bevel );
-		curvature += lift * ( 1.0 - smoothstep( ${RIDGE_SILHOUETTE.from.toFixed(2)}, ${RIDGE_SILHOUETTE.to.toFixed(2)}, abs( lift ) ) );
+	for ( int index = 0; index < 2; index ++ ) {
+		vec2 along = index == 0 ? vec2( reach.x, 0.0 ) : vec2( 0.0, reach.y );
+		float ahead = edgeLift( along, centre, normal, footprint * bevel, exposed );
+		float behind = edgeLift( - along, centre, normal, footprint * bevel, exposed );
+		if ( ahead * behind <= 0.0 ) curvature += ahead + behind;
 	}
-	float crisp = smoothstep( ${RIDGE_PIXELS.from.toFixed(2)}, ${RIDGE_PIXELS.to.toFixed(2)}, cellPixels );
+	curvature *= exposed;
+	float crisp = smoothstep( ${RIDGE_PIXELS.from.toFixed(2)}, ${RIDGE_PIXELS.to.toFixed(2)}, cellPixels ) * ( 1.0 - smoothstep( ${ACTOR_SHARE.from.toFixed(2)}, ${ACTOR_SHARE.to.toFixed(2)}, color.a ) );
 	float ridge = clamp( - curvature * 0.5, 0.0, 1.0 ) * crisp * bevelled;
 	float valley = clamp( curvature * 0.5, 0.0, 1.0 ) * crisp * bevelled;
 	float peak = max( max( color.r, color.g ), color.b );
@@ -230,12 +315,9 @@ void main() {
 	vec3 shaded = color.rgb * mix( 1.0, shade, lit );
 	float mirror = clamp( 1.0 - color.a, 0.0, 1.0 );
 	if ( mirror > ${MIRROR_MINIMUM.toFixed(3)} ) {
-		vec4 hit = mirrorHit( centre, normal, footprint, mirror );
-		if ( hit.w > 0.0 ) {
-			float facing = 1.0 - clamp( dot( - normalize( centre ), normal ), 0.0, 1.0 );
-			float response = ${MIRROR_RESPONSE.toFixed(2)} + ${(1 - MIRROR_RESPONSE).toFixed(2)} * pow( facing, 5.0 );
-			shaded += mirrored( hit.xy ) * mirror * response * hit.z;
-		}
+		float facing = 1.0 - clamp( dot( - normalize( centre ), normal ), 0.0, 1.0 );
+		float response = ${MIRROR_RESPONSE.toFixed(2)} + ${(1 - MIRROR_RESPONSE).toFixed(2)} * pow( facing, 5.0 );
+		shaded += texture2D( tMirror, vUv ).rgb * mirror * response;
 	}
 	gl_FragColor = vec4( brokenPixel( shaded ) ? color.rgb : shaded, 1.0 );
 }`,
@@ -243,11 +325,16 @@ void main() {
 
 export const mirrorRangeOf = (mirror: number): number => MIRROR_DRY_REACH + (MIRROR_REACH - MIRROR_DRY_REACH) * MathUtils.smoothstep(mirror, MIRROR_WET.from, MIRROR_WET.to);
 
+export const edgeShareOf = (turnedDegrees: number): number => MathUtils.smoothstep(1 - Math.cos(MathUtils.degToRad(turnedDegrees)), BEVEL_TURN.from, BEVEL_TURN.to);
+
 export const pixelsPerUnitAt = (projectionScaleY: number, heightPixels: number): number => (projectionScaleY * heightPixels) / 2;
 
 export class HdPass extends Pass {
   private readonly occlusionTarget = new WebGLRenderTarget(1, 1, { type: UnsignedByteType, depthBuffer: false });
   private readonly occlusion = new ShaderMaterial({ ...OCCLUSION_SHADER, uniforms: UniformsUtils.clone(OCCLUSION_SHADER.uniforms), blending: NoBlending, depthTest: false, depthWrite: false });
+  private readonly mirrorTargets = [0, 1].map(() => new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false })) as [WebGLRenderTarget, WebGLRenderTarget];
+  private readonly mirror = new ShaderMaterial({ ...MIRROR_SHADER, uniforms: UniformsUtils.clone(MIRROR_SHADER.uniforms), blending: NoBlending, depthTest: false, depthWrite: false });
+  private readonly soften = new ShaderMaterial({ ...SOFTEN_SHADER, uniforms: UniformsUtils.clone(SOFTEN_SHADER.uniforms), blending: NoBlending, depthTest: false, depthWrite: false });
   private readonly composite = new ShaderMaterial({ ...COMPOSITE_SHADER, uniforms: UniformsUtils.clone(COMPOSITE_SHADER.uniforms), blending: NoBlending, depthTest: false, depthWrite: false });
   private readonly copy = new ShaderMaterial({ ...CopyShader, uniforms: UniformsUtils.clone(CopyShader.uniforms), blending: NoBlending, depthTest: false, depthWrite: false });
   private readonly quad = new FullScreenQuad(this.occlusion);
@@ -270,7 +357,8 @@ export class HdPass extends Pass {
   override setSize(width: number, height: number): void {
     this.height = Math.max(1, height);
     this.occlusionTarget.setSize(Math.max(1, width), Math.max(1, height));
-    for (const material of [this.occlusion, this.composite]) material.uniforms.texel!.value.set(1 / Math.max(1, width), 1 / Math.max(1, height));
+    for (const target of this.mirrorTargets) target.setSize(Math.max(1, Math.round(width * MIRROR_SCALE)), Math.max(1, Math.round(height * MIRROR_SCALE)));
+    for (const material of this.measured) material.uniforms.texel!.value.set(1 / Math.max(1, width), 1 / Math.max(1, height));
   }
 
   override render(renderer: WebGLRenderer, writeBuffer: WebGLRenderTarget, readBuffer: WebGLRenderTarget): void {
@@ -283,16 +371,29 @@ export class HdPass extends Pass {
     }
     const projection = this.camera.projectionMatrix.elements[5] ?? 1;
     const pixelsPerUnit = pixelsPerUnitAt(projection, this.height);
-    for (const material of [this.occlusion, this.composite]) {
+    for (const material of this.measured) {
       material.uniforms.tDepth!.value = depth;
       material.uniforms.projectionInverse!.value.copy(this.camera.projectionMatrixInverse);
       material.uniforms.pixelsPerUnit!.value = pixelsPerUnit;
     }
-    this.composite.uniforms.projection!.value.copy(this.camera.projectionMatrix);
     this.draw(renderer, this.occlusion, this.occlusionTarget);
+    const [traced, smeared] = this.mirrorTargets;
+    this.mirror.uniforms.projection!.value.copy(this.camera.projectionMatrix);
+    this.mirror.uniforms.tDiffuse!.value = readBuffer.texture;
+    this.draw(renderer, this.mirror, traced);
+    for (const [from, to, x, y] of [[traced, smeared, 1, 0], [smeared, traced, 0, 1]] as const) {
+      this.soften.uniforms.tMirror!.value = from.texture;
+      this.soften.uniforms.along!.value.set(x, y);
+      this.draw(renderer, this.soften, to);
+    }
+    this.composite.uniforms.tMirror!.value = traced.texture;
     this.composite.uniforms.tDiffuse!.value = readBuffer.texture;
     this.composite.uniforms.tOcclusion!.value = this.occlusionTarget.texture;
     this.draw(renderer, this.composite, target);
+  }
+
+  private get measured(): readonly ShaderMaterial[] {
+    return [this.occlusion, this.mirror, this.soften, this.composite];
   }
 
   private draw(renderer: WebGLRenderer, material: ShaderMaterial, target: WebGLRenderTarget | null): void {
@@ -303,8 +404,8 @@ export class HdPass extends Pass {
 
   override dispose(): void {
     this.occlusionTarget.dispose();
-    this.occlusion.dispose();
-    this.composite.dispose();
+    for (const target of this.mirrorTargets) target.dispose();
+    for (const material of this.measured) material.dispose();
     this.copy.dispose();
     this.quad.dispose();
   }

@@ -2,6 +2,7 @@ import { Bone, BufferAttribute, type BufferGeometry, Group, Matrix4, Skeleton, S
 import { writeMatrices } from '../../lowpoly/pose.ts';
 import { bakeFormShade, meshModel, type MeshLayer } from '../../lowpoly/meshing.ts';
 import type { ModelData } from '../../lowpoly/model.ts';
+import { lineOpenEdges } from '../../lowpoly/seams.ts';
 import { ACTOR_MATERIALS, FLASH_MATERIALS } from './actorMaterials.ts';
 
 const LAYERS: readonly MeshLayer[] = ['solid', 'glow', 'glass'];
@@ -50,7 +51,7 @@ export function skinLayers(model: ModelData, stance: readonly Matrix4[], reach: 
     geometry.setAttribute('skinIndex', new BufferAttribute(joints, 4));
     geometry.setAttribute('skinWeight', new BufferAttribute(weights, 4, true));
     geometry.boundingSphere = reach.clone();
-    return [{ layer, geometry }];
+    return [{ layer, geometry: layer === 'solid' ? lineOpenEdges(geometry) : geometry }];
   });
 }
 

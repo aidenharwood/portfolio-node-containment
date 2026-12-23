@@ -2,7 +2,7 @@ import { Color, DataTexture, MathUtils, NearestFilter, RGBAFormat, ShaderChunk, 
 import { receiveAir } from '../sky/air.ts';
 import { STEP_HEIGHT } from '../world/worldScale.ts';
 import { BROKEN_PIXEL } from './soundPixels.ts';
-import { HD_LAMBERT_DIRECT, HD_SURFACE_DECLARATIONS, HD_SURFACE_MIRROR, HD_SURFACE_SHINE, HD_SURFACE_VERTEX, HD_SURFACE_VERTEX_DECLARATIONS, hdSurfaceDetail } from './hdSurface.ts';
+import { HD_LAMBERT_DIRECT, HD_SURFACE_DECLARATIONS, HD_SURFACE_SHINE, HD_SURFACE_VERTEX, HD_SURFACE_VERTEX_DECLARATIONS, hdSurfaceDetail, hdSurfaceMask } from './hdSurface.ts';
 
 export const FIELD_LIGHT_LIMIT = 96;
 const GRID_CELL = 2;
@@ -333,7 +333,8 @@ vec3 fieldStreak = vec3( 0.0 );
 vec2 fieldGroundHere = fieldGround( vFieldWorld.xz );
 vec3 fieldAlong = normalize( geometryViewDir - geometryNormal * dot( geometryViewDir, geometryNormal ) + vec3( 1e-4 ) );
 float fieldPuddle = step( vFieldWorld.y, fieldGroundHere.y + ${PUDDLE_RISE.toFixed(2)} ) * smoothstep( 0.45, 0.75, fieldNoise( vFieldWorld.xz * 0.9 ) );
-vec3 fieldWetNormal = normalize( geometryNormal + fieldAlong * ( fieldNoise( vFieldWorld.xz * 9.0 ) - 0.5 ) * mix( 0.2, 0.05, fieldPuddle ) );
+vec3 fieldWetBase = ${detailed ? 'fieldHd > 0.0 ? normalize( mix( geometryNormal, normalize( mat3( viewMatrix ) * vFieldNormal ), max( fieldPuddle, fieldCavity ) ) ) : geometryNormal' : 'geometryNormal'};
+vec3 fieldWetNormal = normalize( fieldWetBase + fieldAlong * ( fieldNoise( vFieldWorld.xz * 9.0 ) - 0.5 ) * mix( 0.2, 0.05, fieldPuddle ) );
 float fieldGrainSpan = length( fwidth( vFieldWorld.xz ) );
 if ( ${wetGate} && fieldPuddle > 0.02 ) fieldWetNormal = normalize( fieldWetNormal + fieldRainTilt( vFieldWorld.xz, fieldPuddle * min( fieldWetness, 1.0 ) * fieldGroundHere.x, fieldGrainSpan ) );
 vec3 fieldEyeRay = normalize( geometryPosition );
@@ -422,12 +423,12 @@ if ( fieldGroundFog > 0.0 && vFieldWorld.y < FIELD_FOG_CEILING ) {
 	fieldMist = fieldLow;
 }
 #include <fog_fragment>
-${detailed ? HD_SURFACE_MIRROR : ''}
+${detailed ? hdSurfaceMask(actorFill > 0) : ''}
 ${UNBROKEN_FRAGMENT}`,
       );
     receiveAir(shader);
   };
-  material.customProgramCacheKey = () => `field-light-point-${FIELD_LIGHT_LIMIT}-${GRID_CELLS}-lit-${LIT_KNEE}-${LIT_CEILING}-atmosphere-${SKY_MASK_TEXELS}-facing-${FACING_SHADE}-${KEY_FACING.x.toFixed(3)}-${KEY_FACING.y.toFixed(3)}-actor-${actorFill}-volfog${FOG_STEPS}-${FOG_CEILING}-${FOG_THICKNESS}-${FOG_FALLOFF}-${FOG_JITTER}-puddle4-${surface}-streak-${STREAK_ACROSS}-${STREAK_ALONG}-${STREAK_WEIGHT}-air-scatter-${MIST_SCATTER}-hd-sound-rings-rim`;
+  material.customProgramCacheKey = () => `field-light-point-${FIELD_LIGHT_LIMIT}-${GRID_CELLS}-lit-${LIT_KNEE}-${LIT_CEILING}-atmosphere-${SKY_MASK_TEXELS}-facing-${FACING_SHADE}-${KEY_FACING.x.toFixed(3)}-${KEY_FACING.y.toFixed(3)}-actor-${actorFill}-volfog${FOG_STEPS}-${FOG_CEILING}-${FOG_THICKNESS}-${FOG_FALLOFF}-${FOG_JITTER}-puddle4-${surface}-streak-${STREAK_ACROSS}-${STREAK_ALONG}-${STREAK_WEIGHT}-air-scatter-${MIST_SCATTER}-hd-sound-rings-rim-masked-level`;
   return material;
 }
 
