@@ -78,7 +78,7 @@ const hatch = (id: string, name: string, position: typeof CLINIC_DOOR): WorldObj
 
 const SLEEP_CLINIC: readonly WorldObjectDefinition[] = [
   fixture({
-    id: 'c4-clinic', model: 'clinicLift', name: 'C4 ward lift', size: [4, 2], homes: ['medical'], light: large('#c873ff'),
+    id: 'c4-clinic', model: 'wardLift', name: 'C4 ward lift', size: [4, 2], homes: ['medical'], light: large('#c873ff'),
     examine: 'MCorp Somatics buys sleep in eight-hour lots. The lift only ever goes down full.',
     interactions: [
       {

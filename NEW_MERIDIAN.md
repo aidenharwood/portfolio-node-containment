@@ -91,7 +91,7 @@ Shared kitchens ─┴──── The Cut ────────── South 
 
 **The Cut** sells implants without serial numbers. Visit Ro at PIN for a Steady Pin (+2 accuracy) or Jax at LOOP for a Quiet Loop (+2 cognitive ward). Trade with either the dealer or the booth. Each costs 32 scrip. At Engineering 4, use the fabricator opposite the stalls to make either implant from scrap plating, two copper wire and trace dust.
 
-**The Long Blink** opens after Unit Thirteen. Talk to Nell in the C4 lobby. Take the lift down, check Bed 08’s file in Admissions, then carry her last waking memory through Pulse, Voice and Sight. Each transfer gives you 45 seconds. A blackout, an early exit or a disconnect resets the circuit. The emergency lift remains open. Capture a Borrowed Blink alive, seal the bed and return to Nell.
+**The Long Blink** opens after Unit Thirteen. Talk to Nell outside the C4 clinic. Take the lift in its lobby down, check Bed 08’s file in Admissions, then carry her last waking memory through Pulse, Voice and Sight. Each transfer gives you 45 seconds. A blackout, an early exit or a disconnect resets the circuit. The emergency lift remains open. Capture a Borrowed Blink alive, seal the bed and return to Nell.
 
 Clearing C4 opens the linen lift between the clinic and the Cut. The night dispensary stocks Wake Strips, which restore 4 integrity and give +3 cognitive ward for three minutes. You can also synthesise them at Biochemistry 6.
 

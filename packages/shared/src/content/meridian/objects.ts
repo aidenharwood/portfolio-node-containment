@@ -1,4 +1,4 @@
-import type { WorldObjectDefinition } from '../../world/entities.ts';
+import type { WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
 import { active, completed } from '../catalog/dialogueKit.ts';
 import { CONTRACT_SERVICE, EXCHANGE_SERVICE, LOCKER_SERVICE } from '../catalog/services.ts';
 import { fixture, read, trade } from './fixtureKit.ts';
@@ -59,7 +59,7 @@ const BUILDINGS: readonly WorldObjectDefinition[] = [
     interactions: [read('The gauge reads zero. Something knocks on the inside.', 'Check pressure')],
   }),
   fixture({
-    id: 'w1-airlock', model: 'stillwaterLift', name: 'W1 inspection lift', size: [4, 2], homes: ['works'],
+    id: 'w1-airlock', model: 'stillwaterDescent', name: 'W1 inspection lift', size: [4, 2], homes: ['works'],
     examine: 'MCorp Water. An armed lift descends into a containment site the city map omits.',
     light: { color: '#ff2848', radius: 8, intensity: 1.4 },
     interactions: [{ verb: 'Descend into W1', effects: [{ type: 'teleport', districtId: WORKS, position: INTAKE }] }],
@@ -78,6 +78,12 @@ const INSIDE: readonly WorldObjectDefinition[] = [
   fixture({ id: 'watching-eye', model: 'watchingEye', name: 'The C4 eye', size: [4, 1], homes: ['street', 'garden', 'works'], examine: 'It never blinks. The staff take turns to check.', light: { color: '#63ffb0', radius: 7, intensity: 1.1 } }),
   fixture({ id: 'pigeon-loft', model: 'pigeonLoft', name: 'Relay loft', size: [2, 1], homes: ['street', 'garden'], examine: 'Relay pigeons nest here. Each one carries a chip somebody else is looking for.' }),
 ];
+
+const directory = (id: string, model: WorldObjectModel): WorldObjectDefinition => fixture({
+  id, model, name: 'Transit directory',
+  examine: 'The airlock is blinking red.',
+  interactions: [read('West to the Spill. Block 12 · tram north, riverbus south. East bank · W1 north, outfall south.')],
+});
 
 const STREET: readonly WorldObjectDefinition[] = [
   fixture({
@@ -165,11 +171,8 @@ const STREET: readonly WorldObjectDefinition[] = [
   }),
   fixture({ id: 'fl-waste', model: 'effluent', name: 'Biohazard drums', examine: 'MCorp Water. Keep at least five metres away from drinking water.' }),
   fixture({ id: 'fl-gate', model: 'isolationGate', name: 'Quarantine barrier', size: [3, 1], examine: 'Two red bars mean a breach is in progress.' }),
-  fixture({
-    id: 'waypost', model: 'meridianSign', name: 'Transit directory',
-    examine: 'The airlock is blinking red.',
-    interactions: [read('West to the Spill. Block 12 · tram north, riverbus south. East bank · W1 north, outfall south.')],
-  }),
+  directory('waypost', 'meridianSign'),
+  directory('waypost-north', 'meridianSignTurned'),
   fixture({
     id: 'ferry', model: 'meridianPier', name: 'Riverbus · Outfall', size: [3, 2],
     examine: 'An automatic ferry with a strap for every passenger and one extra. It crosses to the Outfall on the east bank.',
@@ -273,4 +276,4 @@ const WORKBENCHES: readonly WorldObjectDefinition[] = [
 
 export const FLOODLINE_OBJECTS: readonly WorldObjectDefinition[] = [...BUILDINGS, ...INSIDE, ...STREET, ...WATERWORKS, ...WORKBENCHES];
 
-export const FLOODLINE_SIGNATURES = ['w1-strip', 'ration-terminal', 'waypost', 'fl-gate'] as const;
+export const FLOODLINE_SIGNATURES = ['w1-strip', 'ration-terminal', 'waypost', 'waypost-north', 'fl-gate'] as const;

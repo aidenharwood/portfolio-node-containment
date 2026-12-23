@@ -32,7 +32,7 @@ function drawBridges({ paint, put, scatter }: Drawing): void {
   for (const y of [20, 43]) {
     paint(43, y, 14, 4, '=');
     for (const x of [44, 49, 55]) scatter('fl-guide', [[x, y], [x, y + 3]]);
-    for (const x of [42, 57]) put('waypost', x, y + 3, 'north');
+    for (const x of [42, 57]) put('waypost-north', x, y + 3, 'north');
   }
   for (const y of [21, 43]) {
     paint(0, y, 6, 3, '=');
