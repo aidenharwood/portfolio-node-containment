@@ -1,7 +1,7 @@
 import type { TileKindId } from '@containment/shared';
-import { PIECE } from '../../lowpoly/wallSet.ts';
+import { DOOR_HEAD, PIECE, WALL_TOP } from '../../lowpoly/wallSet.ts';
 import type { BatchSheet, Turn } from './batchSheet.ts';
-import { buildingSeedAt, FACE_OUT, styleOf, toneOf, type WallOptions } from './buildingWalls.ts';
+import { buildingSeedAt, FACE_OUT, shadeWall, styleOf, toneOf, type WallOptions } from './buildingWalls.ts';
 import { doorwayAt, type Doorway, type DoorwayStyle } from './doorways.ts';
 import { layGate } from './edgePieces.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
@@ -33,6 +33,7 @@ export function layDoorway(into: BatchSheet, layout: OwnedLayout, tx: number, ty
   into.stamp(stampOf(PIECE.soffit), { ...at, turn: turns[0]! });
   into.stamp(stampOf(PIECE.threshold), { ...at, turn: turns[0]! });
   if (outsideOnly) into.stamp(stampOf(PIECE.leaf), { ...at, turn: turns[0]! });
+  shadeWall(into, at, door.alongX ? [true, false, true, false] : [false, true, false, true], outsideOnly ? 0 : DOOR_HEAD, WALL_TOP);
   for (const turn of turns) {
     const [dx, dy] = OUTWARD[SIDES[turn]!];
     const exposure = exposureAt(layout, tx + dx, ty + dy);

@@ -5,9 +5,10 @@ import { spaced } from '../../lowpoly/lettering.ts';
 import { PIECE, roofPitch, SIGN_END, SIGN_LETTER, SIGN_TALL, type RoofFitting, type RoofStyle } from '../../lowpoly/wallSet.ts';
 import { noise3 } from '../surface/tint.ts';
 import type { BatchSheet, Sheeting, StampPlace, Turn } from './batchSheet.ts';
-import { FACE_OUT, SKINS, toneOf } from './buildingWalls.ts';
+import { FACE_OUT, SHADE_INSET, SKINS, toneOf } from './buildingWalls.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import type { RoofBuilding } from './roofs.ts';
+import { NO_SIDE } from './shadowBlocks.ts';
 import { SIGN_LIGHTS, signOf } from './signs.ts';
 import { stampOf } from './stamps.ts';
 import { inkOn, rgbOf } from './surfaceSheet.ts';
@@ -17,6 +18,7 @@ import { ROOF_HUES } from './wallPalette.ts';
 type Spot = readonly [x: number, y: number];
 
 const DECK = 0.05;
+const LID = 0.1;
 const SKIRT_FROM = 0.07;
 const PITCH = { base: 0.1, eave: 0.15, verge: 0.1 } as const;
 const KIT: Readonly<Record<RoofStyle, readonly RoofFitting[]>> = {
@@ -253,6 +255,19 @@ function nameSign(roof: RoofLayer, layout: OwnedLayout): void {
   });
 }
 
+function shadeRoof(roof: RoofLayer): void {
+  const { building, into, region } = roof;
+  const [low, high] = [building.eaves + DECK - LID, building.eaves + DECK - SHADE_INSET];
+  for (let y = region.y; y < region.y + region.height; y++) {
+    for (let x = region.x; x < region.x + region.width; x++) {
+      if (!roof.bare(x, y)) continue;
+      const from = x;
+      while (x + 1 < region.x + region.width && roof.bare(x + 1, y)) x++;
+      into.block([from - 0.5, low, y - 0.5], [x + 0.5, high, y + 0.5], NO_SIDE);
+    }
+  }
+}
+
 export function layRoof(into: BatchSheet, layout: OwnedLayout, building: RoofBuilding, scope: RoofScope): void {
   const roof = new RoofLayer(into, layout, building, scope);
   skirts(roof);
@@ -260,4 +275,5 @@ export function layRoof(into: BatchSheet, layout: OwnedLayout, building: RoofBui
   if (material === 'brick' && !roof.loaded) pitchedRoof(roof);
   else flatRoof(roof, material === 'wall' ? 'corporate' : material === 'cladding' ? 'cladding' : 'blockwork');
   if (!roof.sealed) nameSign(roof, layout);
+  shadeRoof(roof);
 }

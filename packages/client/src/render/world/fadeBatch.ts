@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, Group } from 'three';
 import { layeredObject, setFaded, type SurfaceLayer, type LayeredOptions } from '../surface/materials.ts';
 import { mergeGeometries } from '../surface/mergeGeometry.ts';
 import type { MeshLayers } from '../surface/meshLayers.ts';
+import { shadowCaster } from './shadowBlocks.ts';
 
 export interface IndexRange {
   readonly start: number;
@@ -16,6 +17,7 @@ export interface BatchLayer {
 export interface BatchParts {
   readonly count: number;
   readonly layers: Readonly<Record<SurfaceLayer, BatchLayer | null>>;
+  readonly shade: BatchLayer | null;
 }
 
 function mergeLayer(geometries: readonly (BufferGeometry | null)[]): BatchLayer | null {
@@ -41,6 +43,7 @@ export function mergeBatch(pieces: readonly MeshLayers[]): BatchParts {
       emissive: mergeLayer(pieces.map((piece) => piece.emissive)),
       glass: mergeLayer(pieces.map((piece) => piece.glass)),
     },
+    shade: null,
   };
 }
 
@@ -71,10 +74,11 @@ export class FadeBatch {
     this.hidden = Array.from({ length: parts.count }, () => false);
     this.fadedGroups = Array.from({ length: parts.count }, () => null);
     const { solid, emissive, glass } = parts.layers;
-    for (const layer of [solid, emissive, glass]) {
+    for (const layer of [solid, emissive, glass, parts.shade]) {
       if (layer?.geometry.index) this.layers.push({ geometry: layer.geometry, full: layer.geometry.index.array.slice(), ranges: layer.ranges });
     }
-    if (solid || emissive || glass) this.root.add(layeredObject({ solid: solid?.geometry ?? null, emissive: emissive?.geometry ?? null, glass: glass?.geometry ?? null }, options));
+    if (solid || emissive || glass) this.root.add(layeredObject({ solid: solid?.geometry ?? null, emissive: emissive?.geometry ?? null, glass: glass?.geometry ?? null }, parts.shade ? { ...options, castShadow: false } : options));
+    if (parts.shade) this.root.add(shadowCaster(parts.shade));
   }
 
   get size(): number {

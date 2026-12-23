@@ -1,8 +1,9 @@
 import { isBuildingWall, type TileKindId, type WallMaterialId } from '@containment/shared';
-import { PIECE } from '../../lowpoly/wallSet.ts';
+import { DOOR_HEAD, PIECE, WALL_TOP } from '../../lowpoly/wallSet.ts';
 import type { BatchSheet, Turn } from './batchSheet.ts';
-import { buildingSeedAt, FACE_OUT, styleOf, toneOf, type WallOptions } from './buildingWalls.ts';
+import { buildingSeedAt, FACE_OUT, shadeWall, styleOf, toneOf, type WallOptions } from './buildingWalls.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
+import type { OpenSides } from './shadowBlocks.ts';
 import { stampOf } from './stamps.ts';
 import { exposureAt, OUTWARD, SIDES } from './wallFaces.ts';
 import { STEP_HEIGHT } from './worldScale.ts';
@@ -33,6 +34,7 @@ export function layGlass(into: BatchSheet, layout: OwnedLayout, tx: number, ty: 
   into.stamp(stampOf(PIECE.soffit), { ...at, turn: joins[0] ? 0 : 1 });
   if (!straight || (joins[0] ? tx : ty) % POST_EVERY === 0) into.stamp(stampOf(PIECE.screenPost), { ...at, turn: joins[0] ? 0 : 1 });
   for (const [turn] of ARMS) if (joins[turn]) into.stamp(stampOf(PIECE.screenArm), { ...at, turn });
+  shadeWall(into, at, SIDES.map((side) => !holds(layout.tileAt({ x: tx + OUTWARD[side][0], y: ty + OUTWARD[side][1] }))) as unknown as OpenSides, outsideOnly ? 0 : DOOR_HEAD, WALL_TOP);
   const material = frameAt(layout, tx, ty);
   const seed = buildingSeedAt(layout, tx, ty);
   SIDES.forEach((side, index) => {
