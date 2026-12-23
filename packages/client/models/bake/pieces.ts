@@ -76,8 +76,10 @@ const flips = [false, true] as const;
 
 const street = (): Named[] => [
   ...STREET_MATERIALS.flatMap((material): Named[] => [
-    ...[null, ALONE].map((window): Named => [PIECE.shell(material, window), (b) => STREET_SHELLS[material](b, window ? openingOf(material === 'cladding' ? 'shop' : 'hab', window) : null)]),
-    ...(material === 'cladding' ? [] : HAB_WINDOWS.flatMap((name) => awake.map((lit): Named => [PIECE.habWindow(material, name, lit), (b) => HAB_WINDOW_BUILDS[name](b, material === 'brick' ? DARK : SOFT, lit)]))),
+    [PIECE.shell(material, null), (b) => STREET_SHELLS[material](b, null)],
+    [PIECE.shell(material, ALONE, 'home'), (b) => STREET_SHELLS[material](b, openingOf('hab', ALONE))],
+    [PIECE.shell(material, ALONE, 'trade'), (b) => STREET_SHELLS[material](b, openingOf('shop', ALONE))],
+    ...HAB_WINDOWS.flatMap((name) => awake.map((lit): Named => [PIECE.habWindow(material, name, lit), (b) => HAB_WINDOW_BUILDS[name](b, material === 'brick' ? DARK : SOFT, lit)])),
   ]),
   ...SHOP_WINDOWS.flatMap((name) => awake.map((lit): Named => [PIECE.shopWindow(name, lit), (b) => SHOP_WINDOW_BUILDS[name](b, lit)])),
   ...BLANKS.map((name): Named => [PIECE.blank(name), BLANK_BUILDS[name]]),

@@ -1,4 +1,5 @@
 import type { TileLayout, TilePoint, TileRect, WorldObjectModel } from '@containment/shared';
+import type { RoomUse } from '../../lowpoly/wallSet.ts';
 
 export interface Fitting {
   readonly model: WorldObjectModel;
@@ -18,6 +19,7 @@ export interface Place {
 export interface OwnedLayout extends TileLayout {
   readonly places?: readonly Place[];
   readonly interiorAt?: (point: TilePoint) => boolean;
+  readonly useAt?: (point: TilePoint) => RoomUse | null;
   readonly stillwater?: boolean;
   readonly clinic?: boolean;
   readonly floodline?: boolean;

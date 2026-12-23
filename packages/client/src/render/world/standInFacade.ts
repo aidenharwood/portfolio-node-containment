@@ -19,7 +19,7 @@ export interface FacadeSpot {
 
 export const FACADE_ROWS = 24;
 const STRIP = { low: 10, high: 18 } as const;
-const BAYS: Readonly<Record<Exclude<WallMaterialId, 'wall'>, readonly [low: number, high: number]>> = { cladding: [7, 17], blockwork: [8, 16], brick: [8, 16] };
+const BAYS: Readonly<Record<Exclude<WallMaterialId, 'wall'>, readonly [low: number, high: number]>> = { cladding: [8, 16], blockwork: [8, 16], brick: [8, 16] };
 const BAND = [8, 9] as const;
 const NEON = [20, 21] as const;
 const PANE_DIM = 0.5;

@@ -1,11 +1,12 @@
 import { isBuildingWall, type TileKindId, type WallMaterialId } from '@containment/shared';
 import { SURFACE_MEAN, TEXTURE } from '../../lowpoly/textureIds.ts';
-import { ALONE, FACE_INSET, PIECE, TRAY_DROP, WALL_TOP, type OpeningName, type ParapetStyle, type WallStyle, type WindowRun } from '../../lowpoly/wallSet.ts';
+import { ALONE, FACE_INSET, PIECE, TRAY_DROP, WALL_TOP, type OpeningName, type ParapetStyle, type RoomUse, type WallStyle, type WindowRun } from '../../lowpoly/wallSet.ts';
 import { noise3 } from '../surface/tint.ts';
 import type { BatchSheet, StampPlace, Turn } from './batchSheet.ts';
 import { zoneAccent } from './cityGround.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import { roofPlanOf } from './roofs.ts';
+import { useThrough } from './roomUse.ts';
 import type { OpenSides } from './shadowBlocks.ts';
 import { behindSign } from './signs.ts';
 import { stampOf } from './stamps.ts';
@@ -90,7 +91,7 @@ export function windowAt(layout: OwnedLayout, tx: number, ty: number, side: Side
   return { left: joins(-1), right: joins(1) };
 }
 
-const openingIn = (material: WallMaterialId): OpeningName => (material === 'wall' ? 'ribbon' : material === 'cladding' ? 'shop' : 'hab');
+const openingIn = (material: WallMaterialId, use: RoomUse): OpeningName => (material === 'wall' ? 'ribbon' : use === 'trade' ? 'shop' : 'hab');
 
 function layersOf({ layout, material, style, side, tx, ty, topmost, hollow }: FaceSpot): FaceLayer[] {
   const storey = layout.storey ?? 0;
@@ -107,10 +108,10 @@ function layersOf({ layout, material, style, side, tx, ty, topmost, hollow }: Fa
       return worksFace(style, { along, pick, detail, window, accent: zoneAccent(style === 'clinic', tx, ty) });
     case 'home':
     case 'shop':
-      return roomFace(style, { pick, detail, opening: window && openingIn(material) });
+      return roomFace(style, { pick, detail, opening: window && openingIn(material, useThrough(layout, tx, ty, side)) });
     default: {
       const neon = topmost ? rooflineNeonGlow(material, tx, ty, side) : null;
-      const spot = { pick, detail, window, hollow, glow: litWindowGlow(material, tx, ty, side, storey), neon, aloft: storey > 0, bare: behindSign(layout, tx, ty, side) };
+      const spot = { pick, detail, window, hollow, glow: litWindowGlow(material, tx, ty, side, storey), neon, aloft: storey > 0, bare: behindSign(layout, tx, ty, side), use: useThrough(layout, tx, ty, side) };
       return style === 'corporate' ? corporateFace(spot) : streetFace(style, spot);
     }
   }

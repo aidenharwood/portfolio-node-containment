@@ -3,7 +3,7 @@ import type { ModelBuilder, Paint } from '../kit/builder.ts';
 import { colourOf } from '../../src/lowpoly/colour.ts';
 import { glyphCells, KANA } from '../kit/glyphs.ts';
 import { decal, patch, pipe, slab, slabLook, type Finish, type Outline } from '../kit/hardware.ts';
-import { cooler, cuboid, DARK, floor, LIFT, of, outlined, pane, SOFT, south, STEEL, under, type Pair } from '../kit/scenery.ts';
+import { cooler, cuboid, DARK, floor, LIFT, of, outlined, pane, SOFT, south, STEEL, under, type Hue, type Pair } from '../kit/scenery.ts';
 import { mark, script } from '../kit/signage.ts';
 import { ink, SHINE, type Opening } from './face.ts';
 
@@ -230,14 +230,51 @@ export const SHOP_WINDOW_BUILDS: Readonly<Record<(typeof SHOP_WINDOWS)[number], 
   },
 };
 
-const hab = (b: ModelBuilder, look: Finish, awake: boolean, trim: LightTrim = 'cuts'): Opening => {
+const hab = (b: ModelBuilder, look: Finish, awake: boolean, trim: LightTrim | 'none' = 'cuts'): Opening => {
   const opening = openingOf('hab');
-  housing(b, opening, { look, width: 0.1, out: 0.09, trim, light: awake ? SHINE : of('graphiteLight') });
+  housing(b, opening, { look, width: 0.1, out: 0.09, ...(trim === 'none' ? {} : { trim }), light: awake ? SHINE : of('graphiteLight') });
   glaze(b, opening, { awake });
   return opening;
 };
 
+const CLOTH_AT = PANE_AT - 0.1;
+
+function braced(b: ModelBuilder, { from, to, sill, head }: Opening, look: Finish): void {
+  const vent = head - 0.27;
+  slab(b, [from, vent - 0.016, PANE_AT], [to, vent + 0.016, PANE_AT + 0.05], 0, slabLook(look, { back: null }));
+  slab(b, [to - 0.21, sill, PANE_AT], [to - 0.182, vent, PANE_AT + 0.05], 0, slabLook(look, { back: null }));
+  slab(b, [to - 0.17, (sill + head) / 2 - 0.12, PANE_AT], [to - 0.13, (sill + head) / 2 + 0.04, PANE_AT + 0.07], 0, slabLook(STEEL, { back: null }));
+}
+
+function drapes(b: ModelBuilder, { from, to, sill, head }: Opening, share: number, light: Hue, dark: Hue): void {
+  const [folds, wide] = [3, (to - from) * share];
+  for (const [edge, way] of [[from, 1], [to, -1]] as const) {
+    for (let fold = 0; fold < folds; fold++) {
+      const [near, far] = [edge + (way * wide * fold) / folds, edge + (way * wide * (fold + 1)) / folds];
+      b.lined(flat(of(dark)), () => b.facet([[near, sill, CLOTH_AT], [far, sill, CLOTH_AT - 0.03], [far, head, CLOTH_AT - 0.03], [near, head, CLOTH_AT]], [0, 0, 1], flat(of(fold % 2 ? dark : light))));
+    }
+  }
+}
+
 export const HAB_WINDOW_BUILDS: Readonly<Record<(typeof HAB_WINDOWS)[number], (b: ModelBuilder, look: Finish, awake: boolean) => void>> = {
+  plain: (b, look, awake) => braced(b, hab(b, look, awake, 'none'), look),
+  blind: (b, look, awake) => {
+    const opening = hab(b, look, awake, 'none');
+    const { from, to, head } = opening;
+    b.lined(flat(of('barkDeep')), () => b.facet([[from, 1.5, CLOTH_AT], [to, 1.5, CLOTH_AT], [to, head, CLOTH_AT], [from, head, CLOTH_AT]], [0, 0, 1], flat(of(awake ? 'cream' : 'strawDeep'))));
+    slab(b, [from, 1.47, CLOTH_AT - 0.01], [to, 1.51, CLOTH_AT + 0.015], 0, slabLook(look, { back: null }));
+    braced(b, opening, look);
+  },
+  curtain: (b, look, awake) => {
+    const opening = hab(b, look, awake, 'none');
+    drapes(b, opening, awake ? 0.3 : 0.5, awake ? 'rose' : 'plum', awake ? 'crimson' : 'plumDeep');
+    braced(b, opening, look);
+  },
+  slats: (b, look, awake) => {
+    const { from, to, sill, head } = hab(b, look, awake, 'none');
+    for (let y = sill + 0.05; y < head - 0.03; y += 0.1) slab(b, [from, y, CLOTH_AT - 0.02], [to, y + 0.052, CLOTH_AT + 0.01], 0, slabLook(awake ? SOFT : DARK));
+    for (const x of [-0.2, 0.2]) slab(b, [x - 0.006, sill, CLOTH_AT + 0.01], [x + 0.006, head, CLOTH_AT + 0.016], 0, of('enamelDark'));
+  },
   hood: (b, look, awake) => {
     const opening = hab(b, look, awake, 'sill');
     hood(b, opening, DARK, 0.2, awake ? SHINE : null);
@@ -337,6 +374,20 @@ const SCENE_BUILDS: Readonly<Record<(typeof SCENES)[number], Build>> = {
     box(b, [-0.7, 0.02, BACK + 0.1], [0.24, 0.44, BACK + 0.62], SHADE!, MIDDLE);
     box(b, [-0.7, 0.44, BACK + 0.06], [0.24, 0.86, BACK + 0.24], DIM!, MIDDLE);
     box(b, [0.52, 0.3, BACK + 0.06], [0.58, 2.1, BACK + 0.12], WARM, WARM);
+  },
+  bedroom: (b) => {
+    box(b, [-0.84, 0.02, BACK + 0.06], [0.2, 0.5, BACK + 0.9], NEAR!, MIDDLE);
+    box(b, [-0.84, 0.5, BACK + 0.06], [-0.76, 1.02, BACK + 0.9], SHADE!, DIM);
+    box(b, [-0.72, 0.5, BACK + 0.14], [-0.36, 0.62, BACK + 0.82], BRIGHT!, BRIGHT);
+    box(b, [0.42, 0.02, BACK + 0.06], [0.84, 0.62, BACK + 0.42], SHADE!, DIM);
+    box(b, [0.54, 0.62, BACK + 0.16], [0.72, 0.98, BACK + 0.32], WARM, WARM);
+    box(b, [0.08, 1.24, BACK + 0.02], [0.5, 1.7, BACK + 0.05], DIM!, SHADE);
+  },
+  desk: (b) => {
+    box(b, [-0.8, 0.62, BACK + 0.1], [0.5, 0.7, BACK + 0.66], NEAR!, DIM);
+    box(b, [-0.36, 0.76, BACK + 0.2], [0.14, 1.12, BACK + 0.26], BRIGHT!, SHADE);
+    box(b, [-0.66, 0.7, BACK + 0.2], [-0.56, 1.2, BACK + 0.3], WARM, WARM);
+    box(b, [0.58, 0.02, BACK + 0.06], [0.86, 1.5, BACK + 0.5], SHADE!, DIM);
   },
 };
 

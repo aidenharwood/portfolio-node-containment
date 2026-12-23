@@ -36,9 +36,13 @@ export interface WindowRun {
 export const ALONE: WindowRun = { left: false, right: false };
 export const WINDOW_RUNS: readonly WindowRun[] = [ALONE, { left: true, right: false }, { left: false, right: true }, { left: true, right: true }];
 
-export const SCENES = ['screens', 'racks', 'pod', 'bar', 'tank', 'lounge'] as const;
+export const ROOM_USES = ['trade', 'home', 'work'] as const;
+export type RoomUse = (typeof ROOM_USES)[number];
+
+export const SCENES = ['screens', 'racks', 'pod', 'bar', 'tank', 'lounge', 'bedroom', 'desk'] as const;
 export const SHOP_WINDOWS = ['goods', 'hologram', 'advert', 'tubes', 'shutter', 'open'] as const;
-export const HAB_WINDOWS = ['hood', 'louvre', 'frost', 'growing', 'cooler', 'caged'] as const;
+export const HAB_WINDOWS = ['plain', 'blind', 'curtain', 'slats', 'hood', 'louvre', 'frost', 'growing', 'cooler', 'caged'] as const;
+export type HabWindow = (typeof HAB_WINDOWS)[number];
 
 export const BLANKS = ['cooler', 'conduit', 'vent', 'poster', 'drain', 'number', 'tag', 'column', 'terminal', 'ivy'] as const;
 export type Blank = (typeof BLANKS)[number];
@@ -80,7 +84,7 @@ const runOf = (window: WindowRun | null): string => (window ? ` ${window.left ? 
 const waking = (awake: boolean): string => (awake ? 'lit' : 'dark');
 
 export const PIECE = {
-  shell: (style: WallStyle, window: WindowRun | null) => `${style} wall${runOf(window)}`,
+  shell: (style: WallStyle, window: WindowRun | null, use?: RoomUse) => `${style} wall${runOf(window)}${window && use === 'trade' ? ' shopfront' : ''}`,
   roomShell: (style: 'home' | 'shop', opening: OpeningName | null) => `${style} wall${opening ? ` ${opening}` : ''}`,
   shopWindow: (name: string, awake: boolean) => `shop window ${name} ${waking(awake)}`,
   habWindow: (material: StreetMaterial, name: string, awake: boolean) => `hab window ${material} ${name} ${waking(awake)}`,

@@ -16,6 +16,7 @@ import { GroundBuilder } from './groundMesh.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import { layRoof } from './roofMesh.ts';
 import { roofPlanOf, storeysOver } from './roofs.ts';
+import { roomUses } from './roomUse.ts';
 import { layShell, shellPlanOf } from './storeyShells.ts';
 
 export const STRIP_ROWS = 2;
@@ -135,16 +136,16 @@ export function interiorMaskOf(layout: TileLayout): (point: TilePoint) => boolea
   };
 }
 
-type LayoutContent = Pick<GameContent, 'levels' | 'worldObjects'>;
+type LayoutContent = Pick<GameContent, 'levels' | 'worldObjects' | 'districts' | 'npcs'>;
 
 const OWNED = new WeakMap<TileLayout, { readonly definition: ResolvedLevel; readonly owned: OwnedLayout }>();
 
-function describeLayout(definition: ResolvedLevel, layout: TileLayout): OwnedLayout {
+function describeLayout(definition: ResolvedLevel, layout: TileLayout, content: LayoutContent): OwnedLayout {
   const { id, depth } = definition.definition;
   const plain: OwnedLayout = { width: layout.width, height: layout.height, tileAt: (point) => layout.tileAt(point), heightAt: (point) => layout.heightAt(point) };
   if (id === 'stillwater' || id === 'c4-sleep') return { ...plain, stillwater: true, clinic: id === 'c4-sleep' };
   if (depth < 0) return plain;
-  return { ...plain, floodline: streetLevelOf(definition) === 'floodline', interiorAt: interiorMaskOf(layout), places: definition.areas };
+  return { ...plain, floodline: streetLevelOf(definition) === 'floodline', interiorAt: interiorMaskOf(layout), places: definition.areas, useAt: roomUses(definition, content) };
 }
 
 function onceAsked<K extends keyof OwnedLayout>(layout: OwnedLayout, key: K, make: () => OwnedLayout[K]): void {
@@ -189,7 +190,7 @@ function stacked(definition: ResolvedLevel, layout: OwnedLayout, content: Layout
 export function ownedLayoutOf(definition: ResolvedLevel, layout: TileLayout, content: LayoutContent = GAME_CONTENT): OwnedLayout {
   const known = OWNED.get(layout);
   if (known?.definition === definition) return known.owned;
-  const owned = stacked(definition, describeLayout(definition, layout), content);
+  const owned = stacked(definition, describeLayout(definition, layout, content), content);
   OWNED.set(layout, { definition, owned });
   return owned;
 }
