@@ -103,7 +103,7 @@ test('residents complete every stop and come back, even past the edge of a spect
   const {h} = visit(false);
   const level = h.gameplay.world.levelOf(h.player);
   const residents = [...level.npcs.values()].filter(n => n.definition.route?.length);
-  assert.equal(residents.length,3);
+  assert.equal(residents.length,4);
   for (const npc of residents) {
     for (const target of [...npc.definition.route!, npc.home]) {
       assert.ok(level.grid.isWalkable(target), npc.definition.name+' has a blocked stop');

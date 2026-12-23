@@ -1263,15 +1263,16 @@
     { "room": "bank", "name": "Outfall", "safe": false },
     { "room": "quay", "name": "Outfall Quay", "safe": true },
     { "room": "rinse-row", "name": "Rinse Row", "safe": true },
-    { "room": "pier", "name": "Riverbus", "safe": true },
+    { "room": "pier", "name": "Rinse Row Pier", "safe": true },
     { "room": "tram-terminal", "name": "Floodline Station", "safe": true }
   ],
   "anchors": {
-    "start": { "x": 26, "y": 44 },
+    "start": { "x": 28, "y": 74 },
+    "recovery": { "x": 26, "y": 44 },
     "arrival": { "x": 71, "y": 21 },
     "tramPlatform": { "x": 25, "y": 10 }
   },
-  "recovery": { "districtId": "floodline", "anchor": "start" },
+  "recovery": { "districtId": "floodline", "anchor": "recovery" },
   "objects": [
     { "id": "floodline-fl-guide-44-20", "object": "fl-guide", "at": { "x": 44, "y": 20 } },
     { "id": "floodline-fl-guide-44-23", "object": "fl-guide", "at": { "x": 44, "y": 23 } },
@@ -1308,7 +1309,6 @@
     { "id": "floodline-w1-oven-15-48", "object": "w1-oven", "at": { "x": 15, "y": 48 }, "facing": "north" },
     { "id": "floodline-w1-locker-21-46", "object": "w1-locker", "at": { "x": 21, "y": 46 } },
     { "id": "floodline-w1-orders-23-46", "object": "w1-orders", "at": { "x": 23, "y": 46 } },
-    { "id": "floodline-exchange-post-25-46", "object": "exchange-post", "at": { "x": 25, "y": 46 } },
     { "id": "floodline-w1-culture-30-25", "object": "w1-culture", "at": { "x": 30, "y": 25 } },
     { "id": "floodline-w1-culture-32-25", "object": "w1-culture", "at": { "x": 32, "y": 25 } },
     { "id": "floodline-w1-culture-35-25", "object": "w1-culture", "at": { "x": 35, "y": 25 } },

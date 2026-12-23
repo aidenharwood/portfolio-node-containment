@@ -9,6 +9,7 @@ const grid = createObjectWalkabilityGrid(definition.layout, definition.objects, 
 const zone = { definition, grid };
 const start = definition.spawn;
 const airlock = definition.layout.toLevelPoint('floodline', { x: 71, y: 21 });
+const HOME_LANDING = definition.layout.toLevelPoint('floodline', { x: 21, y: 32 });
 
 test('each sector centre on the Floodline map leads to walkable floor in that sector', () => {
   for (const { id, rect } of definition.areas) {
@@ -69,7 +70,7 @@ test('a walk planned from Level 3 of Block 12 to another building goes down the 
   const roofBar = GAME_CONTENT.levels.get('floodline-3')!.areas.find(({ name }) => name === 'Market House · Roof bar')!.rect;
   const route = new FacilityRoute();
   let floor = floorOf('floodline-3');
-  let from = { x: 85, y: 32 };
+  let from = HOME_LANDING;
   route.pin(floor, from, { x: roofBar.x + Math.floor(roofBar.width / 2), y: roofBar.y + Math.floor(roofBar.height / 2) });
   const floors: string[] = [];
   for (let leg = 0; leg < 8 && route.current(floor, from); leg++) {
@@ -97,7 +98,7 @@ test('a tap on the dimmed street around an upper floor plans the walk down to it
   const level = GAME_CONTENT.levels.get('floodline-3')!;
   const floor = { definition: level, grid: createObjectWalkabilityGrid(level.layout, level.objects, (id) => GAME_CONTENT.worldObjects.get(id)) };
   const route = new FacilityRoute();
-  route.pin(floor, { x: 85, y: 32 }, airlock);
+  route.pin(floor, HOME_LANDING, airlock);
   assert.equal(route.destination?.levelId, 'floodline');
   assert.ok(route.via);
   assert.ok(route.current(zone, start)!.length > 1);

@@ -59,14 +59,15 @@ describe('transit catalog', () => {
 describe('the Night Express', () => {
   const network = GAME_CONTENT.tram;
 
-  test('runs between the Spill and Floodline on sound track', () => {
+  test('runs from the Spill through Central to Floodline on sound track', () => {
     assert.deepEqual([...network.lines.keys()], ['night-express']);
-    assert.deepEqual([...network.stations.values()].map(({ id, levelId }) => [id, levelId]), [['spill-station', 'floodline'], ['floodline-station', 'floodline']]);
-    assert.equal(tramStops(network, 'spill-station', 'floodline-station'), 1);
+    assert.deepEqual([...network.stations.values()].map(({ id, levelId }) => [id, levelId]), [['spill-station', 'floodline'], ['central-station', 'floodline'], ['floodline-station', 'floodline']]);
+    assert.equal(tramStops(network, 'spill-station', 'central-station'), 1);
+    assert.equal(tramStops(network, 'spill-station', 'floodline-station'), 2);
     assert.deepEqual(findTramIssues(GAME_CONTENT), []);
   });
 
-  test('is known to a new arrival at Floodline only, until they walk into the other terminal', () => {
-    assert.deepEqual([...network.stations.keys()].filter((stationId) => isStationKnown(network, stationId, () => false)), ['floodline-station']);
+  test('is known to a new arrival at Central and Floodline, but at the Spill only once they walk into the terminal', () => {
+    assert.deepEqual([...network.stations.keys()].filter((stationId) => isStationKnown(network, stationId, () => false)), ['central-station', 'floodline-station']);
   });
 });

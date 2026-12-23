@@ -65,7 +65,7 @@ test('a returning operative keeps gear and finished quests, starts W1 once and c
     assert.equal(saved.quests['commons-rounds']?.status,'completed');
     assert.equal(saved.quests['s09-dead-air']?.status,'completed');
     const id = GAME_CONTENT.newCharacter.startingQuestId!;
-    assert.equal(saved.quests[id]?.stepId,'landing');
+    assert.equal(saved.quests[id]?.stepId,'wake');
     const location = {levelId:'stillwater',position:GAME_CONTENT.levels.get('stillwater')!.spawn};
     const steps = GAME_CONTENT.quests.get(id)!.steps;
     const partway = {...saved.quests[id]!, stepId:'isolate',stepIndex:steps.findIndex(step=>step.id==='isolate'),objectiveProgress:[1,0]};

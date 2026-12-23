@@ -1,10 +1,10 @@
 # New Meridian
 
-MCorp runs the water, the trams and the agency that decides whether a person exists. In Block 12, twelve flats share a ration scanner. Tonight it recognises thirteen tenants. The last one has your eyes.
+MCorp runs the water, the trams and the agency that decides whether a person exists. You were pulled out of the river tonight with an address sewn into your coat. In Block 12, twelve flats share a ration scanner. It recognises thirteen tenants. The last one has your eyes.
 
 [Play New Meridian](https://containment.aidenharwood.uk/)
 
-![Floodline at street level](docs/visuals/meridian/street.webp)
+![Exchange Square, with the Tally counting one person too many](docs/visuals/meridian/square.webp)
 
 ## A city you can cross on foot
 
@@ -15,12 +15,44 @@ Use the old-school MMO rhythm of walking to work, picking up a rumour, learning 
 * Every facility has a physical entrance, a local symptom, a rule players can learn and a lasting reward on the surface. Keep escape lifts open. Personal seals and shared creatures let two people solve the same case at different times.
 * Use connected streets for adjacent neighbourhoods. Trams shorten long journeys and meet at transfer platforms. Players should be able to name the shops they miss by taking the train.
 
-## Playable now · Floodline
+## Playable now · The way in
 
-The first 96 × 80 district covers two canal banks. Eighteen buildings line its streets. You can walk into every one and go upstairs, and about half have a roof to stand on. Block 12 has twelve flats over a lobby and a laundry. Around it stand a prosthetics lab, a trauma clinic, a market hall, eel and noodle stalls and a disconnected emergency phone. Scrap Row and the contaminated outfall are dangerous. Two bridges keep the direct walk to W1 clear of both. The east bank houses an MCorp water plant with an unlisted floor below it.
+A new operative comes ashore at the end of the **Rinse Row pier**, on the quiet side of Floodline. There is no shop, no board and no crowd. Dew, who cannot speak, writes on his palm: ONE PASSENGER TOO MANY. His sister Mina has dried your coat in the laundry. The name tag in the collar says Block 12, Unit 13, in her stitching, and she has never seen you before.
+
+Nobody can sell you a glass of water until a scanner says you exist, so she sends you up the west road and over the bridge to Exchange Square. The tower there ticks from 412,012 to 412,013 as you step onto the paving, and people look round. Fenn, who keeps the count, rings the block while you find a locker and the exchange. Then the road goes east, to the red eye in Block 12.
+
+| Rinse Row pier | Floodline at street level |
+| --- | --- |
+| ![The pier where you come ashore](docs/visuals/meridian/pier.webp) | ![Block 12 and its scanner](docs/visuals/meridian/street.webp) |
+
+## Playable now · Meridian Central
+
+An island between two canals, crossed by everybody on the way to somewhere else. All four bridges and the Night Express lead here.
 
 ```text
-       Night Express ⇄ The Spill                     W1 · Stillwater Works
+  MCorp Registry ── Central Station ── The Commons
+        │                 │                 │
+ ═ North bridge ══════════╪═════════ North bridge ═
+        │                 │                 │
+ Perl’s Outfitting   EXCHANGE SQUARE   Courier Yard
+ Contract House        The Tally            │
+ ═ South bridge ══════════╪═════════ South bridge ═
+        │                 │                 │
+  Ration Garden       Riverside       The Long Table
+```
+
+**Exchange Square** is the city’s front room, and the one place where players trade with each other. Four exchange desks stand back to back round the foot of the **Tally**, the tower that counts everyone in New Meridian. Lockers fill the corners of the square, contract terminals face each other across it, and the middle is left open for a crowd. Two lit circles on the ground show where the queue ends and the walking starts.
+
+**The Commons** has every workbench under one roof, a minute from the lockers. **Perl’s Outfitting** sells a first set of plate, jacket or coat and buys old kit. **Contract House** is upstairs. Street stalls and a Night Cup line the **Courier Yard**, and the **Long Table** seats sixty and always lays one place extra. Read the big register on the top floor of the **MCorp Registry**, then step out onto the lookout over the square.
+
+Clear W1 and count again. The Tally has settled. The lamp behind the other number is still warm.
+
+## Playable now · Floodline
+
+The 96 × 80 district east of Central covers two canal banks. Eighteen buildings line its streets. You can walk into every one and go upstairs, and about half have a roof to stand on. Block 12 has twelve flats over a lobby and a laundry. Around it stand a prosthetics lab, a trauma clinic, a market hall, eel and noodle stalls and a disconnected emergency phone. Scrap Row and the contaminated outfall are dangerous. Two bridges keep the direct walk to W1 clear of both. The east bank houses an MCorp water plant with an unlisted floor below it.
+
+```text
+       Night Express ⇄ Central ⇄ The Spill           W1 · Stillwater Works
              │                                              Wet Well
       Trauma clinic ──── North bridge ── W1 Headhouse         │
              │          Scrap Row           │        Filters ─┼─ Turbines
@@ -30,7 +62,7 @@ The first 96 × 80 district covers two canal banks. Eighteen buildings line its 
 Rinse Row ─ Riverbus ────────────────── Outfall Quay
 ```
 
-**Unit Thirteen** begins at the red retinal scanner. Follow Dr Nia’s tip to Bo, salvage hardware, fabricate protection, synthesise medicine and prepare a meal with Uma. Learn storage and contracts before crossing the canal. Inside W1, switch weapons, study the riot frames and report to Sol. Isolate both water feeds, capture a Pipe Mimic alive and seal the pressure vessel. Killing a mimic alone leaves the breach open.
+**Unit Thirteen** begins on the pier and turns strange at the red retinal scanner. Follow Dr Nia’s tip to Bo, salvage hardware, fabricate protection, synthesise medicine and prepare a meal with Uma. Read the contracts before crossing the canal. Inside W1, switch weapons, study the riot frames and report to Sol. Isolate both water feeds, capture a Pipe Mimic alive and seal the pressure vessel. Killing a mimic alone leaves the breach open.
 
 Return to Block 12 and run the same scan again. The tenant count changes. Nia unlocks a permanent inspection shuttle between the scanner and the W1 Headhouse, and points at the light above the weld at the top of Block 12.
 
@@ -52,7 +84,7 @@ Return to Block 12 and run the same scan again. The tenant count changes. Nia un
 
 Four cargo launches circle Floodline between the channel markers. The far bank and moving vessels are scenery. The riverbus at the south pier crosses to Outfall Quay.
 
-New Meridian is the only world. Operatives who last stood on the old coast wake at Block 12 with their skills, equipment and finished cases. Anything the city no longer knows is kept on their record. Old `?world=` links all open the city. Its operatives and orders are stored in the `breakwater_characters` and `breakwater_orders` tables. The `characters`, `market_orders` and `kitefall` tables hold saves from two retired worlds; nothing reads them, and no migration drops them.
+New Meridian is the only world. Operatives who last stood on the old coast wake on the Rinse Row pier with their skills, equipment and finished cases. Anything the city no longer knows is kept on their record. Old `?world=` links all open the city. Its operatives and orders are stored in the `breakwater_characters` and `breakwater_orders` tables. The `characters`, `market_orders` and `kitefall` tables hold saves from two retired worlds; nothing reads them, and no migration drops them.
 
 ## Playable now · Above the street
 
@@ -75,10 +107,10 @@ Two of them fight as bosses. **The Knocker** (level 18) walks the roof of Block 
 
 ## Playable now · The Spill
 
-Walk west from Floodline. The north footbridge leads to the watching eye on the roof of the C4 Sleep Clinic. The south bridge leads to the Cut. Ten more buildings stand open here, from the capsules of Pillow House to the workshops of Fixers’ Yard. The Night Express stops behind Pillow Court once you have found the station on foot.
+Walk west from Exchange Square. The north footbridge leads to the watching eye on the roof of the C4 Sleep Clinic. The south bridge leads to the Cut. Ten more buildings stand open here, from the capsules of Pillow House to the workshops of Fixers’ Yard. The Night Express stops behind Pillow Court once you have found the station on foot.
 
 ```text
-        The Spill Station  ⇄  Floodline Station
+        The Spill Station  ⇄  Central  ⇄  Floodline
                  │
 Pillow Court ────┼── C4 Sleep Clinic ──── North bridge
     │            │        │
@@ -100,13 +132,13 @@ Clearing C4 opens the linen lift between the clinic and the Cut. The night dispe
 | District | Walk there for | Facility and containment rule | Lasting reward |
 | --- | --- | --- | --- |
 | Furnace Mile, beyond the outfall | Shift change, drone breaking, rail freight and component foundries | F2 Induction Hall. De-energise a moving machine in the order its workers disappeared | Reopened freight bridge and alloy recipes |
-| Meridian Central | Market exchange, courier routes and a tram interchange | T0 Platform Zero. Identify the extra train from its impossible timetable and seal it empty | Cross-city transfer and lost freight |
+| Under Central Station | A platform missing from the tram map | T0 Platform Zero. Identify the extra train from its impossible timetable and seal it empty | Cross-city transfer and lost freight |
 | Crown Heights | Corporate arcologies, biometric gates and the MCorp registry | A5 Records. Reconcile two versions of a resident before the older one is deleted | Registry access and the source of Unit 13’s lease |
 
 Next, extend the east bank beyond the outfall to Furnace Mile.
 
 ## Building and checking the city
 
-Draw the city in [scripts/meridian](scripts/meridian/floodline.ts) and run `node scripts/meridian/write.ts` to write its layouts. The [places](packages/shared/src/content/meridian/places.ts) own the levels and arrivals. The [objects](packages/shared/src/content/meridian/objects.ts) and [people](packages/shared/src/content/meridian/people.ts) lead into the [cases](packages/shared/src/content/meridian/quests/unitThirteen.ts). Buildings are [drawn floor by floor](scripts/meridian/blockTwelve.ts) as pictures made of letters. The [street models](packages/client/models/props/streetside.ts) and [ground](packages/client/src/render/world/cityGround.ts) give the city its look. Follow the [world design guide](WORLD_DESIGN.md).
+Draw the city in [scripts/meridian](scripts/meridian/floodline.ts) and run `node scripts/meridian/write.ts` to write its layouts. The [square](scripts/meridian/central.ts) has a file of its own. The [places](packages/shared/src/content/meridian/places.ts) own the levels and arrivals. The [objects](packages/shared/src/content/meridian/objects.ts) and [people](packages/shared/src/content/meridian/people.ts) lead into the [cases](packages/shared/src/content/meridian/quests/unitThirteen.ts). Buildings are [drawn floor by floor](scripts/meridian/blockTwelve.ts) as pictures made of letters. The [street models](packages/client/models/props/streetside.ts) and [ground](packages/client/src/render/world/cityGround.ts) give the city its look. Follow the [world design guide](WORLD_DESIGN.md).
 
-Run `node --test packages/server/test/{meridian,meridianMarket,rinseRow,spill,blockTwelve}.test.ts` for the empty-pack case, the tram round trip and the climb through Block 12. Check early entry, defeat, reconnects, repeat visits and a second operative’s independent seal. On a phone, check scanner selection, map pins and the W1 entrance at default zoom.
+Run `node --test packages/server/test/{meridian,meridianMarket,rinseRow,spill,blockTwelve}.test.ts` for the empty-pack case from the pier, the tram round trip and the climb through Block 12. Check early entry, defeat, reconnects, repeat visits and a second operative’s independent seal. On a phone, check scanner selection, map pins and the W1 entrance at default zoom.

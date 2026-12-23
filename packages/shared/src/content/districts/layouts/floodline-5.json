@@ -198,7 +198,7 @@
     { "room": "quayside-51", "name": "Quayside · Roof", "safe": false }
   ],
   "anchors": {},
-  "recovery": { "districtId": "floodline", "anchor": "start" },
+  "recovery": { "districtId": "floodline", "anchor": "recovery" },
   "objects": [
     { "id": "floodline-5-stairs-down-15-31", "object": "stairs-down", "at": { "x": 15, "y": 31 }, "facing": "east" },
     { "id": "floodline-5-overgrown-planter-15-26", "object": "overgrown-planter", "at": { "x": 15, "y": 26 } },

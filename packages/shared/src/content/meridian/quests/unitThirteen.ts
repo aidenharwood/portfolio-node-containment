@@ -3,8 +3,8 @@ import { studiedFlag } from '../../../combat/study.ts';
 import type { DialogueDefinition } from '../../../dialogue/dialogue.ts';
 import type { QuestDefinition, QuestStepDefinition } from '../../../quests/questDefinition.ts';
 import type { GameEffect } from '../../../rules/effects.ts';
-import { active, say } from '../../catalog/dialogueKit.ts';
-import { UNIT_THIRTEEN } from '../places.ts';
+import { active, completed, say } from '../../catalog/dialogueKit.ts';
+import { CENTRAL, EXCHANGE_SQUARE, UNIT_THIRTEEN } from '../places.ts';
 
 const ARMOUR_NOTES = 'w1:armour-notes';
 
@@ -25,13 +25,32 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
   id: UNIT_THIRTEEN,
   name: 'Unit Thirteen',
   category: 'tutorial',
-  stepsAddedBeforeStepIds: 0,
-  summary: 'An extra tenant in Block 12 is using your identity. Follow the water main to MCorp’s underground containment site.',
+  stepsAddedBeforeStepIds: 5,
+  summary: 'You came ashore at Rinse Row with somebody’s address sewn into your coat. Block 12 already has a tenant with your eyes. Follow the water main to MCorp’s underground containment site.',
   steps: [
+    talk('wake', 'deckhand-dew', 'Talk to the deckhand', 'Talk to the deckhand beside you on the Rinse Row pier.', 'Click Dew to walk over and talk. Drag to turn. Right-click for options.'),
+    talk('coat', 'washer-mina', 'Collect your coat', 'Collect your coat from Mina in the laundry, at the west end of Rinse Row.', 'Go west past the apron rails. Open Map beside the minimap to plan a route.', [issue('day-old-loaf')]),
+    {
+      id: 'square',
+      journal: 'Follow the west road north and cross the bridge to Exchange Square.',
+      fieldNote: 'Look for the tower with the lit rings. The whole city trades, banks and picks up work round its foot. Trams stop just north of it.',
+      objectives: [{ type: 'enterArea', districtId: CENTRAL, areaId: EXCHANGE_SQUARE, label: 'Walk to Exchange Square' }],
+      onComplete: [{ type: 'notify', text: 'The tower ticks as you step onto the square. 412,012. 412,013. 412,012. Several people look round.' }],
+    },
+    talk('count', 'counter-fenn', 'Ask Fenn about the count', 'Ask Fenn about the count at the foot of the Tally.', 'The Tally is the tower in the middle of the square. Fenn keeps it.'),
+    {
+      id: 'bearings',
+      journal: 'Open a locker and look over the exchange while Fenn rings Block 12.',
+      fieldNote: 'Every locker in the city opens onto the same shelves. The exchange trades with other players, even while you are away. Workbenches are north-east in the Commons.',
+      objectives: [
+        { type: 'interactWith', objectId: 'w1-locker', label: 'Open a locker' },
+        { type: 'interactWith', objectId: 'exchange-desk', label: 'Look over the exchange' },
+      ],
+    },
     {
       id: 'landing',
-      journal: 'Scan your ID at the red eye in Block 12.',
-      fieldNote: 'Click the red eye to walk over and scan. Drag to turn. Right-click for options.',
+      journal: 'Cross the east bridge to Floodline and scan in at the red eye in Block 12.',
+      fieldNote: 'Take the south bridge and keep going. The eye hangs over the street in front of the tall block.',
       objectives: [{ type: 'interactWith', objectId: 'ration-terminal', label: 'Scan your ID' }],
       onComplete: [{ type: 'notify', text: '12 UNITS  //  13 TENANTS. Welcome home, Unit 13. You hear your own voice answer from a storm drain.' }],
     },
@@ -105,10 +124,9 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
     },
     {
       id: 'watch',
-      journal: 'Check the contract terminal and storage locker east of Uma.',
-      fieldNote: 'Lockers share stored items. Contracts pay for daily and weekly jobs. Type /help for chat commands. Right-click another player to invite them to a party.',
+      journal: 'Read the contract terminal east of Uma. Leave anything heavy in the locker beside it.',
+      fieldNote: 'Contracts pay for daily and weekly jobs. Type /help for chat commands. Right-click another player to invite them to a party.',
       objectives: [
-        { type: 'interactWith', objectId: 'w1-locker', label: 'Open the locker' },
         { type: 'interactWith', objectId: 'w1-orders', label: 'Read the contracts' },
       ],
     },
@@ -191,6 +209,59 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
 };
 
 export const UNIT_THIRTEEN_DIALOGUES: readonly DialogueDefinition[] = [
+  {
+    id: 'deckhand-dew',
+    entries: [{ node: 'ashore', conditions: during('wake') }],
+    nodes: {
+      ashore: say('The deckhand lowers a dripping boat hook. He writes on his palm and holds it up. “ONE PASSENGER TOO MANY.”', 'palm'),
+      palm: say('He looks you over, wipes it off and tries again. “NO VOICE. MY SISTER HAS YOUR COAT.” He points west along the row, to a laundry with its lights on.'),
+    },
+  },
+  {
+    id: 'washer-mina',
+    entries: [
+      { node: 'coat', conditions: during('coat') },
+      { node: 'road', conditions: during('square') },
+    ],
+    nodes: {
+      coat: {
+        speaker: 'npc',
+        text: 'My brother hooked you out of the overflow. You were asleep. You were also talking, but your mouth was a word behind.',
+        options: [
+          { text: 'What did I say?', next: 'said' },
+          { text: 'Is that my coat?', next: 'collar' },
+        ],
+      },
+      said: say('“Put the water back.” Over and over, very politely. Here, it’s dry now.', 'collar'),
+      collar: say('There’s a name tag in the collar. BLOCK 12, UNIT 13. That’s my stitching, and I’ve never seen you before. There are only twelve flats in Block 12.', 'road'),
+      road: say('Nobody can sell you a glass of water until a scanner says you exist. Go up to Exchange Square and ask Fenn. He counts people. Take the west road north, then the bridge on your left. And eat something.'),
+    },
+  },
+  {
+    id: 'counter-fenn',
+    entries: [
+      { node: 'count', conditions: during('count') },
+      { node: 'ringing', conditions: during('bearings') },
+      { node: 'rang', conditions: during('landing') },
+      { node: 'settled', conditions: [completed(UNIT_THIRTEEN)] },
+    ],
+    nodes: {
+      count: say('Four hundred and twelve thousand and twelve. That’s everybody MCorp admits to. Then you stepped onto my square and it went up by one.', 'before'),
+      before: {
+        speaker: 'npc',
+        text: 'It goes up all the time. People have babies. But a baby doesn’t come with an address, and this one did.',
+        options: [
+          { text: 'Block 12, Unit 13?', next: 'address' },
+          { text: 'Which number is right?', next: 'which' },
+        ],
+      },
+      which: say('Both. That’s the trouble. Whoever you are, you were already home. Block 12, Unit 13.', 'address'),
+      address: say('I’ll ring the block and tell them to expect you. Have a look round while I do. Lockers, exchange, contracts and benches, all inside a minute’s walk. Everybody ends up here sooner or later.'),
+      ringing: say('Still ringing. Somebody has picked up, but they’re only breathing. Try a locker and the exchange desks while I wait.'),
+      rang: say('A woman called Nia answered. She says to come over and look into the red eye. Then she asked me why you were calling from upstairs.'),
+      settled: say('Back to twelve. It jumps to thirteen when you cross the bridge, just for a second. I’ve stopped writing it down.'),
+    },
+  },
   {
     id: 'dr-nia',
     entries: [

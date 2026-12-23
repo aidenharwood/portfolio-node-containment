@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { advanceQuest, realignedProgress, awaitsContainment, creatureIdsForObjective, GAME_CONTENT, npcIdsForObjective, objectIdsForObjective, objectiveDistricts, startQuest, storyLead, trackedQuest, type QuestDefinition, type QuestLog, type QuestObjective, type QuestStateProbe } from '../src/index.ts';
+import { CENTRAL, EXCHANGE_SQUARE } from '../src/content/meridian/places.ts';
 import { FIXTURE_CONTENT } from './fixtures/world/index.ts';
 
 const { quests, npcs, creatures } = GAME_CONTENT;
@@ -83,16 +84,44 @@ test('the map stops pointing at shops once the thing to equip is held', () => {
 test('a recruit already training resumes at the step they saved', () => {
   const tutorial = quests.get(GAME_CONTENT.newCharacter.startingQuestId!)!;
   const fresh = startQuest(tutorial, probe).progress;
-  assert.equal(fresh.stepId, 'landing');
+  assert.equal(fresh.stepId, 'wake');
   const old = { ...fresh, stepId: 'pistol', stepIndex: 1, objectiveProgress: [1, 0] };
   const resumed = realignedProgress(tutorial, old);
   assert.equal(tutorial.steps[resumed.stepIndex]?.id, 'pistol');
   assert.deepEqual(resumed.objectiveProgress, [1, 0]);
 });
 
+test('a recruit saved at the scanner before Rinse Row was the start keeps their place', () => {
+  const tutorial = quests.get(GAME_CONTENT.newCharacter.startingQuestId!)!;
+  const landing = tutorial.steps.findIndex(({ id }) => id === 'landing');
+  const saved = { ...startQuest(tutorial, probe).progress, stepIndex: 0, objectiveProgress: [0] };
+  assert.equal(realignedProgress(tutorial, { ...saved, stepId: 'landing' }).stepIndex, landing);
+  const { stepId, ...unnamed } = saved;
+  assert.equal(stepId, 'wake');
+  assert.equal(realignedProgress(tutorial, unnamed).stepId, 'landing');
+});
+
+test('a recruit comes ashore on Rinse Row and is walked to Exchange Square before anyone sends them to Block 12', () => {
+  const tutorial = quests.get(GAME_CONTENT.newCharacter.startingQuestId!)!;
+  let progress = startQuest(tutorial, probe).progress;
+  const events = [
+    [{ type: 'talkedTo', npcId: 'deckhand-dew' }, 'coat'],
+    [{ type: 'talkedTo', npcId: 'washer-mina' }, 'square'],
+    [{ type: 'enteredArea', districtId: CENTRAL, areaId: EXCHANGE_SQUARE }, 'count'],
+    [{ type: 'talkedTo', npcId: 'counter-fenn' }, 'bearings'],
+    [{ type: 'interactedWith', objectId: 'exchange-desk' }, 'bearings'],
+    [{ type: 'interactedWith', objectId: 'w1-locker' }, 'landing'],
+  ] as const;
+  for (const [event, next] of events) {
+    progress = advanceQuest(tutorial, progress, event, probe).progress;
+    assert.equal(progress.stepId, next);
+  }
+});
+
 test('a recruit scans the Floodline ration terminal and draws equipment before entering W1', () => {
   const tutorial = quests.get(GAME_CONTENT.newCharacter.startingQuestId!)!;
-  const fresh = startQuest(tutorial, probe).progress;
+  const landing = tutorial.steps.findIndex(({ id }) => id === 'landing');
+  const fresh = { ...startQuest(tutorial, probe).progress, stepId: 'landing', stepIndex: landing, objectiveProgress: [0] };
   const scan = advanceQuest(tutorial, fresh, { type: 'interactedWith', objectId: 'ration-terminal' }, probe);
   assert.equal(scan.progress.stepId, 'vale');
   const nia = advanceQuest(tutorial, scan.progress, { type: 'talkedTo', npcId: 'dr-nia' }, probe);

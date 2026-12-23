@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WALL_TOP } from '../src/lowpoly/wallSet.ts';
-import { GAME_CONTENT, rectContains, type ResolvedLevel, type WallMaterialId } from '@containment/shared';
+import { FLOODLINE_X, GAME_CONTENT, rectContains, type ResolvedLevel, type WallMaterialId } from '@containment/shared';
 import { BatchSheet } from '../src/render/world/batchSheet.ts';
 import { ownedLayoutOf, packStructure, planChunkStructure, unpackStructure } from '../src/render/world/chunkStructure.ts';
 import { decalsForLevel } from '../src/render/world/floorDecals.ts';
@@ -113,7 +113,7 @@ test('a segment meets a box only between its ends', () => {
 test('a chunk of the city carries one roof piece per building that has open sky or a name sign over it, through packing', () => {
   const city = GAME_CONTENT.levels.get('floodline') as ResolvedLevel;
   const layout = ownedLayoutOf(city, city.layout);
-  const region = { x: 64, y: 0, width: 32, height: 32 };
+  const region = { x: FLOODLINE_X, y: 0, width: 32, height: 32 };
   const plan = planChunkStructure(layout, decalsForLevel(city), region);
   for (const step of plan.steps) step();
   const structure = plan.result();

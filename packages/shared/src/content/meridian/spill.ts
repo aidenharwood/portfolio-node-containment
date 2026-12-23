@@ -50,7 +50,7 @@ const PILLOW_COURT: readonly WorldObjectDefinition[] = [
   fixture({
     id: 'sp-routes', model: 'spillSign', name: 'Spill directory', light: small('#ab72ff'),
     examine: 'An MCorp map corrected in permanent marker.',
-    interactions: [read('THE SPILL · North bridge to C4. South bridge to the Cut for implants. Trams north of Pillow Court. Both bridges run east to Floodline.')],
+    interactions: [read('THE SPILL · North bridge to C4. South bridge to the Cut for implants. Trams north of Pillow Court. Both bridges run east to Exchange Square, and on to Floodline.')],
   }),
   fixture({
     id: 'sp-meter', model: 'rentClock', name: 'Rent clock', light: small('#ff8737'),

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findPath, samePoint, walkableTilesNear, type TilePoint, countItem, createDefaultDraft, GAME_CONTENT as content, STUDY_INTERACTION, tramStationFlag, usedObjectsOf } from '@containment/shared';
-import { OUTFALL_LANDING } from '../../shared/src/content/meridian/places.ts';
+import { findPath, innermostArea, samePoint, walkableTilesNear, type TilePoint, countItem, createDefaultDraft, GAME_CONTENT as content, STUDY_INTERACTION, tramStationFlag, usedObjectsOf } from '@containment/shared';
+import { BLOCK_TWELVE_GATE, CENTRAL, EXCHANGE_SQUARE, OUTFALL_LANDING } from '../../shared/src/content/meridian/places.ts';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { createHarness, finishDialogue } from './support/testHarness.ts';
 
-test('Unit Thirteen runs from an empty pack through W1 and unlocks the inspection line', () => {
+test('Unit Thirteen runs from the Rinse Row pier through Exchange Square and W1, and unlocks the inspection line', () => {
   const h = createHarness({
     content,
     prepare: () => createCharacterRecord({ ...createDefaultDraft(), name: 'Dawn Watch' }, { id: 'watch', accountId: 'keeper' }, content),
@@ -25,9 +25,9 @@ test('Unit Thirteen runs from an empty pack through W1 and unlocks the inspectio
       h.ticksUntil(()=>samePoint(player.position,target));
     }
   };
-  const use = (id: string) => {
+  const use = (id: string, districtId?: string) => {
     const here = content.levels.get(player.levelId)!;
-    const object = here.objects.find(obj => obj.objectId === id)!;
+    const object = here.objects.find(obj => obj.objectId === id && (districtId === undefined || here.layout.districtAt(obj.position) === districtId))!;
     walkTo(object.position);
     h.interactWithObject(object.instanceId);
   };
@@ -68,7 +68,28 @@ test('Unit Thirteen runs from an empty pack through W1 and unlocks the inspectio
   };
 
   const used = (id: string) => usedObjectsOf(player.record.flags).includes(level.objects.find(obj => obj.objectId === id)!.instanceId);
+  const city = content.levels.get('floodline')!;
+  const areaAt = () => innermostArea(city.areas,player.position)?.id;
+  check('wake');
+  assert.equal(areaAt(),'pier');
+  use('ration-terminal');
+  check('wake');
+  talk('deckhand-dew');
+  check('coat');
+  talk('washer-mina','What did I say');
+  check('square');
+  assert.equal(countItem(player.record.inventory,'day-old-loaf'),1);
+  walkTo(city.layout.toLevelPoint(CENTRAL,{x:20,y:44}));
+  check('count');
+  assert.equal(areaAt(),EXCHANGE_SQUARE);
+  talk('counter-fenn','Which number is right');
+  check('bearings');
+  use('exchange-desk',CENTRAL);
+  assert.ok(sink.last('market.opened'));
+  use('w1-locker',CENTRAL);
   check('landing');
+  use('tally');
+  assert.match(sink.last('notice')?.text ?? '',/412,013/);
   talk('courier-max','take the call');
   assert.ok(!player.record.quests['the-last-passenger']);
   use('dead-phone');
@@ -101,7 +122,6 @@ test('Unit Thirteen runs from an empty pack through W1 and unlocks the inspectio
   check('supper');
   h.send({type:'inventory.use',slotIndex:player.record.inventory.findIndex(i=>i?.itemId==='smoked-eel')});
   check('watch');
-  use('w1-locker');
   use('w1-orders');
   check('descend');
   use('w1-airlock');
@@ -150,7 +170,7 @@ test('Unit Thirteen runs from an empty pack through W1 and unlocks the inspectio
   use('service-line');
   assert.deepEqual(player.record.location.position,content.levels.get('floodline')!.layout.toLevelPoint('floodline',{x:71,y:21}));
   use('return-line');
-  assert.deepEqual(player.record.location.position,content.levels.get('floodline')!.spawn);
+  assert.deepEqual(player.record.location.position,city.layout.toLevelPoint('floodline',BLOCK_TWELVE_GATE));
   talk('courier-max','take the call');
   const passenger = () => player.record.quests['the-last-passenger'];
   assert.equal(passenger()?.stepId,'call');

@@ -416,7 +416,7 @@
   "anchors": {
     "arrival": { "x": 26, "y": 39 }
   },
-  "recovery": { "districtId": "floodline", "anchor": "start" },
+  "recovery": { "districtId": "floodline", "anchor": "recovery" },
   "objects": [
     { "id": "stillwater-w1-strip-17-34", "object": "w1-strip", "at": { "x": 17, "y": 34 } },
     { "id": "stillwater-w1-strip-34-41", "object": "w1-strip", "at": { "x": 34, "y": 41 } },

@@ -1,4 +1,4 @@
-import { SPILL_WIDTH, type TileKindId, type TileLayout } from '@containment/shared';
+import { CENTRAL_X, FLOODLINE_X, TALLY_AT, type TileKindId, type TileLayout } from '@containment/shared';
 import { TEXTURE } from '../../lowpoly/textureIds.ts';
 import { jitter, noise3 } from '../surface/tint.ts';
 import type { GroundLook } from './groundLooks.ts';
@@ -49,6 +49,26 @@ function spillLook(kind: TileKindId, tx: number, tz: number): GroundLook | null 
   }
 }
 
+const TALLY = { x: CENTRAL_X + TALLY_AT.x, z: TALLY_AT.y } as const;
+const SQUARE_REACH = 15.5;
+const FLAGSTONES = [0x3f4358, 0x5d6076, 0x54576d] as const;
+
+const inSquare = (tx: number, tz: number): boolean => Math.max(Math.abs(tx - TALLY.x), Math.abs(tz - TALLY.z)) < SQUARE_REACH;
+
+function centralLook(kind: TileKindId, tx: number, tz: number): GroundLook | null {
+  const tone = noise3(tx, tz, 0, 37);
+  switch (kind) {
+    case 'paving': {
+      const course = Math.floor(Math.hypot(tx - TALLY.x, tz - TALLY.z) / 2.6);
+      return { layer: TEXTURE.flags, hex: jitter(inSquare(tx, tz) ? FLAGSTONES[course % FLAGSTONES.length]! : 0x50536a, 0.02, tone) };
+    }
+    case 'concrete':
+      return { layer: TEXTURE.slabs, hex: jitter(0x565b70, 0.03, tone) };
+    default:
+      return quayLook(kind, tx - CENTRAL_X, tz);
+  }
+}
+
 interface DeckZone {
   readonly deck: number;
   readonly accent: number;
@@ -78,7 +98,7 @@ function deckLook(kind: TileKindId, zone: DeckZone, layer: number, tx: number, t
 }
 
 export function cityLook(layout: OwnedLayout, kind: TileKindId, tx: number, ty: number): GroundLook | null {
-  if (layout.floodline) return tx < SPILL_WIDTH ? spillLook(kind, tx, ty) : quayLook(kind, tx - SPILL_WIDTH, ty);
+  if (layout.floodline) return tx < CENTRAL_X ? spillLook(kind, tx, ty) : tx < FLOODLINE_X ? centralLook(kind, tx, ty) : quayLook(kind, tx - FLOODLINE_X, ty);
   if (!layout.stillwater) return null;
   return layout.clinic ? deckLook(kind, wardOf(tx, ty), TEXTURE.glaze, tx, ty) : deckLook(kind, galleryOf(tx, ty), TEXTURE.deck, tx, ty);
 }
@@ -142,7 +162,7 @@ function hatchCover(sheets: GroundSheets, tx: number, ty: number, rim: number): 
 }
 
 function markQuay(sheets: GroundSheets, layout: TileLayout, kind: TileKindId, x: number, ty: number): void {
-  const tx = x - SPILL_WIDTH;
+  const tx = x - FLOODLINE_X;
   if (kind === 'asphalt') {
     markRoad(sheets, layout, x, ty, CROSSINGS.has(tx) || CROSSING_ROWS.has(ty), { edge: LANE, centre: PAINT, broken: false, eye: null });
     return;
@@ -168,6 +188,31 @@ function markSpill(sheets: GroundSheets, layout: TileLayout, kind: TileKindId, t
   }
   if ((kind === 'concrete' || kind === 'paving') && tx % 4 === 1 && ty % 3 === 2) hatchCover(sheets, tx, ty, 0x80535f);
   if (kind === 'grate' && tx >= 54) sheets.rect(tx - 0.42, ty - 0.05, tx + 0.32, ty + 0.05, { hex: ty < 30 ? LILAC : MINT, lit: true }, 2);
+}
+
+const COMPASS = [['N', 0, -1], ['E', 1, 0], ['S', 0, 1], ['W', -1, 0]] as const;
+const HALO = 0xffb84a;
+
+function markSquare(sheets: GroundSheets): void {
+  const { x, z } = TALLY;
+  const stone = { hex: 0x2f3347, layer: TEXTURE.plaster } as const;
+  sheets.ring(x, z, 7.7, 8.5, 48, () => stone, 1);
+  sheets.ring(x, z, 8.04, 8.16, 60, (segment) => (segment % 5 === 4 ? stone : { hex: HALO, lit: true }), 2);
+  sheets.ring(x, z, 13.6, 14.2, 72, () => stone, 1);
+  sheets.ring(x, z, 13.86, 13.94, 72, (segment) => (segment % 3 === 2 ? stone : { hex: ICE, lit: true }), 2);
+  for (const [name, dx, dz] of COMPASS) {
+    for (const side of [-0.9, 0.9]) sheets.line([[x + dx * 8.7 + dz * side, z + dz * 8.7 + dx * side], [x + dx * 13.4 + dz * side, z + dz * 13.4 + dx * side]], 0.06, { hex: HALO, lit: true }, 2);
+    letter(sheets, name, x + dx * 10.4, z + dz * 10.4, 1.1, { hex: 0xd3dde4, layer: TEXTURE.plaster }, 3);
+  }
+}
+
+function markCentral(sheets: GroundSheets, layout: TileLayout, kind: TileKindId, tx: number, ty: number): void {
+  if (tx === TALLY.x && ty === TALLY.z) markSquare(sheets);
+  if (kind === 'asphalt') {
+    markRoad(sheets, layout, tx, ty, ty === 22 ? Math.abs(tx - TALLY.x) < 3 : ty < 21 && ty > 18, { edge: LANE, centre: PAINT, broken: false, eye: null });
+    return;
+  }
+  if (kind === 'grate' && ty % 4 === 2 && tx % 6 === 1) sheets.rect(tx - 0.42, ty - 0.05, tx + 0.32, ty + 0.05, { hex: HALO, lit: true }, 2);
 }
 
 const SEAL = { x: 25.5, z: 11 } as const;
@@ -229,7 +274,8 @@ function markWard(sheets: GroundSheets, layout: TileLayout, kind: TileKindId, tx
 
 export function markCity(sheets: GroundSheets, layout: OwnedLayout, kind: TileKindId, tx: number, ty: number): void {
   if (layout.floodline) {
-    if (tx < SPILL_WIDTH) markSpill(sheets, layout, kind, tx, ty);
+    if (tx < CENTRAL_X) markSpill(sheets, layout, kind, tx, ty);
+    else if (tx < FLOODLINE_X) markCentral(sheets, layout, kind, tx, ty);
     else markQuay(sheets, layout, kind, tx, ty);
   } else if (layout.clinic) markWard(sheets, layout, kind, tx, ty);
   else if (layout.stillwater) {

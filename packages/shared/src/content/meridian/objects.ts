@@ -1,8 +1,8 @@
 import type { WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
 import { active, completed } from '../catalog/dialogueKit.ts';
-import { CONTRACT_SERVICE, EXCHANGE_SERVICE, LOCKER_SERVICE } from '../catalog/services.ts';
+import { CONTRACT_SERVICE, LOCKER_SERVICE } from '../catalog/services.ts';
 import { fixture, read, trade } from './fixtureKit.ts';
-import { ARRIVAL, BLOCK_TWELVE_LOBBY, FLOODLINE, GOING_DOWN, HEADHOUSE, INTAKE, LOST_IN_THE_WASH, OUTFALL_LANDING, RINSE_ROW_LANDING, UNIT_THIRTEEN, WORKS } from './places.ts';
+import { BLOCK_TWELVE_GATE, BLOCK_TWELVE_LOBBY, FLOODLINE, GOING_DOWN, HEADHOUSE, INTAKE, LOST_IN_THE_WASH, OUTFALL_LANDING, RINSE_ROW_LANDING, UNIT_THIRTEEN, WORKS } from './places.ts';
 
 const BUILDINGS: readonly WorldObjectDefinition[] = [
   fixture({
@@ -82,7 +82,7 @@ const INSIDE: readonly WorldObjectDefinition[] = [
 const directory = (id: string, model: WorldObjectModel): WorldObjectDefinition => fixture({
   id, model, name: 'Transit directory',
   examine: 'The airlock is blinking red.',
-  interactions: [read('West to the Spill. Block 12 · tram north, riverbus south. East bank · W1 north, outfall south.')],
+  interactions: [read('West to Exchange Square and the Spill. Block 12 · tram north, riverbus south. East bank · W1 north, outfall south.')],
 });
 
 const STREET: readonly WorldObjectDefinition[] = [
@@ -184,11 +184,6 @@ const STREET: readonly WorldObjectDefinition[] = [
     interactions: [{ verb: 'Ride to Rinse Row', effects: [{ type: 'teleport', districtId: FLOODLINE, position: RINSE_ROW_LANDING }] }],
   }),
   fixture({
-    id: 'exchange-post', model: 'exchangePost', name: 'Exchange terminal',
-    examine: 'The city exchange. Post an order and somebody you will never meet fills it. Whatever sold waits in the tray.',
-    interactions: EXCHANGE_SERVICE,
-  }),
-  fixture({
     id: 'scald-sample', model: 'stillwaterCase', name: 'Abandoned sample case',
     examine: 'MCorp Water. For disposal downstream of Block 12.',
     interactions: [
@@ -220,7 +215,7 @@ const valve = (id: string, name: string, examine: string, shut: string): WorldOb
     ],
   });
 
-const pipeCar = (id: string, name: string, position: typeof ARRIVAL): WorldObjectDefinition =>
+const pipeCar = (id: string, name: string, position: typeof BLOCK_TWELVE_GATE): WorldObjectDefinition =>
   fixture({
     id, model: 'meridianHatch', name: `Inspection line to ${name}`,
     examine: 'A little pipe car for a single meter reader. The seat is still warm.',
@@ -258,7 +253,7 @@ const WATERWORKS: readonly WorldObjectDefinition[] = [
     interactions: [{ verb: 'Ascend to Floodline', effects: [{ type: 'teleport', districtId: FLOODLINE, position: HEADHOUSE }] }],
   }),
   pipeCar('service-line', 'W1', HEADHOUSE),
-  pipeCar('return-line', 'Floodline', ARRIVAL),
+  pipeCar('return-line', 'Floodline', BLOCK_TWELVE_GATE),
   fixture({ id: 'w1-pylon', model: 'stillwaterPylon', name: 'Pressure gauge', examine: 'The needle twitches in time with your pulse.', light: { color: '#ff2459', radius: 4, intensity: 0.9, flicker: true } }),
   fixture({ id: 'w1-rack', model: 'stillwaterRack', name: 'Meter bank', homes: ['street', 'works'], examine: 'Twelve occupied units and thirteen active leases.' }),
   fixture({ id: 'w1-case', model: 'stillwaterCase', name: 'Water sample', examine: 'The label says tap water. There is a tiny tide going in and out.' }),

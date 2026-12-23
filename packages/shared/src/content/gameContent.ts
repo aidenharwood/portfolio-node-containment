@@ -5,7 +5,7 @@ import type { RecipeDefinition } from '../crafting/recipes.ts';
 import type { DialogueDefinition } from '../dialogue/dialogue.ts';
 import type { ShopDefinition, ShopId } from '../economy/shop.ts';
 import type { ItemCatalog } from '../gear/items.ts';
-import type { AssemblyId, DialogueId, DistrictId, ItemId, LevelId, NpcId, QuestId, WorldObjectId } from '../ids.ts';
+import type { AreaId, AssemblyId, DialogueId, DistrictId, ItemId, LevelId, NpcId, QuestId, WorldObjectId } from '../ids.ts';
 import type { QuestDefinition } from '../quests/questDefinition.ts';
 import type { QuestlineDefinition, QuestlineId } from '../quests/questline.ts';
 import type { AssemblyDefinition } from '../world/assemblies.ts';
@@ -27,12 +27,13 @@ import { CREATURE_UNIQUES, FIELD_GEAR, FIELD_GEAR_RECIPES } from './catalog/uniq
 import { CLIMB_OBJECTS } from './climbs.ts';
 import { CONTRACTS } from './contracts.ts';
 import { buildLevelIndex, locate } from './levelIndex.ts';
+import { CENTRAL_OBJECTS } from './meridian/central.ts';
 import { MERIDIAN_CREATURES } from './meridian/creatures.ts';
 import { MERIDIAN_DISTRICTS } from './meridian/districts.ts';
 import { HOTPOT, HOTPOT_RECIPE } from './meridian/hotpot.ts';
 import { FLOODLINE_OBJECTS } from './meridian/objects.ts';
 import { MERIDIAN_NPCS, MERIDIAN_SMALL_TALK } from './meridian/people.ts';
-import { FLOODLINE, MERIDIAN_LEVELS, UNIT_THIRTEEN } from './meridian/places.ts';
+import { CENTRAL, EXCHANGE_SQUARE, FLOODLINE, MERIDIAN_LEVELS, UNIT_THIRTEEN } from './meridian/places.ts';
 import { MERIDIAN_QUEST_DIALOGUES, MERIDIAN_QUESTLINES, MERIDIAN_QUESTS } from './meridian/quests/index.ts';
 import { NIGHT_PATCH, NIGHT_PATCH_RECIPE } from './meridian/quests/rinseRow.ts';
 import { MERIDIAN_SHOPS } from './meridian/shops.ts';
@@ -57,6 +58,7 @@ export interface GameContent {
   readonly shops: ReadonlyMap<ShopId, ShopDefinition>;
   readonly recipes: ReadonlyMap<string, RecipeDefinition>;
   readonly contracts: ReadonlyMap<ContractId, ContractDefinition>;
+  readonly centre?: { readonly districtId: DistrictId; readonly areaId: AreaId };
   readonly newCharacter: {
     readonly startingLocation: WorldLocation;
     readonly startingQuestId?: QuestId;
@@ -115,6 +117,7 @@ function buildGameContent(): GameContent {
       ...TRANSIT_OBJECTS,
       ...RESOURCE_SPOTS,
       ...FLOODLINE_OBJECTS,
+      ...CENTRAL_OBJECTS,
       ...SPILL_OBJECTS,
     ]),
     assemblies,
@@ -129,6 +132,7 @@ function buildGameContent(): GameContent {
     shops: indexById(MERIDIAN_SHOPS),
     recipes: indexById([...WORKSHOP_RECIPES, HOTPOT_RECIPE, NIGHT_PATCH_RECIPE, ...SPILL_RECIPES, ...FIELD_GEAR_RECIPES]),
     contracts: indexById(CONTRACTS),
+    centre: { districtId: CENTRAL, areaId: EXCHANGE_SQUARE },
     newCharacter: { startingLocation: start, startingQuestId: UNIT_THIRTEEN, kit: STANDARD_ISSUE_KIT },
   };
 }

@@ -54,7 +54,7 @@
     { "room": "relay-71", "name": "MCorp Relay · Roof", "safe": false, "multiCombat": true }
   ],
   "anchors": {},
-  "recovery": { "districtId": "floodline", "anchor": "start" },
+  "recovery": { "districtId": "floodline", "anchor": "recovery" },
   "objects": [
     { "id": "floodline-7-stairs-down-4-31", "object": "stairs-down", "at": { "x": 4, "y": 31 }, "facing": "east" },
     { "id": "floodline-7-roof-mast-5-26", "object": "roof-mast", "at": { "x": 5, "y": 26 } },

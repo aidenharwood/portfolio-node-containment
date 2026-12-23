@@ -1,8 +1,8 @@
 import type { CharacterAppearance, Uniform } from '../../character/appearance.ts';
 import type { DialogueDefinition } from '../../dialogue/dialogue.ts';
 import type { ShopId } from '../../economy/shop.ts';
-import type { NpcDefinition } from '../../world/entities.ts';
-import { FLOODLINE_ROUTES, SPILL_WIDTH } from './places.ts';
+import type { NpcDefinition, NpcStop } from '../../world/entities.ts';
+import { CENTRAL_ROUTES, CENTRAL_X, FLOODLINE_ROUTES, FLOODLINE_X } from './places.ts';
 
 type Look = readonly [physique: CharacterAppearance['physique'], skin: string, hair: CharacterAppearance['hairStyle'], hairColor: string, extra?: Partial<CharacterAppearance>];
 
@@ -31,7 +31,7 @@ interface Resident {
   readonly route?: NpcDefinition['route'];
 }
 
-const onFoot = (id: keyof typeof FLOODLINE_ROUTES): NpcDefinition['route'] => FLOODLINE_ROUTES[id].map((stop) => ({ ...stop, x: stop.x + SPILL_WIDTH }));
+const from = (left: number, stops: readonly NpcStop[]): NpcDefinition['route'] => stops.map((stop) => ({ ...stop, x: stop.x + left }));
 
 const RESIDENTS: readonly Resident[] = [
   { id: 'keeper-odile', name: 'Odile', title: 'Block 12 caretaker', uniform: 'civic', look: ['female', '#7a4a30', 'bun', '#d8d2c6'],
@@ -114,7 +114,7 @@ const RESIDENTS: readonly Resident[] = [
     examine: 'A stamp, an ink pad and no paper anywhere.', says: 'The bridge is free. Standing on it is not. Arrears are upstairs, and arrears are armed.' },
   { id: 'glazier-tamsin', name: 'Tamsin', title: 'Screen Works', uniform: 'workshop', look: ['female', '#b97a52', 'crop', '#9fdcff', { augment: 'ocularImplant' }],
     examine: 'Forty cuts on her hands, all from the inside of a screen.', says: 'Dead screens come in from the dump. I wake them up. The ones in the burn-in room woke up before I got to them.' },
-  { id: 'line-rae', name: 'Rae', title: 'Night Express', examine: 'An MCorp badge on a faded transit uniform.', uniform: 'street', look: ['female', '#935f4a', 'crop', '#e44075'], says: 'The Night Express runs to the Spill and back. If you get off and see this platform again, keep your eyes shut until the doors close.' },
+  { id: 'line-rae', name: 'Rae', title: 'Night Express', examine: 'An MCorp badge on a faded transit uniform.', uniform: 'street', look: ['female', '#935f4a', 'crop', '#e44075'], says: 'The Night Express runs through Central to the Spill and back. If you get off and see this platform again, keep your eyes shut until the doors close.' },
   { id: 'courier-max', name: 'Max', title: 'Dispatch rider', examine: 'Their insulated satchel is dripping.', uniform: 'courier', look: ['male', '#be8256', 'mohawk', '#38c4dc'], says: 'Someone keeps ordering a single cup of water from a dead phone. Try picking it up, just up the street.' },
   { id: 'watch-jin', name: 'Jin', title: 'MCorp perimeter', examine: 'A second pulse is visible under the neck seal.', uniform: 'siteTactical', look: ['female', '#e8c4a5', 'bun', '#191824'], says: 'If asked, you were here for a routine filter change. If you hear yourself on the PA, get back in the lift.' },
   { id: 'dr-nia', name: 'Dr Nia', title: 'Exposure specialist', examine: 'Her badge photo is looking over her shoulder.', uniform: 'siteLead', look: ['female', '#92533b', 'braids', '#fff0d7', { augment: 'ocularImplant' }], says: 'I test the water every morning. Sometimes it tests me back.' },
@@ -135,12 +135,36 @@ const RESIDENTS: readonly Resident[] = [
     examine: 'A wooden peg holds her hair up. Tiny socks are embroidered on her cuffs.', says: 'I do loads by the kilo. Memories cost extra.' },
   { id: 'deckhand-dew', name: 'Dew', title: 'Riverbus deckhand', uniform: 'civic', look: ['male', '#8a5537', 'buzz', '#e8e2d4', { augment: 'jawPlate', bodyType: 'broad' }],
     examine: 'A little padlock blinks on his throat mic.', says: 'Dew writes on his palm. “NO VOICE. ASK MY SISTER MINA.” He points west past the clothes lines.' },
-  { id: 'runner-pip', name: 'Pip', title: 'Apron courier', uniform: 'courier', look: ['female', '#d9a37f', 'braids', '#5fd1b8', { faceMark: 'freckles' }], route: onFoot('runner-pip'),
+  { id: 'runner-pip', name: 'Pip', title: 'Apron courier', uniform: 'courier', look: ['female', '#d9a37f', 'braids', '#5fd1b8', { faceMark: 'freckles' }], route: from(FLOODLINE_X, FLOODLINE_ROUTES['runner-pip']),
     examine: 'Counts the aprons with her good hand. Counts again with the other one.', says: 'Six aprons out of EEL, seven back from WASH. Ask Mina about it. Follow the west road south and look for the spinning drum.' },
-  { id: 'porter-gus', name: 'Gus', title: 'Clinic porter', uniform: 'clinic', look: ['male', '#6b3f28', 'mohawk', '#17d6ed', { bodyType: 'broad' }], route: onFoot('porter-gus'),
+  { id: 'porter-gus', name: 'Gus', title: 'Clinic porter', uniform: 'clinic', look: ['male', '#6b3f28', 'mohawk', '#17d6ed', { bodyType: 'broad' }], route: from(FLOODLINE_X, FLOODLINE_ROUTES['porter-gus']),
     examine: 'Carrying his noodles on a sterile instrument tray.', says: 'The clinic pays me for a six-minute break. I spend five of them waiting for CUP to finish arguing with my allergy implant.' },
-  { id: 'reader-inez', name: 'Inez', title: 'Meter reader', uniform: 'workshop', look: ['female', '#f6d7c3', 'undercut', '#d8b46a', { augment: 'respirator' }], route: onFoot('reader-inez'),
+  { id: 'reader-inez', name: 'Inez', title: 'Meter reader', uniform: 'workshop', look: ['female', '#f6d7c3', 'undercut', '#d8b46a', { augment: 'respirator' }], route: from(FLOODLINE_X, FLOODLINE_ROUTES['reader-inez']),
     examine: 'The gauge on her wrist measures water pressure. Today it reads THURSDAY.', says: 'See those drums at the outfall? I left a ration in a case up there. If you can get past the sentries, it’s yours.' },
+  { id: 'counter-fenn', name: 'Fenn', title: 'Keeper of the Tally', uniform: 'records', look: ['male', '#c98f66', 'swept', '#d8d2c6', { augment: 'ocularImplant' }],
+    examine: 'His lips move whenever somebody walks past. He is counting you.', says: 'Four hundred and twelve thousand and twelve. I say it every morning and every night. It’s when I say it twice that I worry.' },
+  { id: 'caller-ilya', name: 'Ilya', title: 'Exchange caller', uniform: 'market', look: ['female', '#e2b48e', 'undercut', '#c8702f'],
+    examine: 'She can shout a price across the square without raising her voice.', says: 'Post what you want or what you’ve got, name a price and walk away. The desk fills it while you’re out. Somebody posted for thirteen left shoes last night. Somebody filled it.' },
+  { id: 'locker-sunna', name: 'Sunna', title: 'Locker warden', uniform: 'security', look: ['female', '#7a4a30', 'crop', '#eef2f4'],
+    examine: 'One key for every locker in the city. It is always the same key.', says: 'Doesn’t matter which door you open, it’s your shelves behind it. Don’t ask how. I asked how, and they gave me this job.' },
+  { id: 'registrar-oda', name: 'Oda', title: 'Registry front desk', uniform: 'records', look: ['female', '#f0c9a8', 'bun', '#3a2f52'],
+    examine: 'Three stamps in front of her. BORN, MOVED and one with the word filed off.', says: 'Births on the left, deaths on the right. If you are here about both, take a seat. The big register is two floors up and you may look, but don’t correct it.' },
+  { id: 'archivist-noll', name: 'Noll', title: 'Registry count room', uniform: 'records', look: ['male', '#603925', 'buzz', '#8a8f98', { augment: 'neuralPort' }],
+    examine: 'He has ink on every finger but one. That finger is very clean.', says: 'Same person, two entries. I’m supposed to strike one out before the week ends. Nobody has told me which one is you.' },
+  { id: 'smith-corra', name: 'Corra', title: 'The Commons', uniform: 'workshop', look: ['female', '#935f4a', 'mohawk', '#ffaf2a', { bodyType: 'broad' }], shop: 'bolt-exchange',
+    examine: 'Her gloves are older than the building.', says: 'Every bench here is free. Plates from the refinery, gear from the press, medicine from the glass thing in the corner. I sell stock and I buy scrap. Sweep up after yourself.' },
+  { id: 'outfitter-perl', name: 'Perl', title: 'Perl’s Outfitting', uniform: 'market', look: ['female', '#c1865c', 'braids', '#5fd1b8'], shop: 'square-outfitters',
+    examine: 'A tape measure round her neck. She has already guessed your size.', says: 'Plates if you hit things, a jacket if you shoot them, a coat if they get inside your head. I buy the old kit too. I don’t ask whose.' },
+  { id: 'dispatcher-wynn', name: 'Wynn', title: 'Contract House', uniform: 'courier', look: ['male', '#a5694a', 'undercut', '#53edb2'],
+    examine: 'A pin board for a desk and a desk for a chair.', says: 'New work goes up every day, and the big jobs every week. Bring commendations back and spend them at any terminal. If a contract is signed in your handwriting, leave that one alone.' },
+  { id: 'cook-baptiste', name: 'Baptiste', title: 'The Long Table', uniform: 'market', look: ['male', '#4f2f20', 'bun', '#d8d2c6', { bodyType: 'broad' }], shop: 'night-cup',
+    examine: 'He salts the pot, tastes it and salts the floor.', says: 'One table, sixty seats, and you sit next to whoever is there. That’s the rule. We lay one place extra. That’s also the rule.' },
+  { id: 'busker-lio', name: 'Lio', title: 'Busker', uniform: 'street', look: ['male', '#dea67f', 'braids', '#bd47ff', { faceMark: 'freckles' }],
+    examine: 'A guitar case with four coins and a tooth in it.', says: 'I play the same song every night and it’s a different length every time. The river comes in on the chorus. Stay for that bit.' },
+  { id: 'warden-aster', name: 'Aster', title: 'Square watch', uniform: 'siteTactical', look: ['female', '#e8c4a5', 'crop', '#1b1a20'],
+    examine: 'She stands so the whole square is in front of her and nothing is behind.', says: 'No fighting on the square. You can go and get hurt at the Outfall like everybody else. Bridges east and west, trams north, river south.' },
+  { id: 'sweeper-jo', name: 'Jo', title: 'Square sweeper', uniform: 'civic', look: ['male', '#8d5a3c', 'crop', '#c9c4ba'], route: from(CENTRAL_X, CENTRAL_ROUTES['sweeper-jo']),
+    examine: 'A broom, a barrow and a very small notebook.', says: 'Eleven thousand footprints a day and I know most of them. Yours turned up last week. I thought you walked faster than that.' },
 ];
 
 const say = (resident: Resident): DialogueDefinition => ({

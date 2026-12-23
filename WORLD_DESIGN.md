@@ -8,8 +8,8 @@ New Meridian is the only world. It is one street level, the storeys that stand o
 
 | Level | Holds | Depth |
 | ----- | ----- | ----- |
-| `floodline` | The Spill (x 0–63) and Floodline (x 64–159), side by side | street |
-| `floodline-2` to `floodline-7` | The upper floors and roofs of every building in both districts | storeys |
+| `floodline` | The Spill (x 0–63), Meridian Central (x 64–127) and Floodline (x 128–223), side by side | street |
+| `floodline-2` to `floodline-7` | The upper floors and roofs of every building in the three districts | storeys |
 | `stillwater` | The W1 Stillwater Works | underground |
 | `c4-sleep` | The C4 Sleep Clinic | underground |
 
@@ -20,7 +20,7 @@ A building people can climb adds one level per storey over the street (see [Stor
 New Meridian is a rain-soaked company city you cross on foot. MCorp runs the water, the trams and the agency that decides whether a person exists. Read it like an old-school MMO town: walk to work, pick up a rumour, learn a trade, and find a dangerous door around the corner.
 
 - **Everyday first.** Every district has an industry, people who live off it, and a failure of containment that changes their day.
-- **Show the destination early.** A red scanner marks ration access, lit transit boards mark routes, and twin red bars mark quarantine. Colour and silhouette have to work at phone scale without reading the lettering.
+- **Show the destination early.** The Tally’s lit rings mark the centre from every bridge, a red scanner marks ration access, lit transit boards mark routes, and twin red bars mark quarantine. Colour and silhouette have to work at phone scale without reading the lettering.
 - **Big buildings are places.** If a building stands over the street, you can walk into it, and there is something on every floor worth the climb.
 - **Underground is enclosed.** A site is rooms joined by links, with rock around it, a rule players can learn and a way out that stays open.
 - **Techy, never medieval.** Cut corners, armoured housings, light strips, tinted glass, cables and vents. No timber trim, clay tiles, flower boxes or sash windows.
@@ -111,7 +111,8 @@ The rest is judgement:
 - **Safe ground is for people.** People, lockers, shops, contract terminals and platforms stand in `safe` areas. Creatures and gathering spots do not. **Checked.**
 - **Creature density stays between 3 and 14** per thousand walkable hostile tiles in a district that has any. A storey may go up to 50, because walls and stairs keep its fights apart. **Checked.**
 - **Bodies fit.** A creature's whole footprint stands on free floor in one room outside safe areas, and no two homes overlap. Bosses stand in a `multiCombat` area. **Checked.**
-- **New characters arrive somewhere complete:** the arrival district has a storage locker, an exchange terminal and a shopkeeper on safe ground. **Checked.**
+- **One centre.** Exchange Square is where people meet. It is safe ground with at least 500 open tiles, 6 lockers, 4 exchange terminals and 2 contract terminals, and its district has every workbench, a shopkeeper and a tram stop. The exchange stands there and nowhere else. Give another district its own locker or trader for convenience, never a second centre. **Checked** (`arrivalIntegrity.ts`).
+- **New characters start somewhere quiet.** They start on safe ground outside the centre, with somebody to talk to within 10 tiles and no locker, exchange or contract terminal that close. The opening quest walks them to the centre and lets them see it from the road. **Checked.**
 - **Everything made can be sourced.** Each recipe's ingredients come from a gathering spot or a creature somewhere in the city. **Checked.**
 
 ## Transit
@@ -126,6 +127,7 @@ The rest is judgement:
 | ----- | ---------------- | ------------- |
 | Streets | `asphalt` roads, `paving` pavements, `concrete` yards, `grate` bridges | Scanners, transit boards, wet neon |
 | Homes and shops | `cladding` or `blockwork`, with `boards` or `plating` inside | Balconies, shutters, AC units, blade signs |
+| Exchange Square | `paving` in rings round the Tally, `grate` at the river | The Tally, amber desks, two lit circles on the ground |
 | Lobbies and stations | `cladding` with `glass` fronts, `terrazzo` inside | The name in lights over the door |
 | MCorp works | `wall` panels, `plating` floors | Hazard bands, twin red bars |
 | Clinics | `wall` panels, `ceramic` floors | Cold light, the watching eye |

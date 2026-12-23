@@ -390,7 +390,7 @@
   "anchors": {
     "arrival": { "x": 23, "y": 38 }
   },
-  "recovery": { "districtId": "floodline", "anchor": "start" },
+  "recovery": { "districtId": "meridian-central", "anchor": "recovery" },
   "objects": [
     { "id": "c4-sleep-sp-marker-13-33", "object": "sp-marker", "at": { "x": 13, "y": 33 } },
     { "id": "c4-sleep-sp-marker-32-40", "object": "sp-marker", "at": { "x": 32, "y": 40 } },

@@ -20,7 +20,7 @@ export interface RoomOptions {
   readonly multiCombat?: boolean;
 }
 
-export type Finish = Pick<DistrictLayout, 'name' | 'subtitle' | 'ambience' | 'anchors'> & Partial<Pick<DistrictLayout, 'assemblies'>>;
+export type Finish = Pick<DistrictLayout, 'name' | 'subtitle' | 'ambience' | 'anchors'> & Partial<Pick<DistrictLayout, 'assemblies' | 'recovery'>>;
 
 export interface Drawing {
   paint(x: number, y: number, width: number, height: number, tile: string): void;
@@ -92,7 +92,7 @@ export function drawing(id: string, width: number, height: number, { aloft = fal
     finish: (details) => ({
       id,
       size: { width, height },
-      recovery: { districtId: FLOODLINE, anchor: 'start' },
+      recovery: { districtId: FLOODLINE, anchor: 'recovery' },
       assemblies: [],
       ...details,
       steps: [...steps, ...groundRuns()],

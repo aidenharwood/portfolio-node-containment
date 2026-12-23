@@ -32,10 +32,10 @@ test('every level belongs to New Meridian', () => {
   assert.deepEqual([...GAME_CONTENT.levels.values()].filter(({ definition }) => !definition.storey).map(({ id }) => id).sort(), ['c4-sleep', 'floodline', 'stillwater']);
 });
 
-test('the opening quest can be finished in Floodline and Stillwater Works', () => {
+test('the opening quest can be finished in Floodline, Meridian Central and Stillwater Works', () => {
   const opening = GAME_CONTENT.quests.get(GAME_CONTENT.newCharacter.startingQuestId ?? '');
   assert.ok(opening, 'new characters start on a quest');
-  const home = ['floodline','stillwater'].map((id) => GAME_CONTENT.districts.get(id));
+  const home = ['floodline', 'meridian-central', 'stillwater'].map((id) => GAME_CONTENT.districts.get(id));
   const placed = new Set(home.flatMap((district) => (district?.creatures ?? []).map((creature) => creature.creatureId)));
   const people = new Set(home.flatMap((district) => (district?.npcs ?? []).map((npc) => npc.npcId)));
   for (const step of opening.steps) {

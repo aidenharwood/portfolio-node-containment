@@ -8,6 +8,7 @@ import { PLACEHOLDER } from './placeholder.ts';
 import { ROADSIDE } from './roadside.ts';
 import { ROOMS } from './rooms.ts';
 import { SITES } from './sites.ts';
+import { SQUARE } from './square.ts';
 import { STALLS } from './stalls.ts';
 import { STILLWATER } from './stillwater.ts';
 import { STREETSIDE } from './streetside.ts';
@@ -16,5 +17,5 @@ import { WARD } from './ward.ts';
 import { WORKS } from './works.ts';
 
 export const PROPS: Readonly<Record<WorldObjectModel, PropDesign>> = {
-  ...STREETSIDE, ...STALLS, ...STILLWATER, ...WARD, ...TRAM, ...WORKS, ...GROWTH, ...ROADSIDE, ...ROOMS, ...INTERIORS, ...SITES, ...FINDS, ...CLIMBS, ...PLACEHOLDER,
+  ...STREETSIDE, ...STALLS, ...SQUARE, ...STILLWATER, ...WARD, ...TRAM, ...WORKS, ...GROWTH, ...ROADSIDE, ...ROOMS, ...INTERIORS, ...SITES, ...FINDS, ...CLIMBS, ...PLACEHOLDER,
 };

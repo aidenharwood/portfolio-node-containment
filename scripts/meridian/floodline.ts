@@ -1,4 +1,4 @@
-import { ARRIVAL, FLOODLINE, FLOODLINE_ROUTES, HEADHOUSE } from '../../packages/shared/src/content/meridian/places.ts';
+import { BLOCK_TWELVE_GATE, FLOODLINE, FLOODLINE_ROUTES, HEADHOUSE, PIER_END } from '../../packages/shared/src/content/meridian/places.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
 import { BLOCK_TWELVE } from './blockTwelve.ts';
 import { raise, type BuildingPlan } from './building.ts';
@@ -71,7 +71,6 @@ function drawBlockTwelve({ paint, put, scatter, person }: Drawing): void {
   put('w1-oven', 15, 48, 'north');
   put('w1-locker', 21, 46);
   put('w1-orders', 23, 46);
-  put('exchange-post', 25, 46);
 }
 
 function drawGardenYard({ paint, put, scatter }: Drawing): void {
@@ -229,7 +228,7 @@ export function floodline(): DistrictLayout {
   plan.area('bank', 'Outfall', { x: 64, y: 47, width: 23, height: 14 }, { safe: false });
   plan.area('quay', 'Outfall Quay', { x: 58, y: 61, width: 29, height: 7 });
   plan.area('rinse-row', 'Rinse Row', { x: 2, y: 57, width: 19, height: 20 });
-  plan.area('pier', 'Riverbus', { x: 21, y: 66, width: 10, height: 10 });
+  plan.area('pier', 'Rinse Row Pier', { x: 21, y: 66, width: 10, height: 10 });
   plan.area('tram-terminal', 'Floodline Station', { x: 16, y: 6, width: 18, height: 9 });
   for (const offset of [21, 43]) plan.footbridge('district', 'west', offset);
 
@@ -237,7 +236,7 @@ export function floodline(): DistrictLayout {
     name: 'Floodline',
     subtitle: 'New Meridian · Sector 12',
     assemblies: [{ id: 'floodline-car', assembly: 'tram-car', at: { x: 22, y: 7 } }],
-    anchors: { start: ARRIVAL, arrival: HEADHOUSE, tramPlatform: { x: 25, y: 10 } },
+    anchors: { start: PIER_END, recovery: BLOCK_TWELVE_GATE, arrival: HEADHOUSE, tramPlatform: { x: 25, y: 10 } },
     ambience: AMBIENCE,
   });
 }

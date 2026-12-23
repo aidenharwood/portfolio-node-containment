@@ -199,7 +199,7 @@
     { "room": "longcut-31", "name": "The Long Cut · Roof", "safe": false }
   ],
   "anchors": {},
-  "recovery": { "districtId": "floodline", "anchor": "start" },
+  "recovery": { "districtId": "meridian-central", "anchor": "recovery" },
   "objects": [
     { "id": "the-spill-3-stairs-44-10", "object": "stairs", "at": { "x": 44, "y": 10 }, "facing": "east" },
     { "id": "the-spill-3-shelving-48-10", "object": "shelving", "at": { "x": 48, "y": 10 }, "facing": "south" },

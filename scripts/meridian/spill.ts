@@ -1,4 +1,4 @@
-import { CLINIC_DOOR, SPILL, SPILL_WIDTH } from '../../packages/shared/src/content/meridian/places.ts';
+import { CENTRAL, CLINIC_DOOR, SPILL, SPILL_WIDTH } from '../../packages/shared/src/content/meridian/places.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
 import { raise } from './building.ts';
 import { drawing, type Drawing } from './drawing.ts';
@@ -98,7 +98,7 @@ const AMBIENCE: DistrictLayout['ambience'] = { darkness: 0.75, tint: '#ba9df3', 
 export function spillStorey(index: number): DistrictLayout {
   const plan = drawing(`${SPILL}-${index + 1}`, SPILL_WIDTH, 80, { aloft: true });
   for (const building of SPILL_BLOCKS) if (building.floors[index]) raise(plan, building, index);
-  return plan.finish({ name: 'The Spill', subtitle: `New Meridian · Level ${index + 1}`, anchors: {}, ambience: AMBIENCE });
+  return plan.finish({ name: 'The Spill', subtitle: `New Meridian · Level ${index + 1}`, anchors: {}, ambience: AMBIENCE, recovery: { districtId: CENTRAL, anchor: 'recovery' } });
 }
 
 export function spill(): DistrictLayout {
@@ -126,5 +126,6 @@ export function spill(): DistrictLayout {
     assemblies: [{ id: 'spill-car', assembly: 'tram-car', at: { x: 28, y: 7 } }],
     anchors: { arrival: CLINIC_DOOR, tramPlatform: { x: 31, y: 10 } },
     ambience: AMBIENCE,
+    recovery: { districtId: CENTRAL, anchor: 'recovery' },
   });
 }

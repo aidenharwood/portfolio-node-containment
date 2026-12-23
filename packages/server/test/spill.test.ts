@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  countItem, createDefaultDraft, findPath, GAME_CONTENT as content,
+  CENTRAL_X, countItem, createDefaultDraft, FLOODLINE_X, findPath, GAME_CONTENT as content,
   samePoint, walkableTilesNear, usedObjectsOf, type TilePoint,
 } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
@@ -52,18 +52,19 @@ function visit(cleared = false) {
 
 test('pre-expansion saves stay on their Floodline tiles and an operative can log out in the Spill', () => {
   const old = {districtId:'floodline',position:{x:26,y:44}};
-  assert.deepEqual(restoreLocation(old,content),content.newCharacter.startingLocation);
-  assert.deepEqual(storeLocation(content.newCharacter.startingLocation,content),old);
+  const restored = restoreLocation(old,content);
+  assert.deepEqual(restored,{levelId:city.id,position:{x:FLOODLINE_X+26,y:44}});
+  assert.deepEqual(storeLocation(restored,content),old);
   const location = {levelId:city.id,position:{x:45,y:44}};
   assert.deepEqual(restoreLocation(storeLocation(location,content),content),location);
 });
 
-test('both bridges are continuous on foot and the Night Express returns to the discovered platform', () => {
+test('both bridges run from the Spill through Central to Floodline on foot, and the Night Express returns to the discovered platform', () => {
   const {h,walk,player,gameplay} = visit();
   const {grid} = gameplay.world.levelOf(player);
   for(const y of [44,22]) {
-    for(let x=53;x<=69;x++) assert.ok(grid.isWalkable({x,y}),x+','+y);
-    for(const x of [69,53,69,53]) walk({x,y},true);
+    for(const bank of [CENTRAL_X,FLOODLINE_X]) for(let x=bank-10;x<=bank+5;x++) assert.ok(grid.isWalkable({x,y}),x+','+y);
+    for(const x of [FLOODLINE_X+5,CENTRAL_X-11]) walk({x,y},true);
   }
   const west = content.tram.stations.get('spill-station')!;
   const east = content.tram.stations.get('floodline-station')!;

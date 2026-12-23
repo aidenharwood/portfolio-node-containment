@@ -337,7 +337,7 @@
     { "room": "quayside-41", "name": "Quayside · Level 4", "safe": false }
   ],
   "anchors": {},
-  "recovery": { "districtId": "floodline", "anchor": "start" },
+  "recovery": { "districtId": "floodline", "anchor": "recovery" },
   "objects": [
     { "id": "floodline-4-stairs-15-31", "object": "stairs", "at": { "x": 15, "y": 31 }, "facing": "east" },
     { "id": "floodline-4-lift-4-of-4-25-31", "object": "lift-4-of-4", "at": { "x": 25, "y": 31 }, "facing": "west" },

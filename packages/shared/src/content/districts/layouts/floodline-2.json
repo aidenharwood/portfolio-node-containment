@@ -557,7 +557,7 @@
     { "room": "watch-radar", "name": "Harbour Watch · Radar room", "safe": true }
   ],
   "anchors": {},
-  "recovery": { "districtId": "floodline", "anchor": "start" },
+  "recovery": { "districtId": "floodline", "anchor": "recovery" },
   "objects": [
     { "id": "floodline-2-stairs-15-31", "object": "stairs", "at": { "x": 15, "y": 31 }, "facing": "east" },
     { "id": "floodline-2-lift-2-of-4-25-31", "object": "lift-2-of-4", "at": { "x": 25, "y": 31 }, "facing": "west" },

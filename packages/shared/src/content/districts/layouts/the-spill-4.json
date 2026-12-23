@@ -158,7 +158,7 @@
     { "room": "slip-41", "name": "Slip House · Evictions", "safe": false }
   ],
   "anchors": {},
-  "recovery": { "districtId": "floodline", "anchor": "start" },
+  "recovery": { "districtId": "meridian-central", "anchor": "recovery" },
   "objects": [
     { "id": "the-spill-4-stairs-down-44-10", "object": "stairs-down", "at": { "x": 44, "y": 10 }, "facing": "east" },
     { "id": "the-spill-4-water-tank-50-10", "object": "water-tank", "at": { "x": 50, "y": 10 } },

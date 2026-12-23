@@ -8,6 +8,7 @@ The city is low-poly, wet and lit by its own signs. Everything is drawn in code.
 
 | Mark | Means |
 | ---- | ----- |
+| Tower with lit rings | The centre of the city: lockers, the exchange and contracts |
 | Red scanner ring | Ration access, and someone checking who you are |
 | Lit line map | A route: a tram, the riverbus or a walk |
 | Twin red bars | Quarantine |

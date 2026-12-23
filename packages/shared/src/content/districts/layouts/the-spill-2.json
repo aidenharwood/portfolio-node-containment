@@ -262,7 +262,7 @@
     { "room": "screens-21", "name": "Screen Works · Burn-in room", "safe": false }
   ],
   "anchors": {},
-  "recovery": { "districtId": "floodline", "anchor": "start" },
+  "recovery": { "districtId": "meridian-central", "anchor": "recovery" },
   "objects": [
     { "id": "the-spill-2-stairs-44-10", "object": "stairs", "at": { "x": 44, "y": 10 }, "facing": "east" },
     { "id": "the-spill-2-c4-pod-49-10", "object": "c4-pod", "at": { "x": 49, "y": 10 }, "facing": "south" },

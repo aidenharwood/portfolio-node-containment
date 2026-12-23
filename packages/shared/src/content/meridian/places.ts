@@ -5,17 +5,25 @@ import { storeyLevelId, storeyOver, type StoreyPlan } from '../../world/storeys.
 
 export const FLOODLINE = 'floodline';
 export const SPILL = 'the-spill';
+export const CENTRAL = 'meridian-central';
 export const WORKS = 'stillwater';
 export const CLINIC = 'c4-sleep';
 
 export const SPILL_WIDTH = 64;
+export const CENTRAL_WIDTH = 64;
+export const CENTRAL_X = SPILL_WIDTH;
+export const FLOODLINE_X = CENTRAL_X + CENTRAL_WIDTH;
 
-export const ARRIVAL: TilePoint = { x: 26, y: 44 };
+export const EXCHANGE_SQUARE = 'exchange-square';
+export const TALLY_AT: TilePoint = { x: 32, y: 44 };
+export const SQUARE_RECOVERY: TilePoint = { x: 32, y: 52 };
+export const BLOCK_TWELVE_GATE: TilePoint = { x: 26, y: 44 };
 export const HEADHOUSE: TilePoint = { x: 71, y: 21 };
 export const INTAKE: TilePoint = { x: 26, y: 39 };
 export const CLINIC_DOOR: TilePoint = { x: 47, y: 20 };
 export const ADMISSIONS: TilePoint = { x: 23, y: 38 };
 export const RINSE_ROW_LANDING: TilePoint = { x: 25, y: 70 };
+export const PIER_END: TilePoint = { x: 28, y: 74 };
 export const OUTFALL_LANDING: TilePoint = { x: 61, y: 63 };
 export const UNIT_THIRTEEN_ROOM: TilePoint = { x: 23, y: 29 };
 export const BLOCK_TWELVE_LOBBY: TilePoint = { x: 20, y: 35 };
@@ -43,6 +51,10 @@ export const FLOODLINE_ROUTES = {
   'reader-inez': [stop(70, 26, 18), stop(70, 32), stop(74, 40, 24), stop(70, 43), stop(64, 41, 14), stop(60, 32)],
 } satisfies Record<string, NpcStop[]>;
 
+export const CENTRAL_ROUTES = {
+  'sweeper-jo': [stop(20, 40, 14), stop(20, 54), stop(32, 57, 20), stop(44, 54), stop(44, 34, 16), stop(32, 31, 12), stop(20, 34)],
+} satisfies Record<string, NpcStop[]>;
+
 const site = (id: string, name: string, spawn: TilePoint): LevelDefinition => ({
   id,
   name,
@@ -58,16 +70,17 @@ export const NEW_MERIDIAN: LevelDefinition = {
   name: 'New Meridian',
   depth: 0,
   capacity: 240,
-  spawn: { districtId: FLOODLINE, position: ARRIVAL },
+  spawn: { districtId: CENTRAL, position: SQUARE_RECOVERY },
   districts: [
-    { districtId: FLOODLINE, origin: { x: SPILL_WIDTH, y: 0 } },
+    { districtId: FLOODLINE, origin: { x: FLOODLINE_X, y: 0 } },
+    { districtId: CENTRAL, origin: { x: CENTRAL_X, y: 0 } },
     { districtId: SPILL, origin: { x: 0, y: 0 } },
   ],
   connectors: [],
 };
 
 const RELAY_LANDING: TilePoint = { x: 7, y: 31 };
-const HIGHEST: Readonly<Record<string, number>> = { [FLOODLINE]: 6, [SPILL]: 4 };
+const HIGHEST: Readonly<Record<string, number>> = { [FLOODLINE]: 6, [CENTRAL]: 2, [SPILL]: 4 };
 
 export const MERIDIAN_STOREYS: readonly StoreyPlan[] = Array.from({ length: Math.max(...Object.values(HIGHEST)) }, (_, floor) => {
   const index = floor + 1;

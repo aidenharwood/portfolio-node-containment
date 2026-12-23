@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GAME_CONTENT, STOREY_STEPS, type ResolvedLevel } from '@containment/shared';
+import { GAME_CONTENT, STOREY_STEPS, type ResolvedLevel, type TilePoint } from '@containment/shared';
 import { storeyContent } from '@containment/shared/fixtures/storeys';
 import { ownedLayoutOf } from '../src/render/world/chunkStructure.ts';
 import { roofPlanOf } from '../src/render/world/roofs.ts';
@@ -11,12 +11,13 @@ const city = GAME_CONTENT.levels.get('floodline') as ResolvedLevel;
 
 test('the sky mask opens the streets and keeps station halls and their doorways covered', () => {
   const mask = new SkyMask();
-  assert.ok(mask.follow(city, 88, 20));
-  assert.ok(mask.isOpen(88, 20));
-  assert.equal(mask.surfaceAt(88, 20), city.layout.heightAt({ x: 88, y: 20 }) * STEP_HEIGHT);
-  assert.equal(city.layout.tileAt({ x: 89, y: 15 }), 'door');
-  for (const [x, y, what] of [[88, 13, 'the hall'], [89, 15, 'the doorway'], [79, 9, 'the wall']] as const) assert.equal(mask.isOpen(x, y), false, what);
-  assert.equal(mask.follow(city, 90, 22), false);
+  const [street, hall, doorway, wall, near] = [[24, 20], [24, 13], [25, 15], [15, 9], [26, 22]].map(([x, y]) => city.layout.toLevelPoint('floodline', { x: x!, y: y! })) as [TilePoint, TilePoint, TilePoint, TilePoint, TilePoint];
+  assert.ok(mask.follow(city, street.x, street.y));
+  assert.ok(mask.isOpen(street.x, street.y));
+  assert.equal(mask.surfaceAt(street.x, street.y), city.layout.heightAt(street) * STEP_HEIGHT);
+  assert.equal(city.layout.tileAt(doorway), 'door');
+  for (const [{ x, y }, what] of [[hall, 'the hall'], [doorway, 'the doorway'], [wall, 'the wall']] as const) assert.equal(mask.isOpen(x, y), false, what);
+  assert.equal(mask.follow(city, near.x, near.y), false);
 });
 
 test('open concrete outside any building counts as open ground', () => {

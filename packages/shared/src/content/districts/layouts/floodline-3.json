@@ -520,7 +520,7 @@
     { "room": "watch-31", "name": "Harbour Watch · Lookout", "safe": false }
   ],
   "anchors": {},
-  "recovery": { "districtId": "floodline", "anchor": "start" },
+  "recovery": { "districtId": "floodline", "anchor": "recovery" },
   "objects": [
     { "id": "floodline-3-stairs-15-31", "object": "stairs", "at": { "x": 15, "y": 31 }, "facing": "east" },
     { "id": "floodline-3-lift-3-of-4-25-31", "object": "lift-3-of-4", "at": { "x": 25, "y": 31 }, "facing": "west" },

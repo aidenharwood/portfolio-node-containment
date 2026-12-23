@@ -1,4 +1,4 @@
-import { ADMISSIONS, CLINIC } from '../../packages/shared/src/content/meridian/places.ts';
+import { ADMISSIONS, CENTRAL, CLINIC } from '../../packages/shared/src/content/meridian/places.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
 import { drawing, type Drawing } from './drawing.ts';
 
@@ -57,6 +57,7 @@ export function clinic(): DistrictLayout {
     name: 'C4 Sleep Clinic',
     subtitle: 'MCorp Somatics',
     anchors: { arrival: ADMISSIONS },
+    recovery: { districtId: CENTRAL, anchor: 'recovery' },
     ambience: { darkness: 0.78, tint: '#af9dff', fog: '#170e2a', weather: [], haze: 0.7 },
   });
 }

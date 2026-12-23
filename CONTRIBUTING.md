@@ -115,7 +115,7 @@ Read `WORLD_DESIGN.md` first: it holds the rules, and `findContentIssues` enforc
 Creatures are passive by default. Set `aggressive: true` only for creatures that should hunt players. They automatically ignore players more than `AGGRESSION_LEVEL_GAP` combat levels above them.
 
 1. Add a `CreatureDefinition` to `content/meridian/creatures.ts`: level, integrity, defence, an attack profile, aggro and leash radii, respawn ticks and a loot table.
-2. Stand it on the map with `enemy` in `scripts/meridian/`. Use `recovery` on dangerous districts so incapacitated players wake somewhere safe.
+2. Stand it on the map with `enemy` in `scripts/meridian/`. Use `recovery` on dangerous districts so incapacitated players wake somewhere safe: the Spill and C4 recover on Exchange Square, Floodline and W1 at Block 12.
 3. Give it a look: add a `CreatureModel` id, a design in `client/models/bestiary/` and its line in `bestiary/index.ts`. `creature({ bones, height, build, act })` takes the parts for each bone and one function that poses them for idling, moving, striking, flinching and dying. Run `bestiary.test.ts` to check the result.
 4. Reference it from quests with a `defeat` objective. `findContentIssues` validates creature ids, placements and loot items.
 

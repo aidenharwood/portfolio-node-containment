@@ -30,14 +30,14 @@ describe('where the stage camera stands', () => {
 
   test('the camera may hang over a railing on a storey, never over the edge of the street', () => {
     const [street, roof] = ['floodline', 'floodline-5'].map((id) => zoneOfLevel(GAME_CONTENT, GAME_CONTENT.levels.get(id)!)) as [ActiveZone, ActiveZone];
-    const [parapet, wall] = [{ x: 78, y: 28 }, { x: 85, y: 27 }];
+    const [parapet, wall] = [{ x: 14, y: 28 }, { x: 21, y: 27 }].map((point) => street.layout.toLevelPoint('floodline', point)) as [TilePoint, TilePoint];
     assert.equal(roof.layout.tileAt(parapet), 'barrier');
     assert.ok(openToCamera(roof, parapet));
     assert.ok(!openToCamera(roof, wall));
     assert.ok(!openToCamera(street, parapet));
   });
 
-  test('a recruit is seen at the opening scanner, from clear ground', () => {
+  test('a recruit is seen on the pier they arrive at, from clear ground', () => {
     const { levelId, position } = GAME_CONTENT.newCharacter.startingLocation;
     const zone = zoneOfLevel(GAME_CONTENT, GAME_CONTENT.levels.get(levelId)!);
     const view = viewpointFor(zone, GAME_CONTENT, position);

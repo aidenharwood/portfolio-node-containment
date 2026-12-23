@@ -16,7 +16,7 @@ test('no two names overlap on any map, from a phone to a wide screen', () => {
 
 test('a wide screen names every place once, and a phone brings the rest back when it zooms in', () => {
   for (const level of levels) {
-    const places = new Set(level.areas.filter(({ id }) => !['district', 'spill', 'sleep-floor', 'reservoir'].includes(id)).map(({ name }) => name));
+    const places = new Set(level.areas.filter(({ id }) => !['district', 'central', 'spill', 'sleep-floor', 'reservoir'].includes(id)).map(({ name }) => name));
     const [wide, phone, zoomed] = [1200, 360, 2400].map((width) => labelsAt(level, width));
     const texts = wide!.map(({ lines }) => lines.join(' '));
     assert.equal(new Set(texts).size, texts.length, level.id);

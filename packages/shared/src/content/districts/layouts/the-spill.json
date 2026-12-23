@@ -804,7 +804,7 @@
     "arrival": { "x": 47, "y": 20 },
     "tramPlatform": { "x": 31, "y": 10 }
   },
-  "recovery": { "districtId": "floodline", "anchor": "start" },
+  "recovery": { "districtId": "meridian-central", "anchor": "recovery" },
   "objects": [
     { "id": "the-spill-sp-marker-55-21", "object": "sp-marker", "at": { "x": 55, "y": 21 } },
     { "id": "the-spill-sp-marker-55-23", "object": "sp-marker", "at": { "x": 55, "y": 23 } },

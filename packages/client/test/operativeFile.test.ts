@@ -9,7 +9,7 @@ const skills = (levels: Partial<Record<(typeof SKILL_IDS)[number], number>>): Sk
 
 describe('what a personnel file shows', () => {
   test('a place reads from the spot outwards without repeating itself', () => {
-    assert.equal(placeLine(placeOf(GAME_CONTENT, GAME_CONTENT.newCharacter.startingLocation)), 'Block 12 · Floodline · New Meridian');
+    assert.equal(placeLine(placeOf(GAME_CONTENT, GAME_CONTENT.newCharacter.startingLocation)), 'Rinse Row Pier · Floodline · New Meridian');
     assert.equal(placeLine({ spot: 'Reservoir', district: 'Reservoir', city: 'Works' }), 'Reservoir · Works');
     assert.equal(placeLine({ spot: 'Turbine Hall', district: 'Stillwater Works', city: 'W1 · Stillwater Works' }), 'Turbine Hall · W1 · Stillwater Works');
   });

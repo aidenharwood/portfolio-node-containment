@@ -35,7 +35,7 @@
 
 ### Levels and districts
 
-The world is New Meridian: one street **level** (`floodline`) and two sites under it (`stillwater` and `c4-sleep`), listed in `MERIDIAN_LEVELS` (`content/meridian/places.ts`). A level is assembled from **districts**, each drawn from a blueprint and placed at an `origin`. The street level holds the Spill and Floodline side by side. `LevelDefinition.connectors` can carry bare maps with no objects between districts.
+The world is New Meridian: one street **level** (`floodline`) and two sites under it (`stillwater` and `c4-sleep`), listed in `MERIDIAN_LEVELS` (`content/meridian/places.ts`). A level is assembled from **districts**, each drawn from a blueprint and placed at an `origin`. The street level holds the Spill, Meridian Central and Floodline side by side. `LevelDefinition.connectors` can carry bare maps with no objects between districts.
 
 `WORLD_DESIGN.md` holds the rules for how the world is shaped, drawn and populated.
 
@@ -64,7 +64,7 @@ The world is New Meridian: one street **level** (`floodline`) and two sites unde
 
 - `content/catalog/` holds the world-neutral assets: gear ladders, materials, food and kits, recipes (`items.ts`), gathering nodes and crafting stations (`nodes.ts`), the furnishing kits (`cityKit.ts`, `streetKit.ts`), trams, uniques, mastery mantles, currency, the storage locker and the contracts office (`services.ts`), and the creature and dialogue helpers.
 - `content/meridian/` holds the city itself: places and levels (`places.ts`), objects, people, shops, creatures, transit, its furnishing profiles (`fixtureKit.ts`) and the quests in `quests/`.
-- **No engine rule names a district, quest or item of the world.** The player exchange stands in the district where new characters arrive (`marketDistrictOf`), and the contract board check counts a new character as having finished the questline that holds the starting quest.
+- **No engine rule names a district, quest or item of the world.** The content names its own centre (`GameContent.centre`, an area of a district), where the player exchange stands, and the contract board check counts a new character as having finished the questline that holds the starting quest.
 - **Furnishing kit.** Props, prefabs and room signatures are registered by content with `registerFurnishingKit` (`content/furnishingKit.ts`) before any district that uses them is built.
 - **Test fixture world.** Engine tests run against `FIXTURE_CONTENT` (`packages/shared/test/fixtures/world/`, imported as `@containment/shared/fixtures`), a small world that exercises every system. `shippedContent.test.ts` checks the real content separately.
 - The world map is fully charted from the start. Tram stations are the one thing a player still has to find.
@@ -149,7 +149,7 @@ When a player clicks an NPC or object, `InteractionController.request` stores a 
 
 `QuestTracker` wires the pure engine to players: it applies `onComplete` effects and rewards, and starts follow-up quests.
 
-**The opening quest** (`content/meridian/quests/unitThirteen.ts`) walks a new operative from the red scanner at Block 12 through salvage, crafting, food, storage and contracts, then across the canal to Stillwater Works for the combat styles, study and a live containment, and back to scan in again.
+**The opening quest** (`content/meridian/quests/unitThirteen.ts`) starts a new operative on the Rinse Row pier, with nothing to do but talk to two people and follow the road up to Exchange Square. The square teaches the locker and the exchange. The quest then goes on from the red scanner at Block 12 through salvage, crafting, food, storage and contracts, then across the canal to Stillwater Works for the combat styles, study and a live containment, and back to scan in again.
 
 **Questlines** (`MERIDIAN_QUESTLINES` in `content/meridian/quests/index.ts`) group quests for the journal. A questline is `main` (a chapter of the storyline) or `side` (a run of related errands), and lists its quests in story order. Every quest belongs to exactly one questline of its own kind (`tutorial` and `main` quests in main questlines, `side` quests in side ones), which `findContentIssues` enforces. The journal shows Main storyline and Side quests sections, each split by questline, and folds away questlines that are finished. Add a new storyline or quest chain by adding a questline.
 
@@ -289,9 +289,9 @@ Each `LevelInstance` holds a `groundItems` map. `GroundItemController` creates t
 
 ### Trams and the world map
 
-The tram network is content: **stations** (a district, the area that counts as the platform, and an arrival tile) and **lines** (ordered station lists). The city has two stations, the Spill and Floodline, joined by the Night Express (`content/meridian/transit.ts`). `buildTramNetwork` (`content/tramNetwork.ts`) resolves each station onto its level as `GAME_CONTENT.tram`. The pure rules live in `shared/src/world/tram.ts`.
+The tram network is content: **stations** (a district, the area that counts as the platform, and an arrival tile) and **lines** (ordered station lists). The city has three stations, the Spill, Central and Floodline, joined by the Night Express (`content/meridian/transit.ts`). `buildTramNetwork` (`content/tramNetwork.ts`) resolves each station onto its level as `GAME_CONTENT.tram`. The pure rules live in `shared/src/world/tram.ts`.
 
-- **Discovery:** entering a station's area sets the flag `tram:<stationId>`, and so does the `discoverStation` effect. A station with `alwaysKnown: true` (Floodline) is known to everyone. `SelfState.discoveredStations` lists them for the client.
+- **Discovery:** entering a station's area sets the flag `tram:<stationId>`, and so does the `discoverStation` effect. A station with `alwaysKnown: true` (Central and Floodline) is known to everyone. `SelfState.discoveredStations` lists them for the client.
 - **Stations:** every station has exactly one tram car, parked on `track` tiles (`T`, not walkable). The track runs on through the platform room and out of it at both ends, and the car is reached from a platform beside it. The car's pieces run the `openTramMap` effect, which sends `tram.mapOpened` for the station the player is standing in. `tram-stop` pylons are scenery.
 - **Riding:** `tram.board { destinationStationId }` is refused unless the player stands in a station area and has found the destination. The destination must be on one of the lines through the origin (`linesThrough`), since a station's single car serves only those lines. Rides never change lines, so `tramStops` counts hops along the shared line. `TramController` then runs a `player.activity`:
   - **Boarding** lasts `TRAM_BOARDING_TICKS`. Walking, interacting, teleporting or taking damage cancels it.
@@ -338,7 +338,7 @@ Anything bigger than one tile, such as a tram car or a bridge, is an **assembly*
 
 The Site exchange is a player order book. The pure rules live in `shared/src/economy/market.ts`, and `MarketController` (`server/src/gameplay/marketController.ts`) holds the live book.
 
-- **Access:** the `openMarket` effect opens a session, like storage. Only the `exchange-post` object runs it, and `findContentIssues` refuses one placed outside the arrival district (`marketDistrictOf`). The server also refuses to open the market anywhere else. Walking, interacting or teleporting closes it.
+- **Access:** the `openMarket` effect opens a session, like storage. Only the `exchange-desk` and `exchange-post` objects run it, and `findArrivalIssues` (`content/arrivalIntegrity.ts`) refuses one placed outside the centre’s district, so that traders meet on one floor. Walking, interacting or teleporting closes it.
 - **Tradable items:** anything that is not a quest item or currency. Every item's default price is its `value` (at least 1); players may post any whole price.
 - **Escrow:** placing an order takes its escrow from the inventory straight away: the items for a sell order, `price × quantity` scrip for a buy order. Each character holds at most `MARKET_ORDER_LIMIT` orders.
 - **Matching:** `matchOrder` runs when an order is placed. A buy fills from the cheapest sell orders at or below its price, and a sell fills from the highest buy orders at or above its price; ties go to the older order. Trades happen at the resting order's price, so a buyer who bid high gets the difference back. A player's own orders never match each other.

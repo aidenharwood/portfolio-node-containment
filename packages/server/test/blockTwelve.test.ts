@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createDefaultDraft, experienceForLevel, findPath, frontTileOf, GAME_CONTENT as content, innermostArea, rectContains, samePoint, walkableTilesNear, type EquipmentState, type TilePoint, type TileRect } from '@containment/shared';
+import { createDefaultDraft, experienceForLevel, findPath, FLOODLINE_X, frontTileOf, GAME_CONTENT as content, innermostArea, rectContains, samePoint, walkableTilesNear, type EquipmentState, type TilePoint, type TileRect } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { createHarness, finishDialogue } from './support/testHarness.ts';
 
-const BLOCK: TileRect = { x: 78, y: 25, width: 14, height: 17 };
+const BLOCK: TileRect = { x: FLOODLINE_X + 14, y: 25, width: 14, height: 17 };
+const BEHIND_THE_STAIRS: TilePoint = { x: FLOODLINE_X + 16, y: 28 };
 
 const inBlock = <T extends { readonly position: TilePoint }>(placed: readonly T[]): T[] => placed.filter(({ position }) => rectContains(BLOCK, position));
 
@@ -97,8 +98,8 @@ test('a new arrival can walk into Block 12 and climb every floor to the roof by 
 test('stairs clicked from the flat behind them are walked round to, not refused', () => {
   const { h, player, walk, climb } = visitor();
   climb('stairs-up', 0, 'floodline-2');
-  walk({ x: 80, y: 28 });
-  assert.deepEqual(player.position, { x: 80, y: 28 });
+  walk(BEHIND_THE_STAIRS);
+  assert.deepEqual(player.position, BEHIND_THE_STAIRS);
   const stairs = content.levels.get('floodline-2')!.objects.find(({ objectId }) => objectId === 'stairs')!;
   h.interactWithObject(stairs.instanceId, 1);
   h.ticksUntil(() => player.levelId === 'floodline');
@@ -145,7 +146,7 @@ test('a recruit follows the thirteenth lease from the rats on Level 4 to the ren
   player.setIntegrity(player.maxIntegrity);
   climb('stairs', 0, 'floodline-5');
   const knocker = [...h.gameplay.world.levelOf(player).creatures.values()].find((creature) => creature.definition.id === 'lift-knocker')!;
-  for (const step of [{ x: 84, y: 29 }, { x: 87, y: 29 }]) walk(step);
+  for (const x of [20, 23]) walk({ x: FLOODLINE_X + x, y: 29 });
   use('b12-lease');
   assert.equal(area(), 'Unit 13');
   assert.equal(knocker.targetId, null);

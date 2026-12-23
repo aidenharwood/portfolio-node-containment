@@ -28,6 +28,8 @@ export interface NpcDefinition {
 
 export type WorldObjectModel =
   | 'placeholder'
+  | 'tally'
+  | 'exchangeDesk'
   | 'streetLamp'
   | 'pathLight'
   | 'bollard'

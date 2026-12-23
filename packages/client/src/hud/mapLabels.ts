@@ -19,12 +19,12 @@ export interface MapLabel {
 
 export const LABEL_LINE = 12;
 
-const WHOLE_DISTRICTS: ReadonlySet<string> = new Set(['district', 'spill', 'sleep-floor', 'reservoir']);
+const WHOLE_DISTRICTS: ReadonlySet<string> = new Set(['district', 'central', 'spill', 'sleep-floor', 'reservoir']);
 const LEVEL_NUMBER = /^Level \d+$/;
 const SIDE_PADDING = 4;
 const EDGE_PADDING = 1;
 const ABOVE_THE_TRACKS = 12;
-const NUDGES = [0, 1, -1];
+const NUDGES = [0, 1, -1, 2, -2];
 
 const linesOf = (full: string, aloft: boolean): string[] => {
   const { building, name } = aloft ? placeName(full) : { building: null, name: full };

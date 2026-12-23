@@ -42,7 +42,7 @@
     { "room": "slip-51", "name": "Slip House · Roof", "safe": false }
   ],
   "anchors": {},
-  "recovery": { "districtId": "floodline", "anchor": "start" },
+  "recovery": { "districtId": "meridian-central", "anchor": "recovery" },
   "objects": [
     { "id": "the-spill-5-stairs-down-49-26", "object": "stairs-down", "at": { "x": 49, "y": 26 }, "facing": "south" },
     { "id": "the-spill-5-overgrown-planter-53-26", "object": "overgrown-planter", "at": { "x": 53, "y": 26 } },

@@ -1,14 +1,14 @@
 import './support/cache.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GAME_CONTENT, rectContains } from '@containment/shared';
+import { FLOODLINE_X, GAME_CONTENT, rectContains } from '@containment/shared';
 import { BufferAttribute, Mesh, Vector3, type BufferGeometry } from 'three';
 import { ownedLayoutOf, packStructure, planChunkStructure, unpackStructure } from '../src/render/world/chunkStructure.ts';
 import { FadeBatch, type BatchParts } from '../src/render/world/fadeBatch.ts';
 import { EVERY_SIDE, NO_SIDE, ShadowBlocks } from '../src/render/world/shadowBlocks.ts';
 
 const street = GAME_CONTENT.levels.get('floodline')!;
-const BLOCK_TWELVE = { x: 64, y: 0, width: 32, height: 32 };
+const BLOCK_TWELVE = { x: FLOODLINE_X, y: 0, width: 32, height: 32 };
 
 const structureOf = (region = BLOCK_TWELVE) => {
   const plan = planChunkStructure(ownedLayoutOf(street, street.layout), new Map(), region);
@@ -97,7 +97,7 @@ test('storefront glass lets the light into the lobby of Block 12', () => {
   const { layout } = street;
   const panes = Array.from({ length: lobby.width }, (_, step) => ({ x: lobby.x + step, y: lobby.y + lobby.height })).filter((point) => layout.tileAt(point) === 'glass');
   assert.ok(panes.length > 0);
-  const region = { x: 64, y: 32, width: 32, height: 32 };
+  const region = { x: Math.floor(lobby.x / 32) * 32, y: 32, width: 32, height: 32 };
   const low = structureOf(region).buildings.flatMap(({ tiles, parts }) => tiles.flatMap((tile, piece) => {
     const range = parts.shade?.ranges[piece];
     if (!range || !rectContains({ ...lobby, height: lobby.height + 1 }, tile) || layout.tileAt(tile) !== 'glass') return [];

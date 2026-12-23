@@ -54,7 +54,7 @@
     { "room": "relay-61", "name": "MCorp Relay · Transmitter", "safe": false }
   ],
   "anchors": {},
-  "recovery": { "districtId": "floodline", "anchor": "start" },
+  "recovery": { "districtId": "floodline", "anchor": "recovery" },
   "objects": [
     { "id": "floodline-6-stairs-4-31", "object": "stairs", "at": { "x": 4, "y": 31 }, "facing": "east" },
     { "id": "floodline-6-lift-6-of-6-8-33", "object": "lift-6-of-6", "at": { "x": 8, "y": 33 }, "facing": "west" },

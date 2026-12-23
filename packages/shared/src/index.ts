@@ -113,4 +113,4 @@ export * from './content/contractIntegrity.ts';
 export * from './content/districts/layouts/index.ts';
 export { PREFABS } from './content/prefabs/index.ts';
 export * from './content/furnishingKit.ts';
-export { CLINIC, FLOODLINE, LONG_BLINK, SPILL_WIDTH, WORKS } from './content/meridian/places.ts';
+export { CENTRAL, CENTRAL_X, CLINIC, FLOODLINE, FLOODLINE_X, LONG_BLINK, TALLY_AT, WORKS } from './content/meridian/places.ts';
