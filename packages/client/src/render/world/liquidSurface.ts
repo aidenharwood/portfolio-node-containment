@@ -89,6 +89,7 @@ const FRAGMENT_SURFACE = `
 const FRAGMENT_NORMAL = `
   #include <normal_fragment_begin>
   normal = normalize(normal + (viewMatrix * vec4(-facet.x, 0.0, -facet.y, 0.0)).xyz);
+  if (fieldWetness > 0.0) normal = normalize(normal + fieldRainTilt(vWorld, min(fieldWetness, 1.0), footprint));
 `;
 
 const FRAGMENT_SPECULAR_CLAMP = `
@@ -191,7 +192,7 @@ ${FRAGMENT_DECLARATIONS}`)
       .replace('#include <lights_fragment_end>', FRAGMENT_SPECULAR_CLAMP)
       .replace('#include <opaque_fragment>', FRAGMENT_HORIZON);
   };
-  material.customProgramCacheKey = () => `${fieldKey()}:liquid-depth`;
+  material.customProgramCacheKey = () => `${fieldKey()}:liquid-depth-rings`;
   return material;
 }
 

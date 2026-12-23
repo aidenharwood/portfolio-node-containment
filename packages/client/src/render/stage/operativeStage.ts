@@ -356,7 +356,7 @@ export class OperativeStage {
     look.updateLights(lights, delta, time, focus);
     if (this.skyMask.follow(zone.definition, focus.x, focus.z)) setFieldSkyMask(this.skyMask.texture, this.skyMask.originX, this.skyMask.originZ);
     const density = reducedMotion.matches ? 0 : weatherDensityFor(this.settings.weather);
-    this.weather.update({ delta, time, focus, camera: camera.position, ambience: this.ambience, enabled: density > 0, density, sources: placeLights, pixelRatio: look.renderer.getPixelRatio(), viewportHeight: look.renderer.domElement.height, ground: feet.y });
+    this.weather.update({ delta, time, focus, camera: camera.position, ambience: this.ambience, enabled: density > 0, density, sources: placeLights, viewportHeight: look.renderer.domElement.height, fov: camera.fov, ground: feet.y });
     look.flash = this.weather.flash;
     look.render(camera, delta);
   }
