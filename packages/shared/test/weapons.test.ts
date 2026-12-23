@@ -43,7 +43,7 @@ describe('weapon kinds', () => {
   test('faster kinds hit lighter, so damage per tick stays close across kinds', () => {
     const rating = 40;
     const reference = (1 + Math.floor(rating / 4) + 1) / 2 / 5;
-    const typicalSpeed = { unarmed: 4, knife: 3, baton: 4, blade: 4, maul: 5, polearm: 5, pistol: 4, carbine: 5, rifle: 7, scattergun: 5, focus: 4, resonator: 6 } as const;
+    const typicalSpeed = { unarmed: 4, knife: 3, baton: 4, blade: 4, maul: 5, greatblade: 6, polearm: 5, pistol: 4, carbine: 5, rifle: 7, scattergun: 5, focus: 4, orb: 4, resonator: 6 } as const;
     for (const kind of WEAPON_KINDS) {
       const maxHit = 1 + Math.floor((rating * WEAPON_KIND_INFO[kind].damageScale) / 4);
       const perTick = (maxHit + 1) / 2 / typicalSpeed[kind];

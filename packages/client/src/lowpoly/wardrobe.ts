@@ -1,9 +1,9 @@
-import { GAME_CONTENT, wornVisualOf, type CharacterAppearance, type EquipmentSlot, type GearVisual, type HairStyle, type ItemId, type Physique, type Uniform, type WeaponKind } from '@containment/shared';
+import { GAME_CONTENT, wornVisualOf, type CharacterAppearance, type EquipmentSlot, type GearForm, type GearMotif, type GearVisual, type HairStyle, type ItemId, type Physique, type SkillId, type Uniform, type WeaponKind } from '@containment/shared';
 import { library } from '../cache/library.ts';
 import type { Wearable } from '../cache/records.ts';
 import { colourOf, hueOf, lightnessOf, packColour, saturationOf, shade } from './colour.ts';
 import { mergeModels } from './compose.ts';
-import { formSwaps, GEAR_COLOUR, mainSwaps, SLOT, type ColourSwaps } from './gearColours.ts';
+import { formSwaps, glowSwaps, mainSwaps, SLOT, type ColourSwaps } from './gearColours.ts';
 import { recolour, type ModelData } from './model.ts';
 import { BARE_PARTS } from './wearing.ts';
 
@@ -96,29 +96,24 @@ const TALL_HAIR: ReadonlySet<HairStyle> = new Set(['mohawk', 'undercut', 'swept'
 
 const AUGMENT_LIGHT = '#46e7ff';
 
-const ONE_OFFS: Readonly<Record<string, string>> = {
-  'biochemistry-mastery-mantle': 'mantleTrefoil',
-  'close-quarters-mastery-mantle': 'mantleWedges',
-  'containment-mastery-mantle': 'mantleRing',
-  'engineering-mastery-mantle': 'mantleBolt',
-  'fortitude-mastery-mantle': 'mantleHeart',
-  'marksmanship-mastery-mantle': 'mantleEye',
-  'psionics-mastery-mantle': 'mantleEye',
-  'refining-mastery-mantle': 'mantleBolt',
-  'research-mastery-mantle': 'mantleStar',
-  'salvage-mastery-mantle': 'mantleWedges',
-  'moth-wing-cloak': 'mothCloak',
-  'wraith-shroud': 'shroud',
-  'feather-cap': 'cap',
-  'ratcatchers-gloves': 'skirmisher gloves',
+const MANTLES: Readonly<Partial<Record<SkillId, string>>> = {
+  biochemistry: 'mantleTrefoil',
+  closeQuarters: 'mantleWedges',
+  containment: 'mantleRing',
+  engineering: 'mantleBolt',
+  fortitude: 'mantleHeart',
+  marksmanship: 'mantleEye',
+  psionics: 'mantleEye',
+  refining: 'mantleBolt',
+  research: 'mantleStar',
+  salvage: 'mantleWedges',
 };
 
-const SHAPES: Readonly<Record<string, string>> = { cape: 'shroud', visor: 'loupe', datapad: 'wristPad', lantern: 'lantern', collar: 'collar', key: 'keyring', badge: 'badge' };
+const PLAIN_MOTIF: GearMotif = 'skirmisher';
+const PLAIN_FORM: GearForm = 'plasteel';
 
-const PLAIN_MOTIF = 'skirmisher';
-
-const pieceFor = (slot: EquipmentSlot, visual: GearVisual): Wearable | undefined =>
-  library().wearables.find((piece) => piece.motif === (visual.motif ?? PLAIN_MOTIF) && piece.slot === slot);
+const pieceFor = (slot: EquipmentSlot, { motif, form }: GearVisual, weapon: WeaponKind | null): Wearable | undefined =>
+  library().wearables.find((piece) => piece.slot === slot && piece.form === (form ?? PLAIN_FORM) && (weapon ? piece.weapon === weapon : piece.motif === null || piece.motif === (motif ?? PLAIN_MOTIF)));
 
 export interface WornItem {
   readonly slot: EquipmentSlot;
@@ -126,10 +121,7 @@ export interface WornItem {
   readonly visual: GearVisual;
   readonly weapon: WeaponKind | null;
   readonly part: Wearable;
-  readonly trim?: string;
 }
-
-const TRIMS: Readonly<Record<ItemId, string>> = { 'feather-cap': 'feather' };
 
 function wornItem(id: ItemId): WornItem | null {
   const item = GAME_CONTENT.items.get(id);
@@ -137,11 +129,9 @@ function wornItem(id: ItemId): WornItem | null {
   if (!item || !worn) return null;
   const { slot, visual } = worn;
   const weapon = item.equipment?.weapon?.kind ?? null;
-  if (slot === 'implant') return { slot, id, visual, weapon, part: library().wearable('neuralPort') };
-  const named = ONE_OFFS[id] ?? (visual.form ? undefined : SHAPES[item.icon]);
-  const part = weapon && slot === 'primary' ? library().wearables.find((piece) => piece.weapon === weapon) : named ? library().wearable(named) : pieceFor(slot, visual);
-  const trim = TRIMS[id];
-  return part ? { slot, id, visual, weapon, part, ...(trim ? { trim } : {}) } : null;
+  const mantle = item.mastery ? MANTLES[item.mastery] : undefined;
+  const part = library().ownPiece(id) ?? (mantle ? library().wearable(mantle) : slot === 'implant' ? library().wearable('neuralPort') : pieceFor(slot, visual, weapon));
+  return part ? { slot, id, visual, weapon, part } : null;
 }
 
 const modelOf = ({ models }: Wearable, physique: Physique): ModelData => library().model(models[physique]);
@@ -163,7 +153,7 @@ export function attireFor(appearance: CharacterAppearance, gear: readonly ItemId
     if (item) worn.set(item.slot, item);
   }
   const palette = new Map(swapsFor({ skin: appearance.skinTone, hair: appearance.hairColor, eye: appearance.eyeColor, top: issue.cloth, legs: issue.legs, shoes: '#3a414c' }));
-  const issued: ColourSwaps = [...mainSwaps(issue.panel), [GEAR_COLOUR.glow, colourOf(issue.light)]];
+  const issued: ColourSwaps = [...mainSwaps(issue.panel), ...glowSwaps(issue.light)];
   const uniform = ([['torso', issue.torso], ['head', issue.head], ['hands', issue.hands], ['back', issue.back], ['feet', 'runners']] as const).filter(([slot, name]) => name !== undefined && !worn.has(slot)).map(([, name]) => library().wearable(name!));
   const pieces = [...worn.values()].filter((item) => item.slot !== 'primary');
   const hidden = new Set([...uniform, ...pieces.map((item) => item.part)].flatMap((part) => part.hides));
@@ -180,13 +170,10 @@ export function attireFor(appearance: CharacterAppearance, gear: readonly ItemId
   if (!hidden.has('head')) {
     const { faceMark, augment } = appearance;
     if (faceMark !== 'none') put(faceMark);
-    if (augment !== 'none' && !(augment === 'respirator' && hidden.has('jaw'))) put(augment, [[GEAR_COLOUR.glow, colourOf(AUGMENT_LIGHT)]]);
+    if (augment !== 'none' && !(augment === 'respirator' && hidden.has('jaw'))) put(augment, glowSwaps(AUGMENT_LIGHT));
   }
   for (const part of uniform) wear(modelOf(part, physique), issued);
-  for (const { part, visual, trim } of pieces) {
-    wear(modelOf(part, physique), lookSwaps(visual));
-    if (trim) put(trim, lookSwaps(visual));
-  }
+  for (const { slot, part, visual } of pieces) if (slot !== 'eyes' || !hidden.has('head')) wear(modelOf(part, physique), lookSwaps(visual));
   const held = worn.get('primary');
   return {
     body: mergeModels(parts),
@@ -198,9 +185,7 @@ export function attireFor(appearance: CharacterAppearance, gear: readonly ItemId
 export function wornModelOf(id: ItemId, physique: Physique = 'male'): { readonly slot: EquipmentSlot; readonly model: ModelData } | null {
   const item = wornItem(id);
   if (!item) return null;
-  const shape = modelOf(item.part, physique);
-  const whole = item.trim ? mergeModels([shape, modelOf(library().wearable(item.trim), physique)]) : shape;
-  return { slot: item.slot, model: recolour(whole, new Map(lookSwaps(item.visual))) };
+  return { slot: item.slot, model: recolour(modelOf(item.part, physique), new Map(lookSwaps(item.visual))) };
 }
 
-export const serviceToolModel = (physique: Physique): ModelData => recolour(modelOf(library().wearable('service tool'), physique), new Map([[GEAR_COLOUR.glow, colourOf(AUGMENT_LIGHT)]]));
+export const serviceToolModel = (physique: Physique): ModelData => recolour(modelOf(library().wearable('service tool'), physique), new Map(glowSwaps(AUGMENT_LIGHT)));

@@ -1,4 +1,4 @@
-import { EQUIPMENT_SLOTS, gearLineOf, innermostArea, levelForExperience, SKILL_IDS, trackedQuest, type CharacterSummary, type EquipmentState, type GameContent, type GearForm, type GearMotif, type ItemDefinition, type ItemId, type QuestId, type SkillExperience, type SkillId, type WeaponKind, type WorldLocation } from '@containment/shared';
+import { EQUIPMENT_SLOTS, gearLineOf, innermostArea, levelForExperience, SKILL_IDS, trackedQuest, type CharacterSummary, type EquipmentSlot, type EquipmentState, type GameContent, type GearForm, type GearMotif, type ItemDefinition, type ItemId, type QuestId, type SkillExperience, type SkillId, type WeaponKind, type WorldLocation } from '@containment/shared';
 
 export interface OperativePlace {
   readonly spot: string;
@@ -71,12 +71,14 @@ export function sinceLabel(then: number, now: number): string {
 
 const FITTING_FORM: GearForm = 'plasteel';
 
+const LEFT_OFF_THE_RACK: ReadonlySet<EquipmentSlot> = new Set(['head', 'eyes', 'secondary']);
+
 export const FITTING_WEAPONS: Readonly<Record<GearMotif, WeaponKind>> = { bulwark: 'maul', skirmisher: 'carbine', warden: 'focus' };
 
 export function fittingFor(content: GameContent, line: GearMotif): ItemDefinition[] {
   return [...content.items.values()].filter((item) => {
     const equipment = item.equipment;
-    if (!equipment || equipment.visual.form !== FITTING_FORM || equipment.slot === 'head') return false;
+    if (!equipment || equipment.visual.form !== FITTING_FORM || LEFT_OFF_THE_RACK.has(equipment.slot)) return false;
     return equipment.weapon ? equipment.weapon.kind === FITTING_WEAPONS[line] : gearLineOf(item) === line;
   });
 }

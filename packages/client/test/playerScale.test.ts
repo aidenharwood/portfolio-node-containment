@@ -6,7 +6,7 @@ import { UNITS_PER_TILE, type ModelData } from '../src/lowpoly/model.ts';
 import { PROPS } from '../models/props/index.ts';
 import { propHeight } from '../models/props/outline.ts';
 import { doorway, storeys } from '../models/props/scale.ts';
-import { attireFor } from '../src/lowpoly/wardrobe.ts';
+import { attireFor, wornModelOf } from '../src/lowpoly/wardrobe.ts';
 import './support/cache.ts';
 
 const VARIANTS = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -16,12 +16,14 @@ const heightOf = (model: ModelData): number => model.y.reduce((top, y) => Math.m
 
 test('PLAYER_SCALE measures the characters the game draws', () => {
   const plain = randomAppearance(() => 0.5);
-  const hats: readonly (readonly ItemId[])[] = [[], ...[...GAME_CONTENT.items.values()].filter(({ equipment }) => equipment?.slot === 'head').map(({ id }) => [id])];
-  assert.ok(hats.length > 6);
+  const worn = [...GAME_CONTENT.items.values()].filter(({ equipment }) => equipment && !equipment.weapon);
+  const hats: readonly (readonly ItemId[])[] = [[], ...worn.filter(({ equipment }) => equipment!.slot === 'head').map(({ id }) => [id])];
+  assert.ok(hats.length > 18);
   let tallest = 0;
   for (const physique of PHYSIQUES) {
     const standing = heightOf(attireFor({ ...plain, physique, hairStyle: 'crop', uniform: 'recruit' }, []).body);
     assert.ok(Math.abs(standing - PLAYER_SCALE.person) < 0.05, `${physique} stands ${standing}`);
+    for (const { id } of worn) tallest = Math.max(tallest, heightOf(wornModelOf(id, physique)!.model));
     for (const hairStyle of HAIR_STYLES) for (const gear of hats) tallest = Math.max(tallest, heightOf(attireFor({ ...plain, physique, hairStyle, uniform: 'recruit' }, gear).body));
   }
   assert.ok(tallest * HEIGHT_RANGE.maximum <= PLAYER_SCALE.tallest, `the tallest character stands ${tallest * HEIGHT_RANGE.maximum}`);

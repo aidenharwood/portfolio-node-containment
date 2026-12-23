@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { findContentIssues, GAME_CONTENT } from '../src/index.ts';
-import { GEAR_MOTIFS } from '../src/gear/items.ts';
+import { WEAPON_KINDS } from '../src/combat/weapons.ts';
+import { GEAR_MOTIFS, ITEM_RARITIES } from '../src/gear/items.ts';
 import { ladderArmourId, ladderWeaponId, MATERIAL_LADDER } from '../src/content/catalog/items.ts';
 
 test('the shipped world passes every content check', () => {
@@ -48,12 +49,12 @@ test('the opening quest can be finished in Floodline, Meridian Central and Still
 
 test('every material in the ladder has a full set of weapons and armour', () => {
   for (const rung of MATERIAL_LADDER) {
-    const weapons = (['baton', 'blade', 'maul', 'pistol', 'carbine', 'rifle', 'focus', 'resonator'] as const).map((kind) => ladderWeaponId(rung, kind));
+    const weapons = WEAPON_KINDS.filter((kind) => kind !== 'unarmed').map((kind) => ladderWeaponId(rung, kind));
     for (const id of weapons) assert.ok(GAME_CONTENT.items.get(id)?.equipment?.weapon, `${id} is a weapon`);
     // Implants can consume plating too. Check each armour slot and motif,
     // so a spare recipe cannot hide a missing piece of the ladder.
     const armour = new Set<string>();
-    for (const motif of GEAR_MOTIFS) for (const slot of ['head','torso','hands','legs','feet','back'] as const) {
+    for (const motif of GEAR_MOTIFS) for (const slot of ['head', 'eyes', 'shoulders', 'torso', 'hands', 'legs', 'feet', 'back', 'secondary'] as const) {
       const id = ladderArmourId(rung, motif, slot);
       armour.add(id);
       const item = GAME_CONTENT.items.get(id);
@@ -62,8 +63,24 @@ test('every material in the ladder has a full set of weapons and armour', () => 
       const recipe = GAME_CONTENT.recipes.get(`fabricator:${id}`);
       assert.ok(recipe?.inputs.some(input => input.itemId === rung.plating || input.itemId === rung.fibre), id);
     }
-    assert.equal(armour.size, 18, `${rung.name} has fifteen armour pieces and three back pieces`);
+    assert.equal(armour.size, 27, `${rung.name} has nine pieces for each of the three lines`);
+    assert.equal(GAME_CONTENT.items.get(`${rung.key}-lantern`)?.equipment?.slot, 'utility', `${rung.name} has a lantern`);
   }
+});
+
+test('each fighting skill unlocks new gear at least every four levels, all the way up the ladder', () => {
+  for (const skill of ['closeQuarters', 'marksmanship', 'psionics'] as const) {
+    const levels = [...new Set([1, ...[...GAME_CONTENT.items.values()].filter((item) => !item.mastery).flatMap((item) => item.equipment?.requirements?.skills?.[skill] ?? [])])].sort((a, b) => a - b);
+    assert.ok(levels.at(-1)! >= 57, `${skill} ends at ${levels.at(-1)}`);
+    for (const [index, level] of levels.slice(1).entries()) assert.ok(level - levels[index]! <= 4, `${skill} has nothing new between ${levels[index]} and ${level}`);
+  }
+});
+
+test('unique drops come at every rarity and all the way up the levels', () => {
+  const uniques = [...GAME_CONTENT.items.values()].filter((item) => item.unique && !item.mastery);
+  assert.deepEqual(new Set(uniques.map((item) => item.rarity)), new Set(ITEM_RARITIES));
+  const highest = (rarity: string): number => Math.max(...uniques.filter((item) => item.rarity === rarity).flatMap((item) => Object.values(item.equipment?.requirements?.skills ?? {})));
+  assert.ok(highest('standard') > 20 && highest('issued') > 30, 'a plain rarity is not a low level');
 });
 
 test('every quest names people, creatures and objects that stand somewhere in the world', () => {

@@ -243,7 +243,7 @@ function runners(b: ModelBuilder, body: Frame): void {
   });
 }
 
-function cap(b: ModelBuilder, body: Frame): void {
+export function cap(b: ModelBuilder, body: Frame): void {
   const line = (row: Row): Row => headLine(body, row);
   b.part(JOINT.head, () => {
     b.mirror(() => {

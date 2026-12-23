@@ -26,7 +26,7 @@ export const styleBeating = (style: CombatStyle): CombatStyle =>
 
 export type WeaponGrip = 'oneHanded' | 'twoHanded';
 
-export const WEAPON_KINDS = ['unarmed', 'knife', 'baton', 'blade', 'maul', 'polearm', 'pistol', 'carbine', 'rifle', 'scattergun', 'focus', 'resonator'] as const;
+export const WEAPON_KINDS = ['unarmed', 'knife', 'baton', 'blade', 'maul', 'greatblade', 'polearm', 'pistol', 'carbine', 'rifle', 'scattergun', 'focus', 'orb', 'resonator'] as const;
 
 export type WeaponKind = (typeof WEAPON_KINDS)[number];
 
@@ -45,16 +45,18 @@ export interface WeaponKindInfo {
 
 export const WEAPON_KIND_INFO: Readonly<Record<WeaponKind, WeaponKindInfo>> = {
   unarmed: { name: 'Unarmed', style: 'melee', grip: 'oneHanded', motion: 'jab', projectile: null, damageScale: 1 },
-  knife: { name: 'Knife', style: 'melee', grip: 'oneHanded', motion: 'stab', projectile: null, damageScale: 0.75 },
+  knife: { name: 'Mono-knife', style: 'melee', grip: 'oneHanded', motion: 'stab', projectile: null, damageScale: 0.75 },
   baton: { name: 'Shock Baton', style: 'melee', grip: 'oneHanded', motion: 'strike', projectile: null, damageScale: 1 },
   blade: { name: 'Monoblade', style: 'melee', grip: 'oneHanded', motion: 'slash', projectile: null, damageScale: 1 },
   maul: { name: 'Power Hammer', style: 'melee', grip: 'twoHanded', motion: 'slam', projectile: null, damageScale: 1 },
+  greatblade: { name: 'Greatblade', style: 'melee', grip: 'twoHanded', motion: 'slam', projectile: null, damageScale: 1.2 },
   polearm: { name: 'Shock Lance', style: 'melee', grip: 'twoHanded', motion: 'lunge', projectile: null, damageScale: 0.9 },
   pistol: { name: 'Coil Pistol', style: 'ranged', grip: 'oneHanded', motion: 'snapShot', projectile: 'dart', damageScale: 1 },
   carbine: { name: 'Pulse Carbine', style: 'ranged', grip: 'twoHanded', motion: 'shoulderShot', projectile: 'bolt', damageScale: 1 },
   rifle: { name: 'Rail Rifle', style: 'ranged', grip: 'twoHanded', motion: 'heavyShot', projectile: 'tracer', damageScale: 1.35 },
   scattergun: { name: 'Scattergun', style: 'ranged', grip: 'twoHanded', motion: 'blast', projectile: 'pellets', damageScale: 1.15 },
   focus: { name: 'Psi Focus', style: 'psionic', grip: 'oneHanded', motion: 'channel', projectile: 'pulse', damageScale: 1 },
+  orb: { name: 'Orbit Core', style: 'psionic', grip: 'oneHanded', motion: 'channel', projectile: 'pulse', damageScale: 0.8 },
   resonator: { name: 'Resonator', style: 'psionic', grip: 'twoHanded', motion: 'invoke', projectile: 'wave', damageScale: 1.3 },
 };
 

@@ -17,8 +17,8 @@ import type { ContextMenu } from '../contextMenu.ts';
 import type { PanelTab } from '../sidePanel.ts';
 import type { ItemExaminer } from './inventoryTab.ts';
 
-const ARMOUR_COLUMN: readonly EquipmentSlot[] = ['head', 'eyes', 'torso', 'hands', 'legs', 'feet'];
-const KIT_COLUMN: readonly EquipmentSlot[] = ['primary', 'secondary', 'back', 'implant', 'utility'];
+const ARMOUR_COLUMN: readonly EquipmentSlot[] = ['head', 'eyes', 'shoulders', 'torso', 'hands', 'legs'];
+const KIT_COLUMN: readonly EquipmentSlot[] = ['primary', 'secondary', 'back', 'feet', 'implant', 'utility'];
 
 const SHORT_SLOT_LABELS: Partial<Record<EquipmentSlot, string>> = { primary: 'Main', secondary: 'Off', implant: 'Chip', utility: 'Util' };
 

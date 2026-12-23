@@ -247,6 +247,7 @@ const slugOf = (name: string): string => name.toLowerCase().replace(/[^a-z]+/g, 
 
 interface WeaponShape {
   readonly kind: WeaponKind;
+  readonly later?: number;
   readonly noun: string;
   readonly icon: ItemIconShape;
   readonly skill: SkillId;
@@ -263,28 +264,44 @@ const WEAPONS: readonly WeaponShape[] = [
   { kind: 'baton', noun: 'Shock Baton', icon: 'baton', skill: 'closeQuarters', range: 1, speedTicks: 4, stats: (l) => ({ power: 4 + r(l * 0.7) }), inputs: (t) => ({ [t.plating]: 1 }), examine: 'A short shock baton with a side grip. The prongs spit when it lands.' },
   { kind: 'blade', noun: 'Monoblade', icon: 'blade', skill: 'closeQuarters', range: 1, speedTicks: 4, stats: (l) => ({ power: 6 + r(l * 0.8) }), inputs: (t) => ({ [t.plating]: 2 }), examine: 'A long single-edged blade, honed down to a few molecules along the edge. Mind your thumbs.' },
   { kind: 'maul', noun: 'Power Hammer', icon: 'maul', skill: 'closeQuarters', range: 1, speedTicks: 5, stats: (l) => ({ power: 10 + r(l * 1.3) }), inputs: (t) => ({ [t.plating]: 3 }), examine: 'A two-handed breaching hammer with a piston in the head. Slow, and very persuasive.' },
+  { kind: 'knife', later: 2, noun: 'Mono-knife', icon: 'knife', skill: 'closeQuarters', range: 1, speedTicks: 3, stats: (l) => ({ power: 4 + r(l * 0.72) }), inputs: (t) => ({ [t.plating]: 1, [t.fibre]: 1 }), examine: 'A short blade for people who like to stand very close. It is in and out before anyone can object.' },
+  { kind: 'polearm', later: 5, noun: 'Shock Lance', icon: 'polearm', skill: 'closeQuarters', range: 2, speedTicks: 5, stats: (l) => ({ power: 8 + r(l * 1.15) }), inputs: (t) => ({ [t.plating]: 2, [t.fibre]: 1 }), examine: 'A charged pole with a long reach. Keep it between you and the thing with the teeth.' },
+  { kind: 'greatblade', later: 8, noun: 'Greatblade', icon: 'greatblade', skill: 'closeQuarters', range: 1, speedTicks: 6, stats: (l) => ({ power: 9 + r(l * 1.15) }), inputs: (t) => ({ [t.plating]: 4 }), examine: 'As tall as you are, and less willing to compromise. It takes both hands and most of the corridor.' },
   { kind: 'pistol', noun: 'Coil Pistol', icon: 'pistol', skill: 'marksmanship', range: 5, speedTicks: 5, stats: (l) => ({ accuracy: 4 + r(l * 0.7) }), inputs: (t) => ({ [t.plating]: 2 }), examine: 'A magnetic sidearm that spits flechettes down a wound barrel. Hand-built and hand-tuned.' },
   { kind: 'carbine', noun: 'Pulse Carbine', icon: 'carbine', skill: 'marksmanship', range: 7, speedTicks: 5, stats: (l) => ({ accuracy: 6 + r(l * 0.9) }), inputs: (t) => ({ [t.plating]: 2, [t.fibre]: 1 }), examine: 'A two-handed carbine that fires charged bolts in short pulses. It comes with a strap.' },
   { kind: 'rifle', noun: 'Rail Rifle', icon: 'rifle', skill: 'marksmanship', range: 9, speedTicks: 7, stats: (l) => ({ accuracy: 7 + r(l * 1.0) }), inputs: (t) => ({ [t.plating]: 3, [t.fibre]: 1 }), examine: 'A long rail rifle. It outreaches anything that wants to bite you.' },
+  { kind: 'scattergun', later: 3, noun: 'Scattergun', icon: 'scattergun', skill: 'marksmanship', range: 3, speedTicks: 5, stats: (l) => ({ accuracy: 6 + r(l * 0.88) }), inputs: (t) => ({ [t.plating]: 3 }), examine: 'A wide-bore gun that empties a room from the doorway. Aiming is a courtesy.' },
   { kind: 'focus', noun: 'Psi Focus', icon: 'focus', skill: 'psionics', range: 4, speedTicks: 5, stats: (l) => ({ focus: 4 + r(l * 0.7) }), inputs: (t) => ({ [t.trace]: 2, [t.plating]: 1 }), examine: 'A hand emitter clamped round a splinter of trace that will not sit still. It wants to point at things.' },
+  { kind: 'orb', later: 4, noun: 'Orbit Core', icon: 'orb', skill: 'psionics', range: 3, speedTicks: 4, stats: (l) => ({ focus: 4 + r(l * 0.7) }), inputs: (t) => ({ [t.trace]: 2, [t.fibre]: 1 }), examine: 'A knot of trace that floats a hand above your palm. It is quicker than a focus, and it likes you.' },
   { kind: 'resonator', noun: 'Resonator', icon: 'resonator', skill: 'psionics', range: 4, speedTicks: 6, stats: (l) => ({ focus: 6 + r(l * 0.95) }), inputs: (t) => ({ [t.trace]: 3, [t.plating]: 2 }), examine: 'A two-handed pylon. The rings touch nothing, and it hums a note only you can hear.' },
 ];
 
 type BodySlot = Extract<EquipmentSlot, 'head' | 'torso' | 'hands' | 'legs' | 'feet'>;
 
-type ArmourSlot = BodySlot | 'back';
+type AccessorySlot = Extract<EquipmentSlot, 'shoulders' | 'eyes' | 'secondary'>;
+
+type ArmourSlot = BodySlot | 'back' | AccessorySlot;
+
+type LongServingSlot = Exclude<ArmourSlot, AccessorySlot>;
 
 const BODY_SLOTS: readonly BodySlot[] = ['head', 'torso', 'hands', 'legs', 'feet'];
 
-const ARMOUR_SLOTS: readonly ArmourSlot[] = [...BODY_SLOTS, 'back'];
+const LONG_SERVING_SLOTS: readonly LongServingSlot[] = [...BODY_SLOTS, 'back'];
 
-const HEAVY: Readonly<Record<ArmourSlot, (l: number) => number>> = {
+const ARMOUR_SLOTS: readonly ArmourSlot[] = [...LONG_SERVING_SLOTS, 'shoulders', 'eyes', 'secondary'];
+
+const UNLOCKS_LATER: Readonly<Record<AccessorySlot, number>> = { shoulders: 4, eyes: 6, secondary: 7 };
+
+const unlockAt = (tier: Material, slot: ArmourSlot): number => tier.level + (slot in UNLOCKS_LATER ? UNLOCKS_LATER[slot as AccessorySlot] : 0);
+
+const HEAVY: Readonly<Record<Exclude<ArmourSlot, 'eyes' | 'secondary'>, (l: number) => number>> = {
   back: (l) => 1 + r(l * 0.3),
   head: (l) => 2 + r(l * 0.4),
   torso: (l) => 4 + r(l * 0.9),
   hands: (l) => 1 + r(l * 0.25),
   legs: (l) => 2 + r(l * 0.5),
   feet: (l) => 1 + r(l * 0.25),
+  shoulders: (l) => 1 + r(l * 0.2),
 };
 
 interface ArmourPiece {
@@ -302,6 +319,9 @@ const LINES: Readonly<Record<GearMotif, { readonly skill: SkillId; readonly shap
       hands: { noun: 'Gauntlets', icon: 'gloves', description: 'Armoured gauntlets with servo-driven knuckles.' },
       legs: { noun: 'Legguards', icon: 'trousers', description: 'Thigh and shin plates over a padded undersuit.' },
       feet: { noun: 'Mag-boots', icon: 'boots', description: 'Heavy boots with magnetic soles. They hold the deck when something shoves.' },
+      shoulders: { noun: 'Pauldrons', icon: 'pauldrons', description: 'Shoulder armour on its own servos. Doorways become a negotiation.' },
+      eyes: { noun: 'Respirator', icon: 'respirator', description: 'A filter mask with its own air. It makes everything you say sound like an order.' },
+      secondary: { noun: 'Arm Shield', icon: 'buckler', description: 'A forearm shield with a grip behind it. Leaves the other hand free for the argument.' },
       back: { noun: 'Barrier', icon: 'shield', description: 'A back-mounted barrier generator. It throws a hard-light screen over your shoulders when something swings.' },
     },
   },
@@ -313,6 +333,9 @@ const LINES: Readonly<Record<GearMotif, { readonly skill: SkillId; readonly shap
       hands: { noun: 'Gloves', icon: 'gloves', description: 'Fingerless shooting gloves with a trigger pad.' },
       legs: { noun: 'Fatigues', icon: 'trousers', description: 'Cargo fatigues with a holster loop on the thigh.' },
       feet: { noun: 'Treads', icon: 'boots', description: 'Light treads with grip soles.' },
+      shoulders: { noun: 'Spaulders', icon: 'pauldrons', description: 'Light shoulder guards on a quick-release harness.' },
+      eyes: { noun: 'Visor', icon: 'visor', description: 'A targeting visor. It draws a small, polite box round whatever you should be shooting.' },
+      secondary: { noun: 'Targeter', icon: 'targeter', description: 'A wrist-mounted rangefinder that does the sums you do not have time for.' },
       back: { noun: 'Pack', icon: 'pack', description: 'A recon pack with a whip antenna and spare cells.' },
     },
   },
@@ -324,6 +347,9 @@ const LINES: Readonly<Record<GearMotif, { readonly skill: SkillId; readonly shap
       hands: { noun: 'Conduits', icon: 'gloves', description: 'Gloves threaded with conductive filament, to bleed off whatever comes through you.' },
       legs: { noun: 'Leggings', icon: 'trousers', description: 'Close leggings with a grounding strip down each side.' },
       feet: { noun: 'Boots', icon: 'boots', description: 'Soft-soled boots with a ground wire to the heel.' },
+      shoulders: { noun: 'Mantlets', icon: 'pauldrons', description: 'Shoulder dampers that soak up a stray thought before it reaches your neck.' },
+      eyes: { noun: 'Lens', icon: 'lens', description: 'A lens ground for looking at things that would rather you did not.' },
+      secondary: { noun: 'Reliquary', icon: 'reliquary', description: 'A cage with a splinter of trace inside, carried in the off hand. It leans towards trouble.' },
       back: { noun: 'Cloak', icon: 'cape', description: 'A shoulder cloak that drinks stray signal.' },
     },
   },
@@ -331,7 +357,31 @@ const LINES: Readonly<Record<GearMotif, { readonly skill: SkillId; readonly shap
 
 const prune = (stats: Record<string, number>): StatBlock => Object.fromEntries(Object.entries(stats).filter(([, value]) => value > 0)) as StatBlock;
 
+function eyeStats(motif: GearMotif, level: number): StatBlock {
+  switch (motif) {
+    case 'bulwark':
+      return prune({ hazardShielding: 2 + r(level * 0.12), armor: r(level * 0.06) });
+    case 'skirmisher':
+      return prune({ accuracy: 1 + r(level * 0.06), deflection: r(level * 0.06) });
+    case 'warden':
+      return prune({ focus: 1 + r(level * 0.05), insight: 1 + r(level / 20), cognitiveWard: r(level * 0.05) });
+  }
+}
+
+function offhandStats(motif: GearMotif, level: number): StatBlock {
+  switch (motif) {
+    case 'bulwark':
+      return prune({ armor: 2 + r(level * 0.25), deflection: 1 + r(level * 0.15) });
+    case 'skirmisher':
+      return prune({ accuracy: 1 + r(level * 0.1), deflection: 1 + r(level * 0.12) });
+    case 'warden':
+      return prune({ focus: 1 + r(level * 0.1), cognitiveWard: 1 + r(level * 0.12) });
+  }
+}
+
 function armourStats(motif: GearMotif, slot: ArmourSlot, level: number): StatBlock {
+  if (slot === 'eyes') return eyeStats(motif, level);
+  if (slot === 'secondary') return offhandStats(motif, level);
   const base = HEAVY[slot](level);
   const hazard = slot === 'torso' || slot === 'head' || slot === 'back' ? 1 : 0;
   switch (motif) {
@@ -344,7 +394,7 @@ function armourStats(motif: GearMotif, slot: ArmourSlot, level: number): StatBlo
   }
 }
 
-const ARMOUR_COUNTS: Readonly<Record<ArmourSlot, number>> = { head: 2, torso: 4, hands: 1, legs: 3, feet: 1, back: 2 };
+const ARMOUR_COUNTS: Readonly<Record<ArmourSlot, number>> = { head: 2, torso: 4, hands: 1, legs: 3, feet: 1, back: 2, shoulders: 2, eyes: 1, secondary: 2 };
 
 function armourInputs(tier: Material, motif: GearMotif, slot: ArmourSlot): Readonly<Record<string, number>> {
   const count = ARMOUR_COUNTS[slot];
@@ -374,12 +424,37 @@ const weaponIdOf = (tier: Material, weapon: WeaponShape): string => `${tier.key}
 
 const armourIdOf = (tier: Material, motif: GearMotif, slot: ArmourSlot): string => `${slugOf(lineNameOf(tier, motif))}-${slugOf(LINES[motif].shapes[slot].noun)}`;
 
+const LANTERN_UNLOCKS_LATER = 6;
+
+const lanternIdOf = (tier: Material): string => `${tier.key}-lantern`;
+
+function ladderLantern(tier: Material): { readonly item: ItemDefinition; readonly recipe: RecipeDefinition } {
+  const level = tier.level + LANTERN_UNLOCKS_LATER;
+  const inputs = { [tier.plating]: 1, [tier.trace]: 1 };
+  return {
+    item: gear({
+      id: lanternIdOf(tier),
+      name: `${tier.name} Lantern`,
+      examine: `A belt lantern lit by a pinch of trace. The light keeps bad air off you, and shows you what the dark was hiding. ${tier.origin}`,
+      rarity: tier.rarity,
+      icon: 'lantern',
+      slot: 'utility',
+      stats: { hazardShielding: 1 + r(level * 0.08), insight: 1 + r(level / 25) },
+      requires: requirement('research', level),
+      visual: { primary: tier.metal[0], secondary: tier.metal[1], emissive: tier.glow, form: tier.form },
+      value: tier.value * 2,
+    }),
+    recipe: recipe('fabricator', 'engineering', lanternIdOf(tier), level, inputs, tier.experience * 2),
+  };
+}
+
 function ladderGear(tier: Material): { readonly items: ItemDefinition[]; readonly recipes: RecipeDefinition[] } {
   const items: ItemDefinition[] = [];
   const recipes: RecipeDefinition[] = [];
   for (const weapon of WEAPONS) {
     const id = weaponIdOf(tier, weapon);
     const inputs = weapon.inputs(tier);
+    const level = tier.level + (weapon.later ?? 0);
     items.push(
       gear({
         id,
@@ -388,14 +463,14 @@ function ladderGear(tier: Material): { readonly items: ItemDefinition[]; readonl
         rarity: tier.rarity,
         icon: weapon.icon,
         slot: 'primary',
-        stats: weapon.stats(tier.level),
-        requires: requirement(weapon.skill, tier.level),
+        stats: weapon.stats(level),
+        requires: requirement(weapon.skill, level),
         visual: { primary: tier.metal[0], secondary: tier.metal[1], emissive: tier.glow, form: tier.form },
         value: tier.value * inputCount(inputs),
         weapon: { kind: weapon.kind, range: weapon.range, speedTicks: weapon.speedTicks },
       }),
     );
-    recipes.push(recipe('fabricator', 'engineering', id, tier.level, inputs, tier.experience * inputCount(inputs)));
+    recipes.push(recipe('fabricator', 'engineering', id, level, inputs, tier.experience * inputCount(inputs)));
   }
   for (const motif of ['bulwark', 'skirmisher', 'warden'] as const) {
     const line = LINES[motif];
@@ -404,6 +479,7 @@ function ladderGear(tier: Material): { readonly items: ItemDefinition[]; readonl
       const shape = line.shapes[slot];
       const id = armourIdOf(tier, motif, slot);
       const inputs = armourInputs(tier, motif, slot);
+      const level = unlockAt(tier, slot);
       items.push(
         gear({
           id,
@@ -412,16 +488,17 @@ function ladderGear(tier: Material): { readonly items: ItemDefinition[]; readonl
           rarity: tier.rarity,
           icon: shape.icon,
           slot,
-          stats: armourStats(motif, slot, tier.level),
-          requires: requirement(line.skill, tier.level),
+          stats: armourStats(motif, slot, level),
+          requires: requirement(line.skill, level),
           visual: motif === 'skirmisher' ? { primary: tier.cloth[0], secondary: tier.metal[1], emissive: tier.glow, motif, form: tier.form } : { primary: palette[0], secondary: palette[1], emissive: tier.glow, motif, form: tier.form },
           value: tier.value * inputCount(inputs),
         }),
       );
-      recipes.push(recipe('fabricator', 'engineering', id, tier.level, inputs, tier.experience * inputCount(inputs)));
+      recipes.push(recipe('fabricator', 'engineering', id, level, inputs, tier.experience * inputCount(inputs)));
     }
   }
-  return { items, recipes };
+  const lantern = ladderLantern(tier);
+  return { items: [...items, lantern.item], recipes: [...recipes, lantern.recipe] };
 }
 
 export function ladderWeaponId(tier: Material, kind: WeaponKind): string {
@@ -433,11 +510,11 @@ export function ladderWeaponId(tier: Material, kind: WeaponKind): string {
 export const ladderArmourId = (tier: Material, motif: GearMotif, slot: ArmourSlot): string => armourIdOf(tier, motif, slot);
 
 const SITE_ISSUE: Readonly<Record<string, string>> = {
-  'scrap-shock-baton': 'An insulated stun rod with twin capacitor rails. MCorp issue.',
-  'scrap-coil-pistol': 'Three induction rings accelerate a tungsten dart through the muzzle.',
-  'scrap-psi-focus': 'A neural loop housing an isolated fragment of anomalous tissue.',
-  'scrap-carapace': 'Segmented trauma plates with a live biometric display over the sternum.',
-  'scrap-gauntlets': 'Shielded gloves with a hard disconnect for the neural bus.',
+  'scrap-shock-baton': 'An MCorp stun rod, written off twice and rewound by hand. It still knows its job.',
+  'scrap-coil-pistol': 'An MCorp sidearm rebuilt round a length of water pipe. Three induction rings do the rest.',
+  'scrap-psi-focus': 'An MCorp neural loop with the housing missing. The fragment inside is held down with wire.',
+  'scrap-carapace': 'MCorp trauma plate, decommissioned, cut up and bolted back together. The gauge on the ribs still finds a pulse if you hit it.',
+  'scrap-gauntlets': 'MCorp gloves with new plates strapped over the old holes. The neural bus is disconnected, mostly.',
 };
 
 const SITE_COLORS: readonly [string, string] = ['#394764', '#131c30'];
@@ -509,7 +586,7 @@ const RETIRED_TIER_NAMES: Readonly<Record<string, { readonly keys: readonly stri
   'vault-glass': { keys: ['vault-glass'], skirmisher: 'gloam', warden: 'hollow' },
 };
 
-const RETIRED_PIECE_NAMES: Readonly<Record<GearMotif, Readonly<Record<ArmourSlot, string>>>> = {
+const RETIRED_PIECE_NAMES: Readonly<Record<GearMotif, Readonly<Record<LongServingSlot, string>>>> = {
   bulwark: { head: 'helm', torso: 'plate', hands: 'gauntlets', legs: 'greaves', feet: 'boots', back: 'pavise' },
   skirmisher: { head: 'hood', torso: 'jacket', hands: 'gloves', legs: 'trousers', feet: 'treads', back: 'pack' },
   warden: { head: 'cowl', torso: 'robe', hands: 'wraps', legs: 'breeches', feet: 'footwraps', back: 'mantle' },
@@ -535,9 +612,9 @@ function retiredLadderIds(tier: Material): [string, string][] {
   const retired = RETIRED_TIER_NAMES[tier.key];
   if (!retired) return [];
   const prefixesOf = (motif: GearMotif): readonly string[] => (motif === 'bulwark' ? retired.keys : [retired[motif]]);
-  const weapons = WEAPONS.flatMap((weapon) => retired.keys.map((key): [string, string] => [`${key}-${weapon.kind}`, weaponIdOf(tier, weapon)]));
+  const weapons = WEAPONS.filter(({ later }) => later === undefined).flatMap((weapon) => retired.keys.map((key): [string, string] => [`${key}-${weapon.kind}`, weaponIdOf(tier, weapon)]));
   const armour = (['bulwark', 'skirmisher', 'warden'] as const).flatMap((motif) =>
-    ARMOUR_SLOTS.flatMap((slot) => prefixesOf(motif).map((prefix): [string, string] => [`${prefix}-${RETIRED_PIECE_NAMES[motif][slot]}`, armourIdOf(tier, motif, slot)])),
+    LONG_SERVING_SLOTS.flatMap((slot) => prefixesOf(motif).map((prefix): [string, string] => [`${prefix}-${RETIRED_PIECE_NAMES[motif][slot]}`, armourIdOf(tier, motif, slot)])),
   );
   return [...weapons, ...armour];
 }

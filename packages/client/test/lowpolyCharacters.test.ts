@@ -123,7 +123,7 @@ test('no closed shape in anything people wear is inside out', () => {
     assert.ok(volumes.every((volume) => volume >= 0), `${name} has a shape that shows its inside`);
   }
   assert.ok(closed >= 40, `${closed} closed shapes were checked`);
-  for (const name of ['power hammer (male)', 'rail rifle (male)']) {
+  for (const name of ['held maul plasteel (male)', 'held rifle plasteel (male)']) {
     const { model } = worn.find((sample) => sample.name === name)!;
     assert.ok(closedVolumes(model).some((volume) => volume > 0), `${name} is solid`);
     assert.ok(closedVolumes({ ...model, b: model.c, c: model.b }).some((volume) => volume < 0), `${name} would be caught inside out`);
@@ -156,8 +156,8 @@ test('both hands stay on a two-handed weapon through every frame', () => {
 });
 
 test('a foot is on the ground in every frame, and none sinks into it', () => {
-  const shoes = worn.filter(({ name }) => /^(bare feet|runners|bulwark mag-boots|skirmisher treads|adept boots) /.test(name));
-  assert.equal(shoes.length, 10);
+  const shoes = worn.filter(({ name }) => /^(bare feet|runners|bulwark mag-boots|skirmisher treads|adept boots|linemans-treads|luggage-wheels) /.test(name));
+  assert.equal(shoes.length, 44);
   for (const { name, model } of shoes) {
     for (const grip of GRIPS) for (const clip of [`idle ${grip}`, `walk ${grip}`]) {
       for (const joints of framesOf(clip)) {

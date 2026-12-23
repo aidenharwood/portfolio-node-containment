@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BUILDING_SIGNS, GAME_CONTENT, type BuildingSign, type CharacterAppearance, type ItemId, type Uniform, type WorldObjectModel } from '@containment/shared';
+import { BUILDING_SIGNS, GAME_CONTENT, GEAR_FORMS, type BuildingSign, type CharacterAppearance, type GearForm, type ItemId, type Uniform, type WorldObjectModel } from '@containment/shared';
 import { Matrix4 } from 'three';
 import { BESTIARY } from '../models/bestiary/index.ts';
 import { ModelBuilder } from '../models/kit/builder.ts';
@@ -109,7 +109,6 @@ test('an item lying on its own shows its inside and not the floor behind it', ()
 
 const APPEARANCE = { physique: 'male', bodyType: 'average', height: 1, skinTone: '#c48a62', hairStyle: 'crop', hairColor: '#3b2618', eyeColor: '#3d6e9c', faceMark: 'none', augment: 'none' } as CharacterAppearance;
 const POSES = [['idle none', 0], ['run none', 0.1], ['run none', 0.6]] as const;
-const TIER = 'ferro';
 
 const standing = (body: ModelData, [name, share]: (typeof POSES)[number]): Surface => {
   const bones = library().skeleton('humanoid');
@@ -118,20 +117,20 @@ const standing = (body: ModelData, [name, share]: (typeof POSES)[number]): Surfa
   return [surfaceOf(body, (group) => joints[group]!)];
 };
 
-const ladder = (motif: string, ...slots: readonly string[]): ItemId[] =>
-  [...GAME_CONTENT.items.values()].flatMap(({ id, equipment }) => (equipment?.visual?.form === TIER && equipment.visual.motif === motif && slots.includes(equipment.slot) ? [id] : []));
+const ladder = (form: GearForm, motif: string, ...slots: readonly string[]): ItemId[] =>
+  [...GAME_CONTENT.items.values()].flatMap(({ id, equipment }) => (equipment?.visual?.form === form && equipment.visual.motif === motif && slots.includes(equipment.slot) ? [id] : []));
 
 test('neither armour nor uniforms can be seen through, at the neck, the back or a seam, standing or running', () => {
   const outfits = new Map<string, readonly [CharacterAppearance, readonly ItemId[]]>();
   for (const uniform of new Set<Uniform>([...GAME_CONTENT.npcs.values()].map(({ appearance }) => appearance.uniform!))) outfits.set(`the ${uniform} uniform`, [{ ...APPEARANCE, uniform }, []]);
   const lines = ['bulwark', 'skirmisher', 'warden'] as const;
-  for (const [index, line] of lines.entries()) {
+  for (const form of GEAR_FORMS) for (const [index, line] of lines.entries()) {
     const other = lines[(index + 1) % lines.length]!;
-    const [upper, lower] = [ladder(line, 'torso', 'hands', 'back'), ladder(other, 'legs', 'feet')];
-    assert.equal(upper.length + lower.length, 5, `${line} over ${other}`);
+    const [upper, lower] = [ladder(form, line, 'torso', 'hands', 'back'), ladder(form, other, 'legs', 'feet')];
+    assert.equal(upper.length + lower.length, 5, `${form} ${line} over ${other}`);
     for (const physique of ['male', 'female'] as const) {
-      outfits.set(`${line} on the ${physique} body`, [{ ...APPEARANCE, physique }, ladder(line, 'head', 'torso', 'hands', 'legs', 'feet', 'back')]);
-      outfits.set(`${line} over ${other}, bareheaded, on the ${physique} body`, [{ ...APPEARANCE, physique }, [...upper, ...lower]]);
+      outfits.set(`${form} ${line} on the ${physique} body`, [{ ...APPEARANCE, physique }, ladder(form, line, 'head', 'shoulders', 'torso', 'hands', 'legs', 'feet', 'back')]);
+      outfits.set(`${form} ${line} over ${other}, bareheaded, on the ${physique} body`, [{ ...APPEARANCE, physique }, [...upper, ...lower]]);
     }
   }
   for (const [name, [appearance, gear]] of outfits) {

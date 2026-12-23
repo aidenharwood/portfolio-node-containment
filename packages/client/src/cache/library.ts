@@ -79,6 +79,10 @@ export class Library {
     return wearable;
   }
 
+  ownPiece(itemId: string): Wearable | undefined {
+    return this.worn.get(itemId);
+  }
+
   grip(physique: Physique): Place {
     return this.hands.grip[physique];
   }

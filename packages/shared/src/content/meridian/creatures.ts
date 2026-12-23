@@ -63,12 +63,12 @@ const STREET_LIFE: readonly CreatureDefinition[] = [
   beast({
     id: 'patch-jay', name: 'Patch Jay', model: 'scrapMagpie', level: 1, wander: 2,
     examine: 'A surveillance bird stitched together from courier drones. It recites addresses in its sleep.',
-    loot: [{ itemId: 'rag-bundle', count: 1, chance: 0.35 }, { itemId: 'scrap-metal', count: 1, chance: 0.25 }, { itemId: 'feather-cap', count: 1, chance: 0.01 }],
+    loot: [{ itemId: 'rag-bundle', count: 1, chance: 0.35 }, { itemId: 'scrap-metal', count: 1, chance: 0.25 }, { itemId: 'feather-cap', count: 1, chance: 0.01 }, { itemId: 'traffic-cone', count: 1, chance: 0.01 }],
   }),
   beast({
     id: 'drill-sentry', name: 'Stray Sentry', model: 'trainingDrone', level: 3, style: 'ranged', range: 4, projectile: 'dart', wander: 2,
     examine: 'An MCorp sentry gun that walked off its post on its own legs. It still reads you your rights between shots.',
-    loot: [{ itemId: 'scrap-metal', count: 1, chance: 0.5 }, { itemId: 'copper-wire', count: 1, chance: 0.25 }, { itemId: 'trace-dust', count: 1, chance: 0.2 }],
+    loot: [{ itemId: 'scrap-metal', count: 1, chance: 0.5 }, { itemId: 'copper-wire', count: 1, chance: 0.25 }, { itemId: 'trace-dust', count: 1, chance: 0.2 }, { itemId: 'halt-sign', count: 1, chance: 0.012 }],
   }),
 ];
 
@@ -76,12 +76,12 @@ const CLINIC_LIFE: readonly CreatureDefinition[] = [
   beast({
     id: 'c4-orderly', name: 'Night Orderly', model: 'monitor', level: 3, style: 'psionic', range: 3, wander: 2,
     examine: 'An automatic nurse that diagnoses wakefulness as a fault. Its screen shows your last dream.',
-    loot: [{ itemId: 'copper-wire', count: 1, chance: 0.45 }, { itemId: 'trace-dust', count: 1, chance: 0.3 }, { itemId: 'strays-collar', count: 1, chance: 0.01 }],
+    loot: [{ itemId: 'copper-wire', count: 1, chance: 0.45 }, { itemId: 'trace-dust', count: 1, chance: 0.3 }, { itemId: 'strays-collar', count: 1, chance: 0.01 }, { itemId: 'wet-floor-board', count: 1, chance: 0.012 }],
   }),
   beast({
     id: 'c4-blink', name: 'Borrowed Blink', model: 'staticVeil', designation: 'C4-008', level: 3, style: 'psionic', range: 2, wander: 2,
     examine: 'A second of lost time, caught between two eyelids. You can still hear someone knocking.',
-    loot: [{ itemId: 'trace-dust', count: 1, chance: 0.5 }],
+    loot: [{ itemId: 'trace-dust', count: 1, chance: 0.5 }, { itemId: 'borrowed-eye', count: 1, chance: 0.012 }],
     containment: {
       containmentClass: 'safe',
       requiredLevel: 1,

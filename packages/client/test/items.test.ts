@@ -6,16 +6,16 @@ import { itemModel } from '../src/lowpoly/items.ts';
 import { FACE_GLOW, faceCountOf, type ModelData } from '../src/lowpoly/model.ts';
 import './support/cache.ts';
 
-const FACES_AT_MOST = 1700;
+const FACES_AT_MOST = 1800;
 const LINES: Readonly<Record<string, readonly string[]>> = {
   bulwark: ['scrap', 'ferro', 'plasteel', 'duralloy', 'sinter', 'vault-glass'],
   skirmisher: ['scav', 'runner', 'rigger', 'slipway', 'cordon', 'gloam'],
   warden: ['static', 'null', 'vigil', 'tidewarden', 'redline', 'hollow'],
 };
 const PIECES: Readonly<Record<string, readonly string[]>> = {
-  bulwark: ['helmet', 'carapace', 'gauntlets', 'legguards', 'mag-boots', 'barrier', 'shock-baton', 'monoblade', 'power-hammer', 'coil-pistol', 'pulse-carbine', 'rail-rifle', 'psi-focus', 'resonator'],
-  skirmisher: ['hood', 'jacket', 'gloves', 'fatigues', 'treads', 'pack'],
-  warden: ['crown', 'longcoat', 'conduits', 'leggings', 'boots', 'cloak'],
+  bulwark: ['helmet', 'carapace', 'gauntlets', 'legguards', 'mag-boots', 'barrier', 'pauldrons', 'respirator', 'arm-shield', 'lantern', 'mono-knife', 'shock-baton', 'monoblade', 'power-hammer', 'greatblade', 'shock-lance', 'coil-pistol', 'pulse-carbine', 'rail-rifle', 'scattergun', 'psi-focus', 'orbit-core', 'resonator'],
+  skirmisher: ['hood', 'jacket', 'gloves', 'fatigues', 'treads', 'pack', 'spaulders', 'visor', 'targeter'],
+  warden: ['crown', 'longcoat', 'conduits', 'leggings', 'boots', 'cloak', 'mantlets', 'lens', 'reliquary'],
 };
 
 const items = [...GAME_CONTENT.items.values()];

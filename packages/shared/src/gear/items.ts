@@ -71,7 +71,16 @@ export type ItemIconShape =
   | 'leaf'
   | 'flower'
   | 'rotor'
-  | 'tin';
+  | 'tin'
+  | 'lens'
+  | 'pauldrons'
+  | 'greatblade'
+  | 'orb'
+  | 'buckler'
+  | 'targeter'
+  | 'reliquary'
+  | 'companion'
+  | 'board';
 
 export const GEAR_MOTIFS = ['bulwark', 'skirmisher', 'warden'] as const;
 

@@ -527,11 +527,6 @@ body {
   .loadout-column {
     grid-template-columns: repeat(2, var(--slot));
   }
-
-  .loadout-column.right .equipment-slot:last-child {
-    grid-column: span 2;
-    justify-self: center;
-  }
 }
 
 @media (max-height: 520px) and (orientation: landscape) {

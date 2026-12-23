@@ -37,6 +37,8 @@ export const GEAR_COLOUR = {
   cloth: colourOf('#38424f'),
   clothDeep: colourOf('#262d37'),
   glow: colourOf('#ff9c34'),
+  glowLight: colourOf('#ffc88a'),
+  glowDeep: colourOf('#b85f10'),
 } as const;
 
 export const FIXED_COLOUR = {
@@ -56,6 +58,11 @@ export const FIXED_COLOUR = {
   coatLight: colourOf('#c6cdd0'),
   coatDeep: colourOf('#7b858c'),
   signal: colourOf('#ff2d3c'),
+  gold: colourOf('#c2923a'),
+  goldLight: colourOf('#e8c46a'),
+  bone: colourOf('#d6cbb0'),
+  boneDeep: colourOf('#9c8f74'),
+  rust: colourOf('#8a4a2c'),
 } as const;
 
 const strength = (lightness: number): number => 1 - Math.abs(2 * lightness - 1);
@@ -78,6 +85,15 @@ export function mainSwaps(hex: string): ColourSwaps {
   ];
 }
 
+export function glowSwaps(hex: string): ColourSwaps {
+  const glow = colourOf(hex);
+  return [
+    [GEAR_COLOUR.glow, glow],
+    [GEAR_COLOUR.glowLight, shade(glow, 0.16)],
+    [GEAR_COLOUR.glowDeep, shade(glow, -0.2)],
+  ];
+}
+
 export interface GearLook {
   readonly primary: string;
   readonly secondary: string;
@@ -91,7 +107,7 @@ export function formSwaps(look: GearLook): ColourSwaps {
     [GEAR_COLOUR.clothLight, shade(cloth, 0.05)],
     [GEAR_COLOUR.cloth, cloth],
     [GEAR_COLOUR.clothDeep, shade(cloth, -0.05)],
-    [GEAR_COLOUR.glow, colourOf(look.glow)],
+    ...glowSwaps(look.glow),
   ];
 }
 

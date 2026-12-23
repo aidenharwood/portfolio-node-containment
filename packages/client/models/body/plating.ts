@@ -8,7 +8,9 @@ const COLOUR = { ...GEAR_COLOUR, ...FIXED_COLOUR } as const;
 export type GearTone = keyof typeof COLOUR;
 export type Shade = GearTone | null | readonly (GearTone | null)[];
 
-export const gearPaint = (tone: GearTone, extra: Omit<Paint, 'colour'> = {}): Paint => ({ colour: COLOUR[tone], ...(tone === 'glow' || tone === 'signal' ? { glow: true } : {}), ...extra });
+const LIGHTS: ReadonlySet<GearTone> = new Set(['glow', 'glowLight', 'glowDeep', 'signal']);
+
+export const gearPaint = (tone: GearTone, extra: Omit<Paint, 'colour'> = {}): Paint => ({ colour: COLOUR[tone], ...(LIGHTS.has(tone) ? { glow: true } : {}), ...extra });
 
 export interface Loop {
   readonly row: Row;
@@ -98,3 +100,13 @@ export function gripOf(body: Frame): Point {
 
 export const headFit = (body: Frame): ((point: Point) => Point) => (body.physique === 'male' ? (point) => point : ([x, y, z]) => [x * 0.95, 196 + (y - 196) * 0.96, z * 0.95]);
 export const headLine = (body: Frame, row: Row): Row => row.map(headFit(body));
+
+const LINTEL = 246;
+const BROW = 236;
+
+export function sweptBack([x, y, z]: Point): Point {
+  if (y <= BROW) return [x, y, z];
+  const reach = LINTEL - BROW;
+  const low = BROW + reach * (1 - Math.exp((BROW - y) / reach));
+  return [x, low, z - (y - low) * 0.8];
+}

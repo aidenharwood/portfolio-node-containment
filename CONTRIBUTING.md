@@ -44,9 +44,9 @@ Characters differ only in how they look. There are no classes, origins or attrib
 ### Add an equippable item
 
 1. Append an `ItemDefinition` to `ITEMS` with an `equipment` block: `slot`, `stats`, optional `requirements`, and a `visual`.
-2. `icon` decides both the inventory sprite and how the item looks when worn. It must be one of the shapes `EQUIPMENT_SHAPES` lists for the item's slot (`shared/src/gear/slots.ts`); `npm test` enforces this. `visual` only sets the colours.
-3. For a new shape, add it to `EQUIPMENT_SHAPES` and make sure `client/src/lowpoly/wardrobe.ts` can draw it worn: by motif and slot, or with an entry in `ONE_OFFS`. The inventory picture is taken of that same model. `wardrobe.test.ts` fails when a wearable item does not show. Something nobody wears needs a shape in `client/models/items.ts`.
-4. Ladder gear made in `catalog/items.ts` gets its tier's `form` automatically. A new body shape or weapon kind also needs a model in `client/models/body/armour.ts`, and must pass `items.test.ts`, which fails when two tiers look the same.
+2. `icon` decides both the inventory sprite and how the item looks when worn. It must be one of the shapes `EQUIPMENT_SHAPES` lists for the item's slot (`shared/src/gear/slots.ts`); `npm test` enforces this. `visual` sets the colours, the line (`motif`) and the tier's shape (`form`).
+3. For a new shape, add it to `EQUIPMENT_SHAPES` and give it a model: six forms registered with `inEveryForm` in `client/models/body/armour.ts`, or a one-off in `client/models/body/uniques/` keyed by the item's id. The inventory picture is taken of that same model. `wardrobe.test.ts` fails when a wearable item does not show. Something nobody wears needs a shape in `client/models/items.ts`.
+4. Ladder gear made in `catalog/items.ts` gets its tier's `form` automatically. Every form needs a shape of its own that is louder than the tier below it: follow the table in [ARCHITECTURE.md](ARCHITECTURE.md#gear-on-the-character-model), change the outline and not only the surface, and keep it under `PLAYER_SCALE.tallest`. `wardrobe.test.ts` fails when one piece is a recolour of another.
 5. Give it a recipe. See "Add a craftable item".
 
 ### Add a craftable item
@@ -64,7 +64,7 @@ Characters differ only in how they look. There are no classes, origins or attrib
 
 Unique gear is never crafted. It only comes from the loot of a boss or a select regular creature, and the tooltip labels it "unique".
 
-1. Add it to `content/catalog/uniques.ts` with `unique(...)`, which sets `unique: true`.
+1. Add it to `content/catalog/uniques.ts` with `drop(...)`, which sets `unique: true`, and build its own model in `client/models/body/uniques/`, keyed by its id. Rarity says how hard it is to get and what it is worth, not how good it looks: a standard drop can be the strangest thing in the game.
 2. Add a loot entry to one or more creatures that are placed in a district. Pick the chance by rarity: about 10–15% for a boss's `restricted` or `classified` drop, 3–6% for a boss's `anomalous` drop, 2% from an elite and 1–2% from regular creatures. A containable creature may also roll its unique in its containment loot, at no more than twice its kill chance.
 3. `findCraftingIssues` rejects a unique item that has a recipe, that no placed creature drops, that a creature always drops (chance 1), or whose equip requirement is above the level of every creature that drops it.
 
@@ -123,7 +123,7 @@ Creatures are passive by default. Set `aggressive: true` only for creatures that
 
 ### Add a weapon or consumable
 
-- **Weapon:** add `weapon: { kind, range, speedTicks }` under `equipment`, with an `icon` equal to `kind`. The kind decides style, grip, animation and projectile (see `WEAPON_KIND_INFO`). Melee rating comes from Power and Close Quarters, ranged from Accuracy and Marksmanship. Match a new weapon's damage per tick to the other weapons of its tier; a new kind needs an entry in `WEAPON_KIND_INFO`, a shape in `EQUIPMENT_SHAPES.primary`, a model and a `tip` in `ARSENAL` (`client/models/body/arsenal.ts`), a family in `FAMILY_OF` (`client/src/lowpoly/handling.ts`) and, for a new motion, keyframes in `ATTACK_KEYS` (`client/models/body/motions.ts`).
+- **Weapon:** add `weapon: { kind, range, speedTicks }` under `equipment`, with an `icon` equal to `kind`. The kind decides style, grip, animation and projectile (see `WEAPON_KIND_INFO`). Melee rating comes from Power and Close Quarters, ranged from Accuracy and Marksmanship. Match a new weapon's damage per tick to the other weapons of its tier; a new kind needs an entry in `WEAPON_KIND_INFO`, a shape in `EQUIPMENT_SHAPES.primary`, a model for every form in `client/models/body/arsenal/` and a `tip` in `ARSENAL` (`client/models/body/arsenal.ts`), a family in `FAMILY_OF` (`client/src/lowpoly/handling.ts`) and, for a new motion, keyframes in `ATTACK_KEYS` (`client/models/body/motions.ts`).
 - **Consumable:** add `consumable: { verb, heal }`. The inventory shows the verb as the item's default action.
 
 ### Add a shop or stock
@@ -145,7 +145,7 @@ Quest experience is flat. A quest's XP comes from `questPay(skill, level, weight
 
 A story gate is a `reach` objective (a skill level, combat level or quest points) on the chapter's first step, not a condition on an NPC's offer. If you insert a step before existing ones in a shipped quest, set `stepsAddedBeforeStepIds` so saves written before `QuestProgress.stepId` existed move with it.
 
-The material ladder runs Scrap (1), Ferro (10), Plasteel (20), Duralloy (30), Sinter (40) and Vault Glass (50). Each rung has three components: a plating refined from salvage (Scrap Plating to Vault Glass Plating) for weapons and bulwark armour, a fibre for skirmisher and warden armour (rags, Ballistic Cloth, Synth-weave, Tide Polymer, Red Mesh, Bloom Silk) and a raw trace for psionic gear. Field kits (Overdrive, Optics and Tuning) add a fitting per tier: copper wire, an Induction Coil, a Servo, a Gyro Stabiliser, then cell mesh and hull rivets. Ladder ids are built from the tier and the noun (`ladderWeaponId`, `ladderArmourId` in `content/catalog/items.ts`); renaming one adds the old id to `RENAMED_WARD_ITEMS`, which moves it in saved characters and open market orders. Quests can declare a `recommendedLevel`; the journal shows it next to the player's own level.
+The material ladder runs Scrap (1), Ferro (10), Plasteel (20), Duralloy (30), Sinter (40) and Vault Glass (50). Each rung has three components: a plating refined from salvage (Scrap Plating to Vault Glass Plating) for weapons and bulwark armour, a fibre for skirmisher and warden armour (rags, Ballistic Cloth, Synth-weave, Tide Polymer, Red Mesh, Bloom Silk) and a raw trace for psionic gear. Field kits (Overdrive, Optics and Tuning) add a fitting per tier: copper wire, an Induction Coil, a Servo, a Gyro Stabiliser, then cell mesh and hull rivets. Shoulders, eyewear, off-hands, lanterns and five of the weapon kinds unlock two to eight levels into a rung, so the last of the ladder arrives at 58. Ladder ids are built from the tier and the noun (`ladderWeaponId`, `ladderArmourId` in `content/catalog/items.ts`); renaming one adds the old id to `RENAMED_WARD_ITEMS`, which moves it in saved characters and open market orders. Quests can declare a `recommendedLevel`; the journal shows it next to the player's own level.
 
 ### Add a new effect or condition
 

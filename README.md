@@ -6,7 +6,7 @@ A browser-based, point-and-click sci-fi MMO about containment, set in the rain-s
 
 **[Play New Meridian](https://containment.aidenharwood.uk/)**. You come ashore on a quiet pier with somebody else’s address sewn into your coat. Walk up to Exchange Square, where the whole city trades, then scan in at Block 12. Someone in the water grid has your identity. Gear up at the night market, cross the canal and re-contain the breach inside MCorp’s Stillwater Works. The Night Express runs to the Spill, where people rent out their sleep.
 
-The world is fully 3D with a freely orbiting camera. You click to walk, hover for bubbles, right-click for every option, and train skills that level from XP. You carry a 28-slot inventory and an eleven-slot loadout.
+The world is fully 3D with a freely orbiting camera. You click to walk, hover for bubbles, right-click for every option, and train skills that level from XP. You carry a 28-slot inventory and a twelve-slot loadout.
 
 [How the city should look](docs/visuals/README.md)
 
@@ -62,7 +62,7 @@ The server reads the file every time it checks, so there is nothing to restart. 
 - **Auth:** scrypt-hashed passwords. Session tokens are stored as SHA-256 hashes and expire after 14 days. Failed logins are throttled.
 - **Character creation:** cosmetic only. There are no classes or attributes, and everything is earned by training skills. A live 3D preview shows the character, and everything equipped appears on the body.
 - **Combat:** server-authoritative and tick-based. Melee beats ranged, ranged beats psionic, and psionic beats melee. Creatures have aggro and leash ranges, loot and respawns, and can be footprinted 2×2. Bosses run data-driven encounters with telegraphs, summons, hazards, phases and enrage. Anomalous specimens can be **contained** instead of killed once you have worn them down and trained enough Containment.
-- **Gathering and crafting:** gear and medicine are crafted from gathered stock. The refinery makes plating, the fabricator gear, the synthesiser medicine and the cooker food. There are six gear ladders: scrap, ferro, plasteel, duralloy, sinter and vault-glass.
+- **Gathering and crafting:** gear and medicine are crafted from gathered stock. The refinery makes plating, the fabricator gear, the synthesiser medicine and the cooker food. There are six gear tiers: scrap, ferro, plasteel, duralloy, sinter and vault-glass. Every piece has its own model in every tier, and something new unlocks between tiers. One-off pieces drop from creatures at every rarity.
 - **Economy and services:** a bank of lockers, the player exchange, contracts and an outfitter each have a building facing Exchange Square, with every workbench up the road in the Commons. Daily and weekly contracts pay scrip, XP and commendations.
 - **Crowds:** levels overflow into layers, combat is single-way outside multi-combat areas, everyone who damages a creature gets credit, and respawns speed up when a layer is busy.
 - **New Meridian:** one continuous street level, walked end to end.

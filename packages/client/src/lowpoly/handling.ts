@@ -12,12 +12,14 @@ export const FAMILY_OF: Readonly<Record<WeaponKind, Family>> = {
   baton: 'light',
   blade: 'light',
   maul: 'heavy',
+  greatblade: 'heavy',
   polearm: 'staff',
   pistol: 'pistol',
   carbine: 'rifle',
   rifle: 'rifle',
   scattergun: 'rifle',
   focus: 'focus',
+  orb: 'focus',
   resonator: 'staff',
 };
 

@@ -14,7 +14,7 @@ export type Glow = ValueOf<typeof GLOW>;
 const LOOK = record({ base: whole, parts: list(PART), height: real, glow: maybe(GLOW) });
 export type PropLook = ValueOf<typeof LOOK>;
 
-const WEARABLE = record({ key: text, hides: list(oneOf(COVERED)), motif: maybe(text), slot: maybe(text), weapon: maybe(text), models: perPhysique(whole) });
+const WEARABLE = record({ key: text, hides: list(oneOf(COVERED)), motif: maybe(text), form: maybe(text), slot: maybe(text), weapon: maybe(text), models: perPhysique(whole) });
 export type Wearable = ValueOf<typeof WEARABLE>;
 
 const CREATURE = record({

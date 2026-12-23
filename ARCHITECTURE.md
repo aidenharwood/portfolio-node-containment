@@ -221,12 +221,14 @@ A weapon is `equipment.weapon`: a `kind`, a `range` and `speedTicks`. `WEAPON_KI
 | baton | one-handed | melee | strike | | |
 | blade | one-handed | melee | slash | | |
 | maul | two-handed | melee | slam | | |
+| greatblade | two-handed | melee | slam | | 6 ticks (×1.2) |
 | polearm | two-handed | melee | lunge | | reach 2 in a straight line (×0.9) |
 | pistol | one-handed | ranged | snap shot | dart | |
 | carbine | two-handed | ranged | shoulder shot | bolt | |
 | rifle | two-handed | ranged | heavy shot | tracer | 7 ticks, range 9 (×1.35) |
 | scattergun | two-handed | ranged | blast | pellets | range 3 (×1.15) |
 | focus | one-handed | psionic | channel | pulse | |
+| orb | one-handed | psionic | channel | pulse | 4 ticks, range 3 (×0.8) |
 | resonator | two-handed | psionic | invoke | wave | 6 ticks (×1.3) |
 
 - **Damage scale** multiplies the rating before it becomes a max hit, so fast weapons hit lighter and slow ones harder. `weapons.test.ts` keeps damage per tick within a band across kinds.
@@ -335,14 +337,28 @@ Anything bigger than one tile, such as a tram car or a bridge, is an **assembly*
 `lowpoly/wardrobe.ts` dresses a character. `attireFor(appearance, gear)` returns one merged body model and the held weapon.
 
 - `EQUIPMENT_SHAPES` in `shared/src/gear/slots.ts` lists the shapes each slot accepts. `findContentIssues` rejects an item whose icon is not one of its slot's shapes.
-- An item is drawn by the first of these that fits: its weapon kind, its own entry in `ONE_OFFS`, or its motif and slot in `GEAR_PIECES`. `client/test/wardrobe.test.ts` fails when a wearable item would not show.
+- An item is drawn by the first of these that fits: a piece in `KEEPSAKES` keyed by the item's own id, its skill's mastery mantle, or the piece in `GEAR_PIECES` for its slot, form and either its motif or its weapon kind. `client/test/wardrobe.test.ts` fails when a wearable item would not show.
 - `UNIFORM_ISSUE` gives each uniform its garments and colours. A worn item replaces the garment in its slot and hides the body kits it covers.
 - There is one body frame per physique (`models/body/frame.ts`). Body type and height scale the whole figure.
-- **Forms:** ladder gear carries `GearVisual.form`, one per material tier (`GEAR_FORMS`: scrap, ferro, plasteel, duralloy, sinter, vaultGlass). Uniques leave `form` out and keep their base shape. Every ladder piece also carries its tier's glow as `emissive`, which lights visors, cores and emitters.
-  - Worn and held pieces recolour one low-poly model per line and slot, and `wardrobe.test.ts` requires every tier of a piece to have its own colours.
+- **Forms:** ladder gear carries `GearVisual.form`, one per material tier (`GEAR_FORMS`: scrap, ferro, plasteel, duralloy, sinter, vaultGlass), and every form of a piece is its own model. `inEveryForm` in `models/body/forms.ts` registers the six, and `wardrobe.test.ts` fails if any two pieces of gear share a shape. An item without a form is drawn as plasteel.
+  - Each form has a language that every line speaks, and each rung is louder than the last:
+
+    | Form | Reads as | Built from |
+    | ---- | -------- | ---------- |
+    | scrap | junk that works | bent plate, tape, tyre, copper wire, a lopsided shoulder |
+    | ferro | riot squad | thick riveted slabs, hazard stripes, face shields |
+    | plasteel | military issue | bevelled plate, stencils, a clean visor |
+    | duralloy | something fast from the deep | swept fins with lit edges |
+    | sinter | a demon in ceramic | lamellae, horns, spikes, gold, banners and talismans |
+    | vaultGlass | no longer quite human | crystal, gold and halos |
+
+    `signature` in `models/body/ornament.ts` draws a form's mark on any panel, such as a knee or a forearm, and holds the spikes, horns, fins and shards the bespoke pieces use.
+  - Every ladder piece carries its tier's glow as `emissive`. Crystal is drawn in three shades of it (`glowLight`, `glow`, `glowDeep`), because lit and solid faces on one thin part leave gaps between their two meshes.
   - Icons are pictures of the same models, so a piece looks alike on the ground, on the body and in the pack. `items.test.ts` requires every tier to have its own colours there too.
-- **Back line:** every armour line has a craftable back piece per tier: a bulwark Barrier (`shield`, a generator throwing a hard-light lattice), a skirmisher Pack and a warden Cloak (`cape`). Eyes, implant, utility and secondary stay unique-only.
-- **Look:** gear is near-future military and street tech, not medieval. Helmets are sealed with visors, the bulwark torso is a segmented carapace with a power spine, the warden head is a hood with a neural crown, scrap gear is bound with grey tape, and melee weapons have no crossguards.
+- **Headroom:** nothing worn stands above `PLAYER_SCALE.tallest`, so everyone still fits through a door. `sweptBack` in `models/body/plating.ts` bends whatever rises past the brow backwards instead.
+- **Accessory slots:** every armour line also has shoulders, eyewear and an off-hand per tier. A bulwark has Pauldrons, a Respirator and an Arm Shield; a skirmisher Spaulders, a Visor and a Targeter; an adept Mantlets, a Lens and a Reliquary. Everyone can hang a Lantern in the utility slot. Eyewear is not drawn under a helmet that covers the head. Implants stay outside the ladder.
+- **Unlocks are staggered.** Each tier's first weapons and armour arrive on its own level and the rest follow over the next eight (`later` on a weapon, `UNLOCKS_LATER` for accessories), with stats worked out from the level they unlock at. `shippedContent.test.ts` allows no more than four levels without something new in any fighting skill.
+- **Look:** gear is near-future military and street tech, not medieval. Helmets are sealed with visors, the bulwark torso is a segmented carapace with a power spine, the warden head is a hood with a neural crown, scrap gear is bound with tape, and melee weapons have no crossguards. Unique drops are the exception to all of it: each is one joke or one threat, built for itself.
 
 ### Economy
 
@@ -476,7 +492,7 @@ To add a look:
 - **New building sign:** add its id to `BUILDING_SIGNS` in `shared/src/world/signs.ts`, its strokes and parts by storey to its district’s file in `models/signs/`, its storeys and lamps to `SIGN_FACTS`, and name it on a `BuildingPlan` in `scripts/meridian`. `buildingSigns.test.ts` checks its budget and that nobody walks into it, and `seeThrough.test.ts` checks its back.
 - **New assembly piece:** the same, but ignore the variant and draw edges that continue across the tile border, so neighbouring pieces join without a seam.
 - **New creature:** add a `CreatureModel` id, a `creature({ … })` design in `models/bestiary/` and its line in `bestiary/index.ts`. `stride` is the distance after which its walk repeats, and whatever turns with time has to come round in `IDLE_SECONDS`. `bestiary.test.ts` checks its budget, its footing through every motion, that each motion moves it, and that an accent glow shows from above.
-- **New gear model:** build it in its line's file under `models/body/` and add a `GearPiece` to `armour.ts`, or add a one-off to `keepsakes.ts` and name it in `ONE_OFFS` in `wardrobe.ts`.
+- **New gear model:** build all six forms in its line's folder under `models/body/` and register them with `inEveryForm` in `armour.ts`. A one-off goes in `models/body/uniques/`, keyed by the id of the item that wears it.
 
 The HUD is plain DOM (`ui/dom.ts` → `h()`), with one class or factory per widget in `hud/`. `hud/interactionBubble.ts` is the cursor-following hover bubble: primary action, NPC title, objective tag, and left/right-click hints. `hud/speechLayer.ts` projects overhead chat into screen space.
 
@@ -502,7 +518,7 @@ Every model, texture, skeleton and animation reaches the game in one file, the *
 | `src/lowpoly/wardrobe.ts`, `items.ts`, `itemTint.ts`, `gearColours.ts` | What the game puts together at run time: a character from its body, uniform, gear and weapon (`attireFor`), and an item from a shape and its two colours. Both work by swapping placeholder colours, which must stay distinct. |
 | `src/lowpoly/wallSet.ts` | The names and measures of every piece of wall, door, window, edge, roof, sign and harbour (`PIECE`). `render/world/wallChoice.ts` picks pieces by these names and `models/bake/pieces.ts` builds each of them, so a missing one fails a test. |
 | `models/kit/` | `ModelBuilder` turns shapes into faces: boxes, lathes, extrusions, facets and sheets. `hardware.ts` builds on a `Panel` (a point on a surface with its right, up and outward directions): bevelled plates and slabs, pipes, barrels, hoops, louvres and decals. `scenery.ts` has the colours (`HUE`, `NEON`), the painted finishes and shared fittings. `signage.ts` draws the stroke lettering and marks. |
-| `models/body/` | The body and everything worn. `frame.ts` holds one frame per physique, `body.ts` the bare body and hair, `bulwark.ts`, `skirmisher.ts` and `adept.ts` the three gear lines, `arsenal.ts` the weapons, `streetwear.ts` the uniforms, and `keepsakes.ts` the one-off pieces. `armour.ts` lists the gear with its slot and what it hides. `figure.ts`, `stance.ts` and `motions.ts` pose the human skeleton: feet and hands are placed first and the knees and elbows bend to meet them. |
+| `models/body/` | The body and everything worn. `frame.ts` holds one frame per physique, `body.ts` the bare body and hair, `bulwark/`, `skirmisher/` and `adept/` the three gear lines, `accessories/` the eyewear, off-hands and lanterns, `arsenal/` the weapons, `streetwear.ts` the uniforms, `uniques/` the unique drops, and `keepsakes.ts` the list of one-off pieces. `armour.ts` lists the gear with its slot, form and what it hides. `figure.ts`, `stance.ts` and `motions.ts` pose the human skeleton: feet and hands are placed first and the knees and elbows bend to meet them. |
 | `models/bestiary/`, `models/props/`, `models/walls/`, `models/signs/`, `models/items.ts`, `models/harbour.ts`, `models/surfaces/` | Creatures, world objects, building pieces, building signs, item shapes, the harbour, and the texture recipes with their painter. |
 | `models/bake/` | Turns all of that into cache groups. Models that come out the same are stored once. A creature's `act` is sampled into five clips (idle, walk, strike, hurt, death) with only the keyframes it needs; walk, strike, hurt and death are layers over the idle. |
 
@@ -514,6 +530,6 @@ The tests that guard all this:
 
 - `lowpolyFormat.test.ts`: colour packing, the model, skeleton and animation formats, outward winding, and raised faces staying joined.
 - `lowpolyCharacters.test.ts`: everything people wear is on the skeleton and none of it is inside out, seams weld, feet stay on the ground and both hands stay on a two-handed weapon in every frame.
-- `wardrobe.test.ts`: every wearable item shows, tiers differ, and nobody shows a placeholder colour or goes over 3,300 triangles with a weapon in hand.
+- `wardrobe.test.ts`: every wearable item shows, no two pieces of gear share a shape, tiers differ in colour, and nobody shows a placeholder colour or goes over 5,500 triangles with all twelve slots filled.
 - `seeThrough.test.ts`: nothing in the world, in a creature, in an item or on a person shows the ground through it, from any side the camera can reach. It names the model and the view when one does.
 - `contentCache.test.ts`: the cache holds every model, texture and clip as it was designed, and every piece a wall can ask for.
