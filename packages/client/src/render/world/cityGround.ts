@@ -1,4 +1,4 @@
-import { CENTRAL_X, FLOODLINE_X, TALLY_AT, type TileKindId, type TileLayout } from '@containment/shared';
+import { CENTRAL_X, CROSSING_AT, FLOODLINE_X, type TileKindId, type TileLayout } from '@containment/shared';
 import { TEXTURE } from '../../lowpoly/textureIds.ts';
 import { jitter, noise3 } from '../surface/tint.ts';
 import type { GroundLook } from './groundLooks.ts';
@@ -49,19 +49,24 @@ function spillLook(kind: TileKindId, tx: number, tz: number): GroundLook | null 
   }
 }
 
-const TALLY = { x: CENTRAL_X + TALLY_AT.x, z: TALLY_AT.y } as const;
-const SQUARE_REACH = 15.5;
-const FLAGSTONES = [0x3f4358, 0x5d6076, 0x54576d] as const;
+const CROSSING = { x: CENTRAL_X + CROSSING_AT.x, z: CROSSING_AT.y } as const;
+const BOX_REACH = 6.5;
+const SQUARE_REACH = 15;
+const FLAGS = { band: 0x3c4056, knot: 0x2f3347, slabs: [0x5b5e75, 0x535670] } as const;
 
-const inSquare = (tx: number, tz: number): boolean => Math.max(Math.abs(tx - TALLY.x), Math.abs(tz - TALLY.z)) < SQUARE_REACH;
+function flagstone(tx: number, tz: number): number {
+  const [across, along] = [Math.abs(tx - CROSSING.x), Math.abs(tz - CROSSING.z)];
+  if (Math.max(across, along) > SQUARE_REACH) return 0x50536a;
+  const [banded, crossed] = [across % 4 === 3, along % 4 === 3];
+  if (banded || crossed) return banded && crossed ? FLAGS.knot : FLAGS.band;
+  return FLAGS.slabs[(Math.floor((tx - CROSSING.x + 17) / 4) + Math.floor((tz - CROSSING.z + 17) / 4)) % 2]!;
+}
 
 function centralLook(kind: TileKindId, tx: number, tz: number): GroundLook | null {
   const tone = noise3(tx, tz, 0, 37);
   switch (kind) {
-    case 'paving': {
-      const course = Math.floor(Math.hypot(tx - TALLY.x, tz - TALLY.z) / 2.6);
-      return { layer: TEXTURE.flags, hex: jitter(inSquare(tx, tz) ? FLAGSTONES[course % FLAGSTONES.length]! : 0x50536a, 0.02, tone) };
-    }
+    case 'paving':
+      return { layer: TEXTURE.flags, hex: jitter(flagstone(tx, tz), 0.02, tone) };
     case 'concrete':
       return { layer: TEXTURE.slabs, hex: jitter(0x565b70, 0.03, tone) };
     default:
@@ -190,26 +195,49 @@ function markSpill(sheets: GroundSheets, layout: TileLayout, kind: TileKindId, t
   if (kind === 'grate' && tx >= 54) sheets.rect(tx - 0.42, ty - 0.05, tx + 0.32, ty + 0.05, { hex: ty < 30 ? LILAC : MINT, lit: true }, 2);
 }
 
-const COMPASS = [['N', 0, -1], ['E', 1, 0], ['S', 0, 1], ['W', -1, 0]] as const;
 const HALO = 0xffb84a;
 
-function markSquare(sheets: GroundSheets): void {
-  const { x, z } = TALLY;
-  const stone = { hex: 0x2f3347, layer: TEXTURE.plaster } as const;
-  sheets.ring(x, z, 7.7, 8.5, 48, () => stone, 1);
-  sheets.ring(x, z, 8.04, 8.16, 60, (segment) => (segment % 5 === 4 ? stone : { hex: HALO, lit: true }), 2);
-  sheets.ring(x, z, 13.6, 14.2, 72, () => stone, 1);
-  sheets.ring(x, z, 13.86, 13.94, 72, (segment) => (segment % 3 === 2 ? stone : { hex: ICE, lit: true }), 2);
-  for (const [name, dx, dz] of COMPASS) {
-    for (const side of [-0.9, 0.9]) sheets.line([[x + dx * 8.7 + dz * side, z + dz * 8.7 + dx * side], [x + dx * 13.4 + dz * side, z + dz * 13.4 + dx * side]], 0.06, { hex: HALO, lit: true }, 2);
-    letter(sheets, name, x + dx * 10.4, z + dz * 10.4, 1.1, { hex: 0xd3dde4, layer: TEXTURE.plaster }, 3);
+function markCrossing(sheets: GroundSheets): void {
+  const { x, z } = CROSSING;
+  const stone = { hex: 0x1b2036, layer: TEXTURE.plaster } as const;
+  for (let at = -3.6; at < 3.7; at += 0.6) {
+    for (const edge of [-1, 1]) {
+      const [near, far] = [edge > 0 ? 4.1 : -6.1, edge > 0 ? 6.1 : -4.1];
+      sheets.rect(x + at - 0.16, z + near, x + at + 0.16, z + far, PAINT, 1);
+      sheets.rect(x + near, z + at - 0.16, x + far, z + at + 0.16, PAINT, 1);
+    }
+  }
+  for (const lean of [-1, 1]) {
+    for (let step = 3; step < 9; step++) {
+      for (const way of [-1, 1]) {
+        const middle = way * step * 0.44;
+        const at = (along: number, over: number): Spot => [x + middle + along - over * lean, z + lean * (middle + along) + over];
+        sheets.shape([at(-0.11, -0.62), at(0.11, -0.62), at(0.11, 0.62), at(-0.11, 0.62)], PAINT, 1);
+      }
+    }
+  }
+  sheets.rect(x - 0.9, z - 0.7, x + 0.9, z + 0.7, stone, 2);
+  letter(sheets, '01', x, z, 0.8, { hex: 0xd3dde4, layer: TEXTURE.plaster }, 3);
+  const reach = BOX_REACH + 0.5;
+  for (const wide of [-1, 1]) {
+    for (const deep of [-1, 1]) {
+      const corner = (from: number): readonly Spot[] => [[x + wide * from, z + deep * reach], [x + wide * reach, z + deep * reach], [x + wide * reach, z + deep * from]];
+      sheets.line(corner(reach - 3.4), 0.62, stone, 1);
+      sheets.line(corner(reach - 3.2), 0.16, { hex: HALO, lit: true }, 2);
+    }
+  }
+  for (const [dx, dz] of [[0, 8], [0, -8], [-9, 0], [9, 0]] as const) {
+    sheets.rect(x + dx - (dz ? 0.95 : 1.5), z + dz - 0.45, x + dx + (dz ? 0.95 : 1.5), z + dz + 0.45, { hex: 0x20253c, layer: TEXTURE.road }, 2);
+    letter(sheets, 'LOOK UP', x + dx, z + dz, 0.4, PAINT, 3);
   }
 }
 
 function markCentral(sheets: GroundSheets, layout: TileLayout, kind: TileKindId, tx: number, ty: number): void {
-  if (tx === TALLY.x && ty === TALLY.z) markSquare(sheets);
+  const across = Math.abs(tx - CROSSING.x);
+  if (across === 0 && ty === CROSSING.z) markCrossing(sheets);
   if (kind === 'asphalt') {
-    markRoad(sheets, layout, tx, ty, ty === 22 ? Math.abs(tx - TALLY.x) < 3 : ty < 21 && ty > 18, { edge: LANE, centre: PAINT, broken: false, eye: null });
+    const crossing = across > 1 ? across < 4 && ty < 24 : ty === 19 || ty === 20 || ty === 24 || ty === 25;
+    markRoad(sheets, layout, tx, ty, crossing, { edge: LANE, centre: PAINT, broken: false, eye: null });
     return;
   }
   if (kind === 'grate' && ty % 4 === 2 && tx % 6 === 1) sheets.rect(tx - 0.42, ty - 0.05, tx + 0.32, ty + 0.05, { hex: HALO, lit: true }, 2);

@@ -19,7 +19,7 @@ Use the old-school MMO rhythm of walking to work, picking up a rumour, learning 
 
 A new operative comes ashore at the end of the **Rinse Row pier**, on the quiet side of Floodline. There is no shop, no board and no crowd. Dew, who cannot speak, writes on his palm: ONE PASSENGER TOO MANY. His sister Mina has dried your coat in the laundry. The name tag in the collar says Block 12, Unit 13, in her stitching, and she has never seen you before.
 
-Nobody can sell you a glass of water until a scanner says you exist, so she sends you up the west road and over the bridge to Exchange Square. The tower there ticks from 412,012 to 412,013 as you step onto the paving, and people look round. Fenn, who keeps the count, rings the block while you find a locker and the exchange. Then the road goes east, to the red eye in Block 12.
+Nobody can sell you a glass of water until a scanner says you exist, so she sends you up the west road and over the bridge to Exchange Square. The board over the crossing clacks from 412,012 to 412,013 as you step into the square, and people look round. Fenn, who keeps the count, rings the block while you find a locker and the exchange. Then the road goes east, to the red eye in Block 12.
 
 | Rinse Row pier | Floodline at street level |
 | --- | --- |
@@ -34,14 +34,14 @@ An island between two canals, crossed by everybody on the way to somewhere else.
         │                 │                 │
  ═ North bridge ══════════╪═════════ North bridge ═
         │                 │                 │
- Perl’s Outfitting   EXCHANGE SQUARE   Courier Yard
- Contract House        The Tally            │
+ Perl’s Outfitting   Tally ┼ Exchange  Courier Yard
+ Contract House   EXCHANGE SQUARE           │
  ═ South bridge ══════════╪═════════ South bridge ═
         │                 │                 │
   Ration Garden       Riverside       The Long Table
 ```
 
-**Exchange Square** is the city’s front room, and the one place where players trade with each other. Four exchange desks stand back to back round the foot of the **Tally**, the tower that counts everyone in New Meridian. Lockers fill the corners of the square, contract terminals face each other across it, and the middle is left open for a crowd. Two lit circles on the ground show where the queue ends and the walking starts.
+**Exchange Square** is the city’s front room, and the one place where players trade with each other. The city’s two main streets cross in the middle of it, in a wide scramble crossing with LOOK UP painted on every approach. Look up and there is the **Tally**: a tall flat board that counts everyone in New Meridian, with a camera on an arm that watches the crossing. Four lit brackets on the ground mark the edges of its picture. Each corner has its own use. The Tally and the contract terminals stand north-west, outside Contract House. The exchange runs along the north-east corner, one long counter under a ticker of prices, with lockers down its side. A planted grove and more lockers fill the south-west, and a square basin lies south-east, on the way to the Long Table.
 
 **The Commons** has every workbench under one roof, a minute from the lockers. **Perl’s Outfitting** sells a first set of plate, jacket or coat and buys old kit. **Contract House** is upstairs. Street stalls and a Night Cup line the **Courier Yard**, and the **Long Table** seats sixty and always lays one place extra. Read the big register on the top floor of the **MCorp Registry**, then step out onto the lookout over the square.
 

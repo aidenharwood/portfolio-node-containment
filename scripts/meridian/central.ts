@@ -1,9 +1,8 @@
-import { CENTRAL, CENTRAL_ROUTES, CENTRAL_WIDTH, EXCHANGE_SQUARE, SQUARE_RECOVERY, TALLY_AT } from '../../packages/shared/src/content/meridian/places.ts';
-import type { Facing } from '../../packages/shared/src/world/geometry.ts';
+import { CENTRAL, CENTRAL_ROUTES, CENTRAL_WIDTH, CROSSING_AT, EXCHANGE_SQUARE, SQUARE_RECOVERY, TALLY_AT } from '../../packages/shared/src/content/meridian/places.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
 import { raise } from './building.ts';
 import { CENTRAL_BLOCKS } from './centralBlocks.ts';
-import { drawing, type Drawing, type Spot } from './drawing.ts';
+import { drawing, type Drawing } from './drawing.ts';
 
 const HEIGHT = 80;
 const BRIDGES = [21, 43] as const;
@@ -13,11 +12,11 @@ function drawGround({ paint }: Drawing): void {
   paint(4, 20, 56, 44, ',');
   paint(19, 9, 26, 11, ',');
   paint(SQUARE.x, SQUARE.y, SQUARE.width, SQUARE.height, 'P');
-  paint(4, 21, 56, 3, '^');
-  paint(4, 43, 13, 3, '^');
-  paint(48, 43, 12, 3, '^');
-  paint(31, 16, 3, 5, '^');
   paint(26, 24, 13, 5, 'P');
+  paint(4, 21, 56, 3, '^');
+  paint(4, 43, 56, 3, '^');
+  paint(31, 16, 3, 44, '^');
+  paint(CROSSING_AT.x - 6, CROSSING_AT.y - 6, 13, 13, '^');
   paint(16, 60, 33, 4, 'P');
   paint(12, 64, 41, 4, '=');
   paint(29, 68, 7, 4, '=');
@@ -47,40 +46,40 @@ function drawStation({ paint, put, scatter }: Drawing): void {
 }
 
 function drawTally({ put, scatter, person }: Drawing): void {
-  const { x, y } = TALLY_AT;
-  put('tally', x - 2, y - 2);
-  const desks: readonly (readonly [Spot, Facing])[] = [[[x - 1, y - 5], 'north'], [[x - 1, y + 4], 'south'], [[x - 5, y - 1], 'west'], [[x + 4, y - 1], 'east']];
-  for (const [[left, top], facing] of desks) put('exchange-desk', left, top, facing);
-  person('counter-fenn', x - 4, y + 4);
-  person('caller-ilya', x + 4, y - 4);
-  scatter('fl-guide', [[x - 5, y - 5], [x + 5, y - 5], [x - 5, y + 5], [x + 5, y + 5]]);
+  put('tally', TALLY_AT.x - 4, TALLY_AT.y, 'south');
+  person('counter-fenn', 24, 33);
+  person('warden-aster', 28, 35);
+  for (const x of [19, 21, 23, 25]) put('street-bench', x, 36, 'north');
+  for (const y of [35, 37, 39, 41]) put('w1-orders', 17, y, 'east');
 }
 
-function drawSquare({ put, scatter, person }: Drawing): void {
-  for (const x of [22, 40]) {
-    scatter('w1-locker', [[x, 34], [x + 1, 34], [x + 2, 34]]);
-    for (const at of [x, x + 1, x + 2]) put('w1-locker', at, 54, 'north');
-  }
-  person('locker-sunna', 26, 35);
-  put('w1-orders', 21, 42, 'east');
-  put('w1-orders', 21, 46, 'east');
-  put('w1-orders', 43, 42, 'west');
-  put('w1-orders', 43, 46, 'west');
-  scatter('exchange-post', [[28, 33], [36, 33]]);
-  for (const x of [28, 36]) put('exchange-post', x, 55, 'north');
-  for (const [x, y] of [[18, 30], [46, 30], [18, 58], [46, 58]] as const) scatter('overgrown-planter', [[x, y]]);
-  for (const x of [19, 45]) for (const y of [38, 50]) put('overgrown-planter', x, y);
-  for (const y of [37, 39, 49, 51]) {
-    put('street-bench', 19, y, 'east');
-    put('street-bench', 45, y, 'west');
-  }
-  for (const x of [30, 34]) {
-    put('street-bench', x, 31, 'south');
+function drawExchange({ put, person }: Drawing): void {
+  for (const x of [36, 39, 42, 45]) put('exchange-desk', x, 30, 'south');
+  for (let y = 32; y < 38; y++) put('w1-locker', 34, y, 'east');
+  person('locker-sunna', 35, 31);
+  person('caller-ilya', 47, 33);
+}
+
+function drawGrove({ put, scatter }: Drawing): void {
+  for (let y = 47; y < 53; y++) put('w1-locker', 17, y, 'east');
+  for (const x of [20, 23, 26]) {
+    scatter('overgrown-planter', [[x, 52], [x, 58]]);
+    put('street-bench', x, 53, 'south');
     put('street-bench', x, 57, 'north');
   }
-  scatter('fl-guide', [[24, 30], [40, 30], [18, 34], [46, 34], [18, 54], [46, 54], [24, 58], [40, 58]]);
-  scatter('litter-bin', [[20, 35], [44, 53]]);
-  person('warden-aster', 38, 31);
+  put('litter-bin', 28, 55);
+}
+
+function drawBasin({ paint, put, scatter }: Drawing): void {
+  paint(38, 54, 8, 5, 'w');
+  paint(41, 54, 2, 5, '=');
+  for (const y of [52, 54, 56, 58]) put('exchange-post', 35, y, 'east');
+  for (const x of [39, 44]) put('street-bench', x, 52, 'south');
+  scatter('overgrown-planter', [[37, 59], [46, 59]]);
+}
+
+function drawCrossing({ scatter, person }: Drawing): void {
+  scatter('fl-guide', [[25, 37], [39, 37], [25, 51], [39, 51], [30, 30], [30, 59], [18, 42], [46, 42], [18, 46], [46, 46]]);
   for (const [npc, stops] of Object.entries(CENTRAL_ROUTES)) person(npc, stops[0]!.x, stops[0]!.y);
 }
 
@@ -139,7 +138,10 @@ export function central(): DistrictLayout {
   drawBridges(plan);
   drawStation(plan);
   drawTally(plan);
-  drawSquare(plan);
+  drawExchange(plan);
+  drawGrove(plan);
+  drawBasin(plan);
+  drawCrossing(plan);
   drawStreets(plan);
   drawCourierYard(plan);
   drawGarden(plan);

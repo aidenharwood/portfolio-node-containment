@@ -20,7 +20,7 @@ A building people can climb adds one level per storey over the street (see [Stor
 New Meridian is a rain-soaked company city you cross on foot. MCorp runs the water, the trams and the agency that decides whether a person exists. Read it like an old-school MMO town: walk to work, pick up a rumour, learn a trade, and find a dangerous door around the corner.
 
 - **Everyday first.** Every district has an industry, people who live off it, and a failure of containment that changes their day.
-- **Show the destination early.** The Tally’s lit rings mark the centre from every bridge, a red scanner marks ration access, lit transit boards mark routes, and twin red bars mark quarantine. Colour and silhouette have to work at phone scale without reading the lettering.
+- **Show the destination early.** The Tally’s tall lit board marks the centre from every bridge, a red scanner marks ration access, lit transit boards mark routes, and twin red bars mark quarantine. Colour and silhouette have to work at phone scale without reading the lettering.
 - **Big buildings are places.** If a building stands over the street, you can walk into it, and there is something on every floor worth the climb.
 - **Underground is enclosed.** A site is rooms joined by links, with rock around it, a rule players can learn and a way out that stays open.
 - **Techy, never medieval.** Cut corners, armoured housings, light strips, tinted glass, cables and vents. No timber trim, clay tiles, flower boxes or sash windows.
@@ -128,7 +128,7 @@ The rest is judgement:
 | ----- | ---------------- | ------------- |
 | Streets | `asphalt` roads, `paving` pavements, `concrete` yards, `grate` bridges | Scanners, transit boards, wet neon |
 | Homes and shops | `cladding` or `blockwork`, with `boards` or `plating` inside | Balconies, shutters, AC units, blade signs |
-| Exchange Square | `paving` in rings round the Tally, `grate` at the river | The Tally, amber desks, two lit circles on the ground |
+| Exchange Square | A box of `asphalt` where two streets cross, `paving` in a square grid on its four corners, `grate` at the river | The Tally, a long ticker over the desks, four lit brackets round the crossing |
 | Lobbies and stations | `cladding` with `glass` fronts, `terrazzo` inside | The name in lights over the door |
 | MCorp works | `wall` panels, `plating` floors | Hazard bands, twin red bars |
 | Clinics | `wall` panels, `ceramic` floors | Cold light, the watching eye |

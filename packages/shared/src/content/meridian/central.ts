@@ -6,8 +6,8 @@ import { UNIT_THIRTEEN } from './places.ts';
 
 export const CENTRAL_OBJECTS: readonly WorldObjectDefinition[] = [
   fixture({
-    id: 'tally', model: 'tally', name: 'The Tally', size: [5, 5],
-    examine: 'Everyone in New Meridian, counted out loud in lights. MCorp calls it a public service.',
+    id: 'tally', model: 'tally', name: 'The Tally', size: [9, 2],
+    examine: 'A camera watches the crossing, and the board counts whoever walks into its frame. MCorp calls it a public service.',
     light: { color: '#ffb84a', radius: 11, intensity: 1.3 },
     interactions: [
       read('412,012 TENANTS  //  412,013 TENANTS. The last digit cannot make up its mind. It only settles when you look away.', 'Read the count'),
@@ -33,7 +33,7 @@ export const CENTRAL_OBJECTS: readonly WorldObjectDefinition[] = [
   fixture({
     id: 'city-guide', model: 'holoBillboard', name: 'City guide', light: { color: '#8ad8ff', radius: 4, intensity: 0.7 },
     examine: 'A projected map of the city. Your own dot is there. So is another one, a little way behind it.',
-    interactions: [read('EXCHANGE SQUARE · Lockers, exchange and contracts round the Tally. Station north. Registry north-west. Workbenches north-east in the Commons. Food south-east at the Long Table. West to the Spill, east to Floodline.')],
+    interactions: [read('EXCHANGE SQUARE · Lockers, exchange and contracts, all round the crossing. Station north. Registry north-west. Workbenches north-east in the Commons. Food south-east at the Long Table. West to the Spill, east to Floodline.')],
   }),
   fixture({
     id: 'registry-ledger', model: 'wardRegister', name: 'Register of persons', size: [2, 1], homes: ['office', 'civic', 'archive'],

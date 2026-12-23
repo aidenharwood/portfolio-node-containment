@@ -33,11 +33,11 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
     {
       id: 'square',
       journal: 'Follow the west road north and cross the bridge to Exchange Square.',
-      fieldNote: 'Look for the tower with the lit rings. The whole city trades, banks and picks up work round its foot. Trams stop just north of it.',
+      fieldNote: 'Look for the big lit board over the crossing. The whole city trades, banks and picks up work on its four corners. Trams stop just north of it.',
       objectives: [{ type: 'enterArea', districtId: CENTRAL, areaId: EXCHANGE_SQUARE, label: 'Walk to Exchange Square' }],
-      onComplete: [{ type: 'notify', text: 'The tower ticks as you step onto the square. 412,012. 412,013. 412,012. Several people look round.' }],
+      onComplete: [{ type: 'notify', text: 'The board clacks as you step into the square. 412,012. 412,013. 412,012. Several people look round.' }],
     },
-    talk('count', 'counter-fenn', 'Ask Fenn about the count', 'Ask Fenn about the count at the foot of the Tally.', 'The Tally is the tower in the middle of the square. Fenn keeps it.'),
+    talk('count', 'counter-fenn', 'Ask Fenn about the count', 'Ask Fenn about the count, under the Tally.', 'The Tally is the big board on the north-west corner of the crossing. Fenn keeps it.'),
     {
       id: 'bearings',
       journal: 'Open a locker and look over the exchange while Fenn rings Block 12.',

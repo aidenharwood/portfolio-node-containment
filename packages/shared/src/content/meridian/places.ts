@@ -15,7 +15,8 @@ export const CENTRAL_X = SPILL_WIDTH;
 export const FLOODLINE_X = CENTRAL_X + CENTRAL_WIDTH;
 
 export const EXCHANGE_SQUARE = 'exchange-square';
-export const TALLY_AT: TilePoint = { x: 32, y: 44 };
+export const CROSSING_AT: TilePoint = { x: 32, y: 44 };
+export const TALLY_AT: TilePoint = { x: 22, y: 30 };
 export const SQUARE_RECOVERY: TilePoint = { x: 32, y: 52 };
 export const BLOCK_TWELVE_GATE: TilePoint = { x: 26, y: 44 };
 export const HEADHOUSE: TilePoint = { x: 71, y: 21 };
@@ -52,7 +53,7 @@ export const FLOODLINE_ROUTES = {
 } satisfies Record<string, NpcStop[]>;
 
 export const CENTRAL_ROUTES = {
-  'sweeper-jo': [stop(20, 40, 14), stop(20, 54), stop(32, 57, 20), stop(44, 54), stop(44, 34, 16), stop(32, 31, 12), stop(20, 34)],
+  'sweeper-jo': [stop(20, 41, 14), stop(20, 48), stop(28, 53), stop(32, 58, 20), stop(36, 51), stop(46, 50, 16), stop(46, 40), stop(38, 34, 12), stop(32, 32), stop(22, 34)],
 } satisfies Record<string, NpcStop[]>;
 
 const site = (id: string, name: string, spawn: TilePoint): LevelDefinition => ({
