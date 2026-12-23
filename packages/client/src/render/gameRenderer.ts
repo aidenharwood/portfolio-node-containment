@@ -156,6 +156,7 @@ export class GameRenderer {
   private readonly weather: WeatherLayer;
   private readonly skyMask = new SkyMask();
   private weatherDensity = 1;
+  private roofsHidden = false;
   private readonly ambience = createBlendedAmbience();
   private readonly ambienceTarget = createBlendedAmbience();
   private ambienceTile: string | null = null;
@@ -200,6 +201,7 @@ export class GameRenderer {
   applyGraphics(settings: GameSettings): void {
     this.weatherDensity = weatherDensityFor(settings.weather);
     this.particles.density = particleDensityFor(settings.particles);
+    this.roofsHidden = settings.hideRoofs;
     if (this.look.applyGraphics(settings)) this.resize();
   }
 
@@ -357,6 +359,8 @@ export class GameRenderer {
     this.look.matchBloomToDistance(viewDistance);
     const standing = this.world.selfEntity?.to ?? null;
     for (const scene of this.scenes) {
+      scene.showRoofs(!this.roofsHidden);
+      scene.showStoreysAbove(!this.roofsHidden);
       scene.update(time, overlay.objectiveObjectIds, this.world.depletedObjects, this.world.usedObjects, { open: this.world.openDoors, self: scene === zone ? standing : null }, this.world.self);
       scene.updateCutaway(this.cameraRig.camera.position, focus, standing);
     }

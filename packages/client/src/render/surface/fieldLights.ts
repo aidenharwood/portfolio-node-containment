@@ -1,6 +1,7 @@
 import { Color, DataTexture, MathUtils, NearestFilter, RGBAFormat, UnsignedByteType, Vector2, Vector3, Vector4, type Material, type Matrix4, type Texture } from 'three';
 import { receiveAir } from '../sky/air.ts';
 import { STEP_HEIGHT } from '../world/worldScale.ts';
+import { BROKEN_PIXEL } from './soundPixels.ts';
 import { HD_LAMBERT_DIRECT, HD_SURFACE_DECLARATIONS, HD_SURFACE_MIRROR, HD_SURFACE_SHINE, HD_SURFACE_VERTEX, HD_SURFACE_VERTEX_DECLARATIONS, hdSurfaceDetail } from './hdSurface.ts';
 
 export const FIELD_LIGHT_LIMIT = 96;
@@ -37,6 +38,9 @@ const STREAK_WEIGHT = 0.09;
 const MIRROR_STREAK_WEIGHT = 0.04;
 const HORIZON_SHEEN = 0.4;
 const MIST_SCATTER = 0.03;
+
+const UNBROKEN_SHADE = 0.25;
+const UNBROKEN_FRAGMENT = `if ( brokenPixel( gl_FragColor.rgb ) || brokenPixel( gl_FragColor.aaa ) ) gl_FragColor = vec4( brokenPixel( diffuseColor.rgb ) ? vec3( 0.0 ) : diffuseColor.rgb * ${UNBROKEN_SHADE.toFixed(2)}, 1.0 );`;
 
 export type FieldSurface = 'ground' | 'mirror';
 
@@ -206,6 +210,7 @@ uniform float fieldHd;
 uniform float fieldMirrorMask;
 varying vec3 vFieldWorld;
 varying vec3 vFieldNormal;
+${BROKEN_PIXEL}
 float fieldHash( vec2 p ) {
 	return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
 }
@@ -276,7 +281,7 @@ if ( fieldLightGridEnabled == 1 && fieldCell.x >= 0 && fieldCell.y >= 0 && field
 			float fieldDistance = length( fieldVector );
 			if ( fieldDistance >= fieldLight.w ) continue;
 			IncidentLight fieldIncident;
-			fieldIncident.direction = fieldVector / fieldDistance;
+			fieldIncident.direction = fieldVector / max( fieldDistance, 1e-4 );
 			float fieldRatio = fieldDistance / fieldLight.w;
 			float fieldFalloff = 1.0 - fieldRatio * fieldRatio;
 			fieldIncident.color = fieldLightColors[ fieldIndex ] * ( fieldFalloff * fieldFalloff );
@@ -342,11 +347,12 @@ if ( fieldGroundFog > 0.0 && vFieldWorld.y < FIELD_FOG_CEILING ) {
 	fieldMist = fieldLow;
 }
 #include <fog_fragment>
-${detailed ? HD_SURFACE_MIRROR : ''}`,
+${detailed ? HD_SURFACE_MIRROR : ''}
+${UNBROKEN_FRAGMENT}`,
       );
     receiveAir(shader);
   };
-  material.customProgramCacheKey = () => `field-light-point-${FIELD_LIGHT_LIMIT}-${GRID_CELLS}-lit-${LIT_KNEE}-${LIT_CEILING}-atmosphere-${SKY_MASK_TEXELS}-facing-${FACING_SHADE}-${KEY_FACING.x.toFixed(3)}-${KEY_FACING.y.toFixed(3)}-actor-${actorFill}-volfog${FOG_STEPS}-${FOG_CEILING}-${FOG_THICKNESS}-${FOG_FALLOFF}-${FOG_JITTER}-puddle4-${surface}-streak-${STREAK_ACROSS}-${STREAK_ALONG}-${STREAK_WEIGHT}-air-scatter-${MIST_SCATTER}-hd`;
+  material.customProgramCacheKey = () => `field-light-point-${FIELD_LIGHT_LIMIT}-${GRID_CELLS}-lit-${LIT_KNEE}-${LIT_CEILING}-atmosphere-${SKY_MASK_TEXELS}-facing-${FACING_SHADE}-${KEY_FACING.x.toFixed(3)}-${KEY_FACING.y.toFixed(3)}-actor-${actorFill}-volfog${FOG_STEPS}-${FOG_CEILING}-${FOG_THICKNESS}-${FOG_FALLOFF}-${FOG_JITTER}-puddle4-${surface}-streak-${STREAK_ACROSS}-${STREAK_ALONG}-${STREAK_WEIGHT}-air-scatter-${MIST_SCATTER}-hd-sound`;
   return material;
 }
 

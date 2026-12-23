@@ -31,6 +31,18 @@ const RIPPLE_LIFE = 0.35;
 const FLASH_MIN_GAP = 20;
 const FLASH_MAX_GAP = 55;
 
+const FLASH_RISE = 0.05;
+const FLASH_STROKES = [{ at: 0, peak: 1, fall: 7 }, { at: 0.13, peak: 0.85, fall: 5 }] as const;
+const FLASH_GONE = 0.01;
+
+export function lightningAt(seconds: number): number {
+  const level = Math.max(...FLASH_STROKES.map(({ at, peak, fall }) => {
+    const since = seconds - at;
+    return since <= 0 ? 0 : peak * MathUtils.smoothstep(since, 0, FLASH_RISE) * Math.exp(-Math.max(0, since - FLASH_RISE) * fall);
+  }));
+  return level > FLASH_GONE ? level : 0;
+}
+
 export interface SkyTest {
   isOpen(x: number, z: number): boolean;
   surfaceAt?(x: number, z: number): number;
@@ -508,8 +520,6 @@ export class WeatherLayer {
       this.sinceFlash = 0;
     }
     this.sinceFlash += step;
-    const t = this.sinceFlash;
-    const pulse = t < 0.08 ? 1 : t < 0.15 ? 0 : t < 0.22 ? 1 : t < 0.4 ? 0.6 * (1 - (t - 0.22) / 0.18) : 0;
-    this.flash = pulse * rain;
+    this.flash = lightningAt(this.sinceFlash) * rain;
   }
 }

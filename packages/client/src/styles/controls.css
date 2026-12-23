@@ -4,7 +4,6 @@
   border: 1px solid var(--color-line);
   box-shadow: var(--shadow-panel);
   clip-path: polygon(var(--bevel) 0, 100% 0, 100% calc(100% - var(--bevel)), calc(100% - var(--bevel)) 100%, 0 100%, 0 var(--bevel));
-  backdrop-filter: blur(6px);
 }
 
 .panel::before {

@@ -57,7 +57,7 @@ vec3 breachLight( vec3 direction, vec3 color ) {
 }
 void main() {
 	vec3 direction = normalize( vSkyDirection );
-	float rise = max( direction.y, 0.0 );
+	float rise = clamp( direction.y, 0.0, 1.0 );
 	float elevation = asin( rise );
 	vec3 color = mix( skyHorizon, skyZenith, 1.0 - exp( - elevation / skyShape.x ) );
 	float facing = max( dot( direction, ${vec3(SUN)} ), 0.0 );

@@ -46,6 +46,7 @@ export interface GameSettings {
   readonly grain: boolean;
   readonly sharpen: boolean;
   readonly hd: boolean;
+  readonly hideRoofs: boolean;
   readonly brightness: number;
   readonly frameCap: FrameCap;
   readonly fpsCounter: boolean;
@@ -66,6 +67,7 @@ const PRESET_KEYS = Object.keys(PRESET_SETTINGS.high) as readonly (keyof PresetS
 
 export const DEFAULT_SETTINGS: GameSettings = {
   ...PRESET_SETTINGS.high,
+  hideRoofs: false,
   brightness: 1,
   frameCap: 'uncapped',
   fpsCounter: false,
@@ -224,6 +226,7 @@ export function normalizeSettings(raw: unknown, defaults: GameSettings = DEFAULT
     grain: post(source.grain, defaults.grain),
     sharpen: post(source.sharpen, defaults.sharpen),
     hd: flag(source.hd, defaults.hd),
+    hideRoofs: flag(source.hideRoofs, defaults.hideRoofs),
     brightness: typeof source.brightness === 'number' ? clampBrightness(source.brightness) : defaults.brightness,
     frameCap: oneOf(FRAME_CAPS, source.frameCap, defaults.frameCap),
     fpsCounter: flag(source.fpsCounter, defaults.fpsCounter),

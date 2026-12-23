@@ -86,7 +86,9 @@ vec3 fieldRelief( vec3 sigmaX, vec3 sigmaY, vec3 normal, vec2 rise, float facing
 	vec3 alongX = cross( normal, sigmaX );
 	float determinant = dot( sigmaX, alongY ) * facing;
 	vec3 gradient = sign( determinant ) * ( rise.x * alongY + rise.y * alongX );
-	return normalize( abs( determinant ) * normal - gradient );
+	vec3 tilted = abs( determinant ) * normal - gradient;
+	float span = dot( tilted, tilted );
+	return span > 1e-30 && span < 1e30 ? tilted * inversesqrt( span ) : normal;
 }`;
 
 export const HD_LAMBERT_DIRECT = `void RE_Direct_FieldLambert( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight ) {

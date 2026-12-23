@@ -1,7 +1,7 @@
 import type { ChunkKey, TilePoint } from '@containment/shared';
 import type { ShellView } from './chunkView.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
-import { roofPlanOf, segmentHitsBox, type Point3 } from './roofs.ts';
+import { grownBox, roofPlanOf, segmentHitsBox, type Point3 } from './roofs.ts';
 import { planeOf, shellPlanOf } from './storeyShells.ts';
 
 export interface ActivePlane {
@@ -33,9 +33,8 @@ export function sightlines(plane: OwnedLayout, focus: Point3, feet: number): Poi
   return lines;
 }
 
-function blocks({ box: [x0, y0, z0, x1, y1, z1] }: ShellView, lingering: boolean, camera: Point3, lines: readonly Point3[]): boolean {
-  const margin = lingering ? LINGER : 0;
-  const box = [x0 - margin, y0 - margin, z0 - margin, x1 + margin, y1 + margin, z1 + margin] as const;
+function blocks(shell: ShellView, lingering: boolean, camera: Point3, lines: readonly Point3[]): boolean {
+  const box = grownBox(shell.box, lingering ? LINGER : 0);
   return lines.some((line) => segmentHitsBox(camera, line, box));
 }
 
@@ -62,14 +61,14 @@ export class StoreyCut {
     return lifted;
   }
 
-  update(chunks: readonly ShelledChunk[], { storey, draws }: ActivePlane, camera: Point3, focus: Point3, feet: number, self: TilePoint | null): void {
+  update(chunks: readonly ShelledChunk[], { storey, draws }: ActivePlane, camera: Point3, focus: Point3, feet: number, self: TilePoint | null, storeysAbove = true): void {
     const plane = planeOf(this.street, storey);
     const lines = plane ? sightlines(plane, focus, feet) : [];
     this.lifted = this.liftedFrom(chunks, storey, camera, lines, self);
     for (const { key, shells } of chunks) {
       const replaced = draws(key);
       for (const shell of shells) {
-        const inTheWay = shell.storey > storey && (this.lifted.has(shell.group) || (shell.hung === true && blocks(shell, shell.hidden, camera, lines)));
+        const inTheWay = shell.storey > storey && (!storeysAbove || this.lifted.has(shell.group) || (shell.hung === true && blocks(shell, shell.hidden, camera, lines)));
         const hidden = shell.storey === storey ? replaced : inTheWay;
         if (hidden === shell.hidden) continue;
         shell.hidden = hidden;

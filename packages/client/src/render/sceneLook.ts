@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { HdPass } from './hdPass.ts';
 import { assignLights, type LightAssignment } from './lightAssignment.ts';
 import { buildFieldLightGrid, clearFieldLights, FIELD_LIGHT_LIMIT, fieldLightFade, KEY_LIGHT_OFFSET, setFieldAtmosphere, setFieldHd, setFieldLights, setFieldMirrorMask, setFieldTime, type FieldLight } from './surface/fieldLights.ts';
+import { BROKEN_PIXEL, HEALED_PIXEL, modernise } from './surface/soundPixels.ts';
 import { lighten } from './surface/tint.ts';
 import { SkyDome } from './sky/skyDome.ts';
 import { createSkyLook, skyLookFor } from './sky/skyLook.ts';
@@ -130,8 +131,10 @@ uniform vec2 sourceTexel;
 uniform float luminosityThreshold;
 uniform float smoothWidth;
 varying vec2 vUv;
+${BROKEN_PIXEL}
 vec3 brightPart( vec2 uv ) {
   vec3 c = texture2D( tDiffuse, uv ).rgb;
+  if ( brokenPixel( c ) ) return vec3( 0.0 );
   float peak = max( c.r, max( c.g, c.b ) );
   float soft = clamp( peak - luminosityThreshold + smoothWidth, 0.0, 2.0 * smoothWidth );
   soft = soft * soft / ( 4.0 * smoothWidth + 1e-5 );
@@ -239,6 +242,8 @@ export class SceneLook {
   private readonly nightLook = nightLookFor(0);
   private readonly output = new OutputPass();
   private readonly hotCore = { value: 0 };
+  private readonly healTexel = { value: new Vector2(1, 1) };
+  private wantedSize: { readonly width: number; readonly height: number } | null = null;
   private shadowHalf = 0;
   private shadowStandoff = 0;
   private assignedLights: LightAssignment<LightSource> = NO_LIGHTS;
@@ -279,10 +284,11 @@ export class SceneLook {
     this.hd.watch(camera);
     this.composer.addPass(this.hd);
     this.composer.addPass(this.bloom);
-    Object.assign(this.output.uniforms, { hotCore: this.hotCore });
+    Object.assign(this.output.uniforms, { hotCore: this.hotCore, healTexel: this.healTexel });
     this.output.material.fragmentShader = this.output.material.fragmentShader
-      .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\nuniform float hotCore;')
-      .replace('gl_FragColor = texture2D( tDiffuse, vUv );', `gl_FragColor = texture2D( tDiffuse, vUv );\nfloat hotPeak = max( max( gl_FragColor.r, gl_FragColor.g ), gl_FragColor.b );\ngl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( hotPeak ), smoothstep( ${HOT_FROM.toFixed(2)}, ${HOT_TO.toFixed(2)}, hotPeak ) * hotCore );`);
+      .replace('uniform sampler2D tDiffuse;', `uniform sampler2D tDiffuse;\nuniform float hotCore;\nuniform vec2 healTexel;\n${HEALED_PIXEL}`)
+      .replace('gl_FragColor = texture2D( tDiffuse, vUv );', `gl_FragColor = healedPixel( tDiffuse, vUv, healTexel );\nfloat hotPeak = max( max( gl_FragColor.r, gl_FragColor.g ), gl_FragColor.b );\ngl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( hotPeak ), smoothstep( ${HOT_FROM.toFixed(2)}, ${HOT_TO.toFixed(2)}, hotPeak ) * hotCore );`);
+    modernise(this.output.material);
     this.composer.addPass(this.output);
     this.composer.addPass(this.finish);
     const highPass = this.bloom.materialHighPassFilter;
@@ -299,6 +305,7 @@ export class SceneLook {
   }
 
   warm(root: Object3D, scene: Scene, camera: Camera): void {
+    this.fitCanvas();
     const target = this.renderer.getRenderTarget();
     this.renderer.setRenderTarget(this.composer.renderTarget1);
     this.renderer.compile(root, camera, scene);
@@ -306,6 +313,13 @@ export class SceneLook {
   }
 
   resize(width: number, height: number): void {
+    this.wantedSize = { width, height };
+  }
+
+  private fitCanvas(): void {
+    if (!this.wantedSize) return;
+    const { width, height } = this.wantedSize;
+    this.wantedSize = null;
     const pixelRatio = pixelRatioFor(this.graphics.renderScale, window.devicePixelRatio);
     this.pixelRatio = pixelRatio;
     this.renderer.setPixelRatio(pixelRatio);
@@ -313,8 +327,7 @@ export class SceneLook {
     this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(width, height);
     this.applySamples(samplesFor(this.graphics.antialiasing, pixelRatio));
-    this.finish.uniforms.texel!.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
-    this.bloom.materialHighPassFilter.uniforms['sourceTexel']!.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
+    for (const texel of [this.finish.uniforms.texel!, this.bloom.materialHighPassFilter.uniforms['sourceTexel']!, this.healTexel]) texel.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
     this.applyFinish();
   }
 
@@ -491,6 +504,7 @@ export class SceneLook {
   }
 
   render(camera: Camera, delta: number): void {
+    this.fitCanvas();
     this.time += delta;
     this.finish.uniforms.time!.value = this.time;
     this.sky.setTime(this.time);
@@ -504,6 +518,7 @@ export class SceneLook {
   }
 
   renderPlain(scene: Scene, camera: Camera): void {
+    this.fitCanvas();
     this.renderer.render(scene, camera);
   }
 
