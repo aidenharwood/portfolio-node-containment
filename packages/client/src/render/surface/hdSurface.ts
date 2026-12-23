@@ -6,6 +6,8 @@ const GRAIN_OCTAVE_WEIGHT = 0.55;
 const GRAIN_FADE = { from: 0.25, to: 0.5 } as const;
 const GRAIN_RELIEF = 0.006;
 const GRAIN_TINT = 0.1;
+const STEEPEST = 0.1;
+const CAVITY = { from: 0.04, to: 0.095 } as const;
 const GLOSS_GRAIN = 0.45;
 const GLOSS_DARK = 0.04;
 const GLOSS_LIGHT = 0.4;
@@ -64,6 +66,7 @@ vFieldLocal = transformed;
 export const HD_SURFACE_DECLARATIONS = `varying vec3 vFieldLocal;
 float fieldGloss = 0.0;
 float fieldNeutral = 0.0;
+float fieldCavity = 0.0;
 float fieldReflectivity = 0.0;
 float fieldShininess = 2.0;
 vec3 fieldSpecular = vec3( ${DIELECTRIC.toFixed(3)} );
@@ -72,7 +75,7 @@ void fieldFinish( vec3 albedo ) {
 	float chroma = peak > 1e-4 ? 1.0 - min( min( albedo.r, albedo.g ), albedo.b ) / peak : 0.0;
 	float neutral = 1.0 - chroma;
 	fieldNeutral = neutral;
-	fieldGloss = neutral * neutral * smoothstep( ${GLOSS_DARK.toFixed(3)}, ${GLOSS_LIGHT.toFixed(3)}, peak );
+	fieldGloss = neutral * neutral * smoothstep( ${GLOSS_DARK.toFixed(3)}, ${GLOSS_LIGHT.toFixed(3)}, peak ) * ( 1.0 - fieldCavity );
 	float roughness = mix( ${ROUGH.toFixed(3)}, ${SMOOTH.toFixed(3)}, fieldGloss );
 	float alpha = roughness * roughness;
 	fieldShininess = 2.0 / ( alpha * alpha ) - 2.0;
@@ -81,11 +84,18 @@ void fieldFinish( vec3 albedo ) {
 float fieldGrain( vec3 at, vec2 keep ) {
 	return ( fieldNoise3( at ) - 0.5 ) * keep.x + ( fieldNoise3( at * ${GRAIN_OCTAVE.toFixed(2)} + vec3( 17.0, 31.0, 7.0 ) ) - 0.5 ) * keep.y * ${GRAIN_OCTAVE_WEIGHT.toFixed(3)};
 }
+float fieldSteepness( vec3 tilted, vec3 flat_ ) {
+	float level = max( dot( tilted, flat_ ), 1e-3 );
+	return smoothstep( ${CAVITY.from.toFixed(2)}, ${CAVITY.to.toFixed(2)}, sqrt( max( 1.0 - level * level, 0.0 ) ) / level );
+}
 vec3 fieldRelief( vec3 sigmaX, vec3 sigmaY, vec3 normal, vec2 rise, float facing ) {
 	vec3 alongY = cross( sigmaY, normal );
 	vec3 alongX = cross( normal, sigmaX );
 	float determinant = dot( sigmaX, alongY ) * facing;
 	vec3 gradient = sign( determinant ) * ( rise.x * alongY + rise.y * alongX );
+	float steepest = ${STEEPEST.toFixed(2)} * abs( determinant );
+	float steepness = length( gradient );
+	if ( steepness > steepest ) gradient *= steepest / steepness;
 	vec3 tilted = abs( determinant ) * normal - gradient;
 	float span = dot( tilted, tilted );
 	return span > 1e-30 && span < 1e30 ? tilted * inversesqrt( span ) : normal;
@@ -138,13 +148,17 @@ export const HD_SURFACE_SHINE = `if ( fieldHd > 0.0 ) {
 	fieldReflectivity = min( fieldFloor * ( ${FLOOR_MIRROR.toFixed(3)} * mix( ${COLOURED_FLOOR_MIRROR.toFixed(2)}, 1.0, fieldNeutral ) + fieldGloss * ${GLOSS_MIRROR.toFixed(2)} + ${WET_MIRROR.toFixed(2)} * fieldSoaked ), ${MIRROR_LIMIT.toFixed(2)} );
 }`;
 
-export const HD_SURFACE_MIRROR = `#ifdef OPAQUE
-if ( fieldHd > 0.0 && fieldMirrorMask > 0.0 ) {
-	float fieldClear = 1.0 - fieldMist;
+const FLOOR_MASK = `float fieldClear = 1.0 - fieldMist;
 #ifdef USE_FOG
 	vec2 fieldAir = airAmounts( vFogDepth );
 	fieldClear *= ( 1.0 - fieldAir.x ) * ( 1.0 - fieldAir.y );
 #endif
-	gl_FragColor.a = 1.0 - fieldReflectivity * fieldClear;
+	gl_FragColor.a = 1.0 - fieldReflectivity * fieldClear;`;
+
+export const ACTOR_MASK = 2;
+
+export const hdSurfaceMask = (actor: boolean): string => `#ifdef OPAQUE
+if ( fieldHd > 0.0 && fieldMirrorMask > 0.0 ) {
+	${actor ? `gl_FragColor.a = ${ACTOR_MASK.toFixed(1)};` : FLOOR_MASK}
 }
 #endif`;
