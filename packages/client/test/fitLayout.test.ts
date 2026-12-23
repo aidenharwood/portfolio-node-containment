@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { gridFit, portraitPanelLimit } from '../src/hud/fitLayout.ts';
+import { gridFit, portraitPanelLimit, uiScaleCeiling } from '../src/hud/fitLayout.ts';
 import { inventoryColumns } from '../src/hud/tabs/inventoryLayout.ts';
 import { skillLayout } from '../src/hud/tabs/skillsLayout.ts';
 
@@ -33,4 +33,17 @@ test('portrait drawers borrow camera space only when the phone needs it', () => 
   assert.equal(portraitPanelLimit(410, 1, 200), 290);
   assert.equal(portraitPanelLimit(450, 1.1, 200), 300);
   assert.equal(portraitPanelLimit(190, 1, 200), 120);
+});
+
+test('the interface only scales up as far as both HUD columns still fit', () => {
+  assert.equal(uiScaleCeiling({ width: 1440, height: 900 }, false), 1.5);
+  assert.equal(uiScaleCeiling({ width: 820, height: 1180 }, false), 1);
+  assert.equal(uiScaleCeiling({ width: 1200, height: 1200 }, false), 1.25);
+  assert.equal(uiScaleCeiling({ width: 1280, height: 660 }, false), 1.1);
+  assert.equal(uiScaleCeiling({ width: 390, height: 844 }, true), 1.1);
+  assert.equal(uiScaleCeiling({ width: 844, height: 390 }, true), 1);
+});
+
+test('skills keep their names in the drawer of a small landscape phone', () => {
+  assert.deepEqual(skillLayout({ width: 338, height: 165 }), { columns: 5, rows: 2, mode: 'full' });
 });

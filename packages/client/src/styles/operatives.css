@@ -260,10 +260,13 @@
   font: 700 var(--text-title) / 1.2 var(--font-display);
   text-shadow: none;
   transform: skew(-7deg);
+  flex: none;
+  white-space: nowrap;
 }
 
 .operative-deploy {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 6px;
 }
@@ -272,7 +275,7 @@
   width: 340px;
   max-width: 100%;
   min-height: 56px;
-  padding-inline: 34px;
+  padding-inline: 24px;
   font-size: 20px;
   letter-spacing: 0.12em;
   box-shadow: none;
@@ -799,7 +802,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (min-height: 521px), (max-width: 760px) and (orientation: portrait) {
   .operative-stage::before {
     background:
       linear-gradient(0deg, var(--color-void) 36%, #04061bd9 52%, transparent 70%),
@@ -1029,6 +1032,22 @@
     align-self: start;
   }
 
+  .operative-hero {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+  }
+
+  .file-list .choice,
+  .file-list .choice[aria-checked='true'] {
+    gap: 9px;
+    padding-inline: 8px;
+  }
+
+  .operative-deploy {
+    width: 100%;
+  }
+
   .creator-screen .operatives-layout {
     grid-template:
       'head head' auto
@@ -1085,6 +1104,45 @@
 
   .creator-pronouns .choice {
     min-height: 34px;
+  }
+}
+
+@media (max-width: 760px) and (max-height: 700px) and (orientation: portrait) {
+  .roster-screen .operatives-layout {
+    grid-template-rows: auto auto minmax(80px, 1fr) auto minmax(0, auto) auto;
+    gap: 7px;
+  }
+
+  .roster-screen .operative-dossier {
+    max-height: 25dvh;
+  }
+
+  .hero-name {
+    font-size: 34px;
+  }
+
+  .roster-screen .operative-place {
+    flex-wrap: nowrap;
+    font-size: var(--text-label);
+  }
+
+  .file-list .head-portrait,
+  .file-new-plus {
+    height: 42px;
+  }
+
+  .file-list .head-portrait {
+    width: 42px;
+  }
+
+  .file-new-plus {
+    line-height: 48px;
+  }
+
+  .deploy-button {
+    padding-inline: 12px;
+    font-size: var(--text-large);
+    letter-spacing: 0.08em;
   }
 }
 

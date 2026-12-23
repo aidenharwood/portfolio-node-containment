@@ -1,4 +1,4 @@
-import { portraitPanelLimit } from '../hud/fitLayout.ts';
+import { portraitPanelLimit, uiScaleCeiling } from '../hud/fitLayout.ts';
 import {
   CLINIC,
   LONG_BLINK,
@@ -69,13 +69,10 @@ const CAMERA_HINT_MS = 12_000;
 const ORBIT_YAW_PER_PIXEL = 0.008;
 const ORBIT_PITCH_PER_PIXEL = 0.006;
 const ZOOM_STEP = 1.12;
-const UI_SCALE_REFERENCE_HEIGHT = 600;
-const UI_SCALE_CEILING = 1.5;
-const COMPACT_UI_SCALE_MAX = 1.1;
 const HUD_COLUMN_GAP = 8;
 const CRAMPED_OBJECTIVES_PX = 44;
 const PLAYER_CLEARANCE_PX = 60;
-const TOP_WINDOWS = ['.shop-window', '.storage-window', '.market-window', '.quest-info-window', '.skill-guide-window', '.item-sources-window'];
+const TOP_WINDOWS = ['.shop-window', '.storage-window', '.market-window', '.contract-window', '.quest-info-window', '.skill-guide-window', '.item-sources-window'];
 const DESKTOP_TOP_WINDOWS = ['.shop-window', '.storage-window', '.crafting-window', '.market-window', '.contract-window', '.settings-window', '.skill-guide-window', '.item-sources-window'];
 const PLAYER_HEAD_ROOM_PX = 75;
 const AVATAR_BAND_PX = 200;
@@ -641,7 +638,7 @@ export function createGameScreen(app: AppNavigator): Screen {
 
   let requestedUiScale = 1;
   const applyUiScale = () => {
-    const ceiling = Math.max(1, Math.min(window.innerHeight / UI_SCALE_REFERENCE_HEIGHT, isCompactLayout() ? COMPACT_UI_SCALE_MAX : UI_SCALE_CEILING));
+    const ceiling = uiScaleCeiling({ width: window.innerWidth, height: window.innerHeight }, isCompactLayout());
     document.documentElement.style.setProperty('--ui-scale', String(Math.min(requestedUiScale, ceiling)));
     settings.setScaleCeiling(ceiling);
   };
@@ -682,6 +679,20 @@ export function createGameScreen(app: AppNavigator): Screen {
       topLeft.prepend(vitals.element);
     }
   };
+  const markClippedObjectives = () => {
+    const list = objectives.element.querySelector('.objectives-list');
+    objectives.element.classList.toggle('clipped', list !== null && list.scrollHeight - list.scrollTop > list.clientHeight + 1);
+  };
+  objectives.element.addEventListener('scroll', markClippedObjectives, { capture: true, passive: true });
+  const limitObjectives = (floor: number, yielding: boolean) => {
+    const scale = parseFloat(getComputedStyle(topLeft).zoom) || 1;
+    const toggle = objectives.element.querySelector('.objectives-toggle');
+    const listTop = objectives.element.getBoundingClientRect().top + (toggle?.getBoundingClientRect().height ?? 0);
+    const room = Number.isFinite(floor) ? (floor - listTop - HUD_COLUMN_GAP) / scale : window.innerHeight;
+    objectives.element.style.setProperty('--objectives-room', `${Math.max(0, Math.floor(room))}px`);
+    objectives.element.classList.toggle('cramped', yielding || (!compactLandscape.matches && room < CRAMPED_OBJECTIVES_PX));
+    markClippedObjectives();
+  };
   let panelYieldedToDialogue: string | null = null;
   const yieldPanelToDialogue = () => {
     const open = !dialogue.element.hidden;
@@ -701,26 +712,18 @@ export function createGameScreen(app: AppNavigator): Screen {
     if (Number.isFinite(chatTop)) element.style.setProperty('--hud-chat-top', `${Math.round(chatTop)}px`);
     if (!isCompactLayout()) {
       topLeft.style.removeProperty('max-height');
-      objectives.element.style.removeProperty('--objectives-room');
-      objectives.element.classList.remove('cramped');
+      const besideChat = topLeft.getBoundingClientRect().right <= chat.element.getBoundingClientRect().left;
+      limitObjectives(besideChat ? window.innerHeight : chatTop, false);
       frameCamera(null);
       return;
     }
     const scale = parseFloat(getComputedStyle(topLeft).zoom) || 1;
-    const columnTop = visibleTop(compactLandscape.matches ? [chat.element, ...chatAbove.children] : [chat.element, ...chatAbove.children, sidePanel.element]);
+    const columnTop = visibleTop([chat.element, ...chatAbove.children, dialogue.element, ...(compactLandscape.matches ? [] : [sidePanel.element])]);
     const leftRoom = (columnTop - topLeft.getBoundingClientRect().top - HUD_COLUMN_GAP) / scale;
     topLeft.style.maxHeight = `${Math.max(0, Math.floor(leftRoom))}px`;
     topLeft.classList.toggle('overflowing', topLeft.scrollHeight > topLeft.clientHeight + 1);
     const portraitPanelOpen = !compactLandscape.matches && !sidePanel.isCollapsed;
-    if (!compactLandscape.matches) {
-      const listTop = objectives.element.getBoundingClientRect().top + (objectives.element.querySelector('.objectives-toggle')?.getBoundingClientRect().height ?? 0);
-      const room = (columnTop - listTop - HUD_COLUMN_GAP) / scale;
-      objectives.element.style.setProperty('--objectives-room', `${Math.max(0, Math.floor(room))}px`);
-      objectives.element.classList.toggle('cramped', portraitPanelOpen || room < CRAMPED_OBJECTIVES_PX);
-    } else {
-      objectives.element.style.removeProperty('--objectives-room');
-      objectives.element.classList.remove('cramped');
-    }
+    limitObjectives(compactLandscape.matches ? sidePanel.element.getBoundingClientRect().top : columnTop, portraitPanelOpen);
     topLeft.classList.toggle('panel-open', portraitPanelOpen);
     if (!compactLandscape.matches) {
       const panelRect = sidePanel.element.getBoundingClientRect();
@@ -805,6 +808,7 @@ export function createGameScreen(app: AppNavigator): Screen {
   const panelObserver = new ResizeObserver(() => {
     element.style.setProperty('--side-panel-height', `${sidePanel.element.offsetHeight}px`);
     element.style.setProperty('--top-right-height', `${topRight.offsetHeight}px`);
+    element.style.setProperty('--dialogue-height', `${dialogue.element.offsetHeight}px`);
     fitHudColumns();
   });
   for (const observed of [sidePanel.element, topRight, topLeft, chat.element, chatAbove, party.element, objectives.element, dialogue.element, shop.element, storage.element, market.element, questInfo.element, crafting.element, contractBoard.element, settings.element, skillGuideWindow.element, itemSourcesWindow.element]) panelObserver.observe(observed);

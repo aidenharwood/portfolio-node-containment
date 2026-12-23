@@ -69,6 +69,13 @@ body {
   border-bottom: none;
 }
 
+.hud-chat.collapsed .chat-tab.active {
+  color: var(--color-text-muted);
+  background: none;
+  box-shadow: none;
+  border-bottom-color: transparent;
+}
+
 @media (pointer: coarse) {
   .panel-tab-key {
     display: none;
@@ -121,10 +128,6 @@ body {
 
   .hud-top-left > .hud-objectives {
     pointer-events: none;
-  }
-
-  .hud-objectives.cramped .objectives-list {
-    display: none;
   }
 
   .hud-top-right > .hud-objectives .objectives-list {
@@ -264,7 +267,7 @@ body {
     width: auto;
     max-width: 620px;
     margin: 0 auto;
-    max-height: calc(100% - 140px - var(--safe-top));
+    max-height: calc(100% - 164px - var(--safe-top));
     overflow-y: auto;
     padding: var(--window-padding);
     z-index: 25;
@@ -339,6 +342,7 @@ body {
   .shop-window,
   .storage-window,
   .market-window,
+  .contract-window,
   .quest-info-window {
     top: calc(var(--hud-inset) + var(--safe-top));
     transform: translateX(-50%);
@@ -358,6 +362,7 @@ body {
   .shop-window,
   .storage-window,
   .market-window,
+  .contract-window,
   .quest-info-window {
     top: calc(var(--hud-inset) + var(--safe-top));
     left: calc(var(--hud-inset) + var(--safe-left));
@@ -700,14 +705,9 @@ body {
   }
 
   .settings-body {
-    display: block;
-    columns: 2;
-    column-gap: 24px;
-  }
-
-  .settings-group {
-    break-inside: avoid;
-    margin-bottom: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 16px 24px;
   }
 
   .settings-group + .settings-group {
@@ -934,5 +934,251 @@ body {
 
   .hud-top-left > .hud-objectives .objective-label {
     overflow-wrap: anywhere;
+  }
+}
+
+@media (hover: none) {
+  .panel-tab:not(.active):hover {
+    color: var(--color-text-muted);
+    background: none;
+  }
+
+  .panel-tab.attention:not(.active):hover {
+    color: var(--color-gold);
+  }
+
+  .settings-toggle {
+    flex: none;
+    width: 44px;
+    height: 24px;
+  }
+
+  .settings-toggle::before {
+    width: 18px;
+    height: 18px;
+  }
+
+  .settings-toggle:checked::before {
+    transform: translateX(20px);
+  }
+}
+
+@media (max-width: 760px), (max-height: 520px) {
+  .hud-dialogue::after {
+    content: '';
+    display: block;
+    position: sticky;
+    bottom: -12px;
+    height: 18px;
+    margin-top: -6px;
+    margin-bottom: -12px;
+    background: linear-gradient(to bottom, transparent, var(--color-void));
+    pointer-events: none;
+  }
+
+  .game-screen:has(.hud-dialogue:not([hidden])) :is(.chat-panel, .hud-boosts) {
+    display: none;
+  }
+
+  .game-screen:has(.hud-dialogue:not([hidden])) .hud-chat {
+    height: 0;
+  }
+
+  .market-window,
+  .contract-window {
+    overflow: hidden;
+  }
+
+  .boost-chip[data-state='superseded'] .boost-stats {
+    display: none;
+  }
+
+  .party-frame {
+    container: party / inline-size;
+  }
+
+  @container party (max-width: 180px) {
+    .party-member {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 2px;
+    }
+
+    .party-invite-actions .button.small {
+      padding: 0 5px;
+      letter-spacing: 0.04em;
+    }
+  }
+}
+
+@media (max-width: 760px) and (min-height: 521px) {
+  .game-screen:has(.hud-dialogue:not([hidden])) .hud-chat {
+    bottom: calc(var(--hud-inset) + var(--dialogue-height, 0px) + var(--safe-bottom));
+  }
+}
+
+@media (max-width: 340px) and (min-height: 521px) {
+  .minimap-canvas {
+    width: 96px;
+  }
+
+  .hud-top-left {
+    width: calc(100% - 146px - 3 * var(--hud-inset));
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  :root {
+    --landscape-dialogue-width: min(560px, 58% - var(--safe-left));
+  }
+
+  .hud-dialogue {
+    width: var(--landscape-dialogue-width);
+  }
+
+  .hud-dialogue .dialogue-text {
+    line-height: 1.5;
+    min-height: 1.5em;
+  }
+
+  .hud-dialogue .dialogue-options {
+    margin-top: 8px;
+  }
+
+  .game-screen:has(.hud-dialogue:not([hidden])) .hud-side {
+    visibility: hidden;
+  }
+
+  .game-screen:has(.hud-dialogue:not([hidden])) .hud-chat {
+    left: auto;
+    right: calc(var(--hud-inset) + var(--safe-right));
+    bottom: calc(var(--hud-inset) + var(--safe-bottom));
+    width: min(300px, calc(100% - var(--landscape-dialogue-width) - 3 * var(--hud-inset) - var(--safe-left) - var(--safe-right)));
+  }
+
+  .chat-toast:nth-last-child(n + 3) {
+    display: none;
+  }
+
+  .camera-hint {
+    max-width: calc(100% - 420px - var(--safe-left) - var(--safe-right));
+  }
+
+  .settings-group + .settings-group {
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .market-window .shop-greeting,
+  .contract-window .shop-greeting {
+    display: none;
+  }
+
+  .crafting-window,
+  .market-window,
+  .settings-window {
+    top: calc(var(--hud-inset) + var(--safe-top));
+    left: calc(var(--hud-inset) + var(--safe-left));
+    transform: none;
+    width: calc(100% - 2 * var(--hud-inset) - var(--safe-left) - var(--safe-right));
+    height: calc(100% - 2 * var(--hud-inset) - var(--safe-top) - var(--safe-bottom));
+    max-height: none;
+  }
+
+  .shop-header {
+    margin-bottom: 8px;
+  }
+
+  .settings-window .shop-header .eyebrow {
+    display: none;
+  }
+
+  .crafting-filters {
+    margin-bottom: 6px;
+  }
+
+  .crafting-actions {
+    position: sticky;
+    bottom: 0;
+    padding-block: 6px 2px;
+    background: var(--color-surface);
+  }
+
+  .world-map-bar {
+    padding-block: 4px;
+  }
+
+  .world-map-hint {
+    display: none;
+  }
+
+  .facility-key {
+    height: 44px;
+  }
+
+  .facility-key button {
+    height: var(--hud-control);
+  }
+}
+
+@media (orientation: portrait) and (min-width: 761px) {
+  .camera-hint {
+    top: calc(300px + var(--safe-top));
+    max-width: calc(100% - 2 * var(--hud-inset));
+  }
+
+  .shop-window,
+  .storage-window,
+  .market-window,
+  .contract-window,
+  .quest-info-window,
+  .skill-guide-window,
+  .item-sources-window {
+    top: calc(var(--hud-inset) + var(--safe-top));
+    right: auto;
+    bottom: auto;
+    left: calc(var(--hud-inset) + var(--safe-left));
+    transform: none;
+    width: min(524px, calc(100% - var(--side-width) - 3 * var(--hud-inset) - var(--safe-left) - var(--safe-right)));
+    max-height: calc((var(--hud-chat-top, 100vh) - 3 * var(--hud-inset)) / var(--ui-scale, 1) - var(--safe-top));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialogue-continue {
+    animation: none;
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --side-width: 320px;
+  }
+
+  .chat-input,
+  .market-quote {
+    min-height: var(--hud-control);
+  }
+
+  .settings-choice {
+    min-width: 44px;
+  }
+}
+
+@media (max-width: 640px) and (max-height: 520px) and (orientation: landscape) {
+  .game-screen:has(.hud-side:not(.collapsed)) .hud-top-left > .hud-objectives {
+    display: none;
+  }
+}
+
+@media (max-width: 760px), (max-height: 520px) {
+  .game-screen:has(.hud-side:not(.collapsed)) .camera-hint {
+    opacity: 0;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .game-screen:has(.hud-side:not(.collapsed)) .zone-banner {
+    left: calc((100% - var(--landscape-panel-width) - var(--safe-right)) / 2);
+    max-width: calc(100% - var(--landscape-panel-width) - var(--safe-left) - var(--safe-right) - 3 * var(--hud-inset));
   }
 }

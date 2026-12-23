@@ -14,8 +14,8 @@ export const SKILL_GAP = 4;
 export const SKILL_MAX_ROW = 80;
 
 const MODES: readonly { readonly mode: SkillTileMode; readonly width: number; readonly height: number }[] = [
-  { mode: 'full', width: 66, height: 64 },
-  { mode: 'short', width: 66, height: 47 },
+  { mode: 'full', width: 62, height: 64 },
+  { mode: 'short', width: 62, height: 47 },
   { mode: 'tiny', width: 54, height: 30 },
 ];
 
