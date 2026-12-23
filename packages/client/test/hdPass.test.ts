@@ -17,7 +17,7 @@ test('pixels per unit match what the camera projects at a distance', () => {
 test('dry floors mirror only what stands close by while wet ground reaches across the street', () => {
   const wood = [0.15, 0.08, 0.04] as const;
   assert.equal(mirrorRangeOf(mirrorOf(1, ...wood, 0)), MIRROR_DRY_REACH);
-  assert.equal(mirrorRangeOf(mirrorOf(1, ...wood, soakedOf(1, 1, 1))), MIRROR_REACH);
+  assert.equal(mirrorRangeOf(mirrorOf(1, ...wood, soakedOf(1, 1, 1, 1))), MIRROR_REACH);
   assert.ok(mirrorRangeOf(mirrorOf(1, 0.6, 0.6, 0.6, 0)) > MIRROR_DRY_REACH);
 });
 

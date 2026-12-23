@@ -15,7 +15,7 @@ import { SkyDome } from './sky/skyDome.ts';
 import { createSkyLook, skyLookFor } from './sky/skyLook.ts';
 import { airDensityFor, setAir, setAirFocus } from './sky/air.ts';
 import { sceneColorOf } from './sky/toneCurve.ts';
-import type { BlendedAmbience } from './world/ambienceBlend.ts';
+import { wetnessOf, type BlendedAmbience } from './world/ambienceBlend.ts';
 import { setBeamWeather } from './world/lightBeams.ts';
 import type { LightSource } from './world/levelScene.ts';
 import { DEFAULT_SETTINGS, glowStrengthFor, lightLimitFor, pixelRatioFor, samplesFor, shadowMapSizeFor, type GameSettings } from '../state/gameSettings.ts';
@@ -139,7 +139,6 @@ const GROUND_FOG_PER_MIST = 0.18;
 const GROUND_FOG_LIMIT = 0.4;
 const MIST_GAIN = 2.4;
 const MIST_WHITE = 0.04;
-const DRIZZLE_WETNESS = 0.6;
 const FLASH_AMBIENT = 2.2;
 const FLASH_KEY = 1.5;
 const FLASH_SKY = 0x8fa6c8;
@@ -459,7 +458,7 @@ export class SceneLook {
     this.hotCore.value = this.nightLook.hotCore;
     this.mistColor.copy(ambience.fog).multiplyScalar(MIST_GAIN * this.nightLook.mistGain).lerp(this.flashColor.setRGB(1, 1, 1), MIST_WHITE);
     setBeamWeather(this.survey ? 0 : ambience.haze, ambience.weather.mist, ambience.weather.rain);
-    setFieldAtmosphere({ groundFog, mistColor: this.mistColor, wetness: ambience.weather.rain + DRIZZLE_WETNESS * ambience.weather.drizzle });
+    setFieldAtmosphere({ groundFog, mistColor: this.mistColor, wetness: wetnessOf(ambience) });
     if (this.flash > 0 && !this.survey) {
       this.hemisphere.intensity += this.flash * FLASH_AMBIENT;
       this.keyLight.intensity += this.flash * FLASH_KEY;

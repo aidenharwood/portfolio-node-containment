@@ -1,5 +1,6 @@
 import { isOutdoorFloor, TILE_KINDS, type ResolvedLevel, type TileKindId, type TilePoint } from '@containment/shared';
-import { DataTexture, NearestFilter, RGFormat, UnsignedByteType } from 'three';
+import { DataTexture, NearestFilter, RGBAFormat, UnsignedByteType } from 'three';
+import { DRY_LANDING, GUTTER_SIDES, HOLD_LEVELS, holdsWater, LIQUID_HOLD, puddleLevelAt, WATER_LANDING, type Landing } from '../surface/puddles.ts';
 import { ownedLayoutOf } from './chunkStructure.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import { STEP_HEIGHT } from './worldScale.ts';
@@ -8,6 +9,9 @@ export const SKY_MASK_SIZE = 128;
 const REBUILD_DISTANCE = 16;
 const OPEN = 255;
 const HEIGHT_LIMIT = 255;
+const CHANNELS = 4;
+const SHALLOWEST = 0.04;
+const ROOM_PER_LEVEL = 1.8;
 
 const openGround = (kind: TileKindId): boolean => kind !== 'door' && (isOutdoorFloor(kind) || TILE_KINDS[kind].walkable);
 
@@ -23,9 +27,19 @@ function underSky(plane: OwnedLayout, point: TilePoint): boolean {
   return !plane.above?.some((over) => over.tileAt(point) !== 'void');
 }
 
+function guttersAt(plane: OwnedLayout, point: TilePoint): number {
+  const height = plane.heightAt(point);
+  return GUTTER_SIDES.reduce((bits, [ox, oy], side) => {
+    const beside = { x: point.x + ox, y: point.y + oy };
+    const kind = plane.tileAt(beside);
+    const raised = kind !== 'asphalt' && kind !== 'grate' && TILE_KINDS[kind].structure === 'floor' && plane.heightAt(beside) >= height;
+    return raised || TILE_KINDS[kind].structure === 'wall' ? bits | (1 << side) : bits;
+  }, 0);
+}
+
 export class SkyMask {
-  readonly data = new Uint8Array(SKY_MASK_SIZE * SKY_MASK_SIZE * 2);
-  readonly texture = new DataTexture(this.data, SKY_MASK_SIZE, SKY_MASK_SIZE, RGFormat, UnsignedByteType);
+  readonly data = new Uint8Array(SKY_MASK_SIZE * SKY_MASK_SIZE * CHANNELS);
+  readonly texture = new DataTexture(this.data, SKY_MASK_SIZE, SKY_MASK_SIZE, RGBAFormat, UnsignedByteType);
   originX = 0;
   originZ = 0;
   private level: ResolvedLevel | null = null;
@@ -54,9 +68,12 @@ export class SkyMask {
         point.x = this.originX + column;
         point.y = this.originZ + row;
         const plane = highestPlaneAt(layout, point);
-        const at = (row * SKY_MASK_SIZE + column) * 2;
+        const at = (row * SKY_MASK_SIZE + column) * CHANNELS;
         this.data[at] = underSky(plane, point) ? OPEN : 0;
+        const kind = plane.tileAt(point);
         this.data[at + 1] = Math.min(HEIGHT_LIMIT, Math.max(0, plane.heightAt(point)));
+        this.data[at + 2] = TILE_KINDS[kind].structure === 'liquid' ? LIQUID_HOLD : Math.round(holdsWater(kind) * HOLD_LEVELS);
+        this.data[at + 3] = kind === 'asphalt' ? guttersAt(plane, point) : 0;
       }
     }
     this.texture.needsUpdate = true;
@@ -66,7 +83,7 @@ export class SkyMask {
   private texelAt(x: number, z: number): number | null {
     const column = Math.floor(x + 0.5) - this.originX;
     const row = Math.floor(z + 0.5) - this.originZ;
-    return column < 0 || row < 0 || column >= SKY_MASK_SIZE || row >= SKY_MASK_SIZE ? null : (row * SKY_MASK_SIZE + column) * 2;
+    return column < 0 || row < 0 || column >= SKY_MASK_SIZE || row >= SKY_MASK_SIZE ? null : (row * SKY_MASK_SIZE + column) * CHANNELS;
   }
 
   isOpen(x: number, z: number): boolean {
@@ -77,5 +94,14 @@ export class SkyMask {
   surfaceAt(x: number, z: number): number {
     const texel = this.texelAt(x, z);
     return texel === null ? 0 : this.data[texel + 1]! * STEP_HEIGHT;
+  }
+
+  landingAt(x: number, z: number, wetness: number): Landing {
+    const texel = this.texelAt(x, z);
+    if (texel === null || this.data[texel]! === 0) return DRY_LANDING;
+    const holds = this.data[texel + 2]!;
+    if (holds === LIQUID_HOLD) return WATER_LANDING;
+    const level = puddleLevelAt(x, z, { holds: holds / HOLD_LEVELS, gutters: this.data[texel + 3]! }, wetness);
+    return level > SHALLOWEST ? { on: 'puddle', room: level * ROOM_PER_LEVEL } : DRY_LANDING;
   }
 }

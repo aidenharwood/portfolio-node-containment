@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COOLANT_PALETTE, liquidMaterial, SHORE_REACH, shoreDepths } from '../src/render/world/liquidSurface.ts';
+import { OneFactor, ShaderLib, ZeroFactor } from 'three';
+import { COOLANT_PALETTE, liquidMaterial, liquidMirrorMaterial, SHORE_REACH, shoreDepths } from '../src/render/world/liquidSurface.ts';
 
 const close = (actual: number | undefined, expected: number): void => assert.ok(actual !== undefined && Math.abs(actual - expected) < 1e-5, `${actual} is not ${expected}`);
 
@@ -31,4 +32,20 @@ test('water draws in one pass and every palette shares one program', () => {
   const other = liquidMaterial({ ...COOLANT_PALETTE, deep: 0x102030, foam: 0xffffff });
   assert.equal(coolant.forceSinglePass, true);
   assert.equal(coolant.customProgramCacheKey(), other.customProgramCacheKey());
+});
+
+test('one water program draws faceted water, and waves only in HD mode', () => {
+  const shader = { uniforms: { ...ShaderLib.standard.uniforms }, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader };
+  liquidMaterial().onBeforeCompile(shader as never, undefined as never);
+  const [realistic, faceted] = shader.fragmentShader.split('waves = waterWaves(vWorld').slice(-2) as [string, string];
+  assert.ok(realistic.trimEnd().endsWith('if (fieldHd > 0.0) {'));
+  assert.ok(faceted.includes('facet = facetAt(vWorld)'));
+});
+
+test('the reflection mark of water leaves its colour alone and lays its depth over the bed', () => {
+  const mark = liquidMirrorMaterial();
+  assert.deepEqual([mark.blendSrc, mark.blendDst, mark.blendSrcAlpha, mark.blendDstAlpha], [ZeroFactor, OneFactor, OneFactor, ZeroFactor]);
+  assert.equal(mark.depthWrite, true);
+  assert.match(mark.fragmentShader, /vec4\( 0\.0, 0\.0, 0\.0, - 0\.92/);
+  assert.match(mark.vertexShader, /fieldMirrorMask > 0\.0 \?/);
 });

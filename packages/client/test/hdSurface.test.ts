@@ -25,9 +25,11 @@ test('only upward faces reflect, wet ground more than dry, and never past the li
   assert.equal(mirrorOf(0, ...concrete, 1), 0);
   assert.equal(mirrorOf(0.5, ...concrete, 1), 0);
   const dry = mirrorOf(1, ...concrete, 0);
-  const wet = mirrorOf(1, ...concrete, soakedOf(1, 1, 0));
-  const puddle = mirrorOf(1, ...concrete, soakedOf(1, 1, 1));
-  assert.ok(dry > 0 && dry < wet && wet < puddle && puddle <= MIRROR_LIMIT);
-  assert.equal(mirrorOf(1, ...concrete, soakedOf(1, 0, 1)), dry);
+  const wet = mirrorOf(1, ...concrete, soakedOf(1, 1, 0, 0));
+  const damp = mirrorOf(1, ...concrete, soakedOf(1, 1, 1, 0));
+  const puddle = mirrorOf(1, ...concrete, soakedOf(1, 1, 1, 1));
+  assert.ok(dry > 0 && dry < wet && wet < damp && damp < puddle && puddle <= MIRROR_LIMIT);
+  assert.ok(puddle - dry > (damp - dry) * 2, 'the mirror belongs to the puddles, not to the wet ground between them');
+  assert.equal(mirrorOf(1, ...concrete, soakedOf(1, 0, 1, 1)), dry);
   assert.ok(mirrorOf(1, 0.3, 0.05, 0.3, 0) < dry);
 });

@@ -4,7 +4,7 @@ import { JOINT_COUNT } from '../../lowpoly/joints.ts';
 import { JointSkeleton, skinLayers, SkinnedModel } from '../actors/skinnedModel.ts';
 import { SURFACE_MATERIALS } from '../surface/materials.ts';
 import { SCATTER_MATERIAL } from './chunkView.ts';
-import { liquidMaterial } from './liquidSurface.ts';
+import { liquidMaterial, liquidMirrorMaterial } from './liquidSurface.ts';
 import { worldMaterials } from './objectMaterials.ts';
 import { ROCK_MATERIAL } from './enclosingRock.ts';
 import { SHORE_MATERIALS } from './floodlineHarbour.ts';
@@ -16,7 +16,7 @@ export function createShaderWarmup(): Group {
   geometry.setAttribute('depth', new BufferAttribute(new Float32Array(vertices), 1));
   geometry.setAttribute('lowpolyTexel', new BufferAttribute(new Float32Array(vertices * 3), 3));
   geometry.setAttribute('lowpolyWeights', new BufferAttribute(new Float32Array(vertices * 4).fill(0.25), 4));
-  const materials: readonly Material[] = [...Object.values(SURFACE_MATERIALS), SCATTER_MATERIAL, liquidMaterial(), ROCK_MATERIAL, SHORE_MATERIALS.solid, worldMaterials().objects.solid, worldMaterials().ground.solid, worldMaterials().walls.faded.solid];
+  const materials: readonly Material[] = [...Object.values(SURFACE_MATERIALS), SCATTER_MATERIAL, liquidMaterial(), liquidMirrorMaterial(), ROCK_MATERIAL, SHORE_MATERIALS.solid, worldMaterials().objects.solid, worldMaterials().ground.solid, worldMaterials().walls.faded.solid];
   const root = new Group();
   for (const material of materials) {
     const mesh = new Mesh(geometry, material);

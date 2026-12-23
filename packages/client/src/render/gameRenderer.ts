@@ -24,7 +24,7 @@ import { RouteLayer } from './routeLayer.ts';
 import { EncounterLayer } from './encounterLayer.ts';
 import { objectCoversTile, samePickTarget, type ClickMarker, type PickTarget } from './pickTarget.ts';
 import { hex, lighten } from './surface/tint.ts';
-import { copyAmbience, createBlendedAmbience, easeAmbience, sampleAmbience } from './world/ambienceBlend.ts';
+import { copyAmbience, createBlendedAmbience, easeAmbience, sampleAmbience, wetnessOf } from './world/ambienceBlend.ts';
 import { SceneLook } from './sceneLook.ts';
 import { buildBudgetFor, HIDDEN_BUDGET_MS, LevelScene, type LightSource } from './world/levelScene.ts';
 import { FLASH_LIGHT_LIMIT } from './effects/flashLights.ts';
@@ -96,6 +96,8 @@ const FOOTFALL_PHASE = STEP_PHASE_PER_TILE * 0.95;
 const FOOTFALL_ASIDE = 0.1;
 const SPLASHING_RAIN = 0.25;
 const SPLASH_TINT = 0xa9c8dc;
+const DAMP_SPLASH = 3;
+const PUDDLE_SPLASH = 11;
 const LOOSE_GROUND: ReadonlySet<TileKindId> = new Set<TileKindId>(['dirt', 'gravel', 'soil', 'grass', 'concrete']);
 const MUZZLE_FLASHES: ReadonlySet<ProjectileKind> = new Set<ProjectileKind>(['dart', 'bolt', 'tracer', 'pellets', 'pulse']);
 const HAZARD_RATE = 0.9;
@@ -778,7 +780,8 @@ export class GameRenderer {
     const aside = step % 2 === 0 ? FOOTFALL_ASIDE : -FOOTFALL_ASIDE;
     const at = new Vector3(position.x + Math.cos(view.yaw) * aside, view.ground + 0.03, position.y - Math.sin(view.yaw) * aside);
     if (this.weatherDensity > 0 && this.ambience.weather.rain > SPLASHING_RAIN && this.skyMask.isOpen(at.x, at.z)) {
-      this.particles.emit('splash', at, { color: SPLASH_TINT });
+      const wading = this.skyMask.landingAt(at.x, at.z, wetnessOf(this.ambience)).on === 'puddle';
+      this.particles.emit('splash', at, { color: SPLASH_TINT, count: wading ? PUDDLE_SPLASH : DAMP_SPLASH });
       return;
     }
     const kind = this.world.zone?.layout.tileAt({ x: Math.round(at.x), y: Math.round(at.z) });
