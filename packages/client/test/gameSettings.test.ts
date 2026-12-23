@@ -93,6 +93,25 @@ test('a profile saved on Ultra before HD mode existed stays on Ultra, and any ot
   assert.equal(normalizeSettings({}).hd, false);
 });
 
+test('neon moves unless somebody turns it off, whatever preset they pick', () => {
+  assert.equal(DEFAULT_SETTINGS.neon, true);
+  assert.equal(CONSTRAINED_DEFAULT_SETTINGS.neon, true);
+  assert.equal(normalizeSettings({ renderScale: 'balanced' }).neon, true);
+  assert.equal(normalizeSettings({ neon: false }).neon, false);
+  assert.equal(normalizeSettings({ neon: 'off' }).neon, true);
+  const store = new SettingsStore(DEFAULT_SETTINGS);
+  store.update({ neon: false });
+  store.applyPreset('ultra');
+  assert.deepEqual([store.current.neon, presetOf(store.current)], [false, 'ultra']);
+  store.reset();
+  assert.equal(store.current.neon, true);
+});
+
+test('a device that asks for less motion starts with its neon held still', () => {
+  assert.deepEqual(defaultSettingsFor(false, true), { ...DEFAULT_SETTINGS, neon: false });
+  assert.equal(defaultSettingsFor(true, true).neon, false);
+});
+
 test('frame caps turn into a minimum interval between frames', () => {
   assert.equal(frameIntervalFor('uncapped'), 0);
   assert.equal(frameIntervalFor('30'), 1000 / 30);

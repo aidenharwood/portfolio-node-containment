@@ -1,10 +1,12 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import { BEAT_SHIFT } from '../../src/lowpoly/neonBeat.ts';
 import { FACE_FLAT, FACE_GLOW, NO_TEXTURE, OPAQUE, OWN_MAPPING, PRIORITY_LEVELS, UNITS_PER_TILE, type ModelData, type Point } from '../../src/lowpoly/model.ts';
 
 export interface Paint {
   readonly colour: number;
   readonly flat?: boolean;
   readonly glow?: boolean;
+  readonly beat?: number;
   readonly opacity?: number;
   readonly texture?: number;
   readonly repeat?: number;
@@ -369,7 +371,7 @@ export class ModelBuilder {
     this.faces.forEach((face, index) => {
       const paint = face.paint;
       colour[index] = paint.colour;
-      flags[index] = (paint.flat ? FACE_FLAT : 0) | (paint.glow ? FACE_GLOW : 0);
+      flags[index] = (paint.flat ? FACE_FLAT : 0) | (paint.glow ? FACE_GLOW | ((paint.beat ?? 0) << BEAT_SHIFT) : 0);
       priority[index] = Math.max(0, Math.min(PRIORITY_LEVELS - 1, paint.priority ?? 0));
       opacity[index] = Math.round(Math.max(0, Math.min(1, paint.opacity ?? 1)) * OPAQUE);
       texture[index] = paint.texture ?? NO_TEXTURE;

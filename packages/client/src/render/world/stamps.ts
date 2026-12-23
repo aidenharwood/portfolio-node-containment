@@ -5,6 +5,7 @@ import { bakeStandingShade, meshModel, type MeshPart, type ModelMesh } from '../
 import { NO_TEXTURE } from '../../lowpoly/model.ts';
 import { isLevelled } from '../../lowpoly/textureIds.ts';
 import { weld } from '../../lowpoly/weld.ts';
+import { NEON_ATTRIBUTE } from '../surface/neon.ts';
 import { repeatsPerTile } from './surfaceSheet.ts';
 
 export interface StampPart {
@@ -14,6 +15,7 @@ export interface StampPart {
   readonly colours: Float32Array;
   readonly texels: Float32Array | null;
   readonly notes: Float32Array;
+  readonly beats: Float32Array | null;
   readonly index: ArrayLike<number>;
 }
 
@@ -68,6 +70,7 @@ function stampPart(part: MeshPart | null): StampPart | null {
     colours: arrayOf(geometry, 'color'),
     texels: geometry.hasAttribute('lowpolyTexel') ? arrayOf(geometry, 'lowpolyTexel') : null,
     notes: arrayOf(geometry, 'notes'),
+    beats: geometry.hasAttribute(NEON_ATTRIBUTE) ? arrayOf(geometry, NEON_ATTRIBUTE) : null,
     index: geometry.index!.array,
   };
 }

@@ -6,6 +6,7 @@ import {
 export interface FaceLayer {
   readonly piece: string;
   readonly glow?: number;
+  readonly beat?: number;
 }
 
 export interface StreetSpot {
@@ -15,6 +16,7 @@ export interface StreetSpot {
   readonly hollow: boolean;
   readonly glow: number | null;
   readonly neon: number | null;
+  readonly beat?: number;
   readonly aloft?: boolean;
   readonly bare?: boolean;
   readonly use?: RoomUse;
@@ -62,7 +64,7 @@ const isStrip = (name: Blank): boolean => (KANA_STRIPS as readonly Blank[]).incl
 
 const behind = (detail: number, glow: number | null, use: RoomUse): FaceLayer => lit(PIECE.backroom(glow === null ? 'dark' : chosen(detail, ROOMS_SEEN[use])), glow);
 
-export function streetFace(material: StreetMaterial, { pick, detail, window, hollow, glow, neon, aloft = false, bare = false, use = 'home', doorside = false }: StreetSpot): FaceLayer[] {
+export function streetFace(material: StreetMaterial, { pick, detail, window, hollow, glow, neon, beat = 0, aloft = false, bare = false, use = 'home', doorside = false }: StreetSpot): FaceLayer[] {
   const layers: FaceLayer[] = [{ piece: PIECE.shell(material, window, use) }];
   const awake = glow !== null;
   if (window && use === 'trade') layers.push(lit(PIECE.shopWindow(doorside && awake && detail < HUNG_OPEN ? 'open' : weighted(pick, SHOPFRONTS), awake), glow));
@@ -73,7 +75,7 @@ export function streetFace(material: StreetMaterial, { pick, detail, window, hol
     layers.push(isStrip(blank) ? { piece: PIECE.blank(blank), glow: chosen((turn * 7) % 1, STRIP_LIGHTS) } : { piece: PIECE.blank(blank) });
   }
   if (window && hollow) layers.push(behind(detail, glow, use));
-  if (neon !== null) layers.push({ piece: PIECE.tube, glow: neon });
+  if (neon !== null) layers.push({ piece: PIECE.tube, glow: neon, beat });
   return layers;
 }
 

@@ -1,5 +1,6 @@
 import type { BuildingSign, TilePoint, TileRect } from '@containment/shared';
 import { SIGN_FACTS } from '../../lowpoly/signSet.ts';
+import { seedAt } from '../../lowpoly/neonBeat.ts';
 import { FACE_INSET, PIECE, WALL_TOP } from '../../lowpoly/wallSet.ts';
 import type { BatchSheet, Turn } from './batchSheet.ts';
 import { streetUnder, type OwnedLayout } from './ownedLayout.ts';
@@ -75,8 +76,11 @@ export function signsOver(street: OwnedLayout): readonly HungSign[] {
 export const signsIn = (street: OwnedLayout, { x, y, width, height }: TileRect, storey: number): readonly HungSign[] =>
   signsOver(street).filter(({ sign, door }) => door.x >= x && door.y >= y && door.x < x + width && door.y < y + height && SIGN_FACTS[sign].storeys.includes(storey));
 
-export function layHung(into: BatchSheet, { sign, turn, x, y, z }: HungSign, storey: number): void {
-  into.stamp(stampOf(PIECE.sign(sign, storey)), { x, y, z, turn, out: FACE_OUT });
+const seedOf = ({ door }: HungSign): number => seedAt(door.x, door.y);
+
+export function layHung(into: BatchSheet, hung: HungSign, storey: number): void {
+  const { sign, turn, x, y, z } = hung;
+  into.stamp(stampOf(PIECE.sign(sign, storey)), { x, y, z, turn, out: FACE_OUT, seed: seedOf(hung) });
 }
 
 const DEEPEST_FITTING = 0.6;
@@ -169,12 +173,15 @@ export interface HungLamp {
   readonly colour: number;
   readonly reach: number;
   readonly strength: number;
+  readonly neon: number;
 }
 
-export const lampsOf = ({ sign, turn, x, y, z }: HungSign): readonly HungLamp[] =>
-  SIGN_FACTS[sign].lamps.map((lamp) => {
+export function lampsOf(hung: HungSign): readonly HungLamp[] {
+  const { sign, turn, x, y, z } = hung;
+  return SIGN_FACTS[sign].lamps.map((lamp) => {
     const [ax, az] = AWAY[turn]!;
     const [ox, oz] = OUTWARD[SIDES[turn]!];
     const out = lamp.out + FACE_OUT;
-    return { position: { x: Math.round(x + ax * lamp.x + ox * out), y: Math.round(z + az * lamp.x + oz * out) }, height: y + lamp.y, colour: lamp.colour, reach: lamp.reach, strength: lamp.strength };
+    return { position: { x: Math.round(x + ax * lamp.x + ox * out), y: Math.round(z + az * lamp.x + oz * out) }, height: y + lamp.y, colour: lamp.colour, reach: lamp.reach, strength: lamp.strength, neon: lamp.beat + seedOf(hung) };
   });
+}

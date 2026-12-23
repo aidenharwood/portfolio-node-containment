@@ -129,8 +129,9 @@ The rest is judgement:
 - **A terminal is a room of its own.** Every station stands in a safe room called `tram-terminal`. Nobody stands in it, and it offers no storage, shop, market, contracts, crafting or teleport. It is walled apart from its own doors, each at most three tiles wide. **Checked.**
 - **A building has a sign of its own, and it never spells out the name.** Name one from `BUILDING_SIGNS` as the `sign` of its `BuildingPlan`. Every building with a street door has one and no two share one. **Checked.**
 - **Signs are neon.** Draw one picture in glass tube that shows what goes on inside: a key for flats, a bolt for a scrap dealer, a bowl of noodles for a canteen. Never hang or stand an oversized object on a building.
-- **Vary the mounting, not the material.** A sign is a tube picture on a wall frame, the same on a roof scaffold, a dark box with a lit edge, or a tall blade of kana. Neighbours should differ in mounting, picture and colour.
-- **Two or three colours a sign.** One carries the outline and the others pick out the detail. White tube is for highlights.
+- **Vary the mounting.** A sign is a tube picture on a wall frame, the same on a roof scaffold, or a dark box with a lit edge. A blade of kana, a stack of letter boxes, a backlit panel or a string of paper lanterns can hang beside it. Neighbours should differ in mounting, picture and colour.
+- **One colour a picture, two at most.** The second is for the part that matters.
+- **Every sign moves**, in a way that belongs to its picture. **Checked** (`neonBeat.test.ts`).
 - **Words on a sign are what the people inside would say**, such as CASH, and are rare. The map and the area label carry the names.
 - **Signs stay out of the way.** They keep 2.2 tiles clear over a street and clear the head of anyone on a balcony or a roof. **Checked.**
 

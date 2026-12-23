@@ -36,6 +36,8 @@ function readTraits(): DeviceTraits | null {
   };
 }
 
+export const prefersStillness = (): boolean => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 let constrained: boolean | undefined;
 
 export function isConstrained(): boolean {

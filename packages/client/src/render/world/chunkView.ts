@@ -33,6 +33,7 @@ export interface LightSource {
   readonly radius: number;
   readonly flicker: boolean;
   readonly seed: number;
+  readonly neon?: number;
 }
 
 export interface WallPiece {
@@ -174,7 +175,7 @@ export class ChunkView {
         SHARED_GEOMETRY.add(shadows.geometry);
         this.root.add(shadows);
       }
-      contents.fills.forEach(({ position, light, height = FILL_LIGHT_HEIGHT }, index) => {
+      contents.fills.forEach(({ position, light, neon = 0, height = FILL_LIGHT_HEIGHT }, index) => {
         this.lights.push({
           position: new Vector3(position.x, height + groundAt(this.layout, position.x, position.y), position.y),
           color: hex(light.color),
@@ -182,6 +183,7 @@ export class ChunkView {
           radius: light.radius,
           flicker: false,
           seed: position.x * 13 + position.y + index,
+          neon,
         });
       });
     });

@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color, Matrix3, Vector3, type Matrix4 } from 'three';
 import { linearOf } from './colour.ts';
+import { BEAT_SHIFT } from './neonBeat.ts';
 import { FACE_FLAT, FACE_GLOW, NO_TEXTURE, OPAQUE, UNITS_PER_TILE, faceCountOf, vertexCountOf, type ModelData } from './model.ts';
 
 export const NO_LAYER = -1;
@@ -136,6 +137,7 @@ export function meshModel(model: ModelData, textured = true): ModelMesh {
     const colours = new Float32Array(count * channels);
     const texel = layer === 'glow' ? null : new Float32Array(count * 3);
     const source = new Uint32Array(count);
+    const beats = layer === 'glow' && chosen.some((face) => model.flags[face]! >> BEAT_SHIFT > 0) ? Float32Array.from({ length: count }, (_, at) => model.flags[chosen[Math.floor(at / 3)]!]! >> BEAT_SHIFT) : null;
     chosen.forEach((face, slot) => {
       const flat = (model.flags[face]! & FACE_FLAT) !== 0;
       const nx = faceNormal[face * 3]!;
@@ -174,6 +176,7 @@ export function meshModel(model: ModelData, textured = true): ModelMesh {
     geometry.setAttribute('normal', new BufferAttribute(normal.slice(), 3));
     geometry.setAttribute('color', new BufferAttribute(colours, channels));
     if (texel) geometry.setAttribute('lowpolyTexel', new BufferAttribute(texel, 3));
+    if (beats) geometry.setAttribute('neon', new BufferAttribute(beats, 1));
     geometry.computeBoundingSphere();
     return { geometry, source, restPosition: position, restNormal: normal };
   };
