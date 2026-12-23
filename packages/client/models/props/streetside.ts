@@ -258,7 +258,7 @@ const LINES: readonly { readonly neon: Neon; readonly path: Outline }[] = [
   { neon: 'amber', path: [[-0.26, -0.32], [-0.1, -0.16], [0.32, -0.16]] },
 ];
 
-export const meridianSign = prop((b, moving) => {
+const directoryBoard = (spill: 'left' | 'right'): PropDesign => prop((b, moving) => {
   cuboid(b, [0, 0, 0], [0.92, 0.12, 0.5], 0.04, DARK);
   for (const x of [-0.41, 0.41]) cuboid(b, [x, 0.1, 0], [0.08, 2.1, 0.12], 0.02, SOFT);
   cuboid(b, [0, 0.46, 0], [0.84, 1.44, 0.16], 0.04, DARK);
@@ -270,8 +270,10 @@ export const meridianSign = prop((b, moving) => {
   }
   const arrow = slide(face, 0, -0.56);
   patch(b, arrow, [0, 0], [0.72, 0.2], of('glass'), LIFT);
-  mark(b, arrow, 'arrow', { x: 0.2, size: 0.12, weight: 0.034, lift: LIFT * 2 }, lit('amber'));
-  script(b, arrow, 'SPILL', { x: -0.12, size: 0.1, lift: LIFT * 2 }, lit('amber'));
+  const away = ([x, y, z]: Point): Point => [-x, -y, -z];
+  const toward = spill === 'right' ? arrow : { ...arrow, right: away(arrow.right), up: away(arrow.up) };
+  mark(b, toward, 'arrow', { x: 0.2, size: 0.12, weight: 0.034, lift: LIFT * 2 }, lit('amber'));
+  script(b, arrow, 'SPILL', { x: spill === 'right' ? -0.12 : 0.12, size: 0.1, lift: LIFT * 2 }, lit('amber'));
   const head = bolted(b, south(0, 2.02, 0.06), [0, 0], [0.92, 0.3], 0.08, 0.03, SOFT);
   patch(b, head, [0, 0], [0.84, 0.22], of('glass'), LIFT);
   script(b, head, 'W1', { x: -0.2, size: 0.15, lift: LIFT * 2 }, lit('amber'));
@@ -285,6 +287,10 @@ export const meridianSign = prop((b, moving) => {
     for (const x of [-0.05, 0.07]) glint(part, south(x, 0, 0), [0, 0], [0.05, 0.16], 'red', LIFT * 2);
   });
 });
+
+export const meridianSign = directoryBoard('left');
+
+export const meridianSignTurned = directoryBoard('right');
 
 export const isolationGate = prop((b, moving) => {
   const [face, dark] = [skin('concrete', 'enamel', 1), of('graphite')];
@@ -413,4 +419,4 @@ export const meridianValve = prop((b, moving) => {
   });
 });
 
-export const STREETSIDE = { signalLamp, spillLight, spillSign, rentClock, effluent, magBike, doseVend, hotline, callBox, meridianSign, isolationGate, dryingRack, lintTrap, meridianHatch, clinicHatch, meridianValve } as const satisfies Readonly<Record<string, PropDesign>>;
+export const STREETSIDE = { signalLamp, spillLight, spillSign, rentClock, effluent, magBike, doseVend, hotline, callBox, meridianSign, meridianSignTurned, isolationGate, dryingRack, lintTrap, meridianHatch, clinicHatch, meridianValve } as const satisfies Readonly<Record<string, PropDesign>>;

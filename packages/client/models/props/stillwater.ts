@@ -361,14 +361,22 @@ function roofRibs(b: ModelBuilder): void {
   for (let rib = 0; rib < 5; rib++) slab(b, [-0.9, 4.46, -1.24 + rib * 0.44], [0.9, 4.54, -1.02 + rib * 0.44], 0.02, { front: of('graphite'), back: of('graphite'), side: of('graphite'), top: of('steel') });
 }
 
-export const stillwaterLift = prop((b, moving) => {
+interface GateSign {
+  readonly word: string;
+  readonly note: string;
+  readonly size: number;
+  readonly way: 1 | -1;
+  readonly neon: Neon;
+}
+
+const signedGate = ({ word, note, size, way, neon }: GateSign): PropDesign => prop((b, moving) => {
   slab(b, [-1.96, 0, -0.9], [1.96, 0.18, 0.96], 0.05, { ...DECK, top: skin('tread', 'enamelDeep', 1) });
   slab(b, [-1.94, 0.18, -0.9], [1.94, 3.4, -0.72], 0.04, { front: of('graphite'), back: of('graphite'), side: of('graphite'), top: of('graphiteLight') });
   for (const x of [-1.74, 1.74]) {
     cuboid(b, [x, 0.18, 0.02], [0.42, 2.8, 1.6], 0.06, SOFT);
     const jamb = south(x, 1.6, 0.82);
     patch(b, jamb, [0, 0], [0.3, 2.5], of('graphiteDeep'), LIFT);
-    glint(b, jamb, [0, 0], [0.09, 2.3], 'amber', LIFT * 2);
+    glint(b, jamb, [0, 0], [0.09, 2.3], neon, LIFT * 2);
     for (const y of [-0.9, 0, 0.9]) bolted(b, jamb, [0, y], [0.36, 0.16], 0.05, 0.02, DARK);
   }
   const [wide, tall] = doorway(b, 3.04, 2.52);
@@ -378,21 +386,26 @@ export const stillwaterLift = prop((b, moving) => {
   for (const x of [-1.46, 1.46]) patch(b, gate, [x, 0], [0.08, 2.44], of('graphite'), LIFT);
   hatchTape(b, slide(gate, 0, -0.86), [0, 0], [2.9, 0.26]);
   const panel = bolted(b, slide(gate, 0, 0.2), [0, 0], [0.92, 0.72], 0.08, 0.04, DARK);
-  script(b, panel, 'UP', { x: -0.14, size: 0.36, weight: 0.06, lift: LIFT }, lit('amber'));
-  mark(b, { ...slide(panel, 0.28, 0), right: panel.up, up: [-panel.right[0], -panel.right[1], -panel.right[2]] }, 'arrow', { size: 0.2, weight: 0.05, lift: LIFT }, lit('amber'));
+  script(b, panel, note, { x: -0.14, size, weight: size / 6, lift: LIFT }, lit(neon));
+  const turned = (axis: Point, side: 1 | -1): Point => [axis[0] * side, axis[1] * side, axis[2] * side];
+  mark(b, { ...slide(panel, 0.28, 0), right: turned(panel.up, way), up: turned(panel.right, way > 0 ? -1 : 1) }, 'arrow', { size: 0.2, weight: 0.05, lift: LIFT }, lit(neon));
   slab(b, [-1.96, 2.94, -0.86], [1.96, 3.62, 1.04], 0.07, { front: of('graphite'), back: of('graphite'), side: of('graphite'), top: of('graphiteLight'), bottom: of('graphiteDeep'), edge: of('graphiteLight') });
   const fascia = south(0, 3.3, 1.04);
-  script(b, slide(fascia, 0, 0.04), 'EXIT', { size: 0.4, weight: 0.07, lift: LIFT }, lit('amber'));
-  glint(b, slide(fascia, 0, -0.27), [0, 0], [3.6, 0.05], 'amber');
+  script(b, slide(fascia, 0, 0.04), word, { size: 0.4, weight: 0.07, lift: LIFT }, lit(neon));
+  glint(b, slide(fascia, 0, -0.27), [0, 0], [3.6, 0.05], neon);
   patch(b, under(0, 2.94, 0.72), [0, 0], [2.6, 0.12], lit('warm'), LIFT);
   for (let rib = 0; rib < 5; rib++) cuboid(b, [-1.4 + rib * 0.7, 3.62, -0.05], [0.24, 0.1, 1.5], 0.02, STEEL);
   barrel(b, [1.5, 3.7, -0.5], [1.5, 3.98, -0.5], [[0, 0.24, of('steel')], [1, 0.2, of('steelLight')]], { sides: 8, end: of('graphiteDeep') });
   run(b, [[-1.7, 3.6, -0.6], [-1.7, 3.86, -0.6], [-0.8, 3.86, -0.6], [-0.8, 3.6, -0.6]], 0.08, 'crimson', 'graphiteLight');
   const call = bolted(b, south(1.3, 1.3, 0.42), [0, 0], [0.24, 0.42], 0.08, 0.02, STEEL);
-  screen(b, slide(call, 0, 0.06), [0.17, 0.18], 'amber', 6);
+  screen(b, slide(call, 0, 0.06), [0.17, 0.18], neon, 6);
   glint(b, call, [0, -0.12], [0.08, 0.05], 'green');
-  moving([1.74, 2.96, 0.84], blink(2.4), (part) => beacon(part, [0, -0.02, 0], 'amber', 0.07));
-  moving([-1.74, 2.96, 0.84], blink(2.4, Math.PI), (part) => beacon(part, [0, -0.02, 0], 'amber', 0.07));
+  moving([1.74, 2.96, 0.84], blink(2.4), (part) => beacon(part, [0, -0.02, 0], neon, 0.07));
+  moving([-1.74, 2.96, 0.84], blink(2.4, Math.PI), (part) => beacon(part, [0, -0.02, 0], neon, 0.07));
 });
 
-export const STILLWATER = { stillwaterPress, stillwaterSynth, stillwaterOven, stillwaterFurnace, stillwaterLocker, stillwaterOrders, stillwaterCulture, stillwaterDrone, stillwaterResidue, stillwaterPylon, stillwaterRack, stillwaterCase, stillwaterStrip, stillwaterVault, stillwaterLift } as const satisfies Readonly<Record<string, PropDesign>>;
+export const stillwaterLift = signedGate({ word: 'EXIT', note: 'UP', size: 0.36, way: 1, neon: 'amber' });
+
+export const stillwaterDescent = signedGate({ word: 'W1', note: 'DOWN', size: 0.16, way: -1, neon: 'red' });
+
+export const STILLWATER = { stillwaterPress, stillwaterSynth, stillwaterOven, stillwaterFurnace, stillwaterLocker, stillwaterOrders, stillwaterCulture, stillwaterDrone, stillwaterResidue, stillwaterPylon, stillwaterRack, stillwaterCase, stillwaterStrip, stillwaterVault, stillwaterLift, stillwaterDescent } as const satisfies Readonly<Record<string, PropDesign>>;
