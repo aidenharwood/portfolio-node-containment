@@ -4,6 +4,7 @@ import { DRESSING_THEMES } from '../content/prefabs/types.ts';
 import type { ExitSide, RoomShape } from './blueprint.ts';
 import type { FloorDecalKind, FloorDecalPattern } from './decals.ts';
 import type { Facing } from './geometry.ts';
+import { BUILDING_SIGNS } from './signs.ts';
 import { EDGE_TILE_KINDS, TILE_KIND_IDS, WALL_MATERIALS } from './tiles.ts';
 import { WEATHER_KINDS } from './weather.ts';
 
@@ -60,7 +61,7 @@ const STEP_SCHEMA = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('ramp'), rect, side: z.enum(FACINGS), from: int.nonnegative(), to: int.nonnegative() }).strict(),
 ]);
 
-const areaOptions = { safe: z.boolean().optional(), multiCombat: z.boolean().optional() };
+const areaOptions = { safe: z.boolean().optional(), multiCombat: z.boolean().optional(), sign: z.enum(BUILDING_SIGNS).optional() };
 
 const ROOM_DRESSING_SCHEMA = z
   .object({

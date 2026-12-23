@@ -10,7 +10,7 @@ const floor = (plan: readonly string[], rest: Partial<FloorPlan> = {}): FloorPla
 
 function built(floors: readonly FloorPlan[], index = 0, more: Partial<BuildingPlan> = {}): DistrictLayout {
   const plan = drawing('test', 24, 16, { aloft: index > 0 });
-  raise(plan, { id: 'house', at: [3, 2], walls: 'cladding', floors, ...more }, index);
+  raise(plan, { id: 'house', at: [3, 2], walls: 'cladding', sign: 'house-key', floors, ...more }, index);
   return plan.finish({ name: 'Test', subtitle: 'Test', ambience: { darkness: 0.5, tint: '#ffffff', fog: '#000000' }, anchors: {} });
 }
 

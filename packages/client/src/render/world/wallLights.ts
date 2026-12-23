@@ -2,9 +2,9 @@ import { isBuildingWall, isOutdoorFloor, TILE_KINDS, type Facing, type ResolvedA
 import type { DrawnZone } from '../../state/worldState.ts';
 import { noise3 } from '../surface/tint.ts';
 import { ownedLayoutOf } from './chunkStructure.ts';
-import { roofPlanOf, storeysOver } from './roofs.ts';
-import { SIGN_LIGHTS, signOf } from './signs.ts';
-import { litWindowGlow, NEON_RUN, OUTWARD, rooflineNeonGlow, SIDES, type Side } from './wallFaces.ts';
+import { storeysOver } from './roofs.ts';
+import { lampsOf, signsOver } from './signs.ts';
+import { litWindowGlow, NEON_RUN, rooflineNeonGlow, type Side } from './wallFaces.ts';
 
 export interface SconceSpot {
   readonly floor: TilePoint;
@@ -20,6 +20,7 @@ export interface SconceSpot {
 
 export interface FillLight {
   readonly position: TilePoint;
+  readonly height?: number;
   readonly light: ZoneLight;
 }
 
@@ -39,8 +40,7 @@ const WINDOW_SPILL_SPACING = 4;
 const NEON_SPILL_INTENSITY = 0.55;
 const NEON_SPILL_RADIUS = 3.2;
 const NEON_SPILL_SPACING = 6;
-const SIGN_INTENSITY = 0.52;
-const SIGN_RADIUS = 3.8;
+const SIGN_GAIN = 0.42;
 const NIGHT_SPILL_FROM = 0.4;
 const NIGHT_SPILL_SPAN = 0.2;
 const NIGHT_SPILL_GAIN = 0.8;
@@ -127,8 +127,7 @@ export function planWallLighting(zone: DrawnZone): WallLighting {
       });
     }
   }
-  fills.push(...signLights(zone));
-  fills.push(...facadeSpills(zone, fills));
+  fills.push(...facadeSpills(zone, fills), ...signLights(zone));
   return { sconces, fills };
 }
 
@@ -137,13 +136,7 @@ const hexColor = (color: number): string => `#${color.toString(16).padStart(6, '
 function signLights(zone: DrawnZone): FillLight[] {
   const owned = ownedLayoutOf(zone.definition, zone.layout);
   if (owned.aloft) return [];
-  return roofPlanOf(owned).buildingsIn({ x: 0, y: 0, width: owned.width, height: owned.height }).flatMap((building): FillLight[] => {
-    const sign = signOf(owned, building);
-    if (!sign) return [];
-    const [dx, dy] = OUTWARD[SIDES[sign.turn]];
-    const position = { x: Math.round(sign.x) + dx, y: Math.round(sign.z) + dy };
-    return [{ position, light: { position, radius: SIGN_RADIUS, intensity: SIGN_INTENSITY, color: hexColor(SIGN_LIGHTS[sign.neon]) } }];
-  });
+  return signsOver(owned).flatMap(lampsOf).map(({ position, height, colour, reach, strength }) => ({ position, height, light: { position, radius: reach, intensity: strength * SIGN_GAIN, color: hexColor(colour) } }));
 }
 
 function facadeSpills(zone: DrawnZone, existing: readonly FillLight[]): FillLight[] {

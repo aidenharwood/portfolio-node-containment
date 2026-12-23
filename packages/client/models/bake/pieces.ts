@@ -1,3 +1,4 @@
+import { BUILDING_SIGNS } from '@containment/shared';
 import { ModelBuilder, type Paint } from '../kit/builder.ts';
 import { backroom, casement, HAB_WINDOW_BUILDS, openingOf, ribbonWindow, SHOP_WINDOW_BUILDS } from '../walls/glazing.ts';
 import { arcology, cargoLaunch, channelBuoy, coolingTower, dockCrane, freightStack, shoreQuay, tankFarm } from '../harbour.ts';
@@ -5,13 +6,13 @@ import { slab, slabLook, type Finish } from '../kit/hardware.ts';
 import type { ModelData } from '../../src/lowpoly/model.ts';
 import { pedestalModel } from '../body/pedestal.ts';
 import { DARK, ENAMEL, GREY, of, SOFT, STEEL, STONE, type Hue } from '../kit/scenery.ts';
-import { LETTERS } from '../kit/signage.ts';
+import { SIGNS } from '../signs/index.ts';
 import { DOOR_LOOKS, header, jamb, leaf, soffit, threshold } from '../walls/doorway.ts';
 import { blockFace, blockTop, fenceArm, fencePost, gatePost, parapetPost, parapetWall, railing, railPost, slabEdge } from '../walls/edges.ts';
 import { backing, crown, ink, toned } from '../walls/face.ts';
 import { coded, facilityLookout, facilityPost, MODULE_BUILDS, noticed, NOTICES } from '../walls/facility.ts';
 import { wallLamp } from '../walls/lamp.ts';
-import { chimney, gutter, ridge, ROOF_FITTING_BUILDS, ROOF_TRIMS, signBoard, signEnd, signLetter, signPost, solarArray, well } from '../walls/rooftop.ts';
+import { chimney, gutter, ridge, ROOF_FITTING_BUILDS, ROOF_TRIMS, solarArray, well } from '../walls/rooftop.ts';
 import { HOME_BUILDS, homeShell, ROOM_POSTS, SHOP_BUILDS, shopShell } from '../walls/rooms.ts';
 import { screenArm, screenBlind, screenPost } from '../walls/screen.ts';
 import { BADGE_BUILDS, BLANK_BUILDS, corporatePost, corporateShell, STREET_POSTS, STREET_SHELLS, tube } from '../walls/street.ts';
@@ -152,10 +153,7 @@ const roofs = (): Named[] => [
   [PIECE.gutter, gutter],
   [PIECE.chimney, chimney],
   ...pitches.map((pitch): Named => [PIECE.solar(pitch), solarArray(pitch)]),
-  [PIECE.signPost, signPost],
-  [PIECE.signBoard, signBoard],
-  [PIECE.signEnd, signEnd],
-  ...LETTERS.map((letter): Named => [PIECE.signLetter(letter), signLetter(letter)]),
+  ...BUILDING_SIGNS.flatMap((sign) => Object.entries(SIGNS[sign]).map(([storey, build]): Named => [PIECE.sign(sign, Number(storey)), build])),
 ];
 
 const harbour = (): Named[] => [

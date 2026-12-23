@@ -1,10 +1,9 @@
-import { PARAPET_OUT, PARAPET_TALL, SIGN_END, SIGN_LETTER, SIGN_TALL, type RoofFitting, type RoofStyle } from '../../src/lowpoly/wallSet.ts';
+import { PARAPET_OUT, PARAPET_TALL, type RoofFitting, type RoofStyle } from '../../src/lowpoly/wallSet.ts';
 import type { ModelBuilder } from '../kit/builder.ts';
 import { barrel, decal, disc, hoop, louvres, patch, pipe, slab, slabLook, type Finish } from '../kit/hardware.ts';
 import { aerial, beacon, roofUnit, stack, tank } from '../props/parts.ts';
 import { AMBER, bolted, cuboid, DARK, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, of, outlined, pane, SOFT, south, STEEL, STONE } from '../kit/scenery.ts';
-import { script, scriptWidth } from '../kit/signage.ts';
-import { ink, SHINE, toned } from './face.ts';
+import { ink, toned } from './face.ts';
 
 type Build = (b: ModelBuilder) => void;
 
@@ -115,19 +114,4 @@ export const chimney: Build = (b) => {
   slab(b, [-0.34, 0, -0.26], [0.34, 1.34, 0.26], 0, { ...slabLook(STONE, { bottom: null }), front: toned('brick'), back: toned('brick'), side: toned('brick') });
   slab(b, [-0.4, 1.34, -0.32], [0.4, 1.46, 0.32], 0.02, slabLook(STONE, { bottom: STONE.under }));
   for (const x of [-0.16, 0.16]) barrel(b, [x, 1.46, 0], [x, 1.76, 0], [[0, 0.1, of('rust')], [1, 0.08, of('rustDeep')]], { sides: 6, end: ink });
-};
-
-const [SIGN_FOOT, SIGN_TOP] = [0.2, 0.2 + SIGN_TALL];
-
-export const signPost: Build = (b) => cuboid(b, [0, 0, -0.14], [0.09, SIGN_TALL * 0.9, 0.09], 0, STEEL);
-
-export const signBoard: Build = (b) => {
-  slab(b, [-0.5, SIGN_FOOT, -0.1], [0.5, SIGN_TOP, 0], 0, slabLook(DARK, { side: null }));
-  for (const y of [SIGN_FOOT + 0.06, SIGN_TOP - 0.06]) patch(b, south(0, y, 0), [0, 0], [1, 0.03], SHINE, LIFT);
-};
-
-export const signEnd: Build = (b) => slab(b, [-SIGN_END / 2, SIGN_FOOT - 0.02, -0.12], [SIGN_END / 2, SIGN_TOP + 0.02, 0.02], 0.02, slabLook(STEEL));
-
-export const signLetter = (letter: string): Build => (b) => {
-  script(b, south(0, (SIGN_FOOT + SIGN_TOP) / 2, 0), letter, { x: scriptWidth(letter, SIGN_LETTER) / 2, size: SIGN_LETTER, weight: 0.085, lift: LIFT }, SHINE);
 };

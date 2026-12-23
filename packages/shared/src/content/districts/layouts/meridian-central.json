@@ -641,16 +641,16 @@
   ],
   "tiles": [],
   "areas": [
-    { "room": "registry-hall", "name": "MCorp Registry", "safe": true },
-    { "room": "commons-floor", "name": "The Commons", "safe": true },
-    { "room": "arcade-shop", "name": "Perl’s Outfitting", "safe": true },
-    { "room": "long-table-canteen", "name": "The Long Table", "safe": true },
+    { "room": "registry-hall", "name": "MCorp Registry", "safe": true, "sign": "rubber-stamp" },
+    { "room": "commons-floor", "name": "The Commons", "safe": true, "sign": "tool-row" },
+    { "room": "arcade-shop", "name": "Perl’s Outfitting", "safe": true, "sign": "stitched-coat" },
+    { "room": "long-table-canteen", "name": "The Long Table", "safe": true, "sign": "place-setting" },
     { "room": "central", "name": "Meridian Central", "safe": true },
     { "room": "exchange-square", "name": "Exchange Square", "safe": true },
     { "room": "courier-yard", "name": "Courier Yard", "safe": true },
     { "room": "ration-garden", "name": "Ration Garden", "safe": true },
     { "room": "riverside", "name": "Riverside", "safe": true },
-    { "room": "tram-terminal", "name": "Central Station", "safe": true }
+    { "room": "tram-terminal", "name": "Central Station", "safe": true, "sign": "tram-central" }
   ],
   "anchors": {
     "arrival": { "x": 32, "y": 52 },

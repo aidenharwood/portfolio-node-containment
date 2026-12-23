@@ -45,6 +45,10 @@ An island between two canals, crossed by everybody on the way to somewhere else.
 
 **The Commons** has every workbench under one roof, a minute from the lockers. **Perl’s Outfitting** sells a first set of plate, jacket or coat and buys old kit. **Contract House** is upstairs. Street stalls and a Night Cup line the **Courier Yard**, and the **Long Table** seats sixty and always lays one place extra. Read the big register on the top floor of the **MCorp Registry**, then step out onto the lookout over the square.
 
+No building has its name written on it. Each hangs out something that shows what goes on inside: a brass key at Court 36, a needle stitching the front of Perl’s, a diving helmet on the W1 Headhouse, and at Block 12 a panel of twelve doorbells with a thirteenth wired on underneath. The four neon tools on the Commons are its four workbenches, and the station roofs show which of the three tram stops you are at.
+
+![A brass key, a row of eels and a giant light switch over the streets of the Spill](docs/visuals/meridian/signs.webp)
+
 Clear W1 and count again. The Tally has settled. The lamp behind the other number is still warm.
 
 ## Playable now · Floodline

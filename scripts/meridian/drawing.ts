@@ -2,6 +2,7 @@ import type { DressingTheme } from '../../packages/shared/src/content/prefabs/ty
 import { FLOODLINE } from '../../packages/shared/src/content/meridian/places.ts';
 import { rectContains, type Facing, type TileRect } from '../../packages/shared/src/world/geometry.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
+import type { BuildingSign } from '../../packages/shared/src/world/signs.ts';
 import { MAP_LEGEND, type TileKindId } from '../../packages/shared/src/world/tiles.ts';
 
 export type Spot = readonly [x: number, y: number];
@@ -9,6 +10,7 @@ export type Spot = readonly [x: number, y: number];
 export interface AreaOptions {
   readonly safe?: boolean;
   readonly theme?: DressingTheme;
+  readonly sign?: BuildingSign;
 }
 
 export interface RoomOptions {
@@ -18,6 +20,7 @@ export interface RoomOptions {
   readonly name?: string;
   readonly safe?: boolean;
   readonly multiCombat?: boolean;
+  readonly sign?: BuildingSign;
 }
 
 export type Finish = Pick<DistrictLayout, 'name' | 'subtitle' | 'ambience' | 'anchors'> & Partial<Pick<DistrictLayout, 'assemblies' | 'recovery'>>;
@@ -76,15 +79,15 @@ export function drawing(id: string, width: number, height: number, { aloft = fal
     scatter: (object, spots) => spots.forEach(([x, y]) => put(object, x, y)),
     person: (npc, x, y) => npcs.push({ id: npc, npc, at: { x, y } }),
     enemy: (creature, x, y) => creatures.push({ id: `${id}-${creature}-${x}-${y}`, creature, at: { x, y } }),
-    area: (room, name, rect, { safe = true, theme = 'street' } = {}) => {
+    area: (room, name, rect, { safe = true, theme = 'street', sign } = {}) => {
       steps.push({ kind: 'room', id: room, rect, floor: 'paving', shape: 'rect' });
-      areas.push({ room, name, safe });
+      areas.push({ room, name, safe, ...(sign ? { sign } : {}) });
       dressing[room] = { theme, people: 0 };
     },
-    room: (room, rect, { floor, theme, also, name, safe = true, multiCombat }) => {
+    room: (room, rect, { floor, theme, also, name, safe = true, multiCombat, sign }) => {
       rooms.push(rect);
       steps.push({ kind: 'room', id: room, rect, floor, shape: 'rect' });
-      if (name) areas.push({ room, name, safe, ...(multiCombat ? { multiCombat } : {}) });
+      if (name) areas.push({ room, name, safe, ...(multiCombat ? { multiCombat } : {}), ...(sign ? { sign } : {}) });
       dressing[room] = { theme, ...(also ? { also: [...also] } : {}), people: 0 };
     },
     light: (x, y, color, intensity, radius) => lights.push({ at: { x, y }, color, intensity, radius }),

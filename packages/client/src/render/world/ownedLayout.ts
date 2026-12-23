@@ -1,4 +1,4 @@
-import type { TileLayout, TilePoint, TileRect, WorldObjectModel } from '@containment/shared';
+import type { BuildingSign, TileLayout, TilePoint, TileRect, WorldObjectModel } from '@containment/shared';
 import type { RoomUse } from '../../lowpoly/wallSet.ts';
 
 export interface Fitting {
@@ -14,6 +14,7 @@ export interface Fitting {
 export interface Place {
   readonly name: string;
   readonly rect: TileRect;
+  readonly sign?: BuildingSign;
 }
 
 export interface OwnedLayout extends TileLayout {
@@ -29,4 +30,10 @@ export interface OwnedLayout extends TileLayout {
   readonly above?: readonly OwnedLayout[];
   readonly opensAt?: (point: TilePoint) => boolean;
   readonly fittings?: readonly Fitting[];
+}
+
+export function streetUnder(layout: OwnedLayout): OwnedLayout {
+  let street = layout;
+  while (street.beneath) street = street.beneath;
+  return street;
 }

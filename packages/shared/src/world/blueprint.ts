@@ -128,7 +128,7 @@ export interface Blueprint {
   spot(room: string, dx: number, dy: number): TilePoint;
   center(room: string): TilePoint;
   linkTile(from: string, to: string, index?: number): TilePoint;
-  area(room: string, name: string, options?: { readonly safe?: boolean; readonly multiCombat?: boolean }): AreaDefinition;
+  area(room: string, name: string, options?: Pick<AreaDefinition, 'safe' | 'multiCombat' | 'sign'>): AreaDefinition;
   scatter(room: string, count: number, seed: string, avoid?: readonly TilePoint[]): TilePoint[];
   scatterAlongWalls(room: string, count: number, seed: string, avoid?: readonly TilePoint[]): WallSpot[];
 }

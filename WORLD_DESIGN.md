@@ -120,16 +120,19 @@ The rest is judgement:
 
 - **Track is drawn, and it connects.** A platform has track within six tiles, and the stations of a line share one connected run of track. **Checked.** The bed is two tiles wide and runs through the platform room and out of it at both ends.
 - **A terminal is a room of its own.** Every station stands in a safe room called `tram-terminal`. Nobody stands in it, and it offers no storage, shop, market, contracts, crafting or teleport. It is walled apart from its own doors, each at most three tiles wide. **Checked.**
-- **A building carries its name.** The largest named area inside a building is written over its street door in lights.
+- **A building has a sign of its own, and it never spells out the name.** Name one from `BUILDING_SIGNS` as the `sign` of its `BuildingPlan`. Every building with a street door has one and no two share one. **Checked.**
+- **Hang a thing if there is a thing.** A trade, a home or a job gets one oversized object: a key, a bolt, a bowl of noodles. Nightlife, services and anything you cannot hold get a neon picture. A few of the busiest places get both. Neighbours should differ.
+- **Words on a sign are what the people inside would say**, such as CASH, and are rare. The map and the area label carry the names.
+- **Signs stay out of the way.** They keep 2.2 tiles clear over a street and clear the head of anyone on a balcony or a roof. **Checked.**
 
 ## Shape language
 
 | Place | Walls and floors | What marks it |
 | ----- | ---------------- | ------------- |
 | Streets | `asphalt` roads, `paving` pavements, `concrete` yards, `grate` bridges | Scanners, transit boards, wet neon |
-| Homes and shops | `cladding` or `blockwork`, with `boards` or `plating` inside | Balconies, shutters, AC units, blade signs |
+| Homes and shops | `cladding` or `blockwork`, with `boards` or `plating` inside | Balconies, shutters, AC units, one big sign |
 | Exchange Square | A box of `asphalt` where two streets cross, `paving` in a square grid on its four corners, `grate` at the river | The Tally, a long ticker over the desks, four lit brackets round the crossing |
-| Lobbies and stations | `cladding` with `glass` fronts, `terrazzo` inside | The name in lights over the door |
+| Lobbies and stations | `cladding` with `glass` fronts, `terrazzo` inside | A line of three tram stops, with the one you are at lit up |
 | MCorp works | `wall` panels, `plating` floors | Hazard bands, twin red bars |
 | Clinics | `wall` panels, `ceramic` floors | Cold light, the watching eye |
 | Roofs and terraces | `concrete` or `grate` behind a parapet or a railing | Tanks, dishes, trays of greens |

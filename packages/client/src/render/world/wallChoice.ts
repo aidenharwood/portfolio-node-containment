@@ -1,5 +1,5 @@
 import {
-  BADGES, BLANKS_ALOFT, BLANKS_ON, CLINIC_FITTINGS, FACILITY_CODES, FACILITY_NOTICES, FLOOD_FITTINGS, HOME_FITTINGS, PIECE, SHOP_FITTINGS, type SCENES, type SHOP_WINDOWS,
+  BADGES, CLINIC_FITTINGS, FACILITY_CODES, FACILITY_NOTICES, FLOOD_FITTINGS, HOME_FITTINGS, KANA_STRIPS, PIECE, SCRAWLS, SHOP_FITTINGS, STENCILS, type Blank, type SCENES, type SHOP_WINDOWS,
   type HabWindow, type OpeningName, type RoomUse, type StreetMaterial, type WindowRun,
 } from '../../lowpoly/wallSet.ts';
 
@@ -18,6 +18,7 @@ export interface StreetSpot {
   readonly aloft?: boolean;
   readonly bare?: boolean;
   readonly use?: RoomUse;
+  readonly doorside?: boolean;
 }
 
 const COLD_LIGHT = 0x9fe6ff;
@@ -27,7 +28,8 @@ const lit = (piece: string, glow: number | null): FaceLayer => (glow === null ? 
 
 type Weighted<T> = readonly (readonly [name: T, share: number])[];
 
-const SHOPFRONTS: Weighted<(typeof SHOP_WINDOWS)[number]> = [['goods', 0.3], ['hologram', 0.18], ['tubes', 0.18], ['advert', 0.15], ['shutter', 0.14], ['open', 0.05]];
+const SHOPFRONTS: Weighted<(typeof SHOP_WINDOWS)[number]> = [['goods', 0.3], ['hologram', 0.18], ['tubes', 0.18], ['advert', 0.15], ['shutter', 0.14]];
+const HUNG_OPEN = 0.5;
 const HOUSE_WINDOWS: Readonly<Record<Exclude<RoomUse, 'trade'>, Weighted<HabWindow>>> = {
   home: [['plain', 0.26], ['blind', 0.2], ['curtain', 0.2], ['slats', 0.08], ['frost', 0.07], ['hood', 0.06], ['growing', 0.04], ['cooler', 0.05], ['caged', 0.04]],
   work: [['plain', 0.32], ['slats', 0.24], ['blind', 0.12], ['louvre', 0.12], ['frost', 0.08], ['caged', 0.06], ['cooler', 0.06]],
@@ -40,14 +42,36 @@ function weighted<T>(share: number, options: Weighted<T>): T {
   return options.at(-1)![0];
 }
 
+type BlankKind = Exclude<Blank, (typeof KANA_STRIPS | typeof SCRAWLS | typeof STENCILS)[number]> | 'strip' | 'scrawl' | 'stencil';
+
+const PRINTED = { strip: KANA_STRIPS, scrawl: SCRAWLS, stencil: STENCILS } as const;
+const BLANKS_ON: Readonly<Record<StreetMaterial, Weighted<BlankKind>>> = {
+  cladding: [['cooler', 0.24], ['vent', 0.2], ['conduit', 0.17], ['drain', 0.17], ['terminal', 0.08], ['poster', 0.05], ['strip', 0.04], ['scrawl', 0.03], ['stencil', 0.02]],
+  blockwork: [['cooler', 0.24], ['vent', 0.2], ['conduit', 0.18], ['drain', 0.18], ['terminal', 0.08], ['stencil', 0.05], ['scrawl', 0.04], ['strip', 0.03]],
+  brick: [['drain', 0.24], ['cooler', 0.2], ['vent', 0.18], ['ivy', 0.18], ['conduit', 0.12], ['terminal', 0.05], ['scrawl', 0.03]],
+};
+const OUT_OF_REACH: ReadonlySet<BlankKind> = new Set(['poster', 'scrawl', 'stencil', 'terminal']);
+
+function blankOn(material: StreetMaterial, share: number, turn: number, aloft: boolean): Blank {
+  const kind = weighted(share, BLANKS_ON[material].filter(([name]) => !aloft || !OUT_OF_REACH.has(name)));
+  return kind === 'strip' || kind === 'scrawl' || kind === 'stencil' ? chosen(turn, PRINTED[kind]) : kind;
+}
+
+const STRIP_LIGHTS = [0xff1f79, 0x12deff, 0xff9a1a, 0xa044ff, 0x38f59a] as const;
+const isStrip = (name: Blank): boolean => (KANA_STRIPS as readonly Blank[]).includes(name);
+
 const behind = (detail: number, glow: number | null, use: RoomUse): FaceLayer => lit(PIECE.backroom(glow === null ? 'dark' : chosen(detail, ROOMS_SEEN[use])), glow);
 
-export function streetFace(material: StreetMaterial, { pick, detail, window, hollow, glow, neon, aloft = false, bare = false, use = 'home' }: StreetSpot): FaceLayer[] {
+export function streetFace(material: StreetMaterial, { pick, detail, window, hollow, glow, neon, aloft = false, bare = false, use = 'home', doorside = false }: StreetSpot): FaceLayer[] {
   const layers: FaceLayer[] = [{ piece: PIECE.shell(material, window, use) }];
   const awake = glow !== null;
-  if (window && use === 'trade') layers.push(lit(PIECE.shopWindow(weighted(pick, SHOPFRONTS), awake), glow));
+  if (window && use === 'trade') layers.push(lit(PIECE.shopWindow(doorside && awake && detail < HUNG_OPEN ? 'open' : weighted(pick, SHOPFRONTS), awake), glow));
   else if (window) layers.push(lit(PIECE.habWindow(material, weighted(pick, HOUSE_WINDOWS[use === 'work' ? 'work' : 'home']), awake), glow));
-  else if (pick < 0.62 && !bare) layers.push({ piece: PIECE.blank(chosen(detail, aloft ? BLANKS_ON[material].filter((name) => BLANKS_ALOFT.has(name)) : BLANKS_ON[material])) });
+  else if (pick < 0.62 && !bare) {
+    const turn = (pick / 0.62) % 1;
+    const blank = blankOn(material, detail, turn, aloft);
+    layers.push(isStrip(blank) ? { piece: PIECE.blank(blank), glow: chosen((turn * 7) % 1, STRIP_LIGHTS) } : { piece: PIECE.blank(blank) });
+  }
   if (window && hollow) layers.push(behind(detail, glow, use));
   if (neon !== null) layers.push({ piece: PIECE.tube, glow: neon });
   return layers;

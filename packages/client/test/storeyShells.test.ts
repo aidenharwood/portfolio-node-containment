@@ -119,3 +119,19 @@ test('the player’s own storey hands over from its outside to the real thing on
   assert.deepEqual(looking(upstairs(true), FAR_SOUTH, inside), [1, 2]);
   assert.deepEqual(looking({ storey: 2, draws: () => true }, FAR_SOUTH, inside), [2], 'from the roof the storey below still stands');
 });
+
+test('a sign that hides the player is put away by itself, and goes with its building when that steps aside', () => {
+  const batch = { setHidden: () => {} } as unknown as ShellView['batch'];
+  const [group, player] = [999, { x: ox + 4, y: oy + 20 }];
+  const cut = (wallFrom: number): boolean[] => {
+    const shells: ShellView[] = [
+      { group, storey: 1, box: [player.x - 5, 3, wallFrom, player.x + 5, 6, wallFrom + 4], batch, index: 0, hidden: false },
+      { group, storey: 1, hung: true, box: [player.x - 1, 3, wallFrom - 2, player.x + 1, 6, wallFrom], batch, index: 1, hidden: false },
+    ];
+    new StoreyCut(street).update([{ key: KEY, shells }], STREET_PLANE, { x: player.x, y: 16, z: player.y + 16 }, { x: player.x, y: 1, z: player.y }, 0, null);
+    return shells.map(({ hidden }) => hidden);
+  };
+  assert.deepEqual(cut(player.y + 9.4), [false, true]);
+  assert.deepEqual(cut(player.y + 3), [true, true]);
+  assert.deepEqual(cut(player.y + 30), [false, false]);
+});

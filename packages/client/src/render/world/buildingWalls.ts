@@ -91,6 +91,14 @@ export function windowAt(layout: OwnedLayout, tx: number, ty: number, side: Side
   return { left: joins(-1), right: joins(1) };
 }
 
+const DOORSIDE = 2;
+
+function besideDoor(layout: OwnedLayout, tx: number, ty: number, side: Side): boolean {
+  const [dx, dy] = OUTWARD[side];
+  for (let step = 1; step <= DOORSIDE; step++) if (layout.tileAt({ x: tx - Math.abs(dy) * step, y: ty - Math.abs(dx) * step }) === 'door') return true;
+  return false;
+}
+
 const openingIn = (material: WallMaterialId, use: RoomUse): OpeningName => (material === 'wall' ? 'ribbon' : use === 'trade' ? 'shop' : 'hab');
 
 function layersOf({ layout, material, style, side, tx, ty, topmost, hollow }: FaceSpot): FaceLayer[] {
@@ -111,7 +119,7 @@ function layersOf({ layout, material, style, side, tx, ty, topmost, hollow }: Fa
       return roomFace(style, { pick, detail, opening: window && openingIn(material, useThrough(layout, tx, ty, side)) });
     default: {
       const neon = topmost ? rooflineNeonGlow(material, tx, ty, side) : null;
-      const spot = { pick, detail, window, hollow, glow: litWindowGlow(material, tx, ty, side, storey), neon, aloft: storey > 0, bare: behindSign(layout, tx, ty, side), use: useThrough(layout, tx, ty, side) };
+      const spot = { pick, detail, window, hollow, glow: litWindowGlow(material, tx, ty, side, storey), neon, aloft: storey > 0, bare: behindSign(layout, tx, ty, side), use: useThrough(layout, tx, ty, side), doorside: besideDoor(layout, tx, ty, side) };
       return style === 'corporate' ? corporateFace(spot) : streetFace(style, spot);
     }
   }

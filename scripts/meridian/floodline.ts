@@ -229,7 +229,7 @@ export function floodline(): DistrictLayout {
   plan.area('quay', 'Outfall Quay', { x: 58, y: 61, width: 29, height: 7 });
   plan.area('rinse-row', 'Rinse Row', { x: 2, y: 57, width: 19, height: 20 });
   plan.area('pier', 'Rinse Row Pier', { x: 21, y: 66, width: 10, height: 10 });
-  plan.area('tram-terminal', 'Floodline Station', { x: 16, y: 6, width: 18, height: 9 });
+  plan.area('tram-terminal', 'Floodline Station', { x: 16, y: 6, width: 18, height: 9 }, { sign: 'tram-east' });
   for (const offset of [21, 43]) plan.footbridge('district', 'west', offset);
 
   return plan.finish({

@@ -153,7 +153,7 @@ export function central(): DistrictLayout {
   plan.area('courier-yard', 'Courier Yard', { x: 50, y: 25, width: 10, height: 17 });
   plan.area('ration-garden', 'Ration Garden', { x: 4, y: 47, width: 12, height: 14 });
   plan.area('riverside', 'Riverside', { x: 12, y: 60, width: 41, height: 12 });
-  plan.area('tram-terminal', 'Central Station', { x: 23, y: 6, width: 18, height: 9 });
+  plan.area('tram-terminal', 'Central Station', { x: 23, y: 6, width: 18, height: 9 }, { sign: 'tram-central' });
   for (const offset of BRIDGES) for (const side of ['west', 'east'] as const) plan.footbridge('central', side, offset);
 
   return plan.finish({

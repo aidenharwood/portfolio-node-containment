@@ -29,7 +29,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
   summary: 'You came ashore at Rinse Row with somebody’s address sewn into your coat. Block 12 already has a tenant with your eyes. Follow the water main to MCorp’s underground containment site.',
   steps: [
     talk('wake', 'deckhand-dew', 'Talk to the deckhand', 'Talk to the deckhand beside you on the Rinse Row pier.', 'Click Dew to walk over and talk. Drag to turn. Right-click for options.'),
-    talk('coat', 'washer-mina', 'Collect your coat', 'Collect your coat from Mina in the laundry, at the west end of Rinse Row.', 'Go west past the apron rails. Open Map beside the minimap to plan a route.', [issue('day-old-loaf')]),
+    talk('coat', 'washer-mina', 'Collect your coat', 'Collect your coat from Mina in the laundry, at the west end of Rinse Row.', 'Go west past the apron rails to the roof with the giant washing machine. Open Map beside the minimap to plan a route.', [issue('day-old-loaf')]),
     {
       id: 'square',
       journal: 'Follow the west road north and cross the bridge to Exchange Square.',
@@ -55,7 +55,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
       onComplete: [{ type: 'notify', text: '12 UNITS  //  13 TENANTS. Welcome home, Unit 13. You hear your own voice answer from a storm drain.' }],
     },
     talk('vale', 'dr-nia', 'Tell Dr Nia', 'Tell Dr Nia about Unit 13.', 'She stands just west of the scanner. Open Map beside the minimap to plan a route.', [issue('meridian-scrip', 30)]),
-    talk('kit', 'tech-bo', 'Draw kit from Bo', 'Meet Bo in his Rig Lab, the first door east of the scanner.', 'Follow the route inside. Keep four pack slots free. Bo buys scrap and sells replacements.', [
+    talk('kit', 'tech-bo', 'Draw kit from Bo', 'Meet Bo in his Rig Lab, under the big steel hand just east of the scanner.', 'Follow the route inside. Keep four pack slots free. Bo buys scrap and sells replacements.', [
       issue('scrap-shock-baton'),
       issue('scrap-coil-pistol'),
       issue('scrap-psi-focus'),

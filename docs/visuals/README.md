@@ -11,10 +11,12 @@ The city is low-poly, wet and lit by its own signs. Everything is drawn in code.
 | Tall lit board over a crossing | The centre of the city: lockers, the exchange and contracts |
 | Red scanner ring | Ration access, and someone checking who you are |
 | Lit line map | A route: a tram, the riverbus or a walk |
+| Flame, cog, flask and pan in neon | The four workbenches, in the Commons |
+| Green cross | A clinic that will patch you up |
 | Twin red bars | Quarantine |
 | Split M | MCorp owns it |
 
-Colour and silhouette have to work at phone scale without reading the lettering. Give each shop one large, readable sign and keep the smaller details near its edges.
+Colour and silhouette have to work at phone scale without reading the lettering. Give each building one large sign that shows what goes on inside, and keep the smaller details near its edges. Never write the name on it.
 
 ## Shapes
 

@@ -5,6 +5,7 @@ const RELAY: BuildingPlan = {
   id: 'relay',
   at: [3, 25],
   walls: 'wall',
+  sign: 'signal',
   stairs: 'east',
   lift: 'west',
   floors: [
@@ -165,6 +166,7 @@ const HALDEN: BuildingPlan = {
   id: 'halden',
   at: [3, 9],
   walls: 'blockwork',
+  sign: 'heartbeat',
   stairs: 'east',
   floors: [
     {
@@ -241,6 +243,7 @@ const BOLT_HOUSE: BuildingPlan = {
   id: 'bolt',
   at: [38, 9],
   walls: 'cladding',
+  sign: 'great-bolt',
   stairs: 'east',
   floors: [
     {
@@ -298,6 +301,7 @@ const RIG_LAB: BuildingPlan = {
   id: 'rig',
   at: [30, 31],
   walls: 'cladding',
+  sign: 'steel-hand',
   floors: [
     {
       plan: [
@@ -333,6 +337,7 @@ const MARKET_HOUSE: BuildingPlan = {
   id: 'market',
   at: [13, 49],
   walls: 'cladding',
+  sign: 'moon-bottle',
   stairs: 'east',
   floors: [
     {
@@ -380,6 +385,7 @@ const NARROW_HOUSE: BuildingPlan = {
   id: 'narrow',
   at: [3, 47],
   walls: 'brick',
+  sign: 'paper-plane',
   stairs: 'south',
   floors: [
     {
@@ -444,6 +450,7 @@ const CANAL_COURT: BuildingPlan = {
   id: 'canal',
   at: [35, 47],
   walls: 'blockwork',
+  sign: 'noodle-bowl',
   stairs: 'east',
   floors: [
     {
@@ -540,6 +547,7 @@ const LAUNDRY: BuildingPlan = {
   id: 'wash',
   at: [2, 58],
   walls: 'cladding',
+  sign: 'wash-drum',
   floors: [
     {
       plan: [
@@ -571,6 +579,7 @@ const WASHERS_ROW: BuildingPlan = {
   id: 'row',
   at: [13, 60],
   walls: 'brick',
+  sign: 'lost-sock',
   stairs: 'east',
   floors: [
     {
@@ -614,6 +623,7 @@ const FERRY_HOUSE: BuildingPlan = {
   id: 'ferry',
   at: [31, 60],
   walls: 'cladding',
+  sign: 'lifebuoy',
   stairs: 'east',
   floors: [
     {

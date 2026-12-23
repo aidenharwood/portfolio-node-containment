@@ -54,6 +54,7 @@ export interface RoofView {
 export interface ShellView {
   readonly group: number;
   readonly storey: number;
+  readonly hung?: boolean;
   readonly box: PieceBox;
   readonly batch: FadeBatch;
   readonly index: number;
@@ -173,9 +174,9 @@ export class ChunkView {
         SHARED_GEOMETRY.add(shadows.geometry);
         this.root.add(shadows);
       }
-      contents.fills.forEach(({ position, light }, index) => {
+      contents.fills.forEach(({ position, light, height = FILL_LIGHT_HEIGHT }, index) => {
         this.lights.push({
-          position: new Vector3(position.x, FILL_LIGHT_HEIGHT + groundAt(this.layout, position.x, position.y), position.y),
+          position: new Vector3(position.x, height + groundAt(this.layout, position.x, position.y), position.y),
           color: hex(light.color),
           intensity: light.intensity,
           radius: light.radius,
@@ -335,7 +336,7 @@ export class ChunkView {
     const shells = this.structure?.shells;
     if (!shells || shells.parts.count === 0) return;
     const batch = this.addPieces('shells', shells.parts);
-    shells.pieces.forEach(({ group, storey, box }, index) => this.shells.push({ group, storey, box, batch, index, hidden: false }));
+    shells.pieces.forEach((piece, index) => this.shells.push({ ...piece, batch, index, hidden: false }));
   }
 
   placeObject(placement: ObjectPlacement, index: number): ObjectView | null {

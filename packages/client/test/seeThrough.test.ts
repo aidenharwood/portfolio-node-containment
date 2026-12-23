@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GAME_CONTENT, type CharacterAppearance, type ItemId, type Uniform, type WorldObjectModel } from '@containment/shared';
+import { BUILDING_SIGNS, GAME_CONTENT, type BuildingSign, type CharacterAppearance, type ItemId, type Uniform, type WorldObjectModel } from '@containment/shared';
 import { Matrix4 } from 'three';
 import { BESTIARY } from '../models/bestiary/index.ts';
 import { ModelBuilder } from '../models/kit/builder.ts';
@@ -8,6 +8,8 @@ import { PROPS } from '../models/props/index.ts';
 import type { Prop, PropDesign } from '../models/props/kit.ts';
 import { library } from '../src/cache/library.ts';
 import { itemModel } from '../src/lowpoly/items.ts';
+import { SIGN_FACTS } from '../src/lowpoly/signSet.ts';
+import { PIECE } from '../src/lowpoly/wallSet.ts';
 import type { ModelData } from '../src/lowpoly/model.ts';
 import { jointMatrices, Pose, sampleClip } from '../src/lowpoly/pose.ts';
 import { attireFor } from '../src/lowpoly/wardrobe.ts';
@@ -16,7 +18,7 @@ import './support/cache.ts';
 
 const LOOKS = 4;
 const TALL = 2;
-const WIDEST = { prop: 0.06, item: 0.06, creature: 0.05, person: 0.02 } as const;
+const WIDEST = { prop: 0.06, sign: 0.06, item: 0.06, creature: 0.05, person: 0.02 } as const;
 const HOLOGRAMS: ReadonlySet<WorldObjectModel> = new Set(['holoBillboard']);
 const TRAM_CAR = 'tram-car';
 
@@ -72,6 +74,17 @@ test('a tram car is closed once its pieces are joined', () => {
     return propSurface(PROPS[GAME_CONTENT.worldObjects.get(objectId)!.model](0), stand);
   }));
   sealed('the tram car', surface, WIDEST.prop, viewsOf(surface));
+});
+
+const FREE_STANDING: ReadonlySet<BuildingSign> = new Set(['tram-west', 'tram-central', 'tram-east', 'light-bulb', 'steel-hand', 'stitched-coat', 'tool-row', 'cat', 'toll-coin', 'test-card', 'ice-block', 'field-glasses', 'wash-drum']);
+const FROM_THE_STREET = VIEWS.filter(({ yaw }) => yaw < 80 || yaw > 280);
+
+test('no sign over a street shows an open back, and one that stands on a roof shows none from behind either', () => {
+  for (const sign of BUILDING_SIGNS) {
+    for (const storey of SIGN_FACTS[sign].storeys) {
+      sealed(`${sign} on storey ${storey}`, [surfaceOf(library().piece(PIECE.sign(sign, storey)), () => new Matrix4())], WIDEST.sign, FREE_STANDING.has(sign) ? VIEWS : FROM_THE_STREET);
+    }
+  }
 });
 
 test('no creature can be seen through as it stands', () => {

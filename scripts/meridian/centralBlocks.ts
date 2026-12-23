@@ -5,6 +5,7 @@ const REGISTRY: BuildingPlan = {
   id: 'registry',
   at: [5, 9],
   walls: 'wall',
+  sign: 'rubber-stamp',
   stairs: 'east',
   lift: 'west',
   floors: [
@@ -70,6 +71,7 @@ const COMMONS: BuildingPlan = {
   id: 'commons',
   at: [45, 9],
   walls: 'blockwork',
+  sign: 'tool-row',
   stairs: 'east',
   floors: [
     {
@@ -112,6 +114,7 @@ const ARCADE: BuildingPlan = {
   id: 'arcade',
   at: [5, 26],
   walls: 'cladding',
+  sign: 'stitched-coat',
   stairs: 'east',
   floors: [
     {
@@ -163,6 +166,7 @@ const LONG_TABLE: BuildingPlan = {
   id: 'long-table',
   at: [50, 47],
   walls: 'brick',
+  sign: 'place-setting',
   stairs: 'east',
   floors: [
     {

@@ -8,6 +8,7 @@ const SLEEP_CLINIC: BuildingPlan = {
   id: 'c4',
   at: [43, 9],
   walls: 'wall',
+  sign: 'shut-eye',
   stairs: 'east',
   floors: [
     {
@@ -85,6 +86,7 @@ const PILLOW_HOUSE: BuildingPlan = {
   id: 'pillow',
   at: [6, 9],
   walls: 'blockwork',
+  sign: 'pillow',
   stairs: 'east',
   floors: [
     {
@@ -158,6 +160,7 @@ const COURT_36: BuildingPlan = {
   id: 'court',
   at: [19, 25],
   walls: 'cladding',
+  sign: 'house-key',
   stairs: 'east',
   lift: 'west',
   floors: [
@@ -231,6 +234,7 @@ const ARCADE: BuildingPlan = {
   id: 'arcade',
   at: [33, 25],
   walls: 'cladding',
+  sign: 'light-bulb',
   stairs: 'east',
   floors: [
     {
@@ -304,6 +308,7 @@ const SLIP_HOUSE: BuildingPlan = {
   id: 'slip',
   at: [48, 25],
   walls: 'brick',
+  sign: 'pawn-balls',
   stairs: 'south',
   floors: [
     {
@@ -397,6 +402,7 @@ const STILT_HOUSE: BuildingPlan = {
   id: 'stilts',
   at: [4, 33],
   walls: 'cladding',
+  sign: 'smoked-eels',
   floors: [
     {
       plan: [
@@ -445,6 +451,7 @@ const FIXERS_YARD: BuildingPlan = {
   id: 'fixers',
   at: [20, 47],
   walls: 'blockwork',
+  sign: 'spanner',
   stairs: 'east',
   floors: [
     {
@@ -480,6 +487,7 @@ const LONG_CUT: BuildingPlan = {
   id: 'longcut',
   at: [34, 48],
   walls: 'cladding',
+  sign: 'cat',
   stairs: 'east',
   floors: [
     {
@@ -527,6 +535,7 @@ const TOLL_HOUSE: BuildingPlan = {
   id: 'toll',
   at: [48, 47],
   walls: 'wall',
+  sign: 'toll-coin',
   stairs: 'south',
   floors: [
     {
@@ -566,6 +575,7 @@ const SCREEN_WORKS: BuildingPlan = {
   id: 'screens',
   at: [14, 59],
   walls: 'brick',
+  sign: 'test-card',
   stairs: 'east',
   floors: [
     {

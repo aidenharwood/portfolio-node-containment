@@ -105,7 +105,7 @@ export function buildDistrict(source: unknown, layouts: Readonly<Record<string, 
   const at = (position: LayoutPosition, path: string): TilePoint => resolvePosition(plan, position, `${id}: ${path}`);
 
   const areas: AreaDefinition[] = layout.areas.map((area, index) => {
-    const options = { ...(area.safe === undefined ? {} : { safe: area.safe }), ...(area.multiCombat === undefined ? {} : { multiCombat: area.multiCombat }) };
+    const options = { ...(area.safe === undefined ? {} : { safe: area.safe }), ...(area.multiCombat === undefined ? {} : { multiCombat: area.multiCombat }), ...(area.sign === undefined ? {} : { sign: area.sign }) };
     if ('room' in area) {
       if (!plan.rooms[area.room]) throw new Error(`${id}: areas[${index}].room: room "${area.room}" is not in this district`);
       return plan.area(area.room, area.name, options);

@@ -33,6 +33,12 @@ export function sightlines(plane: OwnedLayout, focus: Point3, feet: number): Poi
   return lines;
 }
 
+function blocks({ box: [x0, y0, z0, x1, y1, z1] }: ShellView, lingering: boolean, camera: Point3, lines: readonly Point3[]): boolean {
+  const margin = lingering ? LINGER : 0;
+  const box = [x0 - margin, y0 - margin, z0 - margin, x1 + margin, y1 + margin, z1 + margin] as const;
+  return lines.some((line) => segmentHitsBox(camera, line, box));
+}
+
 export class StoreyCut {
   private readonly street: OwnedLayout;
   private lifted: ReadonlySet<number> = new Set();
@@ -41,31 +47,30 @@ export class StoreyCut {
     this.street = street;
   }
 
-  private liftedFrom(chunks: readonly ShelledChunk[], storey: number, camera: Point3, focus: Point3, feet: number, self: TilePoint | null): ReadonlySet<number> {
+  private liftedFrom(chunks: readonly ShelledChunk[], storey: number, camera: Point3, lines: readonly Point3[], self: TilePoint | null): ReadonlySet<number> {
     const plane = planeOf(this.street, storey);
     const lifted = new Set<number>();
     if (!plane) return lifted;
     const indoors = self && roofPlanOf(plane).buildingAt(self) ? shellPlanOf(this.street).groupAt(storey, self) : null;
     if (indoors !== null) lifted.add(indoors);
-    const lines = sightlines(plane, focus, feet);
     for (const { shells } of chunks) {
       for (const shell of shells) {
-        if (shell.storey <= storey || lifted.has(shell.group)) continue;
-        const margin = this.lifted.has(shell.group) ? LINGER : 0;
-        const [x0, y0, z0, x1, y1, z1] = shell.box;
-        const box = [x0 - margin, y0 - margin, z0 - margin, x1 + margin, y1 + margin, z1 + margin] as const;
-        if (lines.some((line) => segmentHitsBox(camera, line, box))) lifted.add(shell.group);
+        if (shell.hung || shell.storey <= storey || lifted.has(shell.group)) continue;
+        if (blocks(shell, this.lifted.has(shell.group), camera, lines)) lifted.add(shell.group);
       }
     }
     return lifted;
   }
 
   update(chunks: readonly ShelledChunk[], { storey, draws }: ActivePlane, camera: Point3, focus: Point3, feet: number, self: TilePoint | null): void {
-    this.lifted = this.liftedFrom(chunks, storey, camera, focus, feet, self);
+    const plane = planeOf(this.street, storey);
+    const lines = plane ? sightlines(plane, focus, feet) : [];
+    this.lifted = this.liftedFrom(chunks, storey, camera, lines, self);
     for (const { key, shells } of chunks) {
       const replaced = draws(key);
       for (const shell of shells) {
-        const hidden = shell.storey === storey ? replaced : shell.storey > storey && this.lifted.has(shell.group);
+        const inTheWay = shell.storey > storey && (this.lifted.has(shell.group) || (shell.hung === true && blocks(shell, shell.hidden, camera, lines)));
+        const hidden = shell.storey === storey ? replaced : inTheWay;
         if (hidden === shell.hidden) continue;
         shell.hidden = hidden;
         shell.batch.setHidden(shell.index, hidden);

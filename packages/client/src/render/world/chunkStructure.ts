@@ -13,10 +13,11 @@ import type { BatchLayer, BatchParts } from './fadeBatch.ts';
 import { fittingsOf } from './fittings.ts';
 import { layGlass } from './glassWalls.ts';
 import { GroundBuilder } from './groundMesh.ts';
-import type { OwnedLayout } from './ownedLayout.ts';
+import { streetUnder, type OwnedLayout } from './ownedLayout.ts';
 import { layRoof } from './roofMesh.ts';
 import { roofPlanOf, storeysOver } from './roofs.ts';
 import { roomUses } from './roomUse.ts';
+import { layHung, signsIn } from './signs.ts';
 import { layShell, shellPlanOf } from './storeyShells.ts';
 
 export const STRIP_ROWS = 2;
@@ -42,6 +43,7 @@ export interface RoofBatch {
 export interface ShellPiece {
   readonly group: number;
   readonly storey: number;
+  readonly hung?: boolean;
   readonly box: PieceBox;
 }
 
@@ -253,6 +255,8 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
   const roofSheet = new BatchSheet();
   let roofs: RoofBatch | null = null;
   const roofed = roofPlanOf(layout).buildingsIn(region);
+  const street = streetUnder(layout);
+  const hung = signsIn(street, region, layout.storey ?? 0);
   for (const building of roofed) {
     steps.push(() => {
       layRoof(roofSheet, layout, building, { region, covered: (x, y) => storeysOver(layout, { x, y }) > 0 });
@@ -260,7 +264,14 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
       if (box) roofPieces.push({ building: building.id, box });
     });
   }
-  if (roofed.length > 0) {
+  for (const sign of hung) {
+    steps.push(() => {
+      layHung(roofSheet, sign, layout.storey ?? 0);
+      const box = roofSheet.close();
+      if (box) roofPieces.push({ building: roofPlanOf(layout).buildingAt(sign.door)?.id ?? sign.building.id, box });
+    });
+  }
+  if (roofed.length > 0 || hung.length > 0) {
     steps.push(() => {
       if (roofPieces.length > 0) roofs = { pieces: roofPieces, parts: roofSheet.parts() };
     });
@@ -275,6 +286,13 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
         layShell(shellSheet, layout, storey, group, region);
         const box = shellSheet.close();
         if (box) shellPieces.push({ group, storey, box });
+      });
+    }
+    for (const sign of signsIn(layout, region, storey)) {
+      steps.push(() => {
+        layHung(shellSheet, sign, storey);
+        const box = shellSheet.close();
+        if (box) shellPieces.push({ group: sign.building.id, storey, hung: true, box });
       });
     }
   }

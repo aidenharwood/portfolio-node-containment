@@ -80,6 +80,7 @@ export * from './world/weather.ts';
 export * from './world/doors.ts';
 export * from './world/level.ts';
 export * from './world/levelLayout.ts';
+export * from './world/signs.ts';
 export * from './world/storeys.ts';
 export * from './world/tram.ts';
 export * from './world/pointsOfInterest.ts';

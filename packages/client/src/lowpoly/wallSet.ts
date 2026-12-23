@@ -1,4 +1,4 @@
-import { PLAYER_SCALE } from '@containment/shared';
+import { PLAYER_SCALE, type BuildingSign } from '@containment/shared';
 
 export const WALL_TOP = 3;
 export const FACE_INSET = 0.06;
@@ -12,9 +12,6 @@ export const BLOCK_TALL = 1.3;
 export const PARAPET_TALL = 0.36;
 export const PARAPET_OUT = 0.04;
 export const SHORE_BAY = 14;
-export const SIGN_LETTER = 0.5;
-export const SIGN_TALL = 0.86;
-export const SIGN_END = 0.08;
 
 export const STREET_MATERIALS = ['cladding', 'blockwork', 'brick'] as const;
 export type StreetMaterial = (typeof STREET_MATERIALS)[number];
@@ -44,16 +41,11 @@ export const SHOP_WINDOWS = ['goods', 'hologram', 'advert', 'tubes', 'shutter', 
 export const HAB_WINDOWS = ['plain', 'blind', 'curtain', 'slats', 'hood', 'louvre', 'frost', 'growing', 'cooler', 'caged'] as const;
 export type HabWindow = (typeof HAB_WINDOWS)[number];
 
-export const BLANKS = ['cooler', 'conduit', 'vent', 'poster', 'drain', 'number', 'tag', 'column', 'terminal', 'ivy'] as const;
+export const KANA_STRIPS = ['strip 1', 'strip 2', 'strip 3', 'strip 4'] as const;
+export const SCRAWLS = ['scrawl 1', 'scrawl 2', 'scrawl 3', 'scrawl 4'] as const;
+export const STENCILS = ['stencil 1', 'stencil 2', 'stencil 3', 'stencil 4', 'stencil 5'] as const;
+export const BLANKS = ['cooler', 'conduit', 'vent', 'poster', 'drain', 'terminal', 'ivy', ...KANA_STRIPS, ...SCRAWLS, ...STENCILS] as const;
 export type Blank = (typeof BLANKS)[number];
-
-export const BLANKS_ON: Readonly<Record<StreetMaterial, readonly Blank[]>> = {
-  cladding: ['cooler', 'conduit', 'vent', 'column', 'poster', 'drain', 'terminal', 'number', 'tag'],
-  blockwork: ['cooler', 'conduit', 'vent', 'drain', 'column', 'number', 'terminal', 'tag'],
-  brick: ['drain', 'cooler', 'vent', 'ivy', 'conduit', 'tag', 'terminal'],
-};
-
-export const BLANKS_ALOFT: ReadonlySet<Blank> = new Set(['cooler', 'conduit', 'vent', 'drain', 'column', 'ivy']);
 
 export const BADGES = ['brand', 'louvre', 'ducts', 'tape', 'seal'] as const;
 export const FACILITY_MODULES = ['plain', 'split', 'labelled', 'grille', 'cabinet', 'lockers', 'screens', 'hazard'] as const;
@@ -131,10 +123,7 @@ export const PIECE = {
   gutter: 'roof gutter',
   chimney: 'roof chimney',
   solar: (pitch: number) => `solar ${pitch.toFixed(3)}`,
-  signPost: 'sign post',
-  signBoard: 'sign board',
-  signEnd: 'sign end',
-  signLetter: (letter: string) => `sign letter ${letter}`,
+  sign: (sign: BuildingSign, storey: number) => `sign ${sign} ${storey}`,
   lamp: (failing: boolean) => `wall lamp ${failing ? 'failing' : 'steady'}`,
   buoy: (neon: 'red' | 'green') => `channel buoy ${neon}`,
   launch: (neon: string) => `harbour launch ${neon}`,

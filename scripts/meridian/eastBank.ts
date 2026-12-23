@@ -5,6 +5,7 @@ const HEADHOUSE: BuildingPlan = {
   id: 'works',
   at: [67, 9],
   walls: 'wall',
+  sign: 'diving-helmet',
   stairs: 'east',
   floors: [
     {
@@ -59,6 +60,7 @@ const CUSTOMS: BuildingPlan = {
   id: 'customs',
   at: [54, 8],
   walls: 'brick',
+  sign: 'suitcase',
   stairs: 'south',
   floors: [
     {
@@ -123,6 +125,7 @@ const PUMP_TOWER: BuildingPlan = {
   id: 'pump',
   at: [84, 8],
   walls: 'blockwork',
+  sign: 'valve-wheel',
   stairs: 'east',
   lift: 'west',
   floors: [
@@ -213,6 +216,7 @@ const SLUICE_HOUSE: BuildingPlan = {
   id: 'sluice',
   at: [62, 25],
   walls: 'cladding',
+  sign: 'capsule',
   stairs: 'south',
   floors: [
     {
@@ -296,6 +300,7 @@ const QUAYSIDE: BuildingPlan = {
   id: 'quayside',
   at: [74, 25],
   walls: 'cladding',
+  sign: 'long-drink',
   stairs: 'east',
   lift: 'west',
   floors: [
@@ -404,6 +409,7 @@ const COLD_STORE: BuildingPlan = {
   id: 'cold',
   at: [54, 48],
   walls: 'cladding',
+  sign: 'ice-block',
   stairs: 'east',
   floors: [
     {
@@ -445,6 +451,7 @@ const HARBOUR_WATCH: BuildingPlan = {
   id: 'watch',
   at: [78, 61],
   walls: 'wall',
+  sign: 'field-glasses',
   stairs: 'east',
   floors: [
     {

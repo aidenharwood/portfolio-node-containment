@@ -113,7 +113,7 @@ export function spill(): DistrictLayout {
   for (const building of SPILL_BLOCKS) raise(plan, building, 0);
 
   plan.area('spill', 'The Spill', { x: 0, y: 0, width: 64, height: 80 });
-  plan.area('tram-terminal', 'The Spill', { x: 23, y: 6, width: 17, height: 9 });
+  plan.area('tram-terminal', 'The Spill', { x: 23, y: 6, width: 17, height: 9 }, { sign: 'tram-west' });
   plan.area('pillows', 'Pillow Court', { x: 4, y: 24, width: 14, height: 18 });
   plan.area('cut', 'The Cut', { x: 33, y: 36, width: 21, height: 11 });
   plan.area('admissions', 'C4 Sleep Clinic', { x: 41, y: 20, width: 13, height: 4 });

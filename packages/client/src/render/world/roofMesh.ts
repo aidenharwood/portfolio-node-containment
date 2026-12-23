@@ -1,17 +1,16 @@
 import { isBuildingWall, type TileRect } from '@containment/shared';
 import type { Point } from '../../lowpoly/model.ts';
 import { TEXTURE } from '../../lowpoly/textureIds.ts';
-import { spaced } from '../../lowpoly/lettering.ts';
-import { PIECE, roofPitch, SIGN_END, SIGN_LETTER, SIGN_TALL, type RoofFitting, type RoofStyle } from '../../lowpoly/wallSet.ts';
+import { PIECE, roofPitch, type RoofFitting, type RoofStyle } from '../../lowpoly/wallSet.ts';
 import { noise3 } from '../surface/tint.ts';
 import type { BatchSheet, Sheeting, StampPlace, Turn } from './batchSheet.ts';
 import { FACE_OUT, SHADE_INSET, SKINS, toneOf } from './buildingWalls.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import type { RoofBuilding } from './roofs.ts';
 import { NO_SIDE } from './shadowBlocks.ts';
-import { SIGN_LIGHTS, signOf } from './signs.ts';
+import { underSign } from './signs.ts';
 import { stampOf } from './stamps.ts';
-import { inkOn, rgbOf } from './surfaceSheet.ts';
+import { inkOn } from './surfaceSheet.ts';
 import { OUTWARD, SIDES } from './wallFaces.ts';
 import { ROOF_HUES } from './wallPalette.ts';
 
@@ -32,8 +31,6 @@ const TILES_PER_KIT = 30;
 const CHIMNEYS = 0.7;
 const SOLAR_RUN = 3;
 const SOLAR = 0.45;
-const SIGN_OUT = 0.56;
-const SIGN_PITCH = SIGN_TALL + 0.06;
 const UP: Point = [0, 1, 0];
 
 const DECKS: Readonly<Record<RoofStyle, Sheeting>> = {
@@ -52,6 +49,7 @@ export interface RoofScope {
 
 class RoofLayer {
   readonly into: BatchSheet;
+  readonly layout: OwnedLayout;
   readonly building: RoofBuilding;
   readonly region: TileRect;
   readonly sealed: boolean;
@@ -60,6 +58,7 @@ class RoofLayer {
 
   constructor(into: BatchSheet, layout: OwnedLayout, building: RoofBuilding, { region, covered = () => false, sealed = false }: RoofScope) {
     this.into = into;
+    this.layout = layout;
     this.building = building;
     this.region = region;
     this.sealed = sealed;
@@ -127,7 +126,7 @@ function kitSpots(roof: RoofLayer, style: RoofStyle): ReadonlyMap<string, RoofFi
   for (const [x, y] of roof.tiles(true)) {
     let clear = true;
     for (let dy = -1; dy <= 1 && clear; dy++) for (let dx = -1; dx <= 1; dx++) if (!roof.bare(x + dx, y + dy)) clear = false;
-    if (clear) free.push({ x, y, rank: noise3(x, y, roof.building.id % 97, 461) });
+    if (clear && !underSign(roof.layout, roof.building.eaves, x, y)) free.push({ x, y, rank: noise3(x, y, roof.building.id % 97, 461) });
   }
   free.sort((a, b) => a.rank - b.rank);
   const wanted = LEAST_KIT + Math.floor(free.length / TILES_PER_KIT + roof.hash(11) * 1.5);
@@ -237,24 +236,6 @@ function pitchedRoof(roof: RoofLayer): void {
   if (roof.within(Math.round(x), Math.round(z)) && holds(along, across)) into.stamp(stampOf(PIECE.chimney), { x, y: rise(across + 1), z, turn: alongX ? 0 : 1, tone: brick.colour });
 }
 
-function nameSign(roof: RoofLayer, layout: OwnedLayout): void {
-  const { building, into } = roof;
-  const sign = signOf(layout, building);
-  if (!sign || !roof.within(sign.door.x, sign.door.y)) return;
-  const { lines, neon, turn, x, z } = sign;
-  const half = sign.width / 2;
-  lines.forEach((line, row) => {
-    const place = { x, y: building.eaves + DECK + (lines.length - 1 - row) * SIGN_PITCH, z, turn, out: SIGN_OUT, glow: rgbOf(SIGN_LIGHTS[neon]) };
-    const { letters, width } = spaced(line, SIGN_LETTER);
-    into.stamp(stampOf(PIECE.signBoard), { ...place, stretch: half * 2 - SIGN_END });
-    for (const side of [-1, 1]) {
-      into.stamp(stampOf(PIECE.signEnd), { ...place, side: side * (half - SIGN_END / 2) });
-      into.stamp(stampOf(PIECE.signPost), { ...place, side: side * (half - 0.24) });
-    }
-    for (const { char, letter, at } of letters) if (letter) into.stamp(stampOf(PIECE.signLetter(char)), { ...place, side: at - width / 2 });
-  });
-}
-
 function shadeRoof(roof: RoofLayer): void {
   const { building, into, region } = roof;
   const [low, high] = [building.eaves + DECK - LID, building.eaves + DECK - SHADE_INSET];
@@ -274,6 +255,5 @@ export function layRoof(into: BatchSheet, layout: OwnedLayout, building: RoofBui
   const { material } = building;
   if (material === 'brick' && !roof.loaded) pitchedRoof(roof);
   else flatRoof(roof, material === 'wall' ? 'corporate' : material === 'cladding' ? 'cladding' : 'blockwork');
-  if (!roof.sealed) nameSign(roof, layout);
   shadeRoof(roof);
 }

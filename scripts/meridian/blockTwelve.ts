@@ -25,6 +25,7 @@ export const BLOCK_TWELVE: BuildingPlan = {
   id: 'b12',
   at: [14, 25],
   walls: 'cladding',
+  sign: 'doorbells',
   stairs: 'east',
   lift: 'west',
   floors: [

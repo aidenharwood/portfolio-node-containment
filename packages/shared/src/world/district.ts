@@ -10,6 +10,7 @@ import type { WorldObjectDefinition } from './entities.ts';
 import type { WeatherKind } from './weather.ts';
 import { objectFootprintTiles } from './footprint.ts';
 import type { WalkabilityGrid } from './pathfinding.ts';
+import type { BuildingSign } from './signs.ts';
 import { MAP_LEGEND, TILE_KINDS, type TileKindId } from './tiles.ts';
 
 export interface AreaDefinition {
@@ -18,6 +19,7 @@ export interface AreaDefinition {
   readonly rect: TileRect;
   readonly multiCombat?: boolean;
   readonly safe?: boolean;
+  readonly sign?: BuildingSign;
 }
 
 export function innermostArea<T extends { readonly rect: TileRect }>(areas: readonly T[], point: TilePoint): T | undefined {
