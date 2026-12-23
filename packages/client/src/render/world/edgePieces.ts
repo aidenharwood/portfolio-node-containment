@@ -1,20 +1,23 @@
 import { TILE_KINDS, type TileKindId } from '@containment/shared';
-import { PIECE, RAIL_LIGHTS, type ParapetStyle } from '../../lowpoly/wallSet.ts';
+import { BLOCK_TALL, PIECE, RAIL_LIGHTS, RAIL_TALL, type ParapetStyle } from '../../lowpoly/wallSet.ts';
 import { noise3 } from '../surface/tint.ts';
 import type { BatchSheet, StampPlace, Turn } from './batchSheet.ts';
-import { buildingSeedAt, toneOf } from './buildingWalls.ts';
+import { buildingSeedAt, SHADE_INSET, SHADE_OUT, toneOf } from './buildingWalls.ts';
 import type { Doorway } from './doorways.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import { roofPlanOf } from './roofs.ts';
+import type { OpenSides } from './shadowBlocks.ts';
 import { stampOf } from './stamps.ts';
 import { OUTWARD, SIDES } from './wallFaces.ts';
 import { STEP_HEIGHT } from './worldScale.ts';
 
 const RAIL_OUT = 0.44;
 const PARAPET_AT = 0.39;
+const PARAPET_HALF = 0.07;
 const POST_EVERY = 2;
 const GATE_AT = 0.42;
 const LAMPS = 0.3;
+const BLOCK_SHADE = SHADE_OUT - 0.08;
 const ARMS: readonly (readonly [Turn, number, number])[] = [[0, 1, 0], [1, 0, -1], [2, -1, 0], [3, 0, 1]];
 
 export const isEdge = (kind: TileKindId): kind is 'fence' | 'barrier' => kind === 'fence' || kind === 'barrier';
@@ -25,6 +28,12 @@ export function parapetStyleAt(layout: OwnedLayout, tx: number, ty: number): Par
     if (building) style = building.material === 'wall' ? 'corporate' : building.material;
     if (!plane?.beneath) return style ?? 'cladding';
   }
+}
+
+function shadeParapet(into: BatchSheet, { x, y, z }: StampPlace, [dx, dy]: readonly [number, number]): void {
+  const [cx, cz] = [x + dx * PARAPET_AT, z + dy * PARAPET_AT];
+  const [wide, deep] = [dx === 0 ? 0.5 : PARAPET_HALF, dy === 0 ? 0.5 : PARAPET_HALF];
+  into.block([cx - wide, y, cz - deep], [cx + wide, y + RAIL_TALL - SHADE_INSET, cz + deep]);
 }
 
 function layBrink(into: BatchSheet, layout: OwnedLayout, kind: 'fence' | 'barrier', tx: number, ty: number, at: StampPlace): void {
@@ -42,6 +51,7 @@ function layBrink(into: BatchSheet, layout: OwnedLayout, kind: 'fence' | 'barrie
     if (edge) {
       into.stamp(run, { ...at, turn, out, tone });
       into.stamp(ledge, { ...at, turn, out: 0.5, tone });
+      if (solid) shadeParapet(into, at, OUTWARD[SIDES[index]!]);
     }
     const next = open[(index + 1) % 4]!;
     const [ax, ay] = OUTWARD[SIDES[index]!];
@@ -67,6 +77,8 @@ function layFence(into: BatchSheet, layout: OwnedLayout, tx: number, ty: number,
 function layBlock(into: BatchSheet, layout: OwnedLayout, tx: number, ty: number, at: StampPlace): void {
   const open = SIDES.map((side) => layout.tileAt({ x: tx + OUTWARD[side][0], y: ty + OUTWARD[side][1] }) !== 'barrier');
   into.stamp(stampOf(PIECE.blockTop(open)), at);
+  const [south, east, north, west] = open.map((edge) => (edge ? BLOCK_SHADE : 0.5)) as [number, number, number, number];
+  into.block([at.x - west, at.y, at.z - north], [at.x + east, at.y + BLOCK_TALL - SHADE_INSET, at.z + south], open as unknown as OpenSides);
   open.forEach((edge, index) => {
     if (!edge) return;
     const [left, right] = [!open[(index + 3) % 4], !open[(index + 1) % 4]];

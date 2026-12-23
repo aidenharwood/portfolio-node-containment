@@ -285,29 +285,37 @@ export function planChunkStructure(layout: OwnedLayout, decals: DecalMap, region
   return { steps, result: () => ({ floor, buildings, roofs, shells }) };
 }
 
+interface PackedLayer {
+  readonly geometry: PackedGeometry;
+  readonly ranges: BatchLayer['ranges'];
+}
+
 export interface PackedBatch {
   readonly count: number;
-  readonly layers: Readonly<Record<SurfaceLayer, { readonly geometry: PackedGeometry; readonly ranges: BatchLayer['ranges'] } | null>>;
+  readonly layers: Readonly<Record<SurfaceLayer, PackedLayer | null>>;
+  readonly shade: PackedLayer | null;
 }
 
 const BATCH_LAYERS: readonly SurfaceLayer[] = ['solid', 'emissive', 'glass'];
 
-function packBatch(parts: BatchParts, transfer: Set<ArrayBuffer>): PackedBatch {
-  const layers = Object.fromEntries(BATCH_LAYERS.map((name) => {
-    const layer = parts.layers[name];
-    const geometry = layer ? packGeometry(layer.geometry, transfer) : null;
-    return [name, layer && geometry ? { geometry, ranges: layer.ranges } : null];
-  })) as PackedBatch['layers'];
-  return { count: parts.count, layers };
+function packLayer(layer: BatchLayer | null, transfer: Set<ArrayBuffer>): PackedLayer | null {
+  const geometry = layer ? packGeometry(layer.geometry, transfer) : null;
+  return layer && geometry ? { geometry, ranges: layer.ranges } : null;
 }
 
-function unpackBatch(packed: PackedBatch): BatchParts {
-  const layers = Object.fromEntries(BATCH_LAYERS.map((name) => {
-    const layer = packed.layers[name];
-    const geometry = layer ? unpackGeometry(layer.geometry) : null;
-    return [name, layer && geometry ? { geometry, ranges: layer.ranges } : null];
-  })) as BatchParts['layers'];
-  return { count: packed.count, layers };
+function unpackLayer(layer: PackedLayer | null): BatchLayer | null {
+  const geometry = layer ? unpackGeometry(layer.geometry) : null;
+  return layer && geometry ? { geometry, ranges: layer.ranges } : null;
+}
+
+function packBatch({ count, layers, shade }: BatchParts, transfer: Set<ArrayBuffer>): PackedBatch {
+  const packed = Object.fromEntries(BATCH_LAYERS.map((name) => [name, packLayer(layers[name], transfer)])) as PackedBatch['layers'];
+  return { count, layers: packed, shade: packLayer(shade, transfer) };
+}
+
+function unpackBatch({ count, layers, shade }: PackedBatch): BatchParts {
+  const unpacked = Object.fromEntries(BATCH_LAYERS.map((name) => [name, unpackLayer(layers[name])])) as BatchParts['layers'];
+  return { count, layers: unpacked, shade: unpackLayer(shade) };
 }
 
 interface PackedBand {

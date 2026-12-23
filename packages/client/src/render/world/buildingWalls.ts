@@ -1,11 +1,12 @@
 import { isBuildingWall, type TileKindId, type WallMaterialId } from '@containment/shared';
 import { SURFACE_MEAN, TEXTURE } from '../../lowpoly/textureIds.ts';
-import { ALONE, FACE_INSET, PIECE, type OpeningName, type ParapetStyle, type WallStyle, type WindowRun } from '../../lowpoly/wallSet.ts';
+import { ALONE, FACE_INSET, PIECE, TRAY_DROP, WALL_TOP, type OpeningName, type ParapetStyle, type WallStyle, type WindowRun } from '../../lowpoly/wallSet.ts';
 import { noise3 } from '../surface/tint.ts';
 import type { BatchSheet, StampPlace, Turn } from './batchSheet.ts';
 import { zoneAccent } from './cityGround.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import { roofPlanOf } from './roofs.ts';
+import type { OpenSides } from './shadowBlocks.ts';
 import { behindSign } from './signs.ts';
 import { stampOf } from './stamps.ts';
 import { rgbOf, scaled, type Rgb } from './surfaceSheet.ts';
@@ -14,6 +15,10 @@ import { alongOf, exposureAt, inRibbon, isWindowed, litWindowGlow, OUTWARD, roof
 import { STEP_HEIGHT } from './worldScale.ts';
 
 export const FACE_OUT = 0.5 - FACE_INSET;
+export const SHADE_INSET = 0.04;
+export const SHADE_OUT = FACE_OUT - SHADE_INSET;
+
+const WINDOW_GAP = { sill: 1, head: 2.2 } as const;
 
 const inks = (...hexes: string[]): readonly Rgb[] => hexes.map((hex) => scaled(rgbOf(Number.parseInt(hex.slice(1), 16)), 1 / SURFACE_MEAN));
 
@@ -120,6 +125,11 @@ export interface WallOptions {
   readonly topmost?: boolean;
 }
 
+export function shadeWall(into: BatchSheet, { x, y, z }: StampPlace, open: OpenSides, from: number, to: number): void {
+  const [south, east, north, west] = open.map((edge) => (edge ? SHADE_OUT : 0.5)) as [number, number, number, number];
+  into.block([x - west, y + from, z - north], [x + east, y + to, z + south], open);
+}
+
 export function layWall(into: BatchSheet, layout: OwnedLayout, tx: number, ty: number, { outsideOnly = false, topmost = true }: WallOptions = {}): void {
   const material = layout.tileAt({ x: tx, y: ty });
   if (!isBuildingWall(material)) return;
@@ -133,6 +143,11 @@ export function layWall(into: BatchSheet, layout: OwnedLayout, tx: number, ty: n
   const outer = besides.find(({ exposure }) => exposure === 'air')?.style;
   const inner = besides.find(({ exposure }) => exposure === 'room')?.style;
   into.stamp(stampOf(PIECE.tray), at);
+  const open = besides.map(({ exposure }) => exposure !== 'shut') as unknown as OpenSides;
+  const top = topmost ? WALL_TOP - TRAY_DROP - SHADE_INSET : WALL_TOP;
+  const lit = !outsideOnly && SIDES.some((side) => windowAt(layout, tx, ty, side) !== null);
+  shadeWall(into, at, open, 0, lit ? WINDOW_GAP.sill : top);
+  if (lit) shadeWall(into, at, open, WINDOW_GAP.head, top);
   besides.forEach(({ exposure, style }, index) => {
     const turn = index as Turn;
     const side = SIDES[index] as Side;

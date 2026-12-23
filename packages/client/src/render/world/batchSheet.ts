@@ -3,6 +3,7 @@ import type { Point } from '../../lowpoly/model.ts';
 import { standingShade } from '../../lowpoly/meshing.ts';
 import type { SurfaceLayer } from '../surface/materials.ts';
 import type { BatchLayer, BatchParts, IndexRange } from './fadeBatch.ts';
+import { EVERY_SIDE, ShadowBlocks, type OpenSides } from './shadowBlocks.ts';
 import type { Stamp, StampPart } from './stamps.ts';
 import { repeatsPerTile, type Rgb } from './surfaceSheet.ts';
 
@@ -192,6 +193,7 @@ export class BatchSheet {
     emissive: new SheetLayer(3, false),
     glass: new SheetLayer(4, true),
   };
+  private readonly shade = new ShadowBlocks();
   private pieces = 0;
 
   get count(): number {
@@ -208,6 +210,10 @@ export class BatchSheet {
     this.layers.solid.sheet(points, facing, sheeting);
   }
 
+  block(low: Point, high: Point, open: OpenSides = EVERY_SIDE): void {
+    this.shade.add(low, high, open);
+  }
+
   close(): PieceBox | null {
     const layers = Object.values(this.layers);
     if (!layers.some((layer) => layer.drawn)) return null;
@@ -216,11 +222,12 @@ export class BatchSheet {
       layer.widen(box);
       layer.close();
     }
+    this.shade.close();
     this.pieces++;
     return box;
   }
 
   parts(): BatchParts {
-    return { count: this.pieces, layers: { solid: this.layers.solid.layer(), emissive: this.layers.emissive.layer(), glass: this.layers.glass.layer() } };
+    return { count: this.pieces, layers: { solid: this.layers.solid.layer(), emissive: this.layers.emissive.layer(), glass: this.layers.glass.layer() }, shade: this.shade.layer() };
   }
 }
