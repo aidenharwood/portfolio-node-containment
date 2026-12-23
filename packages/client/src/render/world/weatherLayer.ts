@@ -246,8 +246,9 @@ void main() {
       vec2 travel = normalize( vec2( aside, up - 6.6 * quick ) + vec2( 1e-4 ) );
       vec2 off = at - drop;
       off -= travel * clamp( dot( off, travel ), - 0.05, 0.05 );
-      float bead = max( 0.035 + 0.04 * splashRoll( own + 2.1 ), vPixel * 0.8 );
-      shown += ( 1.0 - smoothstep( bead * 0.4, bead, length( off ) ) ) * step( 0.0, drop.y );
+      float bead = 0.035 + 0.04 * splashRoll( own + 2.1 );
+      float drawn = max( bead, vPixel * 0.8 );
+      shown += ( 1.0 - smoothstep( drawn * 0.4, drawn, length( off ) ) ) * step( 0.0, drop.y ) * bead * bead / ( drawn * drawn );
     }
     shown = min( shown, 1.0 ) * ( 1.0 - quick * quick ) * 0.75;
   }
