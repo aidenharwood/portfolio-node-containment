@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { findContentIssues, GAME_CONTENT } from '@containment/shared';
 import { AccountRepository } from './auth/accountRepository.ts';
 import { AuthService } from './auth/authService.ts';
+import { DeveloperAccess } from './auth/developerAccess.ts';
 import { LoginThrottle } from './auth/loginThrottle.ts';
 import { SessionRepository } from './auth/sessionRepository.ts';
 import { CharacterRepository } from './characters/characterRepository.ts';
@@ -13,6 +14,7 @@ import { createStaticFileHandler } from './net/staticFiles.ts';
 import { attachWebSocketGateway } from './net/webSocketGateway.ts';
 import { openDatabase } from './persistence/database.ts';
 import { MarketRepository } from './persistence/marketRepository.ts';
+import { Sandbox } from './sandbox/sandbox.ts';
 import { startTickTimer } from './tickTimer.ts';
 
 const contentIssues = findContentIssues(GAME_CONTENT);
@@ -25,17 +27,25 @@ const config = loadServerConfig();
 const database = openDatabase(config.databasePath);
 
 const sessions = new SessionRepository(database, config.sessionLifetimeMs);
-const auth = new AuthService(new AccountRepository(database), sessions, new LoginThrottle());
+const accounts = new AccountRepository(database);
+const auth = new AuthService(accounts, sessions, new LoginThrottle(), new DeveloperAccess(config.developerUsernames));
 const characters = new CharacterService(new CharacterRepository(database, GAME_CONTENT), GAME_CONTENT, config.maxCharactersPerAccount);
 const gameplay = new Gameplay(GAME_CONTENT, characters, {
   tickMs: config.tickMs,
   autosaveIntervalMs: config.autosaveIntervalMs,
   market: new MarketRepository(database),
 });
+const sandbox = config.developerUsernames.length > 0 ? new Sandbox(GAME_CONTENT, { tickMs: config.tickMs, autosaveIntervalMs: config.autosaveIntervalMs }) : null;
+for (const username of config.developerUsernames) {
+  if (!accounts.findByUsername(username)) console.warn(`DEV_ACCOUNTS lists "${username}", which has no account. Take it off the list, register it, then add it back.`);
+}
 const httpServer = createServer(createStaticFileHandler(config.clientDistPath));
-attachWebSocketGateway(httpServer, new MessageRouter(auth, characters, gameplay));
+attachWebSocketGateway(httpServer, new MessageRouter(auth, characters, gameplay, sandbox));
 
-const stopTicking = startTickTimer(config.tickMs, () => gameplay.tick());
+const stopTicking = startTickTimer(config.tickMs, () => {
+  gameplay.tick();
+  sandbox?.tick();
+});
 sessions.purgeExpired();
 
 httpServer.listen(config.port, () => {

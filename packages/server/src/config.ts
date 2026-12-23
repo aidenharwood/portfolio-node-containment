@@ -8,9 +8,12 @@ export interface ServerConfig {
   readonly autosaveIntervalMs: number;
   readonly sessionLifetimeMs: number;
   readonly maxCharactersPerAccount: number;
+  readonly developerUsernames: readonly string[];
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+const listed = (value: string | undefined): string[] => (value ?? '').split(',').map((entry) => entry.trim()).filter((entry) => entry.length > 0);
 
 const fromRepository = (relativePath: string): string =>
   fileURLToPath(new URL(`../../../${relativePath}`, import.meta.url));
@@ -24,5 +27,6 @@ export function loadServerConfig(environment: NodeJS.ProcessEnv = process.env): 
     autosaveIntervalMs: 60_000,
     sessionLifetimeMs: 14 * DAY_MS,
     maxCharactersPerAccount: 4,
+    developerUsernames: listed(environment.DEV_ACCOUNTS),
   };
 }

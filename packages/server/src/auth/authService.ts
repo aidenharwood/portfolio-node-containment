@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { CREDENTIAL_RULES, failure, success, type AccountId, type Result } from '@containment/shared';
 import type { AccountRepository } from './accountRepository.ts';
+import { DeveloperAccess } from './developerAccess.ts';
 import type { LoginThrottle } from './loginThrottle.ts';
 import { hashPassword, verifyPassword } from './passwordHasher.ts';
 import type { SessionRepository } from './sessionRepository.ts';
@@ -20,17 +21,19 @@ export class AuthService {
   private readonly accounts: AccountRepository;
   private readonly sessions: SessionRepository;
   private readonly throttle: LoginThrottle;
+  private readonly developers: DeveloperAccess;
 
-  constructor(accounts: AccountRepository, sessions: SessionRepository, throttle: LoginThrottle) {
+  constructor(accounts: AccountRepository, sessions: SessionRepository, throttle: LoginThrottle, developers = new DeveloperAccess()) {
     this.accounts = accounts;
     this.sessions = sessions;
     this.throttle = throttle;
+    this.developers = developers;
   }
 
   async register(username: string, password: string): Promise<Result<IssuedSession>> {
     const credentialError = credentialsError(username, password);
     if (credentialError) return failure(credentialError);
-    if (this.accounts.findByUsername(username)) return failure('That username is already registered.');
+    if (this.developers.allows(username) || this.accounts.findByUsername(username)) return failure('That username is already registered.');
 
     const account = { id: randomUUID(), username, passwordHash: await hashPassword(password), createdAt: Date.now() };
     try {
@@ -60,6 +63,10 @@ export class AuthService {
     const account = accountId ? this.accounts.findById(accountId) : null;
     if (!account) return failure('Your session has expired. Please sign in again.');
     return success({ accountId: account.id, username: account.username, token });
+  }
+
+  isDeveloper(username: string): boolean {
+    return this.developers.allows(username);
   }
 
   logout(token: string): void {

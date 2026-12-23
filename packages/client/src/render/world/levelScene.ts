@@ -11,6 +11,8 @@ import {
   type ChunkCoord,
   type ChunkKey,
   type InstanceId,
+  type LevelId,
+  type ObjectPlacement,
   type TilePoint,
   type GameContent,
   GAME_CONTENT,
@@ -55,6 +57,8 @@ const BUILD_BUDGET_MS = 5;
 const SETTLE_DELAY_MS = 300;
 const CENTRE_BUDGET_SCALE = 3;
 const PLACEHOLDERS_PER_FRAME = 2;
+const NO_REGION = { x: 0, y: 0, width: 0, height: 0 };
+const NO_CONTENTS: ChunkContents = { objects: [], sconces: [], fills: [] };
 
 export const PREFETCH_RADIUS = 1;
 const HEADING_EASE = 0.2;
@@ -119,6 +123,8 @@ export class LevelScene {
   private mesher: ChunkMesherPool | null;
   private streamed: StreamReach = DEFAULT_REACH;
   private readonly harbour?: FloodlineHarbour;
+  private placed: readonly ObjectPlacement[] = [];
+  private placedView: ChunkView | null = null;
   private readonly ringMaterial = new MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.8, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
 
   constructor(zone: DrawnZone, options: { readonly editable?: boolean; readonly content?: GameContent; readonly workers?: boolean; readonly releaseArrays?: boolean } = {}) {
@@ -140,6 +146,36 @@ export class LevelScene {
 
   private get owned(): OwnedLayout {
     return ownedLayoutOf(this.zone.definition, this.zone.layout, this.content);
+  }
+
+  get levelId(): LevelId {
+    return this.zone.definition.id;
+  }
+
+  showPlaced(placements: readonly ObjectPlacement[]): void {
+    if (placements === this.placed) return;
+    const before = new Set(this.placed.map(({ instanceId }) => instanceId));
+    const after = new Set(placements.map(({ instanceId }) => instanceId));
+    this.placed = placements;
+    const view = this.placedView ?? this.createPlacedView();
+    for (const instanceId of before) {
+      if (after.has(instanceId)) continue;
+      view.removeObject(instanceId);
+      this.objects.delete(instanceId);
+    }
+    placements.forEach((placement, index) => {
+      if (before.has(placement.instanceId)) return;
+      const object = view.placeObject(placement, index);
+      if (object) this.objects.set(object.instanceId, object);
+    });
+  }
+
+  private createPlacedView(): ChunkView {
+    const view = new ChunkView(this.zone, NO_REGION, NO_CONTENTS, this.ringMaterial, { separateObjects: true, ...(this.content ? { content: this.content } : {}) });
+    view.build(Infinity);
+    this.root.add(view.root);
+    this.placedView = view;
+    return view;
   }
 
   standBeneath(plane: ActivePlane): void {
@@ -434,7 +470,8 @@ export class LevelScene {
   }
 
   private readyViews(): ChunkView[] {
-    return [...this.chunks.values()].filter(({ view }) => view.ready).map(({ view }) => view);
+    const built = [...this.chunks.values()].filter(({ view }) => view.ready).map(({ view }) => view);
+    return this.placedView ? [...built, this.placedView] : built;
   }
 
   private buildChunk(view: ChunkView, deadline: number): void {
@@ -554,6 +591,8 @@ export class LevelScene {
     for (const key of [...this.placeholders.keys()]) this.dropPlaceholder(key);
     for (const { view } of this.chunks.values()) view.dispose();
     for (const view of this.retiring.values()) view.dispose();
+    this.placedView?.dispose();
+    this.placedView = null;
     this.retiring.clear();
     this.shown.clear();
     this.signatures.clear();

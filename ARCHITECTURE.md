@@ -380,6 +380,20 @@ A `DialogueDefinition` has ordered `entries`. The first entry whose conditions p
 
 To move to Postgres, re-implement the three repository classes. Nothing else touches SQL.
 
+### Developer sandbox
+
+`Sandbox` (`server/src/sandbox/sandbox.ts`) is a second `Gameplay` in the same process, so it has its own world, order book, parties, chat and ground items. It shares only the immutable content with the live one. It exists only when `DEV_ACCOUNTS` lists somebody.
+
+- **Access:** `DeveloperAccess` holds the listed usernames. `MessageRouter` checks it on every `sandbox.*` message, and ignores spawning and editing outside the sandbox. `AuthService` refuses to register a listed username. The client learns that it may offer the tools from `developer` on `auth.accepted`, which grants nothing by itself.
+- **Characters:** `sandbox.enter` takes the operative out of the live world, which saves them, then puts a copy loaded from the database into the sandbox. Copies live in memory for the life of the process. `sandbox.leave` drops back to the saved character. Nothing in the sandbox holds a database handle, so no save, autosave or trade can write to one.
+- **Placing things:** `Spawner` adds people, creatures and objects to the sandbox's `LevelInstance`, up to `SANDBOX_SPAWN_LIMIT`. Placed people stay put instead of walking their route, and creatures respawn like any other. Placing an object rebuilds the level's walkability.
+- **State:** `sandbox.state` lists everything placed. `WorldState` adds the objects to its walkability, and `LevelScene.showPlaced` draws them in a `ChunkView` of their own.
+- **Safe areas are off** (`safeAreas: false`), because most of the street level is safe and creatures cannot stand there otherwise.
+- **Failures:** the sandbox ticks after the live world, and an error in its tick is logged rather than thrown.
+- **Client:** the panel is in `client/src/dev`. The game screen imports it only for developers, so nobody else downloads it.
+
+Skills are the only stats to edit, as everything else derives from them and from gear.
+
 ### Client rendering (Three.js, low-poly)
 
 Everything in the world is built procedurally; there are no model or texture assets. The models, walls, roofs and ground are low-poly (see [Low-poly models and the content cache](#low-poly-models-and-the-content-cache)). One world unit is one tile. Tile `(x, y)` maps to world `(x, 0, y)`.

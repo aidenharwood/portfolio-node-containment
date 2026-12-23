@@ -35,7 +35,20 @@ Open http://localhost:5173. The Vite client proxies `/ws` to the game server on 
 - Drag, middle-drag or Q/E to rotate the camera. Use the arrow keys to tilt, scroll to zoom, and Home to reset.
 - 1–8 (or F1–F8) switch the side panel tabs. M opens the world map. H toggles HD mode. Enter opens chat. Hotkeys are ignored while you are typing in a text field; Escape leaves the field.
 
-Environment variables for the server: `GAME_SERVER_PORT` (default 7420), `DATABASE_PATH` (default `data/containment.sqlite`) and `CLIENT_DIST_PATH`. For the client dev server, `GAME_SERVER_URL` sets the proxy target.
+Environment variables for the server: `GAME_SERVER_PORT` (default 7420), `DATABASE_PATH` (default `data/containment.sqlite`), `CLIENT_DIST_PATH` and `DEV_ACCOUNTS` (see below). For the client dev server, `GAME_SERVER_URL` sets the proxy target.
+
+## Developer sandbox
+
+Listed accounts get a **Dev** button at the top of the screen (or press `` ` ``). It opens a sandbox: a separate copy of the city on the same server, where you can spawn items, people, creatures and objects and edit your skills. Real players never see it, and nothing in it is saved. A server restart wipes it.
+
+1. Register the account in the game first. A listed username cannot be registered, so nobody else can claim it.
+2. Start the server with the username listed, separated by commas for more than one:
+
+```bash
+DEV_ACCOUNTS=your_username npm run dev
+```
+
+Without `DEV_ACCOUNTS` the sandbox does not exist. [How it is kept apart](ARCHITECTURE.md#developer-sandbox)
 
 ## What exists today
 

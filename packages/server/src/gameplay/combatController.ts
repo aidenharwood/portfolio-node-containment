@@ -145,6 +145,14 @@ export class CombatController implements EncounterHost {
     player.sendVitals();
   }
 
+  dismiss(creature: Creature, level: LevelInstance): void {
+    this.encounters.reset(creature, level);
+    level.removeCreature(creature);
+    for (const player of level.players.values()) {
+      if (player.combatTargetId === creature.entityId) this.disengage(player);
+    }
+  }
+
   tick(tick: number): void {
     for (const level of this.world.instances()) {
       const watched = level.watchedChunks();

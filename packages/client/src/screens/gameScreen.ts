@@ -15,6 +15,7 @@ import {
   whisperPrefix,
 } from '@containment/shared';
 import type { AppNavigator } from '../app.ts';
+import type { DevTools } from '../dev/devTools.ts';
 import { ChatLog } from '../hud/chatLog.ts';
 import { CombatOverlay } from '../hud/combatOverlay.ts';
 import { ContextMenu } from '../hud/contextMenu.ts';
@@ -328,7 +329,19 @@ export function createGameScreen(app: AppNavigator): Screen {
     canvas.style.cursor = hover && hover.kind !== 'tile' ? 'pointer' : drag?.rotating ? 'grabbing' : 'default';
   };
 
+  let devTools: DevTools | null = null;
+  let unmounted = false;
+
+  const placeUnderPointer = (tools: DevTools) => {
+    const ground = pointer && renderer.pickAll(pointer.x, pointer.y).find((target) => target.kind === 'tile');
+    if (ground) tools.placeAt(ground.tile);
+  };
+
   const performPrimaryAction = () => {
+    if (devTools?.armed) {
+      placeUnderPointer(devTools);
+      return;
+    }
     refreshHover();
     clickOrigin = pointer ? { clientX: pointer.clientX, clientY: pointer.clientY } : null;
     actionsForTarget(hover, actionContext())[0]?.run();
@@ -446,7 +459,7 @@ export function createGameScreen(app: AppNavigator): Screen {
     const context = actionContext();
     const stacked = targets.flatMap((target) => actionsForTarget(target, context));
     const walk = stacked.findLast((action) => action.verb === 'Walk here');
-    const actions = [...stacked.filter((action) => action.verb !== 'Walk here'), ...(walk ? [walk] : [])];
+    const actions = [...stacked.filter((action) => action.verb !== 'Walk here'), ...(devTools?.actionsFor(targets) ?? []), ...(walk ? [walk] : [])];
     const touchContent = pointerIsTouch ? bubbleContentFor(targets.find((target) => target.kind !== 'tile') ?? null) : null;
     const touchDetails = touchContent ? bubbleMeta(touchContent) : null;
     bubble.hide();
@@ -472,6 +485,10 @@ export function createGameScreen(app: AppNavigator): Screen {
       && event.target instanceof Element
       && event.target.closest('button, [role="button"], input, textarea, select') !== null;
     if (activatesFocused) return;
+    if (devTools?.handleKey(event)) {
+      event.preventDefault();
+      return;
+    }
     if (event.key === 'Escape' && itemSourcesWindow.isOpen) {
       itemSourcesWindow.hide();
       return;
@@ -809,6 +826,14 @@ export function createGameScreen(app: AppNavigator): Screen {
   });
   for (const observed of [sidePanel.element, topRight, topLeft, chat.element, chatAbove, party.element, objectives.element, dialogue.element, shop.element, storage.element, market.element, questInfo.element, crafting.element, contractBoard.element, settings.element, skillGuideWindow.element, itemSourcesWindow.element]) panelObserver.observe(observed);
 
+  if (app.developer) {
+    void import('../dev/devTools.ts').then(({ createDevTools }) => {
+      if (unmounted) return;
+      devTools = createDevTools(connection, world);
+      element.append(devTools.element);
+    });
+  }
+
   requestAnimationFrame(() => {
     renderer.resize();
     if (world.zone) onZoneChanged();
@@ -819,6 +844,8 @@ export function createGameScreen(app: AppNavigator): Screen {
   return {
     element,
     unmount: () => {
+      unmounted = true;
+      devTools?.dispose();
       cancelAnimationFrame(frameHandle);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
