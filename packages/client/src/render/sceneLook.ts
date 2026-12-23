@@ -5,6 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { HdPass } from './hdPass.ts';
+import { programsLinked } from './linking.ts';
 import { assignLights, type LightAssignment } from './lightAssignment.ts';
 import { neonNow, setNeonMoves, setNeonTime } from '../lowpoly/neonBeat.ts';
 import { buildFieldLightGrid, clearFieldLights, FIELD_LIGHT_LIMIT, fieldLightFade, KEY_LIGHT_OFFSET, setFieldAmbientGlow, setFieldAtmosphere, setFieldHd, setFieldLights, setFieldMirrorMask, setFieldTime, type FieldLight } from './surface/fieldLights.ts';
@@ -268,6 +269,7 @@ export class SceneLook {
   private readonly finishLook = finishFor(0, 0);
   private readonly nightLook = nightLookFor(0);
   private readonly output = new OutputPass();
+  private readonly scenePass: RenderPass;
   private readonly hotCore = { value: 0 };
   private readonly healTexel = { value: new Vector2(1, 1) };
   private wantedSize: { readonly width: number; readonly height: number } | null = null;
@@ -304,13 +306,11 @@ export class SceneLook {
     this.keyLight.shadow.mapSize.set(2048, 2048);
     this.keyLight.shadow.normalBias = 0.02;
     this.fitShadow(SHADOW_REACH_MIN);
-    scene.fog = this.fog;
-    scene.background = this.background;
-    scene.add(this.hemisphere, this.keyLight, this.keyLight.target, this.sky.mesh);
 
     this.composer = new EffectComposer(this.renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
-    this.composer.addPass(new RenderPass(scene, camera));
-    this.hd.watch(camera);
+    this.scenePass = new RenderPass(scene, camera);
+    this.moveTo(scene, camera);
+    this.composer.addPass(this.scenePass);
     this.composer.addPass(this.hd);
     this.composer.addPass(this.bloom);
     Object.assign(this.output.uniforms, { hotCore: this.hotCore, healTexel: this.healTexel });
@@ -333,12 +333,25 @@ export class SceneLook {
     blend.blendDstAlpha = OneFactor;
   }
 
+  moveTo(scene: Scene, camera: Camera): void {
+    scene.fog = this.fog;
+    scene.background = this.background;
+    scene.add(this.hemisphere, this.keyLight, this.keyLight.target, this.sky.mesh);
+    this.scenePass.scene = scene;
+    this.scenePass.camera = camera;
+    this.hd.watch(camera);
+  }
+
   warm(root: Object3D, scene: Scene, camera: Camera): void {
     this.fitCanvas();
     const target = this.renderer.getRenderTarget();
     this.renderer.setRenderTarget(this.composer.renderTarget1);
     this.renderer.compile(root, camera, scene);
     this.renderer.setRenderTarget(target);
+  }
+
+  get shadersReady(): boolean {
+    return programsLinked(this.renderer);
   }
 
   resize(width: number, height: number): void {

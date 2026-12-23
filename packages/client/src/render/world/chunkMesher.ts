@@ -1,5 +1,5 @@
 import type { TileRect } from '@containment/shared';
-import { library } from '../../cache/library.ts';
+import { library, onceCacheOpen } from '../../cache/library.ts';
 import { unpackObjects, type ChunkObjects, type PackedObjects } from './chunkObjects.ts';
 import { OBJECT_LIBRARY } from './objectMeshes.ts';
 import { unpackStructure, type ChunkStructure, type PackedStructure } from './chunkStructure.ts';
@@ -79,48 +79,42 @@ export interface MesherWorker {
 }
 
 export class ChunkMesherPool {
-  private readonly idle: MesherWorker[] = [];
-  private readonly busy = new Map<MesherWorker, Pending>();
+  private readonly crew = new Map<MesherWorker, Pending[]>();
   private queue: Pending[] = [];
   private nextId = 0;
   private broken = false;
 
   private readonly spawn: () => MesherWorker;
+  private readonly depth: number;
   private readonly ready = new WeakSet<MesherWorker>();
   private timeouts = 0;
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
-  constructor(size: number, spawn: () => MesherWorker) {
+  constructor(size: number, spawn: () => MesherWorker, depth = 1) {
     this.spawn = spawn;
-    for (let index = 0; index < size; index++) this.idle.push(this.hire());
+    this.depth = depth;
+    for (let index = 0; index < size; index++) this.hire();
   }
 
-  private hire(): MesherWorker {
+  private hire(): void {
     const worker = this.spawn();
+    this.crew.set(worker, []);
     worker.onmessage = (event) => {
       const reply = event.data;
       if ('ready' in reply) {
         this.ready.add(worker);
-        const pending = this.busy.get(worker);
-        if (pending) this.watch(worker, pending);
+        this.watch(worker);
         return;
       }
       this.finish(worker, reply);
     };
     this.later(() => {
-      if (!this.broken && !this.ready.has(worker)) {
-        worker.terminate();
-        this.breakDown();
-        this.busy.delete(worker);
-      }
+      if (!this.broken && !this.ready.has(worker)) this.breakDown();
     }, BOOT_TIMEOUT_MS);
     worker.onerror = (event) => {
       event.preventDefault();
-      worker.terminate();
       this.breakDown();
-      this.busy.delete(worker);
     };
-    return worker;
   }
 
   private later(run: () => void, ms: number): void {
@@ -135,25 +129,30 @@ export class ChunkMesherPool {
     this.broken = true;
     for (const timer of this.timers) clearTimeout(timer);
     this.timers.clear();
-    for (const worker of this.idle) worker.terminate();
-    this.idle.length = 0;
-    for (const pending of [...this.queue, ...this.busy.values()]) pending.job.fail();
+    const given = [...this.crew.values()].flat();
+    for (const worker of this.crew.keys()) worker.terminate();
+    this.crew.clear();
+    for (const pending of [...this.queue, ...given]) pending.job.fail();
     this.queue = [];
   }
 
-  private watch(worker: MesherWorker, pending: Pending): void {
+  private watch(worker: MesherWorker): void {
+    const pending = this.crew.get(worker)?.[0];
+    if (!pending) return;
     this.later(() => {
-      if (this.broken || this.busy.get(worker) !== pending) return;
+      const given = this.crew.get(worker);
+      if (this.broken || given?.[0] !== pending) return;
       pending.job.cancelled = true;
       pending.job.fail();
-      this.busy.delete(worker);
+      this.crew.delete(worker);
       worker.terminate();
+      this.queue.push(...given.slice(1).filter(({ job }) => !job.cancelled));
       this.timeouts++;
       if (this.timeouts >= MAX_TIMEOUTS) {
         this.breakDown();
         return;
       }
-      this.idle.push(this.hire());
+      this.hire();
       this.pump();
     }, JOB_TIMEOUT_MS);
   }
@@ -163,7 +162,7 @@ export class ChunkMesherPool {
   }
 
   get working(): number {
-    return this.busy.size;
+    return [...this.crew.values()].filter((given) => given.length > 0).length;
   }
 
   request(levelId: string, region: TileRect, priority: () => number): StructureJob {
@@ -201,50 +200,60 @@ export class ChunkMesherPool {
     queueMicrotask(() => this.pump());
   }
 
+  private nextFree(): MesherWorker | null {
+    let free: MesherWorker | null = null;
+    let fewest = this.depth;
+    for (const [worker, given] of this.crew) {
+      if (given.length >= fewest) continue;
+      fewest = given.length;
+      free = worker;
+    }
+    return free;
+  }
+
+  private takeMostUrgent(): Pending | null {
+    let best = -1;
+    let bestScore = Infinity;
+    this.queue.forEach((pending, index) => {
+      const score = pending.priority();
+      if (best >= 0 && score >= bestScore) return;
+      bestScore = score;
+      best = index;
+    });
+    return best < 0 ? null : (this.queue.splice(best, 1)[0] ?? null);
+  }
+
   private pump(): void {
-    while (this.idle.length > 0 && this.queue.length > 0) {
-      let best = 0;
-      let bestScore = Infinity;
-      this.queue.forEach((pending, index) => {
-        const score = pending.priority();
-        if (score < bestScore) {
-          bestScore = score;
-          best = index;
-        }
-      });
-      const [pending] = this.queue.splice(best, 1);
-      const worker = this.idle.pop();
-      if (!pending || !worker) return;
-      this.busy.set(worker, pending);
+    for (let worker = this.nextFree(); worker; worker = this.nextFree()) {
+      const pending = this.takeMostUrgent();
+      if (!pending) return;
+      const given = this.crew.get(worker)!;
+      given.push(pending);
       pending.job.started = true;
       worker.postMessage(pending.make(pending.id));
-      if (this.ready.has(worker)) this.watch(worker, pending);
+      if (given.length === 1 && this.ready.has(worker)) this.watch(worker);
     }
   }
 
   private finish(worker: MesherWorker, reply: WorkerResult): void {
-    const pending = this.busy.get(worker);
-    this.busy.delete(worker);
-    this.idle.push(worker);
-    if (pending && pending.id === reply.id && !pending.job.cancelled) pending.settle(reply);
+    const given = this.crew.get(worker);
+    const at = given?.findIndex(({ id }) => id === reply.id) ?? -1;
+    if (!given || at < 0) return;
+    const [pending] = given.splice(at, 1);
+    if (pending && !pending.job.cancelled) pending.settle(reply);
+    if (at === 0) this.watch(worker);
     this.pump();
   }
 
   dispose(): void {
-    for (const timer of this.timers) clearTimeout(timer);
-    this.timers.clear();
-    for (const worker of [...this.idle, ...this.busy.keys()]) worker.terminate();
-    for (const pending of [...this.queue, ...this.busy.values()]) pending.job.fail();
-    this.idle.length = 0;
-    this.busy.clear();
-    this.queue = [];
-    this.broken = true;
+    this.breakDown();
   }
 }
 
 const JOB_TIMEOUT_MS = 20000;
 const MAX_TIMEOUTS = 3;
 const BOOT_TIMEOUT_MS = 60000;
+const JOBS_AHEAD = 4;
 let shared: ChunkMesherPool | null | undefined;
 
 export function chunkMesherPool(): ChunkMesherPool | null {
@@ -254,10 +263,14 @@ export function chunkMesherPool(): ChunkMesherPool | null {
     return shared;
   }
   const size = workerCountFor(navigator.hardwareConcurrency, isConstrained());
-  shared = new ChunkMesherPool(size, () => {
-    const worker = new Worker(new URL('./chunkWorker.ts', import.meta.url), { type: 'module' }) as MesherWorker;
-    worker.postMessage({ cache: library().archive.bytes });
-    return worker;
-  });
+  shared = new ChunkMesherPool(
+    size,
+    () => {
+      const worker = new Worker(new URL('./chunkWorker.ts', import.meta.url), { type: 'module' }) as MesherWorker;
+      onceCacheOpen(() => worker.postMessage({ cache: library().archive.bytes }));
+      return worker;
+    },
+    JOBS_AHEAD,
+  );
   return shared;
 }

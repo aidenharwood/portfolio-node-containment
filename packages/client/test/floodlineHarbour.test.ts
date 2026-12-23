@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TileLayout, TileRect } from '@containment/shared';
-import { LiquidSurface, STILLWATER_WATER } from '../src/render/world/liquidSurface.ts';
+import { LiquidSurface, OPEN_WATER_REACH, STILLWATER_WATER } from '../src/render/world/liquidSurface.ts';
 import { FloodlineHarbour } from '../src/render/world/floodlineHarbour.ts';
 import './support/cache.ts';
 
@@ -33,14 +33,14 @@ test('the offshore mesh meets the original shore and the neighbouring perimeter 
   const extended=water(first,true);
   const next=water({...first,y:32},true);
   for(const [vertex,d] of original) assert.equal(extended.get(vertex),d,vertex);
-  for (const x of [-96,-4,-1,0,1]) {
+  for (const x of [-OPEN_WATER_REACH,-4,-1,0,1]) {
     const key=x+',32';
     assert.ok(extended.has(key),key);
     assert.equal(extended.get(key),next.get(key),key);
   }
   assert.ok(!original.has('-1,0'));
   assert.ok(!extended.has('10,10'));
-  assert.ok(water({x:64,y:64,width:32,height:16}, true).has('192,176'));
+  assert.ok(water({x:64,y:64,width:32,height:16}, true).has(`${level.width + OPEN_WATER_REACH},${level.height + OPEN_WATER_REACH}`));
 });
 
 test('harbour launches stay in one continuous shipping lane outside the playable shore', () => {

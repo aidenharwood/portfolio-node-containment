@@ -108,9 +108,16 @@ export class Library {
 }
 
 let opened: Library | null = null;
+const waiting: (() => void)[] = [];
 
 export const openCache = (bytes: Uint8Array): void => {
   opened = new Library(new Archive(bytes));
+  for (const run of waiting.splice(0)) run();
+};
+
+export const onceCacheOpen = (run: () => void): void => {
+  if (opened) run();
+  else waiting.push(run);
 };
 
 export const cacheOpen = (): boolean => opened !== null;

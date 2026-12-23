@@ -1,11 +1,11 @@
 import { Color, Vector3, type IUniform } from 'three';
 
 export const MOOD_CAP = 0.6;
-const MOOD_DENSITY = 0.018;
+const MOOD_DENSITY = 0.011;
 const DAY_THINNING = 0.55;
 const FOCUS_LEAD = 4;
-const WINDOW_FROM = 16;
-export const WINDOW_EDGE = 56;
+const WINDOW_FROM = 40;
+export const WINDOW_EDGE = 128;
 const HORIZON_SHARE = 0.99;
 const WINDOW_LENGTH = (WINDOW_EDGE - WINDOW_FROM) / Math.sqrt(Math.log(1 / (1 - HORIZON_SHARE)));
 export const GLOW_SHARE = 0.35;

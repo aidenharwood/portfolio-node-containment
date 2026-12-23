@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chunkKey, chunkOf, type TileKindId, type TileLayout } from '@containment/shared';
+import { CHUNK_SIZE, chunkKey, chunkOf, type TileKindId, type TileLayout } from '@containment/shared';
 import { Mesh } from 'three';
 import { buildChunkPlaceholder, tileTint } from '../src/render/world/chunkPlaceholder.ts';
 import { chunkRegion } from '../src/render/world/chunkView.ts';
-import { LevelScene, streamReachFor } from '../src/render/world/levelScene.ts';
+import { WINDOW_EDGE } from '../src/render/sky/air.ts';
+import { buildBudgetFor, HIDDEN_BUDGET_MS, LevelScene, streamReachFor } from '../src/render/world/levelScene.ts';
 import { STEP_HEIGHT } from '../src/render/world/worldScale.ts';
 import { openField } from './support/fields.ts';
 import './support/cache.ts';
@@ -133,12 +134,68 @@ test('a scene that releases uploaded arrays rebuilds its chunks once the WebGL c
   });
 });
 
-test('constrained devices stream a small reach under a budget, whether or not they have workers', () => {
-  assert.deepEqual(streamReachFor(true, true), streamReachFor(false, true));
-  assert.ok((streamReachFor(true, true).keep ?? Infinity) < Infinity);
-  assert.ok(streamReachFor(true, true).build < streamReachFor(true, false).build);
-  assert.equal(streamReachFor(true, false).keep, undefined);
-  assert.equal(streamReachFor(false, false).keep, undefined);
+test('phones build less than desktops under a budget, and little memory or no workers builds least', () => {
+  const desktop = { workers: true, constrained: false, shortOnMemory: false };
+  const phone = { ...desktop, constrained: true };
+  const smallest = streamReachFor({ ...phone, shortOnMemory: true });
+  assert.deepEqual(streamReachFor({ ...phone, workers: false }), smallest);
+  assert.ok(smallest.build < streamReachFor(phone).build);
+  assert.ok(streamReachFor(phone).build < streamReachFor(desktop).build);
+  for (const reach of [smallest, streamReachFor(phone)]) assert.ok((reach.keep ?? Infinity) >= (2 * reach.build + 1) ** 2 && reach.keep !== undefined);
+  for (const reach of [streamReachFor(desktop), streamReachFor({ ...desktop, workers: false })]) assert.equal(reach.keep, undefined);
+});
+
+test('every device sees stand-ins out to where the haze closes', () => {
+  for (const workers of [true, false]) {
+    for (const constrained of [true, false]) {
+      for (const shortOnMemory of [true, false]) assert.ok((streamReachFor({ workers, constrained, shortOnMemory }).standIn ?? 0) * CHUNK_SIZE >= WINDOW_EDGE);
+    }
+  }
+});
+
+test('chunks past the build reach show stand-ins, which give way to the built chunk and come back when it is dropped', () => {
+  withFrames(() => {
+    const scene = new LevelScene(zone, { content });
+    const reach = { build: 0, retain: 0, standIn: 4 };
+    const [west, east] = [{ x: 16, y: 48 }, { x: 80, y: 48 }];
+    const chunks = 4 * 3;
+    scene.stream(west, Infinity, reach);
+    assert.deepEqual(scene.builtChunks, [chunkKey(chunkOf(west))]);
+    assert.equal(scene.placeholderChunks.length, chunks - 1);
+    assert.ok(!scene.placeholderChunks.includes(chunkKey(chunkOf(west))));
+    scene.stream(east, Infinity, reach);
+    assert.deepEqual(scene.builtChunks, [chunkKey(chunkOf(east))]);
+    assert.equal(scene.placeholderChunks.length, chunks - 1);
+    assert.ok(scene.placeholderChunks.includes(chunkKey(chunkOf(west))));
+    scene.dispose();
+    assert.deepEqual(scene.placeholderChunks, []);
+  });
+});
+
+test('a hidden scene spends its time on chunks, and only draws stand-ins once it is seen or its near chunks are built', () => {
+  withFrames(() => {
+    const scene = new LevelScene(zone, { content });
+    const reach = { build: 1, retain: 1, standIn: 4 };
+    const focus = { x: 48, y: 48 };
+    scene.root.visible = false;
+    scene.stream(focus, 0, reach);
+    assert.ok(scene.loading);
+    assert.deepEqual(scene.placeholderChunks, []);
+    scene.root.visible = true;
+    scene.stream(focus, 0, reach);
+    assert.ok(scene.placeholderChunks.length > 0);
+    scene.root.visible = false;
+    scene.stream(focus, Infinity, reach);
+    assert.equal(scene.loading, false);
+    assert.equal(scene.placeholderChunks.length, 4 * 3 - 3 * 3);
+    scene.dispose();
+  });
+});
+
+test('assembling chunks takes a share of a slow frame and a fixed slice of a fast one', () => {
+  assert.equal(buildBudgetFor(1 / 120), buildBudgetFor(1 / 240));
+  assert.ok(buildBudgetFor(0.05) > buildBudgetFor(1 / 60));
+  assert.equal(buildBudgetFor(10), HIDDEN_BUDGET_MS);
 });
 
 test('a placeholder tile sits at the height of the floor it stands in for', () => {

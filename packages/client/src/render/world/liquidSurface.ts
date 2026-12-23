@@ -6,7 +6,7 @@ import { STEP_HEIGHT } from './worldScale.ts';
 
 export const SHORE_REACH = 8;
 const DEEP_AT = 5;
-export const OPEN_WATER_REACH = 96;
+export const OPEN_WATER_REACH = 160;
 const LAP_DEPTH = 0.2;
 const CORNER_TILES = [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const;
 const AROUND = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] as const;

@@ -9,10 +9,12 @@ export interface DeviceTraits {
 const LOW_MEMORY_GB = 4;
 const MOBILE_AGENT = /iPhone|iPad|iPod|Android|Mobile/i;
 const MAX_WORKERS = 3;
-const CONSTRAINED_WORKERS = 1;
+const CONSTRAINED_WORKERS = 2;
+
+export const hasLittleMemory = ({ deviceMemory }: DeviceTraits): boolean => deviceMemory !== undefined && deviceMemory <= LOW_MEMORY_GB;
 
 export function isConstrainedDevice(traits: DeviceTraits): boolean {
-  if (traits.deviceMemory !== undefined && traits.deviceMemory <= LOW_MEMORY_GB) return true;
+  if (hasLittleMemory(traits)) return true;
   if (MOBILE_AGENT.test(traits.userAgent)) return true;
   if (/Macintosh/.test(traits.userAgent) && traits.maxTouchPoints > 1) return true;
   return traits.coarsePointer && !traits.finePointer;
@@ -38,12 +40,21 @@ function readTraits(): DeviceTraits | null {
 
 export const prefersStillness = (): boolean => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let constrained: boolean | undefined;
-
-export function isConstrained(): boolean {
-  if (constrained === undefined) {
-    const traits = readTraits();
-    constrained = traits !== null && isConstrainedDevice(traits);
-  }
-  return constrained;
+interface DeviceVerdict {
+  readonly constrained: boolean;
+  readonly shortOnMemory: boolean;
 }
+
+let verdict: DeviceVerdict | undefined;
+
+function judged(): DeviceVerdict {
+  if (!verdict) {
+    const traits = readTraits();
+    verdict = { constrained: traits !== null && isConstrainedDevice(traits), shortOnMemory: traits !== null && hasLittleMemory(traits) };
+  }
+  return verdict;
+}
+
+export const isConstrained = (): boolean => judged().constrained;
+
+export const isShortOnMemory = (): boolean => judged().shortOnMemory;

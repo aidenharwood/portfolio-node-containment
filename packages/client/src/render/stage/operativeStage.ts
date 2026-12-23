@@ -1,6 +1,6 @@
 import { GAME_CONTENT, storeyIndexOf, streetLevelOf, type CharacterAppearance, type ItemId, type TilePoint, type WorldLocation } from '@containment/shared';
 import { FIXED_COLOUR, GEAR_COLOUR } from '../../lowpoly/gearColours.ts';
-import { Group, PerspectiveCamera, Scene, Vector3 } from 'three';
+import { Group, Mesh, PerspectiveCamera, Scene, Vector3, type Object3D } from 'three';
 import { library } from '../../cache/library.ts';
 import { colourOf } from '../../lowpoly/colour.ts';
 import { recolour } from '../../lowpoly/model.ts';
@@ -16,7 +16,8 @@ import { setFieldSkyMask } from '../surface/fieldLights.ts';
 import { createBlendedAmbience, sampleAmbience } from '../world/ambienceBlend.ts';
 import { buildEnclosingRock, cutRockAlong, isEnclosedLevel, type EnclosingRock } from '../world/enclosingRock.ts';
 import { groundAt } from '../world/ground.ts';
-import { LevelScene, type LightSource } from '../world/levelScene.ts';
+import { buildBudgetFor, HIDDEN_BUDGET_MS, LevelScene, type LightSource } from '../world/levelScene.ts';
+import { createShaderWarmup } from '../world/shaderWarmup.ts';
 import { SkyMask } from '../world/skyMask.ts';
 import { WeatherLayer } from '../world/weatherLayer.ts';
 import { frameSubject, type FreeArea, type StageShot } from './framing.ts';
@@ -26,6 +27,12 @@ export interface StageSubject {
   readonly appearance: CharacterAppearance;
   readonly gear: readonly ItemId[];
   readonly location: WorldLocation;
+}
+
+export interface StageHandover {
+  readonly canvas: HTMLCanvasElement;
+  readonly look: SceneLook;
+  readonly scenes: readonly LevelScene[];
 }
 
 interface Placing {
@@ -72,6 +79,12 @@ const STAGE_LIGHTS = [
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+function freeGeometry(root: Object3D): void {
+  root.traverse((child) => {
+    if (child instanceof Mesh) child.geometry.dispose();
+  });
+}
+
 const buildPad = (): Group =>
   plainModel(recolour(library().piece(PIECE.pedestal), new Map([[GEAR_COLOUR.glow, colourOf(PAD_LIGHT)], [FIXED_COLOUR.signal, colourOf(PAD_REAR)]])), { castShadow: false, receiveShadow: true });
 
@@ -97,6 +110,7 @@ export class OperativeStage {
   private readonly feet = new Vector3();
   private readonly focus = new Vector3();
   private readonly resizeObserver = new ResizeObserver(() => this.resize());
+  private readonly listening = new AbortController();
   private readonly stopSettings: () => void;
   private settings: GameSettings = gameSettings.current;
   private rig: CharacterRig | null = null;
@@ -123,7 +137,8 @@ export class OperativeStage {
     this.stopSettings = gameSettings.subscribe((settings) => this.applySettings(settings));
     this.resizeObserver.observe(this.element);
     this.listenForTurning();
-    window.addEventListener('pointermove', this.onPointer);
+    window.addEventListener('pointermove', this.onPointer, { signal: this.listening.signal });
+    this.look.warm(createShaderWarmup(), this.scene, this.camera);
     this.frame = requestAnimationFrame(this.tick);
   }
 
@@ -164,14 +179,29 @@ export class OperativeStage {
   }
 
   dispose(): void {
-    cancelAnimationFrame(this.frame);
-    window.removeEventListener('pointermove', this.onPointer);
-    this.resizeObserver.disconnect();
-    this.stopSettings();
+    this.close();
     this.strike();
-    this.rig?.dispose();
     this.look.dispose();
     this.look.renderer.forceContextLoss();
+  }
+
+  handOver(): StageHandover {
+    const { canvas, look, placing } = this;
+    this.close();
+    for (const own of [this.pad, this.weather.root]) freeGeometry(own);
+    this.skyMask.texture.dispose();
+    placing?.rock?.dispose();
+    this.placing = null;
+    canvas.removeAttribute('aria-hidden');
+    return { canvas, look, scenes: placing ? scenesOf(placing) : [] };
+  }
+
+  private close(): void {
+    cancelAnimationFrame(this.frame);
+    this.listening.abort();
+    this.resizeObserver.disconnect();
+    this.stopSettings();
+    this.rig?.dispose();
     this.element.remove();
   }
 
@@ -188,7 +218,7 @@ export class OperativeStage {
     this.feet.set(tile.x, groundAt(zone.layout, tile.x, tile.y), tile.y);
     for (const scene of scenesOf(this.placing!)) {
       scene.root.visible = false;
-      scene.stream(tile);
+      scene.stream(tile, HIDDEN_BUDGET_MS);
     }
     sampleAmbience(definition, tile, this.ambience);
     this.look.applyAmbience(this.ambience);
@@ -242,21 +272,22 @@ export class OperativeStage {
 
   private listenForTurning(): void {
     let lastX: number | null = null;
+    const { signal } = this.listening;
     this.canvas.addEventListener('pointerdown', (event) => {
       lastX = event.clientX;
       this.canvas.setPointerCapture(event.pointerId);
-    });
+    }, { signal });
     this.canvas.addEventListener('pointermove', (event) => {
       if (lastX === null) return;
       this.turnTo += (event.clientX - lastX) * DRAG_SENSITIVITY;
       this.turned = this.turnTo;
       lastX = event.clientX;
-    });
+    }, { signal });
     const release = (): void => {
       lastX = null;
     };
-    this.canvas.addEventListener('pointerup', release);
-    this.canvas.addEventListener('pointercancel', release);
+    this.canvas.addEventListener('pointerup', release, { signal });
+    this.canvas.addEventListener('pointercancel', release, { signal });
   }
 
   private moveCamera(delta: number, snap: boolean): void {
@@ -324,12 +355,13 @@ export class OperativeStage {
     const { camera, feet, focus, look } = this;
     const { zone, rock } = placing;
     const scenes = scenesOf(placing);
-    for (const scene of scenes) scene.stream(tile);
-    if (!this.revealed && scenes.every((scene) => !scene.loading)) {
+    for (const scene of scenes) scene.stream(tile, this.revealed ? buildBudgetFor(delta) : HIDDEN_BUDGET_MS);
+    if (!this.revealed && look.shadersReady && scenes.every((scene) => !scene.loading)) {
       this.revealed = true;
       for (const scene of scenes) scene.root.visible = true;
       this.element.classList.add('arrived');
     }
+    if (!look.shadersReady) return;
     this.moveCamera(delta, false);
     this.aimCamera(time);
     this.lightSubject();
