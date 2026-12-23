@@ -19,8 +19,8 @@ const SHEEN = 0.35;
 const SHINE_LIMIT = 0.9;
 const FLOOR_MIRROR = 0.1;
 const COLOURED_FLOOR_MIRROR = 0.35;
-const WET_MIRROR = 0.5;
-const DRY_PUDDLE_MIRROR = 0.6;
+const WET_MIRROR = 0.8;
+const SOAK_SHARE = { least: 0.08, damp: 0.26 } as const;
 const GLOSS_MIRROR = 0.25;
 export const MIRROR_LIMIT = 0.9;
 const FLAT = { from: 0.9, to: 0.98 } as const;
@@ -46,7 +46,10 @@ export const grainFadeOf = (cellsPerPixel: number): readonly [number, number] =>
   1 - MathUtils.smoothstep(cellsPerPixel, GRAIN_FADE.from / GRAIN_OCTAVE, GRAIN_FADE.to / GRAIN_OCTAVE),
 ];
 
-export const soakedOf = (wetness: number, skyExposure: number, puddle: number): number => wetness * skyExposure * (DRY_PUDDLE_MIRROR + (1 - DRY_PUDDLE_MIRROR) * puddle);
+export function soakedOf(wetness: number, skyExposure: number, damp: number, puddle: number): number {
+  const ground = SOAK_SHARE.least + (SOAK_SHARE.damp - SOAK_SHARE.least) * damp;
+  return wetness * skyExposure * (ground + (1 - ground) * puddle);
+}
 
 export function mirrorOf(upward: number, red: number, green: number, blue: number, soaked: number): number {
   const { neutral, gloss } = surfaceFinishOf(red, green, blue);
@@ -144,7 +147,7 @@ export const HD_SURFACE_SHINE = `if ( fieldHd > 0.0 ) {
 	reflectedLight.directDiffuse += min( fieldShine, vec3( ${SHINE_LIMIT.toFixed(2)} ) );
 	reflectedLight.directSpecular = vec3( 0.0 );
 	float fieldFloor = smoothstep( ${FLAT.from.toFixed(2)}, ${FLAT.to.toFixed(2)}, vFieldNormal.y );
-	float fieldSoaked = fieldWetness * fieldGroundHere.x * mix( ${DRY_PUDDLE_MIRROR.toFixed(2)}, 1.0, fieldPuddle );
+	float fieldSoaked = fieldWetness * fieldGroundHere.x * mix( mix( ${SOAK_SHARE.least.toFixed(2)}, ${SOAK_SHARE.damp.toFixed(2)}, fieldDamp ), 1.0, fieldPuddle );
 	fieldReflectivity = min( fieldFloor * ( ${FLOOR_MIRROR.toFixed(3)} * mix( ${COLOURED_FLOOR_MIRROR.toFixed(2)}, 1.0, fieldNeutral ) + fieldGloss * ${GLOSS_MIRROR.toFixed(2)} + ${WET_MIRROR.toFixed(2)} * fieldSoaked ), ${MIRROR_LIMIT.toFixed(2)} );
 }`;
 
@@ -156,6 +159,7 @@ const FLOOR_MASK = `float fieldClear = 1.0 - fieldMist;
 	gl_FragColor.a = 1.0 - fieldReflectivity * fieldClear;`;
 
 export const ACTOR_MASK = 2;
+export const WATER_MIRROR = 0.92;
 
 export const hdSurfaceMask = (actor: boolean): string => `#ifdef OPAQUE
 if ( fieldHd > 0.0 && fieldMirrorMask > 0.0 ) {

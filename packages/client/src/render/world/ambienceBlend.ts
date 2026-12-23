@@ -17,6 +17,10 @@ const noWeather = (): Record<WeatherKind, number> => Object.fromEntries(WEATHER_
 export const AMBIENCE_BLEND_RADIUS = 3;
 export const createBlendedAmbience = (): BlendedAmbience => ({ darkness: 0.5, daylight: 0, haze: 1, exposure: 0, tint: new Color(), fog: new Color(), sky: new Color(), weather: noWeather() });
 
+const DRIZZLE_WETNESS = 0.6;
+
+export const wetnessOf = ({ weather }: Pick<BlendedAmbience, 'weather'>): number => weather.rain + DRIZZLE_WETNESS * weather.drizzle;
+
 export function sampleAmbience(level: ResolvedLevel, centre: TilePoint, into: BlendedAmbience = createBlendedAmbience()): BlendedAmbience {
   let samples = 0;
   let darkness = 0;

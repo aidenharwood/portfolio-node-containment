@@ -1,6 +1,8 @@
 import { Color, DataTexture, MathUtils, NearestFilter, RGBAFormat, ShaderChunk, UnsignedByteType, Vector2, Vector3, Vector4, type Material, type Matrix4, type Texture } from 'three';
 import { receiveAir } from '../sky/air.ts';
 import { STEP_HEIGHT } from '../world/worldScale.ts';
+import { HOLD_LEVELS, PUDDLE_FIELD, puddleMap } from './puddles.ts';
+import { RAIN_RINGS } from './rainRings.ts';
 import { BROKEN_PIXEL } from './soundPixels.ts';
 import { HD_LAMBERT_DIRECT, HD_SURFACE_DECLARATIONS, HD_SURFACE_SHINE, HD_SURFACE_VERTEX, HD_SURFACE_VERTEX_DECLARATIONS, hdSurfaceDetail, hdSurfaceMask } from './hdSurface.ts';
 
@@ -29,38 +31,30 @@ const FOG_SCALE_Y = 0.7;
 const FOG_WIND_X = 0.16;
 const FOG_WIND_Z = 0.09;
 const PUDDLE_RISE = 0.08;
-const WET_DARKEN = 0.15;
-const PUDDLE_DARKEN = 0.2;
+const LEVEL = { from: 0.985, to: 0.997 } as const;
+const BRINK = 0.012;
+const POOL_DEEP = 0.16;
+const MENISCUS = { at: 0.02, reach: 0.05, tilt: 0.06 } as const;
+const WET_DARKEN = 0.1;
+const DAMP_DARKEN = 0.22;
+const PUDDLE_DARKEN = 0.5;
+const SOAK_INDIRECT = 0.85;
+const RIM_GLINT = { width: 0.035, strength: 0.22, scatter: 0.05 } as const;
+const POOL_GLOSS = { across: 160, along: 10, share: 0.035 } as const;
+const DRY_STREAK = 0.1;
+const DAMP_STREAK = 0.34;
+const PUDDLE_STREAK = 0.85;
+const PUDDLE_SKY = { least: 0.26, most: 0.64, gain: 1.6, scatter: 0.007, cloud: 0.9 } as const;
 const STREAK_ACROSS = 1950;
 const STREAK_ALONG = 24;
 const STREAK_LIMIT = 8;
 const STREAK_WEIGHT = 0.09;
 const MIRROR_STREAK_WEIGHT = 0.04;
+const HD_STREAK_GAIN = 1.6;
 const HORIZON_SHEEN = 0.4;
 const MIST_SCATTER = 0.03;
-const RAIN_RING = { scale: 1.4, rate: 0.95, reach: 0.44, width: 0.12, tilt: 0.2, fade: 0.045 } as const;
 const RIM = { power: 2.6, scatter: 0.055, tint: 0.45 } as const;
 const SHADOW_RIM = 0.09;
-
-const RAIN_RINGS = `vec2 fieldRainRing( vec2 at, float time ) {
-	vec2 cell = floor( at );
-	float seed = fieldHash( cell );
-	float beat = time * ${RAIN_RING.rate.toFixed(2)} + seed * 7.0;
-	float life = fract( beat );
-	float strike = floor( beat );
-	vec2 centre = 0.3 + 0.4 * vec2( fieldHash( cell + strike + 3.7 ), fieldHash( cell - strike + 9.1 ) );
-	vec2 away = fract( at ) - centre;
-	float radius = length( away );
-	float front = radius - life * ${RAIN_RING.reach.toFixed(2)};
-	float wave = sin( front * 34.0 ) * ( 1.0 - smoothstep( 0.0, ${RAIN_RING.width.toFixed(3)}, abs( front ) ) );
-	return away / max( radius, 1e-3 ) * wave * ( 1.0 - life ) * ( 1.0 - life );
-}
-vec3 fieldRainTilt( vec2 at, float amount, float grain ) {
-	float shown = amount * ( 1.0 - smoothstep( ${(RAIN_RING.fade / 2).toFixed(3)}, ${RAIN_RING.fade.toFixed(3)}, grain ) );
-	if ( shown <= 0.0 ) return vec3( 0.0 );
-	vec2 tilt = fieldRainRing( at * ${RAIN_RING.scale.toFixed(2)}, fieldTime ) + fieldRainRing( at.yx * ${(RAIN_RING.scale * 1.31).toFixed(3)} + 5.3, fieldTime * 1.17 ).yx;
-	return mat3( viewMatrix ) * vec3( tilt.x, 0.0, tilt.y ) * ( shown * ${RAIN_RING.tilt.toFixed(2)} );
-}`;
 
 const SHADOW_FADED = ShaderChunk.shadowmap_pars_fragment.replace('return mix( 1.0, shadow, shadowIntensity );', `vec2 shadowRim = min( shadowCoord.xy, 1.0 - shadowCoord.xy );
 		return mix( 1.0, shadow, shadowIntensity * smoothstep( 0.0, ${SHADOW_RIM.toFixed(2)}, min( shadowRim.x, shadowRim.y ) ) );`);
@@ -102,6 +96,7 @@ const uniforms = {
   fieldWetness: { value: 0 },
   fieldSkyMask: { value: null as Texture | null },
   fieldSkyOrigin: { value: new Vector2() },
+  fieldPuddleMap: { value: null as Texture | null },
   fieldHd: { value: 0 },
   fieldMirrorMask: { value: 0 },
   fieldAmbientGlow: { value: new Color(0.2, 0.2, 0.2) },
@@ -115,6 +110,8 @@ export const fieldGlowUniforms = {
   fieldLightGridEnabled: uniforms.fieldLightGridEnabled,
   fieldAmbientGlow: uniforms.fieldAmbientGlow,
 };
+
+export const fieldWaterUniforms = { fieldTime: uniforms.fieldTime, fieldWetness: uniforms.fieldWetness, fieldHd: uniforms.fieldHd, fieldMirrorMask: uniforms.fieldMirrorMask, fieldGroundFog: uniforms.fieldGroundFog };
 
 export const FIELD_GLOW_VERTEX = `uniform vec4 fieldLightPositions[ ${FIELD_LIGHT_LIMIT} ];
 uniform vec3 fieldLightColors[ ${FIELD_LIGHT_LIMIT} ];
@@ -159,6 +156,7 @@ export function setFieldAtmosphere(atmosphere: FieldAtmosphere): void {
   uniforms.fieldGroundFog.value = atmosphere.groundFog;
   uniforms.fieldMistColor.value.copy(atmosphere.mistColor);
   uniforms.fieldWetness.value = atmosphere.wetness;
+  if (atmosphere.wetness > 0) uniforms.fieldPuddleMap.value = puddleMap();
 }
 
 export function setFieldTime(time: number): void {
@@ -236,10 +234,67 @@ export function clearFieldLights(): void {
   uniforms.fieldLightGridEnabled.value = 0;
 }
 
+const ALONG = 'vec3 fieldAlong = normalize( geometryViewDir - fieldLevel * dot( geometryViewDir, fieldLevel ) + vec3( 1e-4 ) );';
+
+const LYING_WATER = `vec3 fieldLevel = normalize( mat3( viewMatrix ) * vFieldNormal );
+${ALONG}
+float fieldRimGlint = 0.0;
+vec4 fieldSpan = vec4( dFdx( vFieldWorld.xz ), dFdy( vFieldWorld.xz ) );
+float fieldPuddle = 0.0;
+float fieldDamp = 0.0;
+float fieldPoolDepth = 0.0;
+vec3 fieldWetNormal = geometryNormal;
+if ( fieldWetness > 0.0 && vFieldNormal.y > 0.9 && fieldGroundHere.x > 0.0 ) {
+	vec2 fieldPooled = fieldPool( vFieldWorld.xz, fieldGroundHere.zw, fieldWetness, fieldSpan );
+	float fieldLies = step( abs( vFieldWorld.y - fieldGroundHere.y ), ${PUDDLE_RISE.toFixed(2)} ) * smoothstep( ${LEVEL.from.toFixed(3)}, ${LEVEL.to.toFixed(3)}, vFieldNormal.y );
+	float fieldBrink = max( ${BRINK.toFixed(3)}, fieldGrainSpan * 0.5 );
+	fieldPuddle = smoothstep( - fieldBrink, fieldBrink, fieldPooled.x ) * fieldLies;
+	fieldDamp = max( fieldPooled.y, fieldPuddle );
+	fieldPoolDepth = smoothstep( 0.0, ${POOL_DEEP.toFixed(2)}, fieldPooled.x ) * fieldLies;
+	fieldWetNormal = normalize( fieldLevel + fieldAlong * ( fieldNoise( vFieldWorld.xz * 9.0 ) - 0.5 ) * 0.2 * ( 1.0 - fieldPuddle ) );
+	if ( fieldPuddle > 0.02 ) {
+		fieldRimGlint = ( 1.0 - smoothstep( 0.0, max( ${RIM_GLINT.width.toFixed(3)}, fieldBrink * 2.0 ), abs( fieldPooled.x - ${(RIM_GLINT.width / 2).toFixed(3)} ) ) ) * fieldPuddle;
+		vec2 fieldBank = fieldPoolSlope( vFieldWorld.xz );
+		fieldRimGlint *= smoothstep( 0.1, 1.0, dot( normalize( fieldBank + vec2( 1e-4 ) ), normalize( cameraPosition.xz - vFieldWorld.xz + vec2( 1e-4 ) ) ) ) * smoothstep( 0.35, 0.7, fieldNoise( vFieldWorld.xz * 2.3 ) );
+		vec2 fieldRings = fieldRainSlope( vFieldWorld.xz, min( fieldWetness, 1.0 ), fieldGrainSpan ) * mix( 0.45, 1.0, fieldPoolDepth );
+		float fieldRim = fieldHd * ( 1.0 - smoothstep( 0.0, ${MENISCUS.reach.toFixed(3)}, abs( fieldPooled.x - ${MENISCUS.at.toFixed(3)} ) ) );
+		if ( fieldRim > 0.0 ) fieldRings -= fieldBank * fieldRim * ${MENISCUS.tilt.toFixed(3)};
+		fieldWetNormal = normalize( fieldWetNormal + mat3( viewMatrix ) * vec3( fieldRings.x, 0.0, fieldRings.y ) * fieldPuddle );
+	}
+}`;
+
+const OPEN_WATER = `vec3 fieldLevel = geometryNormal;
+${ALONG}
+vec3 fieldWetNormal = normalize( geometryNormal + fieldAlong * ( fieldNoise( vFieldWorld.xz * 9.0 ) - 0.5 ) * mix( 0.16, 0.05, fieldHd ) );`;
+
+const LYING_SHINE = `if ( fieldWetness > 0.0 && vFieldNormal.y > 0.9 ) {
+	float fieldWet = fieldWetness * fieldGroundHere.x;
+	float fieldSoak = fieldWet * ( ${WET_DARKEN.toFixed(3)} + ${DAMP_DARKEN.toFixed(3)} * fieldDamp + ${PUDDLE_DARKEN.toFixed(3)} * fieldPoolDepth );
+	float fieldSettled = mix( 1.0, fieldShoulder( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ), min( fieldWet, 1.0 ) );
+	reflectedLight.directDiffuse *= fieldSettled * ( 1.0 - min( fieldSoak, 0.8 ) );
+	reflectedLight.indirectDiffuse *= fieldSettled * ( 1.0 - min( fieldSoak, 0.8 ) * ${SOAK_INDIRECT.toFixed(2)} );
+	float fieldShown = fieldWet * mix( mix( ${DRY_STREAK.toFixed(3)}, ${DAMP_STREAK.toFixed(3)}, fieldDamp ), ${PUDDLE_STREAK.toFixed(3)}, fieldPuddle );
+	reflectedLight.directDiffuse += min( fieldSheen, vec3( 6.0 ) ) * 0.035 * fieldWet * mix( 0.05 + 0.17 * fieldDamp, 1.0, fieldPuddle );
+	reflectedLight.directDiffuse += min( fieldStreak, vec3( ${STREAK_LIMIT.toFixed(1)} ) ) * ${STREAK_WEIGHT.toFixed(3)} * fieldShown;
+#ifdef USE_FOG
+	float fieldFacing = 1.0 - clamp( dot( fieldWetNormal, geometryViewDir ), 0.0, 1.0 );
+	float fieldFresnel = fieldWet * mix( pow( fieldFacing, 3.0 ) * ${HORIZON_SHEEN.toFixed(3)} * ( 0.3 + 0.7 * fieldDamp ), ${PUDDLE_SKY.least.toFixed(3)} + ${PUDDLE_SKY.most.toFixed(3)} * pow( fieldFacing, 2.5 ), fieldPuddle );
+	vec3 fieldMirrored = reflect( normalize( vFieldWorld - cameraPosition ), normalize( vec3( 0.0, 1.0, 0.0 ) + ( fieldWetNormal * mat3( viewMatrix ) - vFieldNormal ) ) );
+	float fieldCloud = 1.0 - ${(PUDDLE_SKY.cloud / 2).toFixed(2)} * fieldPuddle + ${PUDDLE_SKY.cloud.toFixed(2)} * fieldPuddle * fieldNoise( fieldMirrored.xz * 4.0 / max( fieldMirrored.y, 0.25 ) + vFieldWorld.xz * 0.12 );
+	vec3 fieldOverhead = ( fogColor * mix( 1.0, ${PUDDLE_SKY.gain.toFixed(2)}, fieldPuddle ) + min( fieldScatter * ${PUDDLE_SKY.scatter.toFixed(3)}, vec3( 0.2 ) ) * fieldPuddle ) * fieldCloud;
+	reflectedLight.directDiffuse += ( fieldOverhead - reflectedLight.directDiffuse - reflectedLight.indirectDiffuse ) * min( fieldFresnel, 0.9 );
+	reflectedLight.directDiffuse += ( fogColor + min( fieldScatter * ${RIM_GLINT.scatter.toFixed(3)}, vec3( 0.7 ) ) ) * fieldRimGlint * fieldWet * ${RIM_GLINT.strength.toFixed(2)};
+#endif
+}`;
+
+const WATER_LIES: Readonly<Record<FieldSurface, string>> = { ground: LYING_WATER, mirror: OPEN_WATER };
+const GLOSS: Readonly<Record<FieldSurface, string>> = { ground: `fieldLobe += fieldPuddle * ${POOL_GLOSS.share.toFixed(3)} * exp( - ${POOL_GLOSS.across.toFixed(1)} * fieldAcrossOffset * fieldAcrossOffset - ${POOL_GLOSS.along.toFixed(1)} * fieldAlongOffset * fieldAlongOffset );`, mirror: '' };
+const WET_SHINE: Readonly<Record<FieldSurface, string>> = { ground: LYING_SHINE, mirror: '' };
+
 export function receiveFieldLights<T extends Material>(material: T, actorFill = 0, surface: FieldSurface = 'ground'): T {
   const wetGate = surface === 'ground' ? 'fieldWetness > 0.0 && vFieldNormal.y > 0.9' : 'false';
   const streakGate = surface === 'mirror' ? 'vFieldNormal.y > 0.9' : wetGate;
-  const mirror = surface === 'mirror' ? `reflectedLight.directDiffuse += min( fieldStreak, vec3( ${STREAK_LIMIT.toFixed(1)} ) ) * ${MIRROR_STREAK_WEIGHT.toFixed(3)};` : '';
+  const mirror = surface === 'mirror' ? `reflectedLight.directDiffuse += min( fieldStreak, vec3( ${STREAK_LIMIT.toFixed(1)} ) ) * ${MIRROR_STREAK_WEIGHT.toFixed(3)} * mix( 1.0, ${HD_STREAK_GAIN.toFixed(2)}, fieldHd );` : '';
   const fill = actorFill > 0 ? `reflectedLight.indirectDiffuse += diffuseColor.rgb * ${actorFill.toFixed(3)} * ( 0.4 + 0.6 * max( dot( geometryNormal, geometryViewDir ), 0.0 ) );
 reflectedLight.directDiffuse += min( fieldScatter * ${RIM.scatter.toFixed(3)}, vec3( 0.6 ) ) * mix( vec3( 0.3 ), diffuseColor.rgb, ${RIM.tint.toFixed(2)} ) * pow( 1.0 - clamp( dot( geometryNormal, geometryViewDir ), 0.0, 1.0 ), ${RIM.power.toFixed(1)} );` : '';
   const detailed = surface === 'ground';
@@ -315,12 +370,19 @@ float fieldFogDensity( vec3 p, float detail ) {
 	float billow = smoothstep( 0.4, 0.78, body * 0.68 + curl * 0.32 );
 	return exp( - ${FOG_FALLOFF.toFixed(3)} * max( p.y, 0.0 ) ) * ( 0.04 + 1.6 * billow * billow );
 }
+float fieldShoulder( vec3 radiance ) {
+	float peak = max( max( radiance.r, radiance.g ), radiance.b );
+	if ( peak <= ${LIT_KNEE.toFixed(3)} ) return 1.0;
+	float range = ${(LIT_CEILING - LIT_KNEE).toFixed(3)};
+	return ( ${LIT_KNEE.toFixed(3)} + range * ( 1.0 - exp( - ( peak - ${LIT_KNEE.toFixed(3)} ) / range ) ) ) / peak;
+}
 ${RAIN_RINGS}
-vec2 fieldGround( vec2 xz ) {
+${PUDDLE_FIELD}
+vec4 fieldGround( vec2 xz ) {
 	ivec2 texel = ivec2( floor( xz + 0.5 ) - fieldSkyOrigin );
-	if ( texel.x < 0 || texel.y < 0 || texel.x >= ${SKY_MASK_TEXELS} || texel.y >= ${SKY_MASK_TEXELS} ) return vec2( 0.0, -1e4 );
-	vec2 ground = texelFetch( fieldSkyMask, texel, 0 ).rg;
-	return vec2( ground.r, ground.g * ${(255 * STEP_HEIGHT).toFixed(2)} );
+	if ( texel.x < 0 || texel.y < 0 || texel.x >= ${SKY_MASK_TEXELS} || texel.y >= ${SKY_MASK_TEXELS} ) return vec4( 0.0, -1e4, 0.0, 0.0 );
+	vec4 ground = texelFetch( fieldSkyMask, texel, 0 );
+	return vec4( ground.r, ground.g * ${(255 * STEP_HEIGHT).toFixed(2)}, min( ground.b * ${(255 / HOLD_LEVELS).toFixed(4)}, 1.0 ), ground.a );
 }
 ${detailed ? HD_SURFACE_DECLARATIONS : ''}`,
       )
@@ -330,15 +392,11 @@ ${detailed ? HD_SURFACE_DECLARATIONS : ''}`,
 vec3 fieldScatter = vec3( 0.0 );
 vec3 fieldSheen = vec3( 0.0 );
 vec3 fieldStreak = vec3( 0.0 );
-vec2 fieldGroundHere = fieldGround( vFieldWorld.xz );
-vec3 fieldAlong = normalize( geometryViewDir - geometryNormal * dot( geometryViewDir, geometryNormal ) + vec3( 1e-4 ) );
-float fieldPuddle = step( vFieldWorld.y, fieldGroundHere.y + ${PUDDLE_RISE.toFixed(2)} ) * smoothstep( 0.45, 0.75, fieldNoise( vFieldWorld.xz * 0.9 ) );
-vec3 fieldWetBase = ${detailed ? 'fieldHd > 0.0 ? normalize( mix( geometryNormal, normalize( mat3( viewMatrix ) * vFieldNormal ), max( fieldPuddle, fieldCavity ) ) ) : geometryNormal' : 'geometryNormal'};
-vec3 fieldWetNormal = normalize( fieldWetBase + fieldAlong * ( fieldNoise( vFieldWorld.xz * 9.0 ) - 0.5 ) * mix( 0.2, 0.05, fieldPuddle ) );
+vec4 fieldGroundHere = fieldGround( vFieldWorld.xz );
 float fieldGrainSpan = length( fwidth( vFieldWorld.xz ) );
-if ( ${wetGate} && fieldPuddle > 0.02 ) fieldWetNormal = normalize( fieldWetNormal + fieldRainTilt( vFieldWorld.xz, fieldPuddle * min( fieldWetness, 1.0 ) * fieldGroundHere.x, fieldGrainSpan ) );
+${WATER_LIES[surface]}
 vec3 fieldEyeRay = normalize( geometryPosition );
-vec3 fieldStreakAcross = normalize( cross( geometryNormal, fieldEyeRay ) + vec3( 1e-5 ) );
+vec3 fieldStreakAcross = normalize( cross( fieldLevel, fieldEyeRay ) + vec3( 1e-5 ) );
 vec3 fieldStreakAlong = cross( fieldEyeRay, fieldStreakAcross );
 ivec2 fieldCell = ivec2( floor( ( vFieldWorld.xz - fieldLightGridOrigin ) / FIELD_GRID_CELL ) );
 if ( fieldLightGridEnabled == 1 && fieldCell.x >= 0 && fieldCell.y >= 0 && fieldCell.x < FIELD_GRID_CELLS && fieldCell.y < FIELD_GRID_CELLS ) {
@@ -369,7 +427,9 @@ if ( fieldLightGridEnabled == 1 && fieldCell.x >= 0 && fieldCell.y >= 0 && field
 				vec3 fieldMirror = normalize( fieldLight.xyz - 2.0 * fieldHeight * fieldWetNormal ) - fieldEyeRay;
 				float fieldAcrossOffset = dot( fieldMirror, fieldStreakAcross );
 				float fieldAlongOffset = dot( fieldMirror, fieldStreakAlong );
-				fieldStreak += fieldLightColors[ fieldIndex ] * ( 1.0 - fieldRatio ) * exp( - ${STREAK_ACROSS.toFixed(1)} * fieldAcrossOffset * fieldAcrossOffset - ${STREAK_ALONG.toFixed(1)} * fieldAlongOffset * fieldAlongOffset );
+				float fieldLobe = exp( - ${STREAK_ACROSS.toFixed(1)} * fieldAcrossOffset * fieldAcrossOffset - ${STREAK_ALONG.toFixed(1)} * fieldAlongOffset * fieldAlongOffset );
+				${GLOSS[surface]}
+				fieldStreak += fieldLightColors[ fieldIndex ] * ( 1.0 - fieldRatio ) * fieldLobe;
 			}
 			RE_Direct( fieldIncident, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 		}
@@ -381,27 +441,12 @@ if ( fieldLightGridEnabled == 1 && fieldCell.x >= 0 && fieldCell.y >= 0 && field
         `#include <lights_fragment_end>
 reflectedLight.indirectDiffuse *= 1.0 + ${FACING_SHADE.toFixed(2)} * dot( vFieldNormal, vec3( ${KEY_FACING.x.toFixed(3)}, 0.0, ${KEY_FACING.y.toFixed(3)} ) );
 ${fill}
-if ( ${wetGate} ) {
-	float fieldWet = fieldWetness * fieldGroundHere.x;
-	reflectedLight.directDiffuse *= 1.0 - ( ${WET_DARKEN.toFixed(3)} + ${PUDDLE_DARKEN.toFixed(3)} * fieldPuddle ) * fieldWet;
-	reflectedLight.directDiffuse += min( fieldSheen, vec3( 6.0 ) ) * 0.035 * fieldWet * mix( 0.22, 1.0, fieldPuddle );
-	reflectedLight.directDiffuse += min( fieldStreak, vec3( ${STREAK_LIMIT.toFixed(1)} ) ) * ${STREAK_WEIGHT.toFixed(3)} * fieldWet * mix( 0.45, 1.0, fieldPuddle );
-#ifdef USE_FOG
-	float fieldFresnel = pow( 1.0 - clamp( dot( geometryNormal, geometryViewDir ), 0.0, 1.0 ), 3.0 ) * ${HORIZON_SHEEN.toFixed(3)} * fieldWet;
-	reflectedLight.directDiffuse += ( fogColor - reflectedLight.directDiffuse - reflectedLight.indirectDiffuse ) * fieldFresnel;
-#endif
-}
+${WET_SHINE[surface]}
 ${mirror}
 ${detailed ? HD_SURFACE_SHINE : ''}
-vec3 litRadiance = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
-float litPeak = max( max( litRadiance.r, litRadiance.g ), litRadiance.b );
-if ( litPeak > ${LIT_KNEE.toFixed(3)} ) {
-	float litRange = ${(LIT_CEILING - LIT_KNEE).toFixed(3)};
-	float litShoulder = ${LIT_KNEE.toFixed(3)} + litRange * ( 1.0 - exp( - ( litPeak - ${LIT_KNEE.toFixed(3)} ) / litRange ) );
-	float litScale = litShoulder / litPeak;
-	reflectedLight.directDiffuse *= litScale;
-	reflectedLight.indirectDiffuse *= litScale;
-}`,
+float litScale = fieldShoulder( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse );
+reflectedLight.directDiffuse *= litScale;
+reflectedLight.indirectDiffuse *= litScale;`,
       )
       .replace(
         '#include <fog_fragment>',
@@ -428,7 +473,7 @@ ${UNBROKEN_FRAGMENT}`,
       );
     receiveAir(shader);
   };
-  material.customProgramCacheKey = () => `field-light-point-${FIELD_LIGHT_LIMIT}-${GRID_CELLS}-lit-${LIT_KNEE}-${LIT_CEILING}-atmosphere-${SKY_MASK_TEXELS}-facing-${FACING_SHADE}-${KEY_FACING.x.toFixed(3)}-${KEY_FACING.y.toFixed(3)}-actor-${actorFill}-volfog${FOG_STEPS}-${FOG_CEILING}-${FOG_THICKNESS}-${FOG_FALLOFF}-${FOG_JITTER}-puddle4-${surface}-streak-${STREAK_ACROSS}-${STREAK_ALONG}-${STREAK_WEIGHT}-air-scatter-${MIST_SCATTER}-hd-sound-rings-rim-masked-level`;
+  material.customProgramCacheKey = () => `field-light-point-${FIELD_LIGHT_LIMIT}-${GRID_CELLS}-lit-${LIT_KNEE}-${LIT_CEILING}-atmosphere-${SKY_MASK_TEXELS}-facing-${FACING_SHADE}-${KEY_FACING.x.toFixed(3)}-${KEY_FACING.y.toFixed(3)}-actor-${actorFill}-volfog${FOG_STEPS}-${FOG_CEILING}-${FOG_THICKNESS}-${FOG_FALLOFF}-${FOG_JITTER}-puddles-${surface}-streak-${STREAK_ACROSS}-${STREAK_ALONG}-${STREAK_WEIGHT}-air-scatter-${MIST_SCATTER}-hd-sound-rings-rim-masked-level`;
   return material;
 }
 

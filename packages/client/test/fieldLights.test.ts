@@ -63,5 +63,6 @@ test('HD detail is patched into ground materials, without grain on actors and no
   assert.ok(actor.fragmentShader.includes('fieldFinish( diffuseColor.rgb )'));
   assert.ok(!actor.fragmentShader.includes('fieldGrain( fieldGrainAt'));
   const liquid = patched(receiveFieldLights(new MeshStandardMaterial(), 0, 'mirror'), 'standard');
-  assert.ok(!liquid.fragmentShader.includes('fieldHd > 0.0') && !liquid.vertexShader.includes('vFieldLocal'));
+  assert.ok(ground.fragmentShader.includes('fieldPool( vFieldWorld.xz') && !liquid.fragmentShader.includes('fieldPool( vFieldWorld.xz'), 'puddles lie on the ground, not on open water');
+  assert.ok(!liquid.fragmentShader.includes('fieldFinish( diffuseColor.rgb )') && !liquid.vertexShader.includes('vFieldLocal'));
 });

@@ -47,3 +47,20 @@ test('rain falls past the edge of a storey to whatever really lies below, and st
   assert.ok(masks[1].isOpen(...at(10, 3)) && masks[1].surfaceAt(...at(10, 3)) === storey, 'the balcony itself gets wet');
   assert.ok(masks[1].isOpen(...at(3, 3)) && masks[1].surfaceAt(...at(3, 3)) === storey * 2, 'so does the roof');
 });
+
+test('raindrops know whether they land on dry ground, in a puddle or on open water', () => {
+  const { width, height } = city.layout;
+  const tiles = Array.from({ length: width * height }, (_, at) => ({ x: at % width, y: Math.floor(at / width) }));
+  const first = (kind: string): TilePoint => tiles.find((tile) => city.layout.tileAt(tile) === kind && tile.x > 8) as TilePoint;
+  const landings = (kind: string, wetness = 1): Set<string> => {
+    const centre = first(kind);
+    const mask = new SkyMask();
+    mask.follow(city, centre.x, centre.y);
+    const near = tiles.filter((tile) => city.layout.tileAt(tile) === kind && Math.abs(tile.x - centre.x) < 40 && Math.abs(tile.y - centre.y) < 40 && mask.isOpen(tile.x, tile.y));
+    return new Set(near.map(({ x, y }) => mask.landingAt(x, y, wetness).on));
+  };
+  assert.deepEqual(landings('water'), new Set(['water']));
+  assert.deepEqual(landings('grate'), new Set(['ground']));
+  assert.deepEqual(landings('asphalt'), new Set(['ground', 'puddle']));
+  assert.deepEqual(landings('asphalt', 0), new Set(['ground']));
+});

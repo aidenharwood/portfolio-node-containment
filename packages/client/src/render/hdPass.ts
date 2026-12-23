@@ -1,8 +1,11 @@
 import { HalfFloatType, MathUtils, Matrix4, NoBlending, ShaderMaterial, UniformsUtils, UnsignedByteType, Vector2, WebGLRenderTarget, type Camera, type Texture, type WebGLRenderer } from 'three';
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import { CopyShader } from 'three/addons/shaders/CopyShader.js';
+import { fieldWaterUniforms } from './surface/fieldLights.ts';
 import { ACTOR_MASK } from './surface/hdSurface.ts';
+import { RAIN_RINGS } from './surface/rainRings.ts';
 import { BROKEN_PIXEL, HEALED_PIXEL } from './surface/soundPixels.ts';
+import { LONG_WAVES, WATER_WAVES, WAVE_COUNT } from './surface/waterWaves.ts';
 import { CELL } from './world/worldScale.ts';
 
 const OCCLUSION_RADIUS = 1;
@@ -45,6 +48,13 @@ const MIRROR_BRIGHTEST = 6;
 const MIRROR_SMEAR = 0.11;
 const MIRROR_SMEAR_PIXELS = { from: 3, to: 26 } as const;
 const MIRROR_SCALE = 0.5;
+export const WATER_REACH = 26;
+const WATER_MAX_PIXELS = 620;
+const WATER_RESPONSE = { least: 0.42, power: 2 } as const;
+const WATER_COVER = 0.75;
+const POOLED = { from: 0.5, to: 0.75 } as const;
+const RIPPLE_REACH = { water: 1.5, puddle: 0.55 } as const;
+const RIPPLE_SHIFT = 0.05;
 
 const VIEW_RECONSTRUCTION = `uniform sampler2D tDepth;
 uniform mat4 projectionInverse;
@@ -71,6 +81,22 @@ float bayer4( vec2 pixel ) {
 	int index = cell.x + cell.y * 4;
 	int pattern[ 16 ] = int[ 16 ]( 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 );
 	return ( float( pattern[ index ] ) + 0.5 ) / 16.0;
+}`;
+
+const WATER_RECONSTRUCTION = `uniform mat4 viewInverse;
+uniform float fieldTime;
+uniform float fieldWetness;
+uniform float fieldHd;
+${WATER_WAVES}
+${RAIN_RINGS}
+vec3 worldAt( vec3 view ) {
+	return ( viewInverse * vec4( view, 1.0 ) ).xyz;
+}
+vec3 turnedToView( vec3 direction ) {
+	return direction * mat3( viewInverse );
+}
+float mirrorShare( float mask ) {
+	return mask < 0.0 ? min( - mask, 1.0 ) : clamp( 1.0 - mask, 0.0, 1.0 );
 }`;
 
 const OCCLUSION_SHADER = {
@@ -129,6 +155,7 @@ const MIRROR_SHADER = {
   },
   vertexShader: OCCLUSION_SHADER.vertexShader,
   fragmentShader: `${VIEW_RECONSTRUCTION}
+${WATER_RECONSTRUCTION}
 uniform sampler2D tDiffuse;
 uniform mat4 projection;
 uniform float pixelsPerUnit;
@@ -137,11 +164,10 @@ ${BROKEN_PIXEL}
 bool onScreen( vec2 uv ) {
 	return all( greaterThanEqual( uv, vec2( 0.0 ) ) ) && all( lessThanEqual( uv, vec2( 1.0 ) ) );
 }
-vec4 mirrorHit( vec3 centre, vec3 normal, float footprint, float mirror ) {
+vec4 mirrorHit( vec3 centre, vec3 normal, float footprint, float range, float most ) {
 	vec3 ray = reflect( normalize( centre ), normal );
 	vec3 origin = centre + ray * footprint * ${MIRROR_START_PIXELS.toFixed(1)};
 	float near = projection[ 3 ][ 2 ] / ( projection[ 2 ][ 2 ] - 1.0 );
-	float range = mix( ${MIRROR_DRY_REACH.toFixed(2)}, ${MIRROR_REACH.toFixed(1)}, smoothstep( ${MIRROR_WET.from.toFixed(2)}, ${MIRROR_WET.to.toFixed(2)}, mirror ) );
 	float reach = ray.z > 0.0 ? min( range, ( - origin.z - near * 1.05 ) / ray.z ) : range;
 	if ( reach <= 0.0 ) return vec4( 0.0 );
 	vec3 end = origin + ray * reach;
@@ -152,7 +178,7 @@ vec4 mirrorHit( vec3 centre, vec3 normal, float footprint, float mirror ) {
 	vec2 screenFrom = clipFrom.xy * scaleFrom * 0.5 + 0.5;
 	vec2 screenTo = clipTo.xy * scaleTo * 0.5 + 0.5;
 	float pixels = length( ( screenTo - screenFrom ) / texel );
-	float limit = min( 1.0, ${MIRROR_MAX_PIXELS.toFixed(1)} / max( pixels, 1.0 ) );
+	float limit = min( 1.0, most / max( pixels, 1.0 ) );
 	float depthFrom = origin.z * scaleFrom;
 	float depthTo = end.z * scaleTo;
 	float last = 0.0;
@@ -196,10 +222,21 @@ vec3 mirrored( vec2 hit ) {
 }
 void main() {
 	gl_FragColor = vec4( 0.0 );
-	float mirror = clamp( 1.0 - texture2D( tDiffuse, vUv ).a, 0.0, 1.0 );
+	float mask = texture2D( tDiffuse, vUv ).a;
+	float mirror = mirrorShare( mask );
 	if ( isSky( vUv ) || mirror <= ${MIRROR_MINIMUM.toFixed(3)} ) return;
 	vec3 centre = viewAt( vUv );
-	vec4 hit = mirrorHit( centre, normalAt( vUv, centre ), - centre.z / pixelsPerUnit, mirror );
+	float footprint = - centre.z / pixelsPerUnit;
+	vec3 normal = normalAt( vUv, centre );
+	float range = mix( ${MIRROR_DRY_REACH.toFixed(2)}, ${MIRROR_REACH.toFixed(1)}, smoothstep( ${MIRROR_WET.from.toFixed(2)}, ${MIRROR_WET.to.toFixed(2)}, mirror ) );
+	float most = ${MIRROR_MAX_PIXELS.toFixed(1)};
+	if ( mask < 0.0 ) {
+		vec2 slope = waterWaves( worldAt( centre ).xz, fieldTime, footprint, 0, ${LONG_WAVES} ).xy;
+		normal = turnedToView( normalize( vec3( - slope.x, 1.0, - slope.y ) ) );
+		range = ${WATER_REACH.toFixed(1)};
+		most = ${WATER_MAX_PIXELS.toFixed(1)};
+	}
+	vec4 hit = mirrorHit( centre, normal, footprint, range, most );
 	if ( hit.w <= 0.0 ) return;
 	vec3 seen = mirrored( hit.xy );
 	if ( ! brokenPixel( seen ) ) gl_FragColor = vec4( min( seen, vec3( ${MIRROR_BRIGHTEST.toFixed(1)} ) ) * hit.z, hit.z );
@@ -248,6 +285,7 @@ const COMPOSITE_SHADER = {
   },
   vertexShader: OCCLUSION_SHADER.vertexShader,
   fragmentShader: `${VIEW_RECONSTRUCTION}
+${WATER_RECONSTRUCTION}
 uniform sampler2D tDiffuse;
 uniform sampler2D tOcclusion;
 uniform sampler2D tMirror;
@@ -255,6 +293,14 @@ uniform float pixelsPerUnit;
 uniform float bevelled;
 varying vec2 vUv;
 ${HEALED_PIXEL}
+vec2 rippleShift( vec3 centre, float footprint, bool water, float pooled ) {
+	vec2 at = worldAt( centre ).xz;
+	vec2 slope = fieldRainSlope( at, min( fieldWetness, 1.0 ), footprint * 1.4 ) * ( water ? 1.0 : pooled );
+	if ( water ) slope += waterWaves( at, fieldTime, footprint, ${LONG_WAVES}, ${WAVE_COUNT} ).xy;
+	vec3 moved = turnedToView( vec3( slope.x, 0.0, slope.y ) ) * ( water ? ${RIPPLE_REACH.water.toFixed(2)} : ${RIPPLE_REACH.puddle.toFixed(2)} );
+	vec2 shift = moved.xy / footprint * texel;
+	return shift * min( 1.0, ${RIPPLE_SHIFT.toFixed(3)} / max( length( shift ), 1e-5 ) );
+}
 float edgeLift( vec2 along, vec3 centre, vec3 normal, float span, inout float exposed ) {
 	vec2 near = vUv + along;
 	vec2 far = near + along;
@@ -313,11 +359,22 @@ void main() {
 	float lit = 1.0 - smoothstep( ${GLOW_FROM.toFixed(2)}, ${GLOW_TO.toFixed(2)}, peak );
 	float shade = occlusion * ( 1.0 + ${RIDGE_GAIN.toFixed(3)} * ridge ) * ( 1.0 - ${VALLEY_GAIN.toFixed(3)} * valley );
 	vec3 shaded = color.rgb * mix( 1.0, shade, lit );
-	float mirror = clamp( 1.0 - color.a, 0.0, 1.0 );
+	bool water = color.a < 0.0;
+	float mirror = mirrorShare( color.a );
 	if ( mirror > ${MIRROR_MINIMUM.toFixed(3)} ) {
 		float facing = 1.0 - clamp( dot( - normalize( centre ), normal ), 0.0, 1.0 );
 		float response = ${MIRROR_RESPONSE.toFixed(2)} + ${(1 - MIRROR_RESPONSE).toFixed(2)} * pow( facing, 5.0 );
-		shaded += texture2D( tMirror, vUv ).rgb * mirror * response;
+		float pooled = fieldWetness > 0.0 ? smoothstep( ${POOLED.from.toFixed(2)}, ${POOLED.to.toFixed(2)}, mirror ) : 0.0;
+		vec4 seen = vec4( 0.0 );
+		if ( water || pooled > 0.0 ) {
+			vec2 shift = rippleShift( centre, footprint, water, pooled );
+			seen = ( texture2D( tMirror, vUv + shift * 0.45 ) + texture2D( tMirror, vUv + shift ) + texture2D( tMirror, vUv + shift * 1.7 ) ) / 3.0;
+		} else seen = texture2D( tMirror, vUv );
+		if ( water ) {
+			response = ${WATER_RESPONSE.least.toFixed(2)} + ${(1 - WATER_RESPONSE.least).toFixed(2)} * pow( facing, ${WATER_RESPONSE.power.toFixed(1)} );
+			shaded *= 1.0 - seen.a * mirror * response * ${WATER_COVER.toFixed(2)};
+		}
+		shaded += seen.rgb * mirror * response;
 	}
 	gl_FragColor = vec4( brokenPixel( shaded ) ? color.rgb : shaded, 1.0 );
 }`,
@@ -338,12 +395,14 @@ export class HdPass extends Pass {
   private readonly composite = new ShaderMaterial({ ...COMPOSITE_SHADER, uniforms: UniformsUtils.clone(COMPOSITE_SHADER.uniforms), blending: NoBlending, depthTest: false, depthWrite: false });
   private readonly copy = new ShaderMaterial({ ...CopyShader, uniforms: UniformsUtils.clone(CopyShader.uniforms), blending: NoBlending, depthTest: false, depthWrite: false });
   private readonly quad = new FullScreenQuad(this.occlusion);
+  private readonly viewInverse = { value: new Matrix4() };
   private height = 1;
   private camera: Camera | null = null;
 
   constructor() {
     super();
     this.enabled = false;
+    for (const material of [this.mirror, this.composite]) Object.assign(material.uniforms, fieldWaterUniforms, { viewInverse: this.viewInverse });
   }
 
   watch(camera: Camera): void {
@@ -376,6 +435,7 @@ export class HdPass extends Pass {
       material.uniforms.projectionInverse!.value.copy(this.camera.projectionMatrixInverse);
       material.uniforms.pixelsPerUnit!.value = pixelsPerUnit;
     }
+    this.viewInverse.value.copy(this.camera.matrixWorld);
     this.draw(renderer, this.occlusion, this.occlusionTarget);
     const [traced, smeared] = this.mirrorTargets;
     this.mirror.uniforms.projection!.value.copy(this.camera.projectionMatrix);

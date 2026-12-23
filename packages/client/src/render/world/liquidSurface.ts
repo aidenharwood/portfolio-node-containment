@@ -1,6 +1,9 @@
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshStandardMaterial } from 'three';
+import { BufferGeometry, Color, CustomBlending, DoubleSide, Float32BufferAttribute, Mesh, MeshStandardMaterial, OneFactor, ShaderMaterial, ZeroFactor } from 'three';
 import type { TileKindId, TileLayout, TileRect } from '@containment/shared';
-import { receiveFieldLights } from '../surface/fieldLights.ts';
+import { AIR_PARS, airUniforms } from '../sky/air.ts';
+import { fieldWaterUniforms, receiveFieldLights } from '../surface/fieldLights.ts';
+import { WATER_MIRROR } from '../surface/hdSurface.ts';
+import { WATER_WAVES, WAVE_COUNT } from '../surface/waterWaves.ts';
 import { pointOf, SLOPED, surfaceOf } from './ground.ts';
 import { STEP_HEIGHT } from './worldScale.ts';
 
@@ -8,6 +11,7 @@ export const SHORE_REACH = 8;
 const DEEP_AT = 5;
 export const OPEN_WATER_REACH = 96;
 const LAP_DEPTH = 0.2;
+const MIRROR_ORDER = 1.5;
 const CORNER_TILES = [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const;
 const AROUND = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] as const;
 const QUARTERS = [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const;
@@ -19,11 +23,13 @@ const VERTEX_DECLARATIONS = `
   varying float vDepth;
 `;
 
+const HEAVE = 'transformed.y += sin(position.x * 2.3 + time * 1.4) * 0.006 + cos(position.z * 2.9 + time * 1.1) * 0.006;';
+
 const VERTEX_DISPLACEMENT = `
   #include <begin_vertex>
   vWorld = position.xz;
   vDepth = depth;
-  transformed.y += sin(position.x * 2.3 + time * 1.4) * 0.006 + cos(position.z * 2.9 + time * 1.1) * 0.006;
+  ${HEAVE}
 `;
 
 const FACET = 0.62;
@@ -68,44 +74,80 @@ const FRAGMENT_DECLARATIONS = `
     return vec3(vec2(rise.x, rise.x * 0.5 + rise.y) * ${(SWELL / FACET).toFixed(4)}, (east + north + last) / 3.0);
   }
 
+  ${WATER_WAVES}
+
   float ring(float edge, float at, float reach) {
     return 1.0 - smoothstep(reach, reach + 0.025, abs(edge - at));
   }
 `;
 
+const MIST_VEIL = 0.3;
+const HD_WATER = { murk: 0.85, shallow: 0.7, deep: 0.8, clear: 0.42, bankCalm: 0.6, roughness: 0.2, sky: { least: 0.04, most: 0.8, gain: 1.7 }, glint: 1.1 } as const;
+
+const FRAGMENT_ROUGHNESS = `
+  #include <roughnessmap_fragment>
+  roughnessFactor = mix(roughnessFactor, ${HD_WATER.roughness.toFixed(2)}, fieldHd);
+`;
+
 const FRAGMENT_SURFACE = `
   #include <color_fragment>
   float footprint = max(length(dFdx(vWorld)), length(dFdy(vWorld)));
-  vec3 facet = facetAt(vWorld) * (1.0 - smoothstep(0.25, 0.9, footprint / ${FACET.toFixed(2)}));
   float deepness = smoothstep(0.0, DEEP_AT, vDepth);
-  float edge = vDepth * (0.75 + 0.5 * noise(vWorld * 1.3 + 17.0));
-  float wash = 0.5 + 0.5 * sin(time * 0.8 + noise(vWorld * 0.35) * 9.0);
-  float foam = max(ring(edge, 0.0, 0.055), ring(edge, 0.16 + 0.1 * wash, 0.018) * (1.0 - 0.7 * wash)) * (1.0 - smoothstep(0.05, 0.2, footprint));
-  vec3 body = mix(shallowColor, deepColor, deepness) * (1.0 + dot(facet.xy, vec2(2.1, 1.3)) + facet.z * 0.12);
-  diffuseColor.rgb = mix(body, foamColor, foam * 0.6);
-  diffuseColor.a = clamp(mix(0.72, 0.9, deepness) + foam * 0.2, 0.0, 1.0);
+  vec3 facet = vec3(0.0);
+  vec3 waves = vec3(0.0);
+  vec3 body = vec3(0.0);
+  float foam = 0.0;
+  if (fieldHd > 0.0) {
+    waves = waterWaves(vWorld, fieldTime, footprint, 0, ${WAVE_COUNT});
+    waves.xy *= mix(${HD_WATER.bankCalm.toFixed(2)}, 1.0, smoothstep(0.0, 2.5, vDepth));
+    float murk = 1.0 - exp(-vDepth * ${HD_WATER.murk.toFixed(2)});
+    float silt = noise(vWorld * 0.21 + fieldTime * 0.015) * 0.65 + noise(vWorld * 0.63 - fieldTime * 0.02) * 0.35;
+    body = mix(shallowColor * ${HD_WATER.shallow.toFixed(2)}, deepColor * ${HD_WATER.deep.toFixed(2)}, murk) * (0.7 + 0.6 * silt) * (1.0 + waves.z * 0.45);
+    vec2 drift = vWorld + waves.xy * 1.4 + vec2(fieldTime * 0.03, -fieldTime * 0.02);
+    float strands = 1.0 - abs(noise(drift * 3.1) + noise(drift * 7.3 + 5.0) * 0.5 - 0.75) * 2.2;
+    float lap = 0.32 + 0.16 * sin(fieldTime * 0.7 + noise(vWorld * 0.4) * 9.0);
+    foam = smoothstep(0.72, 1.0, strands) * (1.0 - smoothstep(lap * 0.4, lap * 2.2, vDepth)) * 0.6 + (1.0 - smoothstep(0.0, 0.045, vDepth * (0.6 + noise(vWorld * 4.0)))) * 0.45;
+    foam *= 1.0 - smoothstep(0.05, 0.25, footprint);
+    diffuseColor.rgb = mix(body, foamColor * 0.6, foam * 0.4);
+    diffuseColor.a = clamp(mix(${HD_WATER.clear.toFixed(2)}, 0.97, murk) + foam * 0.3, 0.0, 1.0);
+  } else {
+    facet = facetAt(vWorld) * (1.0 - smoothstep(0.25, 0.9, footprint / ${FACET.toFixed(2)}));
+    float edge = vDepth * (0.75 + 0.5 * noise(vWorld * 1.3 + 17.0));
+    float wash = 0.5 + 0.5 * sin(time * 0.8 + noise(vWorld * 0.35) * 9.0);
+    foam = max(ring(edge, 0.0, 0.055), ring(edge, 0.16 + 0.1 * wash, 0.018) * (1.0 - 0.7 * wash)) * (1.0 - smoothstep(0.05, 0.2, footprint));
+    body = mix(shallowColor, deepColor, deepness) * (1.0 + dot(facet.xy, vec2(2.1, 1.3)) + facet.z * 0.12);
+    diffuseColor.rgb = mix(body, foamColor, foam * 0.6);
+    diffuseColor.a = clamp(mix(0.72, 0.9, deepness) + foam * 0.2, 0.0, 1.0);
+  }
 `;
 
 const FRAGMENT_NORMAL = `
   #include <normal_fragment_begin>
-  normal = normalize(normal + (viewMatrix * vec4(-facet.x, 0.0, -facet.y, 0.0)).xyz);
+  normal = normalize(normal + (viewMatrix * vec4(-facet.x - waves.x, 0.0, -facet.y - waves.y, 0.0)).xyz);
   if (fieldWetness > 0.0) normal = normalize(normal + fieldRainTilt(vWorld, min(fieldWetness, 1.0), footprint));
 `;
 
 const FRAGMENT_SPECULAR_CLAMP = `
   #include <lights_fragment_end>
-  reflectedLight.directSpecular = min(reflectedLight.directSpecular * 0.45, vec3(0.5));
+  reflectedLight.directSpecular = min(reflectedLight.directSpecular * mix(0.45, 0.3, fieldHd), vec3(mix(0.5, ${HD_WATER.glint.toFixed(2)}, fieldHd)));
 `;
 
 const FRAGMENT_GLOW = `
   #include <emissivemap_fragment>
-  totalEmissiveRadiance += glowColor * smoothstep(0.52, 0.6, facet.z) * crestGlow + foamColor * foam * 0.12 + body * bodyGlow;
+  if (fieldHd > 0.0) {
+    vec2 veined = vWorld * 1.3 + waves.xy * 2.0;
+    float vein = 1.0 - abs(noise(veined + fieldTime * 0.13) + noise(veined * 2.3 - fieldTime * 0.1) * 0.5 - 0.75) * 1.9;
+    totalEmissiveRadiance += glowColor * pow(max(vein, 0.0), 7.0) * crestGlow * 0.7 + foamColor * foam * 0.05 + body * bodyGlow;
+  } else {
+    totalEmissiveRadiance += glowColor * smoothstep(0.52, 0.6, facet.z) * crestGlow + foamColor * foam * 0.12 + body * bodyGlow;
+  }
 `;
 
 const FRAGMENT_HORIZON = `
   #ifdef USE_FOG
-  float horizon = 0.04 + 0.46 * pow(1.0 - clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0), 3.0);
-  outgoingLight = mix(outgoingLight, fogColor, horizon);
+  float grazing = 1.0 - clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0);
+  if (fieldHd > 0.0) outgoingLight = mix(outgoingLight, fogColor * ${HD_WATER.sky.gain.toFixed(2)}, ${HD_WATER.sky.least.toFixed(2)} + ${HD_WATER.sky.most.toFixed(2)} * pow(grazing, 3.0));
+  else outgoingLight = mix(outgoingLight, fogColor, 0.04 + 0.46 * pow(grazing, 3.0));
   #endif
   #include <opaque_fragment>
 `;
@@ -188,22 +230,55 @@ ${VERTEX_DECLARATIONS}`).replace('#include <begin_vertex>', VERTEX_DISPLACEMENT)
 ${FRAGMENT_DECLARATIONS}`)
       .replace('#include <color_fragment>', FRAGMENT_SURFACE.replaceAll('DEEP_AT', DEEP_AT.toFixed(1)))
       .replace('#include <normal_fragment_begin>', FRAGMENT_NORMAL)
+      .replace('#include <roughnessmap_fragment>', FRAGMENT_ROUGHNESS)
       .replace('#include <emissivemap_fragment>', FRAGMENT_GLOW)
       .replace('#include <lights_fragment_end>', FRAGMENT_SPECULAR_CLAMP)
       .replace('#include <opaque_fragment>', FRAGMENT_HORIZON);
   };
-  material.customProgramCacheKey = () => `${fieldKey()}:liquid-depth-rings`;
+  material.customProgramCacheKey = () => `${fieldKey()}:liquid-depth-rings-waves`;
   return material;
+}
+
+export function liquidMirrorMaterial(time = { value: 0 }): ShaderMaterial {
+  return new ShaderMaterial({
+    uniforms: { ...fieldWaterUniforms, ...airUniforms, time },
+    vertexShader: `uniform float time;
+uniform float fieldMirrorMask;
+varying float vAway;
+void main() {
+  vec3 transformed = position;
+  ${HEAVE}
+  vec4 view = modelViewMatrix * vec4( transformed, 1.0 );
+  vAway = - view.z;
+  gl_Position = fieldMirrorMask > 0.0 ? projectionMatrix * view : vec4( 2.0, 2.0, 2.0, 1.0 );
+}`,
+    fragmentShader: `uniform float fieldGroundFog;
+varying float vAway;
+${AIR_PARS}
+void main() {
+  vec2 air = airAmounts( vAway );
+  gl_FragColor = vec4( 0.0, 0.0, 0.0, - ${WATER_MIRROR.toFixed(2)} * ( 1.0 - air.x ) * ( 1.0 - air.y ) * ( 1.0 - min( fieldGroundFog * ${MIST_VEIL.toFixed(2)}, 0.5 ) ) );
+}`,
+    transparent: true,
+    depthWrite: true,
+    side: DoubleSide,
+    forceSinglePass: true,
+    blending: CustomBlending,
+    blendSrc: ZeroFactor,
+    blendDst: OneFactor,
+    blendSrcAlpha: OneFactor,
+    blendDstAlpha: ZeroFactor,
+  });
 }
 
 export class LiquidSurface {
   readonly mesh: Mesh;
-  private readonly material: MeshStandardMaterial;
+  private readonly materials: readonly (MeshStandardMaterial | ShaderMaterial)[];
   private readonly time: { value: number };
 
-  private constructor(mesh: Mesh, material: MeshStandardMaterial, time: { value: number }) {
+  private constructor(mesh: Mesh, materials: readonly (MeshStandardMaterial | ShaderMaterial)[], time: { value: number }) {
     this.mesh = mesh;
-    this.material = material;
+    this.materials = materials;
     this.time = time;
   }
 
@@ -288,7 +363,12 @@ export class LiquidSurface {
     const mesh = new Mesh(geometry, material);
     mesh.renderOrder = 1;
     mesh.name = 'liquid';
-    return new LiquidSurface(mesh, material, time);
+    const mirrorMaterial = liquidMirrorMaterial(time);
+    const mirror = new Mesh(geometry, mirrorMaterial);
+    mirror.renderOrder = MIRROR_ORDER;
+    mirror.name = 'liquid-mirror';
+    mesh.add(mirror);
+    return new LiquidSurface(mesh, [material, mirrorMaterial], time);
   }
 
   update(time: number): void {
@@ -297,6 +377,6 @@ export class LiquidSurface {
 
   dispose(): void {
     this.mesh.geometry.dispose();
-    this.material.dispose();
+    for (const material of this.materials) material.dispose();
   }
 }
