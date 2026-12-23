@@ -115,6 +115,10 @@ The rest is judgement:
 - **One centre.** Exchange Square is where people meet. It is safe ground with at least 500 open tiles. The buildings within 16 tiles of it hold at least 6 lockers, 4 exchange terminals and 2 contract terminals, and its district has every workbench, a shopkeeper and a tram stop. The exchange stands there and nowhere else. Give another district its own locker or trader for convenience, never a second centre. **Checked** (`arrivalIntegrity.ts`).
 - **A service lives in a building.** Lockers belong in a bank or a lobby, trading desks in an exchange and contract terminals in an office. None of them stands out in the street. **Checked** (`arrivalIntegrity.ts`).
 - **Plan a district before you furnish it.** Give it bands or quarters with one job each, a street they face, and a line that ties them together. Central has civic buildings and the station to the north, a row of halls in the middle and open ground to the south, all on one axis from the station doors to the pier. Outdoors, place only what a city puts outdoors: seats, trees, stalls, lamps, water.
+- **Roads are for crossing.** Nothing stands on `asphalt` unless it is there to close the road, such as a quarantine barrier. **Checked** (`streetIntegrity.ts`).
+- **Everything outdoors stands against something.** Lamps, signs, bins and benches go at a kerb, a wall or the water. Stalls and dispensers back onto one, with two clear tiles in front for the customer. Trees and planters come in rows. In unsafe ground, scrap lies in heaps. An object that belongs in the open sets `stands: 'open'` in its `furnishing`. **Checked** (`streetIntegrity.ts`).
+- **Street doors stay clear** for two tiles. **Checked** (`streetIntegrity.ts`).
+- **A road goes somewhere.** It meets another road, a bridge or a door. Do not leave a stub.
 - **A vehicle needs an owner.** Two courier bikes stand in the city, one where Max works and one outside Dispatch. Never use one to fill a gap.
 - **New characters start somewhere quiet.** They start on safe ground outside the centre, with somebody to talk to within 10 tiles and no locker, exchange or contract terminal that close. The opening quest walks them to the centre and lets them see it from the road. **Checked.**
 - **Everything made can be sourced.** Each recipe's ingredients come from a gathering spot or a creature somewhere in the city. **Checked.**
@@ -124,7 +128,9 @@ The rest is judgement:
 - **Track is drawn, and it connects.** A platform has track within six tiles, and the stations of a line share one connected run of track. **Checked.** The bed is two tiles wide and runs through the platform room and out of it at both ends.
 - **A terminal is a room of its own.** Every station stands in a safe room called `tram-terminal`. Nobody stands in it, and it offers no storage, shop, market, contracts, crafting or teleport. It is walled apart from its own doors, each at most three tiles wide. **Checked.**
 - **A building has a sign of its own, and it never spells out the name.** Name one from `BUILDING_SIGNS` as the `sign` of its `BuildingPlan`. Every building with a street door has one and no two share one. **Checked.**
-- **Hang a thing if there is a thing.** A trade, a home or a job gets one oversized object: a key, a bolt, a bowl of noodles. Nightlife, services and anything you cannot hold get a neon picture. A few of the busiest places get both. Neighbours should differ.
+- **Signs are neon.** Draw one picture in glass tube that shows what goes on inside: a key for flats, a bolt for a scrap dealer, a bowl of noodles for a canteen. Never hang or stand an oversized object on a building.
+- **Vary the mounting, not the material.** A sign is a tube picture on a wall frame, the same on a roof scaffold, a dark box with a lit edge, or a tall blade of kana. Neighbours should differ in mounting, picture and colour.
+- **Two or three colours a sign.** One carries the outline and the others pick out the detail. White tube is for highlights.
 - **Words on a sign are what the people inside would say**, such as CASH, and are rare. The map and the area label carry the names.
 - **Signs stay out of the way.** They keep 2.2 tiles clear over a street and clear the head of anyone on a balcony or a roof. **Checked.**
 
@@ -133,7 +139,7 @@ The rest is judgement:
 | Place | Walls and floors | What marks it |
 | ----- | ---------------- | ------------- |
 | Streets | `asphalt` roads, `paving` pavements, `concrete` yards, `grate` bridges | Scanners, transit boards, wet neon |
-| Homes and shops | `cladding` or `blockwork`, with `boards` or `plating` inside | Balconies, shutters, AC units, one big sign |
+| Homes and shops | `cladding` or `blockwork`, with `boards` or `plating` inside | Balconies, shutters, AC units, one neon sign |
 | Exchange Square | `paving` in a square grid, two `water` pools on the axis, `grate` at the river | The Tally over its gate, a colonnade with a gallery on top, rows of trees |
 | Lobbies and stations | `cladding` with `glass` fronts, `terrazzo` inside | A line of three tram stops, with the one you are at lit up |
 | MCorp works | `wall` panels, `plating` floors | Hazard bands, twin red bars |

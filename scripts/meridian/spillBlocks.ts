@@ -461,11 +461,11 @@ const FIXERS_YARD: BuildingPlan = {
         '#SSS...x#',
         '#...1...#',
         '#x..kk@.#',
-        '#.......#',
+        '#%.....&#',
         '##WDDDW##',
       ],
       rooms: { 1: { id: 'workshop', floor: 'concrete', theme: 'works', also: ['shop'], name: 'Fixers’ Yard', light: AMBER } },
-      extras: { '@': { person: 'fixer-juno' }, k: counterFacing('south') },
+      extras: { '@': { person: 'fixer-juno' }, '%': { object: 'w1-press', stance: 'backed' }, '&': { object: 'w1-synth', stance: 'backed' }, k: counterFacing('south') },
     },
     {
       plan: [

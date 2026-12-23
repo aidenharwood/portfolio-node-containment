@@ -1,7 +1,8 @@
 import type { ModelBuilder } from '../kit/builder.ts';
 import type { Point } from '../../src/lowpoly/model.ts';
-import { barrel, byFacing, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, symbol, type Finish, type Outline } from '../kit/hardware.ts';
-import { AMBER, BLUE, bolted, cable, chevronRow, cooler, CRIMSON, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, north, of, outlined, pane, PLUM, ringAt, run, RUST, screen, skin, slide, SOFT, south, STEEL, TEAL, under, west, type Hue, type Neon, type Pair } from '../kit/scenery.ts';
+import { barrel, curve, decal, hoop, louvres, panelAt, patch, pipe, ribbon, slab, symbol, type Finish, type Outline } from '../kit/hardware.ts';
+import { AMBER, BLUE, bolted, cable, chevronRow, cooler, CRIMSON, cuboid, DARK, east, ENAMEL, floor, glint, GREY, LIFT, lit, north, of, pane, PLUM, run, RUST, screen, skin, slide, SOFT, south, STEEL, TEAL, under, west, type Hue, type Neon, type Pair } from '../kit/scenery.ts';
+import { signboard, type Pictogram } from '../kit/neon.ts';
 import { mark, script } from '../kit/signage.ts';
 import { blink, both, drift, prop, pump, type Moving, type PropDesign } from './kit.ts';
 import { aerial, beacon, paper, payPad, plate, stack, steam } from './parts.ts';
@@ -12,18 +13,16 @@ interface StallLook {
   readonly roof: Hue;
   readonly neon: Neon;
   readonly dim: Neon;
-  readonly sign: string;
-  readonly letters: number;
-  readonly at: number;
-  readonly width: number;
-  readonly text?: Neon;
+  readonly picture: Pictogram;
+  readonly kana: readonly number[];
   readonly tag: string;
 }
 
 const COUNTER = 1.05;
 const ROOF = 2.34;
+const SIGN = { y: 2.86, size: [2.5, 0.8] } as const;
 
-function stall(b: ModelBuilder, { cladding, trim, roof, neon, dim, sign, letters, at, width, text = neon, tag }: StallLook): void {
+function stall(b: ModelBuilder, { cladding, trim, roof, neon, dim, picture, kana, tag }: StallLook): void {
   const sheet = skin('corrugated', cladding, 1);
   slab(b, [-1.47, 0, -0.95], [1.47, 0.14, 0.84], 0.04, { front: of('graphite'), back: of('graphite'), side: of('graphite'), top: skin('tread', 'enamelDeep', 1), edge: of('graphiteLight') });
   slab(b, [-1.4, 0.14, -0.9], [1.4, 2.2, -0.78], 0, { back: sheet, front: lit(dim), side: sheet });
@@ -42,14 +41,10 @@ function stall(b: ModelBuilder, { cladding, trim, roof, neon, dim, sign, letters
   slab(b, [-1.56, 2.2, -1.0], [1.56, ROOF, 1.06], 0.04, { front: of('graphite'), back: of('graphite'), side: of('graphite'), top: skin('corrugated', roof, 1), bottom: of('graphiteDeep'), edge: of(roof) });
   glint(b, south(0, 2.27, 1.06), [0, 0], [3.0, 0.05], neon);
   patch(b, under(0, 2.2, 0.62), [0, 0], [2.5, 0.09], lit('warm'), LIFT);
-  for (const x of [at - width * 0.36, at + width * 0.36]) cuboid(b, [x, ROOF, 0.56], [0.09, 0.16, 0.3], 0.01, STEEL);
-  const board = bolted(b, south(at, 2.84, 0.6), [0, 0], [width, 0.76], 0.18, 0.05, DARK);
-  plate(b, board, [0, 0], [width - 0.12, 0.64], 0.07, of('glass'));
-  outlined(b, board, [0, 0], [width - 0.14, 0.62], 0.07, 0.03, lit(dim), LIFT * 2);
-  script(b, board, sign, { size: letters, weight: letters * 0.17, lift: LIFT * 2 }, lit(text));
-  const rear = north(at, 2.84, 0.6);
-  louvres(b, rear, [0, 0], [width * 0.8, 0.4], 3, of('graphiteDeep'), LIFT);
-  for (const x of [at - width * 0.4, at + width * 0.4]) pipe(b, [[x, 3.1, 0.58], [x, ROOF, -0.1]], { radius: 0.022, sides: 4, paint: of('steelLight') });
+  for (const x of [-0.9, 0.9]) cuboid(b, [x, ROOF, 0.56], [0.09, 0.16, 0.3], 0.01, STEEL);
+  signboard(b, south(0, SIGN.y, 0.6), SIGN.size, 0.18, { picture, kana, neon, dim });
+  louvres(b, north(0, SIGN.y, 0.6), [0, 0], [1.9, 0.44], 3, of('graphiteDeep'), LIFT);
+  for (const x of [-1, 1]) pipe(b, [[x, 3.1, 0.58], [x, ROOF, -0.1]], { radius: 0.022, sides: 4, paint: of('steelLight') });
   const hatch = bolted(b, north(0.62, 1.02, -0.9), [0, 0], [0.8, 1.66], 0.05, 0.03, GREY);
   script(b, slide(hatch, 0, 0.42), tag, { size: 0.16, lift: LIFT }, of('ink'));
   louvres(b, hatch, [0, -0.52], [0.5, 0.3], 4, of('graphiteDeep'), LIFT);
@@ -63,9 +58,7 @@ function bowl(b: ModelBuilder, [x, y, z]: Point, hue: Hue, broth: Hue, radius = 
 }
 
 export const eelBar = prop((b, moving) => {
-  stall(b, { cladding: 'rust', trim: CRIMSON, roof: 'crimson', neon: 'pink', dim: 'dimPink', sign: 'EEL', letters: 0.46, at: 0.42, width: 1.7, tag: 'E-04' });
-  mark(b, south(-0.94, 2.9, 0.62), 'eel', { size: 0.46, weight: 0.075, depth: 0.06, side: of('graphiteDeep') }, lit('cyan'));
-  for (const x of [-1.16, -0.72]) cuboid(b, [x, ROOF, 0.6], [0.05, 0.3, 0.05], 0, STEEL);
+  stall(b, { cladding: 'rust', trim: CRIMSON, roof: 'crimson', neon: 'pink', dim: 'dimPink', picture: 'eel', kana: [2, 7, 4], tag: 'E-04' });
   mark(b, south(-0.5, 0.52, 0.59), 'wave', { x: 0.1, size: 0.24, weight: 0.05, lift: LIFT }, lit('pink'));
   mark(b, south(0.5, 0.52, 0.59), 'wave', { x: -0.1, size: 0.24, weight: 0.05, lift: LIFT }, lit('cyan'));
   slab(b, [-1.3, COUNTER, 0.24], [0.42, COUNTER + 0.09, 0.6], 0.02, { front: of('graphiteLight'), side: of('graphiteLight'), back: of('graphite'), top: of('graphiteDeep'), edge: of('steel') });
@@ -98,16 +91,7 @@ export const eelBar = prop((b, moving) => {
 });
 
 export const cupBar = prop((b, moving) => {
-  stall(b, { cladding: 'hazardDeep', trim: RUST, roof: 'hazardDeep', neon: 'amber', dim: 'dimWarm', sign: 'CUP', letters: 0.46, at: -0.5, width: 1.7, text: 'cold', tag: 'N-CUP' });
-  const [x, z] = [0.92, 0.2];
-  barrel(b, [x, ROOF, z], [x, ROOF + 0.98, z], [[0, 0.34, of('ink')], [0.12, 0.36, of('crimson')], [0.62, 0.44, of('crimson')], [0.64, 0.45, of('ink')], [0.86, 0.48, of('ink')], [0.88, 0.53, of('ink')], [1, 0.53, of('ink')]], { sides: 12, end: of('ochre') });
-  disc(b, floor(x, ROOF + 0.98, z), 0.45, 12, of('ochre'), LIFT);
-  mark(b, south(x, ROOF + 0.4, z + 0.42), 'wave', { size: 0.2, weight: 0.05, lift: 0.012 }, lit('amber'));
-  for (let strand = 0; strand < 5; strand++) {
-    const angle = strand * 1.27;
-    pipe(b, curve([[x + Math.cos(angle) * 0.34, ROOF + 0.99, z + Math.sin(angle) * 0.34], [x + Math.cos(angle + 0.8) * 0.16, ROOF + 1.08, z + Math.sin(angle + 0.8) * 0.2], [x + Math.cos(angle + 2.1) * 0.36, ROOF + 0.99, z + Math.sin(angle + 2.1) * 0.32]], 3), { radius: 0.035, sides: 4, paint: of(strand % 2 ? 'cream' : 'hazard') });
-  }
-  for (const lean of [0, 0.09]) pipe(b, [[x + 0.1 + lean, ROOF + 0.9, z - 0.1], [x + 0.52 + lean, ROOF + 1.5, z - 0.3]], { radius: [0.026, 0.02], sides: 4, paint: of('rust'), caps: of('rustLight') });
+  stall(b, { cladding: 'hazardDeep', trim: RUST, roof: 'hazardDeep', neon: 'amber', dim: 'dimWarm', picture: 'cup', kana: [0, 3, 6], tag: 'N-CUP' });
   const printer = bolted(b, south(1.0, 1.36, 0.36), [0, 0], [0.5, 0.6], 0.26, 0.04, SOFT);
   screen(b, slide(printer, 0, 0.12), [0.36, 0.2], 'amber', 3);
   patch(b, printer, [0, -0.1], [0.32, 0.03], of('graphiteDeep'), LIFT);
@@ -131,16 +115,11 @@ export const cupBar = prop((b, moving) => {
   for (let cup = 0; cup < 3; cup++) decal(b, slide(front, -0.86 + cup * 0.86, 0), [[-0.13, -0.18], [0.13, -0.18], [0.19, 0.18], [-0.19, 0.18]], cup === 1 ? lit('amber') : lit('dimWarm'), LIFT * 2);
   cooler(b, west(-1.4, 1.36, -0.3), [0.76, 0.52], 0.26, AMBER);
   paper(b, east(1.4, 1.42, -0.1), [0, 0], [0.42, 0.56], 5, 'crimson');
-  steam(moving, [x, ROOF + 1.2, z], 0.9, 0.17);
+  steam(moving, [-0.42, COUNTER + 0.46, 0.5], 0.7, 0.1);
 });
 
 export const boltBar = prop((b, moving) => {
-  stall(b, { cladding: 'blue', trim: BLUE, roof: 'blue', neon: 'cyan', dim: 'dimCyan', sign: 'BOLT', letters: 0.42, at: -0.42, width: 1.9, tag: 'BX-12' });
-  const [x, z] = [1.02, -0.1];
-  hull(b, [ringAt(x, ROOF, z, 0.17, 0.05), ringAt(x, ROOF + 0.3, z, 0.17, 0.05), ringAt(x, ROOF + 0.86, z, 0.46, 0.1), ringAt(x, ROOF + 0.98, z, 0.46, 0.1)], byFacing(AMBER), [null, of('graphiteDeep')]);
-  hatchTape(b, south(x, ROOF + 0.92, z + 0.46), [0, 0], [0.8, 0.12]);
-  for (const [dx, dz, tall, hue] of [[-0.2, 0.1, 0.24, 'rust'], [0.12, -0.12, 0.3, 'steelLight'], [0.18, 0.2, 0.18, 'enamelDeep'], [-0.1, -0.2, 0.2, 'crimson']] as const) b.at({ x: x + dx, y: ROOF + 0.9, z: z + dz, yaw: dx * 5, roll: dz }, () => cuboid(b, [0, 0, 0], [0.26, tall, 0.22], 0.03, { face: of(hue), top: of(hue), under: of('graphite'), side: of('graphiteLight') }));
-  pipe(b, [[x - 0.2, ROOF + 0.96, z], [x - 0.36, ROOF + 1.3, z - 0.1]], { radius: 0.03, sides: 4, paint: of('steel'), caps: of('steelLight') });
+  stall(b, { cladding: 'blue', trim: BLUE, roof: 'blue', neon: 'cyan', dim: 'dimCyan', picture: 'bolt', kana: [5, 1, 0], tag: 'BX-12' });
   for (const [index, neon] of (['cyan', 'amber', 'red'] as const).entries()) {
     const at = -0.98 + index * 0.68;
     slab(b, [at - 0.28, COUNTER, 0.42], [at + 0.28, COUNTER + 0.24, 0.9], 0.03, { front: of('graphite'), side: of('graphite'), back: of('graphite'), top: of('graphiteDeep'), edge: of('steel') });
@@ -169,15 +148,7 @@ export const boltBar = prop((b, moving) => {
 const THREADS: readonly Hue[] = ['rose', 'hazard', 'tealLight', 'cream', 'plumLight'];
 
 export const patchBooth = prop((b, moving) => {
-  stall(b, { cladding: 'teal', trim: TEAL, roof: 'teal', neon: 'green', dim: 'dimGreen', sign: 'PATCH', letters: 0.36, at: -0.42, width: 1.9, tag: 'P-WKS' });
-  const spool = (at: Point, radius: number, long: number, hue: Hue): void => {
-    const [x, y, z] = at;
-    barrel(b, [x - long / 2, y, z], [x + long / 2, y, z], [[0, radius * 1.3, of('cream')], [0.13, radius * 1.3, of('cream')], [0.14, radius, of(hue)], [0.86, radius, of(hue)], [0.87, radius * 1.3, of('cream')], [1, radius * 1.3, of('cream')]], { sides: 10, start: of('ochre'), end: of('ochre'), flat: true });
-  };
-  for (const x of [0.76, 1.28]) cuboid(b, [x, ROOF, 0.1], [0.08, 0.24, 0.3], 0.01, DARK);
-  spool([1.02, ROOF + 0.42, 0.1], 0.28, 0.72, 'rose');
-  pipe(b, curve([[1.1, ROOF + 0.68, 0.24], [0.9, ROOF + 0.5, 0.5], [0.72, ROOF + 0.7, 0.72]], 3), { radius: 0.016, sides: 3, paint: of('rose') });
-  pipe(b, [[1.42, ROOF + 0.06, 0.46], [0.98, ROOF + 1.02, 0.14]], { radius: [0.008, 0.028], sides: 4, paint: of('steelLight'), caps: of('steelLight') });
+  stall(b, { cladding: 'teal', trim: TEAL, roof: 'teal', neon: 'green', dim: 'dimGreen', picture: 'button', kana: [4, 6, 1], tag: 'P-WKS' });
   slab(b, [-1.26, COUNTER, 0.3], [0.1, COUNTER + 0.1, 0.9], 0.03, { front: of('graphite'), side: of('graphite'), back: of('graphite'), top: of('enamelDark'), edge: of('steel') });
   b.at({ y: COUNTER + 0.1 }, () => {
     decal(b, floor(-0.62, 0, 0.62), [[-0.5, -0.18], [0.2, -0.22], [0.5, -0.06], [0.42, 0.2], [-0.24, 0.24], [-0.52, 0.1]], of('crimson'), LIFT);
@@ -223,15 +194,7 @@ function trader(b: ModelBuilder, moving: Moving, { neon, tray, tip }: { readonly
 }
 
 export const pinBooth = prop((b, moving) => {
-  stall(b, { cladding: 'rust', trim: RUST, roof: 'rust', neon: 'pink', dim: 'dimPink', sign: 'PIN', letters: 0.46, at: -0.5, width: 1.7, tag: 'RO' });
-  const lens = panelAt([0.98, ROOF + 0.6, 0.3], [0, 0.1, 1]);
-  cuboid(b, [0.98, ROOF, 0.16], [0.34, 0.24, 0.34], 0.04, DARK);
-  hoop(b, slide(lens, 0, 0, -0.16), [0.36, 0.46], 0.2, 14, { face: of('steelLight'), outer: of('graphiteLight'), inner: of('graphiteDeep'), back: of('graphite') });
-  disc(b, slide(lens, 0, 0, -0.1), 0.38, 14, of('glass'));
-  disc(b, slide({ ...lens, out: [0, -0.1, -1], right: [-1, 0, 0] }, 0, 0, 0.16), 0.42, 14, of('graphite'));
-  hoop(b, slide(lens, 0, 0, -0.09), [0.24, 0.3], 0.02, 14, { face: lit('pink') });
-  disc(b, slide(lens, 0, 0, -0.09), 0.13, 10, lit('pink'), LIFT * 2);
-  disc(b, slide(lens, -0.05, 0.05, -0.09), 0.04, 6, lit('cold'), LIFT * 4);
+  stall(b, { cladding: 'rust', trim: RUST, roof: 'rust', neon: 'pink', dim: 'dimPink', picture: 'eye', kana: [3, 5, 2], tag: 'RO' });
   trader(b, moving, {
     neon: 'pink',
     tray: () => {
@@ -251,12 +214,7 @@ export const pinBooth = prop((b, moving) => {
 });
 
 export const loopBooth = prop((b, moving) => {
-  stall(b, { cladding: 'teal', trim: TEAL, roof: 'tealDeep', neon: 'green', dim: 'dimGreen', sign: 'LOOP', letters: 0.42, at: -0.46, width: 1.8, tag: 'JAX' });
-  const ring = south(1.0, ROOF + 0.62, 0.2);
-  cuboid(b, [1.0, ROOF, 0.2], [0.4, 0.16, 0.3], 0.03, DARK);
-  hoop(b, slide(ring, 0, 0, -0.06), [0.34, 0.48], 0.12, 14, { face: lit('green'), outer: of('graphite'), inner: of('graphiteDeep'), back: lit('green') });
-  hoop(b, slide(ring, 0.0, 0.0, -0.04), [0.16, 0.24], 0.08, 10, { face: lit('cold'), outer: of('graphite'), inner: of('graphiteDeep'), back: lit('cold') });
-  slab(b, [0.97, ROOF + 0.28, 0.16], [1.03, ROOF + 0.42, 0.24], 0, of('steelLight'));
+  stall(b, { cladding: 'teal', trim: TEAL, roof: 'tealDeep', neon: 'green', dim: 'dimGreen', picture: 'loops', kana: [7, 0, 5], tag: 'JAX' });
   trader(b, moving, {
     neon: 'green',
     tray: () => {
@@ -277,24 +235,7 @@ export const loopBooth = prop((b, moving) => {
 });
 
 export const nightBooth = prop((b, moving) => {
-  stall(b, { cladding: 'plum', trim: PLUM, roof: 'plumDeep', neon: 'violet', dim: 'dimViolet', sign: 'MED', letters: 0.46, at: -0.5, width: 1.7, tag: 'C4' });
-  const moon = south(0.98, ROOF + 0.62, 0.2);
-  cuboid(b, [0.98, ROOF, 0.2], [0.4, 0.16, 0.3], 0.03, DARK);
-  const crescent: Pair[] = [];
-  for (let step = 0; step <= 8; step++) {
-    const angle = -Math.PI * 0.62 + (step / 8) * Math.PI * 1.24;
-    crescent.push([Math.cos(angle + Math.PI) * 0.46, Math.sin(angle + Math.PI) * -0.46]);
-  }
-  const inner: Pair[] = crescent.map(([x, y]) => [x * 0.62 + 0.16, y * 0.82]);
-  for (const [panel, flip] of [[slide(moon, 0, 0, 0.05), 1], [slide(north(0.98, ROOF + 0.62, 0.2), 0, 0, 0.05), -1]] as const) {
-    for (let step = 0; step < 8; step++) {
-      const quad = [crescent[step]!, crescent[step + 1]!, inner[step + 1]!, inner[step]!].map(([x, y]): Pair => [x * flip, y]);
-      const area = quad.reduce((total, [x, y], corner) => total + x * quad[(corner + 1) % 4]![1] - quad[(corner + 1) % 4]![0] * y, 0);
-      decal(b, panel, area > 0 ? quad : [...quad].reverse(), lit('violet'), 0);
-    }
-  }
-  cross(b, slide(moon, 0.2, 0, 0.05), [0, 0], 0.3, lit('cold'), 0);
-  slab(b, [0.94, ROOF + 0.1, 0.17], [1.02, ROOF + 0.4, 0.23], 0, of('steelLight'));
+  stall(b, { cladding: 'plum', trim: PLUM, roof: 'plumDeep', neon: 'violet', dim: 'dimViolet', picture: 'night', kana: [6, 2, 3], tag: 'C4' });
   trader(b, moving, {
     neon: 'violet',
     tray: () => {
@@ -317,7 +258,7 @@ export const nightBooth = prop((b, moving) => {
 });
 
 export const meridianPier = prop((b, moving) => {
-  stall(b, { cladding: 'navy', trim: BLUE, roof: 'navy', neon: 'cyan', dim: 'dimCyan', sign: 'BUS', letters: 0.46, at: -0.42, width: 1.7, text: 'cold', tag: 'RIVER 9' });
+  stall(b, { cladding: 'navy', trim: BLUE, roof: 'navy', neon: 'cyan', dim: 'dimCyan', picture: 'boat', kana: [1, 4, 7], tag: 'RIVER 9' });
   const window = bolted(b, south(-0.5, 1.56, 0.4), [0, 0], [1.5, 0.78], 0.1, 0.04, SOFT);
   patch(b, window, [0, 0], [1.34, 0.62], lit('dimCyan'), LIFT);
   for (const x of [-0.34, 0.34]) patch(b, window, [x, 0], [0.62, 0.56], pane('tint', 0.4), LIFT * 2);

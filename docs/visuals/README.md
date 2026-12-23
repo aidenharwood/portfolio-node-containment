@@ -16,7 +16,17 @@ The city is low-poly, wet and lit by its own signs. Everything is drawn in code.
 | Twin red bars | Quarantine |
 | Split M | MCorp owns it |
 
-Colour and silhouette have to work at phone scale without reading the lettering. Give each building one large sign that shows what goes on inside, and keep the smaller details near its edges. Never write the name on it.
+Colour and silhouette have to work at phone scale without reading the lettering. Give each building one neon sign that shows what goes on inside, and keep the smaller details near its edges. Never write the name on it.
+
+## Neon
+
+Night City in *Cyberpunk 2077* is the reference for the street, and Old School RuneScape for how clearly it reads. From the first, take the density: signs stacked up the walls, Japanese lettering beside pictures, warm shopfronts under cold towers. From the second, take the restraint: one idea in one place, and nothing standing where nobody would put it.
+
+- **Tube, frame, dark wall.** A sign is glass tube on a steel frame. Put it in front of something dark, or give it a dark box of its own with a lit edge.
+- **Pictures first.** The picture is the sign. Kana beside it is texture, and nobody has to read it.
+- **Give each district a lean.** The Spill is pink, violet and orange. Central is amber, white and red, with cyan for detail. Floodline is cyan, amber and red.
+- **Stack the heights.** Stall boards sit at 3 tiles, wall signs at 3 to 6 and roof scaffolds above that. A long street should show all three.
+- **Leave dark gaps.** A wall with a sign needs plain wall round it.
 
 ## Shapes
 

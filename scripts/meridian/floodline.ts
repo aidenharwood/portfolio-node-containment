@@ -15,15 +15,15 @@ function drawGround({ paint }: Drawing): void {
   paint(54, 6, 39, 55, ',');
   paint(58, 61, 29, 7, '=');
   paint(5, 21, 40, 3, '^');
-  paint(23, 16, 5, 49, '^');
+  paint(23, 16, 5, 44, '^');
   paint(10, 46, 3, 10, '^');
-  paint(10, 56, 35, 4, '^');
+  paint(10, 56, 13, 4, '^');
   paint(4, 43, 41, 3, '^');
   paint(37, 21, 7, 23, '%');
-  paint(54, 20, 37, 4, '^');
+  paint(54, 20, 35, 4, '^');
   paint(58, 22, 4, 24, '^');
   paint(69, 22, 5, 24, '^');
-  paint(54, 43, 37, 4, '^');
+  paint(54, 43, 35, 4, '^');
   paint(85, 23, 4, 22, '^');
   paint(65, 48, 21, 12, '%');
 }
@@ -32,7 +32,8 @@ function drawBridges({ paint, put, scatter }: Drawing): void {
   for (const y of [20, 43]) {
     paint(43, y, 14, 4, '=');
     for (const x of [44, 49, 55]) scatter('fl-guide', [[x, y], [x, y + 3]]);
-    for (const x of [42, 57]) put('waypost-north', x, y + 3, 'north');
+    put('waypost-north', 42, y + 3, 'north');
+    put('waypost-north', 57, y + 4, 'north');
   }
   for (const y of [21, 43]) {
     paint(0, y, 6, 3, '=');
@@ -50,9 +51,9 @@ function drawStation({ paint, put, scatter, person }: Drawing): void {
   paint(15, 7, 20, 2, 'T');
   paint(24, 15, 3, 1, 'D');
   for (const x of [15, 34]) paint(x, 11, 1, 2, 'D');
-  put('w1-strip', 18, 13);
-  put('fl-guide', 29, 13);
-  put('waypost', 23, 16);
+  put('w1-strip', 17, 14);
+  put('fl-guide', 31, 14);
+  put('waypost', 22, 17);
   person('line-rae', 28, 16);
   scatter('street-bench', [[17, 16], [19, 16]]);
   put('litter-bin', 18, 16);
@@ -65,8 +66,7 @@ function drawBlockTwelve({ paint, put, scatter, person }: Drawing): void {
   put('ration-terminal', 25, 39);
   put('service-line', 28, 40);
   person('dr-nia', 23, 42);
-  put('waypost', 28, 45);
-  put('fl-gate', 32, 49);
+  put('waypost', 28, 46);
   person('logistics-uma', 20, 48);
   put('w1-oven', 15, 48, 'north');
 }
@@ -88,38 +88,40 @@ function drawRelayAlley({ put, scatter }: Drawing): void {
   put('cable-run', 11, 29, 'east');
   put('wall-vent', 11, 32, 'east');
   put('ac-unit', 11, 35, 'east');
-  scatter('fl-vend', [[13, 28]]);
+  put('fl-vend', 13, 28, 'west');
   scatter('trash-bags', [[11, 27], [13, 36]]);
   put('blade-sign', 13, 31, 'west');
 }
 
 function drawScrapRow({ put, scatter, enemy }: Drawing): void {
-  scatter('w1-drone', [[39, 35], [42, 32], [40, 31]]);
-  scatter('w1-residue', [[39, 40], [41, 42], [38, 28]]);
-  scatter('scrap-mound', [[38, 36], [41, 33], [42, 30], [42, 37], [40, 43], [37, 38]]);
-  scatter('cable-drum', [[44, 29], [38, 31], [44, 38]]);
-  scatter('scrap-heap', [[43, 25], [43, 34]]);
-  scatter('crusher-housing', [[37, 26], [39, 38]]);
+  scatter('w1-drone', [[37, 31], [37, 32], [37, 35]]);
+  scatter('w1-residue', [[42, 28], [37, 36], [42, 40]]);
+  scatter('scrap-mound', [[43, 28], [43, 31], [43, 34], [43, 37], [43, 39], [37, 38]]);
+  scatter('cable-drum', [[43, 29], [37, 33], [43, 40]]);
+  scatter('scrap-heap', [[43, 25], [43, 32]]);
+  scatter('crusher-housing', [[43, 27], [43, 38]]);
   put('culvert-trace', 44, 41);
   enemy('wire-crawler', 39, 27);
-  enemy('wire-crawler', 41, 34);
+  enemy('wire-crawler', 40, 34);
   enemy('patch-jay', 41, 18);
 }
 
 function drawCanal({ scatter }: Drawing): void {
   scatter('dredge-spot', [[45, 31], [45, 40], [21, 73]]);
   scatter('reed-bed', [[45, 27], [45, 36], [54, 26], [54, 41]]);
-  scatter('eel-trap', [[21, 70], [30, 70], [30, 74]]);
+  scatter('eel-trap', [[21, 75], [30, 69], [30, 74]]);
 }
 
 function drawStreetLife({ put, scatter, person }: Drawing): void {
-  scatter('fl-eel', [[17, 45], [64, 61]]);
-  scatter('fl-cup', [[13, 19], [76, 39]]);
-  scatter('fl-bolt', [[3, 41], [35, 17]]);
+  scatter('fl-eel', [[20, 46], [64, 61]]);
+  scatter('fl-cup', [[30, 16], [82, 37]]);
+  put('fl-bolt', 32, 46);
   scatter('fl-bike', [[15, 42], [3, 56]]);
-  scatter('fl-vend', [[18, 40], [37, 20], [29, 59], [54, 36], [82, 39], [77, 60]]);
+  scatter('fl-vend', [[15, 39], [34, 16], [75, 37]]);
+  put('fl-vend', 54, 36, 'east');
+  put('fl-vend', 77, 62, 'west');
   put('fl-vend', 16, 24, 'north');
-  put('dead-phone', 11, 38);
+  put('dead-phone', 11, 38, 'east');
   person('courier-max', 13, 41);
   for (const [npc, stops] of Object.entries(FLOODLINE_ROUTES)) person(npc, stops[0]!.x, stops[0]!.y);
 }
@@ -131,25 +133,25 @@ function drawRinseRow({ paint, put, scatter, person }: Drawing): void {
   paint(11, 66, 10, 6, 'P');
   paint(18, 68, 5, 3, '=');
   paint(10, 60, 3, 7, '=');
-  paint(13, 66, 4, 2, '.');
-  put('fl-patch', 13, 66);
-  scatter('fl-rack', [[3, 66], [10, 71]]);
-  put('fl-lint', 4, 75);
-  put('fl-horn', 28, 70);
-  scatter('fl-guide', [[11, 65], [7, 70], [18, 69]]);
-  put('w1-strip', 5, 74);
+  paint(17, 66, 4, 2, '.');
+  put('fl-patch', 17, 66);
+  scatter('fl-rack', [[3, 66], [3, 68]]);
+  put('fl-lint', 4, 76);
+  put('fl-horn', 30, 71, 'west');
+  scatter('fl-guide', [[10, 65], [9, 64], [17, 70]]);
+  put('w1-strip', 9, 74);
   person('deckhand-dew', 27, 71);
   put('ferry', 24, 72);
-  put('waypost', 23, 65);
-  for (const x of [21, 30]) scatter('w1-strip', [[x, 68], [x, 72], [x, 75]]);
+  put('waypost', 23, 60);
+  for (const x of [21, 30]) scatter('w1-strip', [[x, 67], [x, 72]]);
 }
 
 function drawStillwaterGate({ paint, put, scatter, person }: Drawing): void {
   paint(61, 9, 23, 11, '.');
   paint(67, 18, 9, 2, '!');
   paint(69, 20, 5, 2, '=');
-  put('return-line', 66, 20);
-  for (const x of [64, 79]) scatter('w1-pylon', [[x, 15], [x, 20]]);
+  put('return-line', 62, 19);
+  for (const x of [64, 79]) scatter('w1-pylon', [[x, 15], [x, 18]]);
   scatter('fl-gate', [[63, 19], [66, 19], [74, 19], [77, 19]]);
   scatter('fl-filter', [[62, 9], [78, 9]]);
   person('watch-jin', 76, 21);
@@ -158,26 +160,26 @@ function drawStillwaterGate({ paint, put, scatter, person }: Drawing): void {
 function drawCanalWalk({ put, scatter }: Drawing): void {
   for (const y of [30, 33]) put('street-bench', 57, y, 'west');
   put('litter-bin', 57, 31);
-  put('street-stall', 55, 39);
+  put('street-stall', 54, 38, 'east');
   scatter('cargo-container', [[89, 26], [89, 29], [89, 35]]);
 }
 
 function drawOutfall({ put, scatter, enemy }: Drawing): void {
-  scatter('w1-drone', [[76, 54], [81, 57]]);
-  scatter('w1-residue', [[61, 29], [67, 51]]);
-  scatter('scrap-mound', [[67, 55], [79, 52], [71, 57]]);
-  scatter('cable-drum', [[84, 54]]);
-  scatter('lock-gear', [[70, 49], [85, 50], [68, 59]]);
-  scatter('wreck-plate', [[74, 58], [84, 59], [78, 48]]);
-  scatter('rivet-seam', [[72, 54], [86, 56]]);
-  scatter('culvert-trace', [[65, 53], [82, 54]]);
-  scatter('hull-trace', [[75, 60], [83, 60]]);
-  scatter('tide-weed', [[59, 66], [66, 67], [73, 65], [86, 63]]);
+  scatter('w1-drone', [[84, 50], [80, 58]]);
+  scatter('w1-residue', [[66, 50]]);
+  scatter('scrap-mound', [[84, 51], [85, 52], [71, 59]]);
+  scatter('cable-drum', [[85, 50]]);
+  scatter('lock-gear', [[65, 49], [65, 50], [65, 51]]);
+  scatter('wreck-plate', [[81, 59], [82, 58], [84, 58]]);
+  scatter('rivet-seam', [[83, 59], [85, 57]]);
+  scatter('culvert-trace', [[65, 53], [65, 56]]);
+  scatter('hull-trace', [[79, 59], [85, 59]]);
+  scatter('tide-weed', [[59, 66], [66, 67], [73, 67], [86, 63]]);
   scatter('eel-trap', [[70, 67], [58, 64]]);
   put('ferry-east', 60, 65);
-  put('waypost', 64, 62);
-  scatter('w1-strip', [[59, 62], [69, 62], [75, 67]]);
-  put('waypost', 80, 49);
+  put('waypost', 60, 61);
+  scatter('w1-strip', [[69, 61], [75, 67]]);
+  put('waypost', 78, 47);
   put('scald-sample', 83, 48);
   enemy('drill-sentry', 72, 52);
   enemy('drill-sentry', 79, 51);
@@ -185,11 +187,11 @@ function drawOutfall({ put, scatter, enemy }: Drawing): void {
 
 const LITTER: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
   'fl-guide': [
-    [14, 39], [21, 41], [37, 41], [22, 48], [29, 50], [22, 57], [23, 62], [30, 60], [8, 45], [12, 18], [22, 19], [37, 24],
-    [45, 28], [45, 37], [55, 27], [55, 42], [63, 40], [74, 38], [83, 21], [90, 31], [89, 48], [85, 58], [63, 55], [62, 65], [75, 52],
+    [14, 39], [22, 42], [37, 41], [28, 51], [28, 55], [22, 60], [30, 60], [8, 46], [12, 18], [22, 19], [37, 24],
+    [45, 28], [45, 37], [57, 27], [54, 42], [62, 40], [74, 38], [83, 24], [90, 31], [89, 46], [63, 57], [75, 47],
   ],
   'fl-waste': [
-    [82, 47], [80, 48], [79, 49], [86, 49], [67, 56], [68, 56], [74, 50], [41, 28], [38, 33], [43, 40], [55, 24], [62, 16], [82, 18], [57, 58], [68, 61], [45, 57],
+    [82, 47], [84, 47], [85, 49], [85, 48], [65, 57], [65, 58], [72, 59], [43, 35], [37, 37], [43, 41], [55, 24], [61, 16], [83, 18], [57, 58], [68, 61], [45, 57],
   ],
 };
 

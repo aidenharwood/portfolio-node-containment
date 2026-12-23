@@ -76,7 +76,7 @@ test('a tram car is closed once its pieces are joined', () => {
   sealed('the tram car', surface, WIDEST.prop, viewsOf(surface));
 });
 
-const FREE_STANDING: ReadonlySet<BuildingSign> = new Set(['tram-west', 'tram-central', 'tram-east', 'light-bulb', 'steel-hand', 'stitched-coat', 'tool-row', 'cat', 'toll-coin', 'test-card', 'ice-block', 'field-glasses', 'wash-drum']);
+const FREE_STANDING: ReadonlySet<BuildingSign> = new Set(['tram-west', 'tram-central', 'tram-east', 'light-bulb', 'steel-hand', 'stitched-coat', 'tool-row', 'market-line', 'padlock', 'spanner', 'cat', 'toll-coin', 'test-card', 'ice-block', 'field-glasses', 'wash-drum']);
 const FROM_THE_STREET = VIEWS.filter(({ yaw }) => yaw < 80 || yaw > 280);
 
 test('no sign over a street shows an open back, and one that stands on a roof shows none from behind either', () => {

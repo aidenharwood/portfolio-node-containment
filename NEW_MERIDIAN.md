@@ -55,7 +55,7 @@ Step off the tram and Station Walk leads between the two great halls and under t
 
 **The Commons** has every workbench under one roof, a minute from the lockers. Read the big register on the top floor of the **MCorp Registry**, then step out onto the lookout over the square.
 
-No building has its name written on it. Each hangs out something that shows what goes on inside: a brass key at Court 36, a needle stitching the front of Perl’s, a padlock on Deposit House that fits it, a diving helmet on the W1 Headhouse, and at Block 12 a panel of twelve doorbells with a thirteenth wired on underneath. The four neon tools on the Commons are its four workbenches, and the station roofs show which of the three tram stops you are at.
+No building has its name written on it. Each has a neon picture of what goes on inside: a key at Court 36, a coat with the needle still in the thread at Perl’s, a padlock on Deposit House, a diving helmet on the W1 Headhouse, and at Block 12 a bell over twelve buttons, one of them pressed. The four neon tools on the Commons are its four workbenches, and the station roofs show which of the three tram stops you are at.
 
 ![A brass key, a row of eels and a giant light switch over the streets of the Spill](docs/visuals/meridian/signs.webp)
 
@@ -84,9 +84,9 @@ Return to Block 12 and run the same scan again. The tenant count changes. Nia un
 
 **Going Down** opens at combat level 12. The welded lift has climbed out of its shaft to look for its thirteenth passenger. Step off the marked floor before it strikes, and expect rats at half strength. Putting it back leaves you Unit 13, with a bed that restores your integrity and the old car down to the lobby.
 
-**Street trading** works from the pavement. Tap EEL for raw provisions at Uma’s prices or look for the steaming CUP sign for a hot meal. The BOLT conveyor buys materials and sells parts. Bo will take equipment too, and his Rig Lab has the refinery, the fabricator and the synthesiser. The trauma desks undercut the pink dose dispensers. Completing Unit Thirteen adds smoked eel to EEL and grip tincture to the dispensers.
+**Street trading** works from the pavement. Look for the neon eel for raw provisions at Uma’s prices, or the steaming cup for a hot meal. The stall with the hex nut buys materials and sells parts. Bo will take equipment too, and his Rig Lab has the refinery, the fabricator and the synthesiser. The trauma desks undercut the pink dose dispensers. Completing Unit Thirteen adds smoked eel to Eel Express and grip tincture to the dispensers.
 
-**Rinse Row** lies west of the riverbus. Follow Pip from EEL to the laundry with the spinning drum or take the pier walk past PATCH. Read the tags on the apron rails. The patch machine takes rag bundles for wire and plating. Gus walks between the tram and the clinic, and Inez checks the east bank meters.
+**Rinse Row** lies west of the riverbus. Follow Pip from Eel Express to the laundry with the neon washing machine or take the pier walk past Patch Works. Read the tags on the apron rails. The patch machine takes rag bundles for wire and plating. Gus walks between the tram and the clinic, and Inez checks the east bank meters.
 
 **Lost in the Wash** opens after Unit Thirteen. Ask Mina in the laundry about her brother’s coat. Listen to the drum and the pier call box in either order, then try the shift call on Dew’s voice lock. Return to Mina to unlock heated Night Patches for two rag bundles each. A level 5 biochemist can also synthesise one from a rag bundle, trace dust and greens. Visit Dew again after the case and try joining in at the call box.
 

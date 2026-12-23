@@ -23,14 +23,14 @@ const FACADE_PROPS: readonly WorldObjectDefinition[] = [
 ];
 
 const PAVEMENT_PROPS: readonly WorldObjectDefinition[] = [
-  piece({ id: 'street-stall', name: 'Street Stall', examine: 'A stall under a tarp, selling whatever came in on the last tram. The owner watches the street more than the stock.', model: 'streetStall', footprint: { width: 2, height: 1 }, furnishing: { mount: 'free', homes: ['street', 'shop'], inRows: true }, interactions: [trade('street-supplies')] }),
+  piece({ id: 'street-stall', name: 'Street Stall', examine: 'A stall under a tarp, selling whatever came in on the last tram. The owner watches the street more than the stock.', model: 'streetStall', footprint: { width: 2, height: 1 }, furnishing: { mount: 'free', stands: 'backed', homes: ['street', 'shop'], inRows: true }, interactions: [trade('street-supplies')] }),
   piece({ id: 'trash-bags', name: 'Rubbish Bags', examine: 'Bags piled for a collection that runs when it runs. One of them is moving.', model: 'trashBags', furnishing: { mount: 'free', homes: [...SERVICES, 'camp'] } }),
   piece({ id: 'parked-bike', name: 'Parked Bike', examine: 'A motorbike chained to nothing in particular. The battery is the only part worth stealing, so it has been stolen.', model: 'parkedBike', footprint: { width: 2, height: 1 }, furnishing: { mount: 'free', homes: ['street'], inRows: true } }),
   piece({ id: 'scrap-mound', name: 'Scrap Mound', examine: 'Plate, girder and cable, too far gone even for the crawlers.', model: 'scrapMound', furnishing: { mount: 'free', homes: SERVICES } }),
   piece({ id: 'tyre-heap', name: 'Tyre Heap', examine: 'Tyres off haulers nobody has seen run since the flood. The rubber is still soft.', model: 'tyreHeap', furnishing: { mount: 'free', homes: SERVICES } }),
   piece({ id: 'wrecked-panel', name: 'Wrecked Panel', examine: 'A hull panel driven edge-first into the ground. The stencil still says DO NOT.', model: 'wreckedPanel', footprint: { width: 2, height: 1 }, furnishing: { mount: 'free', homes: SERVICES } }),
   piece({ id: 'rubble-heap', name: 'Rubble', examine: 'Broken concrete and twisted rebar from something that used to stand here.', model: 'rubbleHeap', furnishing: { mount: 'free', homes: SERVICES } }),
-  piece({ id: 'overgrown-planter', name: 'Overgrown Planter', examine: 'A municipal planter gone wild. The plant has outgrown its box and started on the street.', model: 'overgrownPlanter', furnishing: { mount: 'free', homes: ['street', 'civic', 'garden'] } }),
+  piece({ id: 'overgrown-planter', name: 'Overgrown Planter', examine: 'A municipal planter gone wild. The plant has outgrown its box and started on the street.', model: 'overgrownPlanter', furnishing: { mount: 'free', stands: 'row', homes: ['street', 'civic', 'garden'] } }),
 ];
 
 const QUARANTINE_PROPS: readonly WorldObjectDefinition[] = [

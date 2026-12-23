@@ -29,7 +29,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
   summary: 'You came ashore at Rinse Row with somebody’s address sewn into your coat. Block 12 already has a tenant with your eyes. Follow the water main to MCorp’s underground containment site.',
   steps: [
     talk('wake', 'deckhand-dew', 'Talk to the deckhand', 'Talk to the deckhand beside you on the Rinse Row pier.', 'Click Dew to walk over and talk. Drag to turn. Right-click for options.'),
-    talk('coat', 'washer-mina', 'Collect your coat', 'Collect your coat from Mina in the laundry, at the west end of Rinse Row.', 'Go west past the apron rails to the roof with the giant washing machine. Open Map beside the minimap to plan a route.', [issue('day-old-loaf')]),
+    talk('coat', 'washer-mina', 'Collect your coat', 'Collect your coat from Mina in the laundry, at the west end of Rinse Row.', 'Go west past the apron rails to the roof with the neon washing machine. Open Map beside the minimap to plan a route.', [issue('day-old-loaf')]),
     {
       id: 'square',
       journal: 'Follow the west road north and cross the bridge to Exchange Square.',
@@ -41,7 +41,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
     {
       id: 'bearings',
       journal: 'Open a locker and look over the exchange while Fenn rings Block 12.',
-      fieldNote: 'Lockers are in Deposit House, under the big padlock. The Exchange is next door, under the rising green line, and trades with other players even while you are away. Every locker in the city opens onto the same shelves. Workbenches are north in the Commons.',
+      fieldNote: 'Lockers are in Deposit House, under the neon padlock. The Exchange is next door, under the rising green line, and trades with other players even while you are away. Every locker in the city opens onto the same shelves. Workbenches are north in the Commons.',
       objectives: [
         { type: 'interactWith', objectId: 'w1-locker', label: 'Open a locker' },
         { type: 'interactWith', objectId: 'exchange-desk', label: 'Look over the exchange' },
@@ -55,7 +55,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
       onComplete: [{ type: 'notify', text: '12 UNITS  //  13 TENANTS. Welcome home, Unit 13. You hear your own voice answer from a storm drain.' }],
     },
     talk('vale', 'dr-nia', 'Tell Dr Nia', 'Tell Dr Nia about Unit 13.', 'She stands just west of the scanner. Open Map beside the minimap to plan a route.', [issue('meridian-scrip', 30)]),
-    talk('kit', 'tech-bo', 'Draw kit from Bo', 'Meet Bo in his Rig Lab, under the big steel hand just east of the scanner.', 'Follow the route inside. Keep four pack slots free. Bo buys scrap and sells replacements.', [
+    talk('kit', 'tech-bo', 'Draw kit from Bo', 'Meet Bo in his Rig Lab, under the neon hand just east of the scanner.', 'Follow the route inside. Keep four pack slots free. Bo buys scrap and sells replacements.', [
       issue('scrap-shock-baton'),
       issue('scrap-coil-pistol'),
       issue('scrap-psi-focus'),
@@ -104,7 +104,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
     {
       id: 'provisions',
       journal: 'Speak to Uma southwest of the scanner and buy a raw canal eel at Eel Express.',
-      fieldNote: 'Speak to Uma. Buy a raw eel for six scrip from her or the EEL counter. Bo and BOLT buy scrap.',
+      fieldNote: 'Speak to Uma. Buy a raw eel for six scrip from her or the Eel Express counter. Bo and the Bolt Exchange buy scrap.',
       objectives: [
         { type: 'talkTo', npcId: 'logistics-uma', label: 'Speak to Uma' },
         { type: 'obtainItem', itemId: 'basin-eel', count: 1, label: 'Buy a canal eel' },
@@ -205,7 +205,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
     talk('debrief', 'dr-nia', 'Show Nia the ID', 'Show Dr Nia the tenant ID you found in W1.', 'Open Journal to switch tracked quests. Nia can unlock the inspection line between Block 12 and W1.'),
   ],
   rewards: [issue('meridian-scrip', 40), trained('fortitude', 30)],
-  rewardSummary: ['40 Scrip', '30 Fortitude XP', 'W1 inspection line', 'Smoked eel at EEL and grip tincture at dose dispensers'],
+  rewardSummary: ['40 Scrip', '30 Fortitude XP', 'W1 inspection line', 'Smoked eel at Eel Express and grip tincture at dose dispensers'],
 };
 
 export const UNIT_THIRTEEN_DIALOGUES: readonly DialogueDefinition[] = [

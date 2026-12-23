@@ -187,7 +187,7 @@ test('The Long Blink runs on foot through a live containment, a personal seal an
   assert.equal(player.record.quests[blink]?.status,'completed');
   assert.equal(count('meridian-scrip'),156);
   use('c4-down');
-  assert.deepEqual(player.position,{x:42,y:40});
+  assert.deepEqual(player.position,{x:44,y:37});
   use('sp-night');
   buy('wake-strip');
   assert.equal(count('wake-strip'),1);

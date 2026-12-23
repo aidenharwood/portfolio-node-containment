@@ -10,9 +10,10 @@ function drawGround({ paint }: Drawing): void {
   paint(13, 52, 39, 14, '%');
   paint(21, 65, 16, 6, '=');
   paint(40, 63, 8, 5, '=');
-  paint(9, 21, 46, 3, '^');
-  paint(9, 43, 46, 3, '^');
-  for (const x of [16, 30, 45]) paint(x, 16, 3, 44, '^');
+  paint(16, 21, 39, 3, '^');
+  paint(16, 43, 39, 3, '^');
+  for (const x of [16, 30, 45]) paint(x, 21, 3, 38, '^');
+  paint(30, 16, 3, 5, '^');
   paint(16, 56, 32, 3, '^');
 }
 
@@ -32,21 +33,22 @@ function drawStation({ paint, put, person }: Drawing): void {
   paint(22, 7, 19, 2, 'T');
   paint(30, 15, 3, 1, 'D');
   for (const x of [22, 40]) paint(x, 11, 1, 2, 'D');
-  put('sp-marker', 24, 13);
-  put('w1-strip', 38, 13);
+  put('sp-marker', 24, 14);
+  put('w1-strip', 38, 14);
   put('sp-routes', 33, 16);
   person('alarm-kez', 29, 17);
 }
 
 function drawPillowCourt({ put, scatter }: Drawing): void {
-  scatter('fl-rack', [[7, 30], [12, 41], [20, 37], [24, 39], [23, 55]]);
-  scatter('sp-marker', [[15, 20], [29, 20], [14, 24], [48, 24], [19, 40], [29, 37], [33, 37], [15, 42], [48, 46], [19, 46], [29, 46], [44, 47], [15, 47], [29, 55], [33, 55]]);
+  scatter('fl-rack', [[19, 36], [19, 38]]);
+  scatter('sp-marker', [[16, 20], [29, 20], [15, 24], [48, 24], [19, 40], [29, 37], [33, 37], [15, 42], [48, 46], [19, 46], [29, 46], [44, 47], [15, 47], [29, 55], [33, 55]]);
   scatter('sp-meter', [[12, 19], [27, 35], [53, 36]]);
-  scatter('street-bench', [[21, 41], [23, 41]]);
-  scatter('burn-barrel', [[26, 41], [9, 27]]);
+  put('street-bench', 22, 42, 'east');
+  put('burn-barrel', 24, 42);
+  put('street-bench', 26, 42, 'west');
   put('fl-cup', 13, 19);
-  put('fl-eel', 12, 32);
-  put('w1-oven', 14, 35);
+  put('fl-eel', 8, 41);
+  put('w1-oven', 12, 39, 'east');
   scatter('w1-culture', [[6, 48], [8, 48], [6, 50], [8, 50]]);
   scatter('reed-bed', [[3, 33], [3, 45]]);
 }
@@ -54,15 +56,13 @@ function drawPillowCourt({ put, scatter }: Drawing): void {
 function drawCut({ paint, put, person }: Drawing): void {
   paint(34, 38, 19, 5, 'P');
   paint(44, 38, 2, 5, '!');
-  put('sp-pin', 36, 39);
-  put('sp-loop', 48, 39);
-  person('pin-ro', 39, 42);
-  person('loop-jax', 47, 42);
-  put('sp-night', 42, 37);
-  put('w1-synth', 35, 46);
-  put('w1-press', 39, 46);
+  put('sp-pin', 34, 35);
+  put('sp-night', 41, 35);
+  put('sp-loop', 48, 36);
+  person('pin-ro', 35, 38);
+  person('loop-jax', 49, 39);
   put('sp-routes', 33, 46);
-  put('fl-vend', 15, 54);
+  put('fl-vend', 20, 54);
   put('fl-bolt', 26, 54);
   put('culture-bench', 52, 40);
 }
@@ -71,22 +71,22 @@ function drawAdmissions({ paint, put, scatter, person }: Drawing): void {
   person('sleeper-nell', 43, 21);
   paint(45, 20, 5, 1, '!');
   put('c4-down', 44, 20);
-  put('c4-up', 42, 39);
+  put('c4-up', 44, 35);
   scatter('sp-marker', [[42, 20], [52, 20]]);
   scatter('fl-waste', [[54, 9], [54, 10]]);
   put('fl-guide', 38, 20);
 }
 
 function drawDrain({ put, scatter, enemy }: Drawing): void {
-  scatter('w1-drone', [[23, 67], [29, 69], [32, 66], [43, 66], [46, 64]]);
-  scatter('w1-residue', [[27, 65], [31, 65], [35, 65]]);
-  scatter('fl-waste', [[24, 64], [36, 64], [41, 64], [47, 64]]);
+  scatter('wrecked-panel', [[23, 60], [23, 62]]);
+  scatter('w1-drone', [[21, 67], [21, 68], [29, 70], [47, 65], [47, 66]]);
+  scatter('w1-residue', [[22, 69], [30, 70], [47, 67]]);
+  scatter('cable-drum', [[21, 69], [28, 70]]);
+  scatter('fl-waste', [[21, 66], [36, 65], [47, 64], [35, 65]]);
   put('cargo-container', 41, 60);
-  scatter('wrecked-panel', [[26, 60], [36, 61]]);
-  scatter('tyre-heap', [[29, 61], [34, 60], [46, 61]]);
-  scatter('cable-drum', [[25, 65], [34, 69]]);
-  scatter('culvert-trace', [[22, 69], [36, 67], [42, 63]]);
-  put('sp-marker', 30, 64);
+  scatter('tyre-heap', [[40, 60], [40, 61], [45, 61]]);
+  scatter('culvert-trace', [[25, 70], [36, 67], [42, 63]]);
+  put('sp-marker', 31, 64);
   enemy('wire-crawler', 26, 68);
   enemy('patch-jay', 44, 65);
 }

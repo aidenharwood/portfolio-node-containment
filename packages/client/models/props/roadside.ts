@@ -3,6 +3,7 @@ import type { Point } from '../../src/lowpoly/model.ts';
 import type { ModelBuilder, Paint } from '../kit/builder.ts';
 import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, slabLook, type Finish, type Outline, type Panel } from '../kit/hardware.ts';
 import { AMBER, BLUE, bolted, cable, chevronRow, cooler, CRIMSON, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, RUST, skin, slide, SOFT, south, STEEL, STONE, TEAL, under, west, WOOD, type Hue, type Neon, type Pair } from '../kit/scenery.ts';
+import { signboard, type Pictogram } from '../kit/neon.ts';
 import { fitted, mark, script, scriptWidth, type ScriptOptions } from '../kit/signage.ts';
 import { crown, lump, OAK } from './growth.ts';
 import { blink, both, buzz, diceOf, drift, flicker, pick, prop, rise, sway, turns, type Moving, type PropDesign } from './kit.ts';
@@ -170,7 +171,8 @@ const parkedCar = prop((b, _moving, variant) => {
 
 interface BoothLook {
   readonly stripes: readonly [Hue, Hue];
-  readonly sign?: string;
+  readonly picture: Pictogram;
+  readonly kana: readonly number[];
   readonly neon: Neon;
   readonly dim: Neon;
   readonly trim: Finish;
@@ -178,7 +180,7 @@ interface BoothLook {
 
 const TOP = 0.88;
 
-function booth(b: ModelBuilder, { stripes: [first, second], sign, neon, dim, trim }: BoothLook): void {
+function booth(b: ModelBuilder, { stripes: [first, second], picture, kana, neon, dim, trim }: BoothLook): void {
   for (const x of [-0.8, 0.8]) cuboid(b, [x, 0, 0.06], [0.16, 0.08, 0.7], 0, DARK);
   cuboid(b, [0, 0.08, 0.1], [1.82, 0.7, 0.46], 0.03, trim);
   plate(b, south(0, 0.43, 0.33), [0, 0], [1.6, 0.46], 0.06, of('graphiteDeep'));
@@ -197,11 +199,7 @@ function booth(b: ModelBuilder, { stripes: [first, second], sign, neon, dim, tri
   slab(b, [-1.02, 1.74, 0.578], [1.02, 1.95, 0.598], 0, { front: of(first), back: of('graphiteDeep'), side: of(first), bottom: of('graphiteDeep') });
   for (let strip = 0; strip < 5; strip++) patch(b, south(-0.82 + strip * 0.41, 1.845, 0.598), [0, 0], [0.205, 0.21], of(second), LIFT);
   glint(b, under(0, 1.8, 0.2), [0, 0], [1.4, 0.05], 'warm', 0);
-  if (!sign) return;
-  const board = bolted(b, south(0, 2.34, 0.24), [0, 0], [1.24, 0.4], 0.12, 0.03, DARK);
-  plate(b, board, [0, 0], [1.14, 0.31], 0.04, of('glass'));
-  outlined(b, board, [0, 0], [1.12, 0.29], 0.04, 0.018, lit(dim), LIFT * 2);
-  script(b, board, sign, { size: fitted(sign, 0.94, 0.21), lift: LIFT * 2 }, lit(neon));
+  signboard(b, south(0, 2.36, 0.24), [1.56, 0.5], 0.12, { picture, kana, neon, dim });
   patch(b, north(0, 2.34, 0.24), [0, 0], [0.9, 0.22], of('graphiteDeep'), LIFT);
   for (const x of [-0.46, 0.46]) slab(b, [x - 0.025, 1.98, 0.24], [x + 0.025, 2.2, 0.3], 0, slabLook(STEEL));
 }
@@ -224,7 +222,7 @@ function fruit(b: ModelBuilder, [x, y, z]: Point, radius: number, hue: Hue): voi
 }
 
 const foodStall = prop((b, moving) => {
-  booth(b, { stripes: ['leaf', 'cream'], sign: 'RAMEN', neon: 'pink', dim: 'dimPink', trim: TEAL });
+  booth(b, { stripes: ['leaf', 'cream'], picture: 'bowl', kana: [2, 5, 0], neon: 'pink', dim: 'dimPink', trim: TEAL });
   for (const x of [-0.62, -0.24]) pot(b, [x, TOP, -0.02], 0.15, 'hazardDeep');
   pipe(b, curve([[-0.7, TOP + 0.26, 0.0], [-0.58, TOP + 0.4, 0.04], [-0.44, TOP + 0.52, 0.02]], 2), { radius: 0.012, sides: 4, paint: of('steelLight') });
   for (const [x, hue] of [[0.14, 'crimson'], [0.4, 'navy'], [0.66, 'crimson']] as const) bowlOf(b, [x, TOP, 0.28], hue, 'ochre');
@@ -237,9 +235,9 @@ const foodStall = prop((b, moving) => {
 });
 
 const STOCK = [
-  { sign: 'FRUIT', neon: 'pink', dim: 'dimPink', stripes: ['rose', 'cream'], trim: PLUM },
-  { sign: 'MODS', neon: 'cyan', dim: 'dimCyan', stripes: ['blue', 'enamelDeep'], trim: BLUE },
-  { sign: 'SOUP', neon: 'amber', dim: 'dimWarm', stripes: ['ochre', 'cream'], trim: RUST },
+  { picture: 'cherries', kana: [1, 3, 6], neon: 'pink', dim: 'dimPink', stripes: ['rose', 'cream'], trim: PLUM },
+  { picture: 'chip', kana: [4, 0, 7], neon: 'cyan', dim: 'dimCyan', stripes: ['blue', 'enamelDeep'], trim: BLUE },
+  { picture: 'pot', kana: [6, 2], neon: 'amber', dim: 'dimWarm', stripes: ['ochre', 'cream'], trim: RUST },
 ] as const satisfies readonly BoothLook[];
 
 const streetStall = prop((b, moving, variant) => {

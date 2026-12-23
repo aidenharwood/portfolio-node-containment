@@ -3,32 +3,21 @@ import { colourOf } from '../../src/lowpoly/colour.ts';
 import type { Point } from '../../src/lowpoly/model.ts';
 import type { ModelBuilder, Paint } from '../kit/builder.ts';
 import { glyphCells, KANA } from '../kit/glyphs.ts';
-import { barrel, curve, patch, pipe, ribbon, slab, slabLook, type Finish, type Outline, type Panel } from '../kit/hardware.ts';
-import { cable, DARK, east, glint, LIFT, lit, of, slide, south, STEEL, west, type Neon } from '../kit/scenery.ts';
+import { patch, pipe, ribbon, slab, slabLook, type Outline, type Panel } from '../kit/hardware.ts';
+import type { Stroke } from '../kit/neon.ts';
+import { DARK, east, glint, LIFT, lit, of, outlined, slide, south, STEEL, west, type Neon } from '../kit/scenery.ts';
 import { script } from '../kit/signage.ts';
 
 export type Build = (b: ModelBuilder) => void;
 export type SignParts = Readonly<Partial<Record<0 | 1 | 2 | 3 | 4 | 5, Build>>>;
 export type SignBuilds = Readonly<Partial<Record<BuildingSign, SignParts>>>;
 
-export const tinted = (hex: string): Paint => ({ colour: colourOf(hex) });
 export const NIGHT: Paint = { colour: colourOf('#0a0d18'), glow: true };
-
-const metal = (face: string, top: string, under: string, side: string): Finish => ({ face: tinted(face), top: tinted(top), under: tinted(under), side: tinted(side) });
-export const GOLD = metal('#c9912c', '#ffd774', '#6e4614', '#8d611c');
-export const BRASS = metal('#a9793a', '#dcae63', '#5a3c1c', '#7a5528');
-export const RED = metal('#b3261e', '#d9473a', '#5c1416', '#7d1a18');
 
 const FRONT: Pick<Panel, 'right' | 'up' | 'out'> = { right: [1, 0, 0], up: [0, 1, 0], out: [0, 0, 1] };
 const BACK: Pick<Panel, 'right' | 'up' | 'out'> = { right: [-1, 0, 0], up: [0, 1, 0], out: [0, 0, -1] };
 export const frontAt = (centre: Point): Panel => ({ centre, ...FRONT });
 export const backAt = (centre: Point): Panel => ({ centre, ...BACK });
-
-export const circle = (x: number, y: number, radius: number, steps = 16, from = 0, to = 1): Outline =>
-  Array.from({ length: to - from >= 1 ? steps : steps + 1 }, (_, step) => {
-    const angle = (from + ((to - from) * step) / steps) * Math.PI * 2;
-    return [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius] as const;
-  });
 
 export interface TubeOptions {
   readonly closed?: boolean;
@@ -43,24 +32,11 @@ export function tube(b: ModelBuilder, at: Point, path: Outline, neon: Neon, { cl
   if (twoSided) ribbon(b, backAt(at), path.map(([x, y]) => [-x, y] as const), weight, lit(neon), { closed, depth: GLASS, side: lit(neon) });
 }
 
-export function ball(b: ModelBuilder, [x, y, z]: Point, radius: number, paint: (share: number) => Paint, sides = 12): void {
-  const bands = 8;
-  const turnings = Array.from({ length: bands + 1 }, (_, band) => {
-    const angle = (band / bands) * Math.PI;
-    return [(1 - Math.cos(angle)) / 2, Math.max(0.01, Math.sin(angle) * radius), paint(band / bands)] as const;
-  });
-  barrel(b, [x, y - radius, z], [x, y + radius, z], turnings, { sides });
+export function picture(b: ModelBuilder, at: Point, strokes: readonly Stroke[], twoSided = false): void {
+  for (const { neon, path, weight, closed } of strokes) tube(b, at, path, neon, { closed, weight, twoSided });
 }
 
-export const shaded = ({ face, top, under }: Finish) => (share: number): Paint => (share > 0.66 ? top : share < 0.3 ? under : face);
-
-export const rod = (b: ModelBuilder, from: Point, to: Point, radius = 0.05, paint: Paint = of('steel')): void => pipe(b, [from, to], { radius, sides: 6, paint });
-
-export function bracket(b: ModelBuilder, x: number, y: number, out: number): void {
-  slab(b, [x - 0.16, y - 0.42, 0], [x + 0.16, y + 0.2, 0.1], 0.02, slabLook(DARK));
-  rod(b, [x, y, 0.08], [x, y, out], 0.06, of('graphite'));
-  pipe(b, curve([[x, y - 0.35, 0.08], [x, y - 0.32, out * 0.4], [x, y - 0.03, out * 0.8]], 6), { radius: 0.035, sides: 5, paint: of('steel') });
-}
+const rod = (b: ModelBuilder, from: Point, to: Point, radius: number, paint: Paint): void => pipe(b, [from, to], { radius, sides: 6, paint });
 
 export type Frame = readonly [x0: number, y0: number, x1: number, y1: number];
 
@@ -80,6 +56,15 @@ export function roofFrame(b: ModelBuilder, [x0, y0, x1, y1]: Frame, z: number, p
     slab(b, [x - 0.035, y0, z - 0.1], [x + 0.035, y1, z - 0.03], 0, slabLook(STEEL));
     rod(b, [x, y0 + (y1 - y0) * 0.6, z - 0.08], [x, y0 + 0.03, z - brace], 0.03, of('graphite'));
   }
+}
+
+export function board(b: ModelBuilder, [x0, y0, x1, y1]: Frame, edge: Neon, out = 0.42): void {
+  const [x, y, wide, tall] = [(x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0];
+  slab(b, [x0, y0, out - 0.24], [x1, y1, out - 0.04], 0.03, slabLook(DARK));
+  for (const [px, py] of [[x0 + 0.24, y0 + 0.3], [x1 - 0.24, y0 + 0.3], [x0 + 0.24, y1 - 0.3], [x1 - 0.24, y1 - 0.3]] as const) slab(b, [px - 0.05, py - 0.05, 0], [px + 0.05, py + 0.05, out - 0.22], 0, slabLook(STEEL));
+  const face = south(x, y, out - 0.04);
+  patch(b, face, [0, 0], [wide - 0.08, tall - 0.08], NIGHT, LIFT);
+  outlined(b, face, [0, 0], [wide - 0.16, tall - 0.16], Math.min(0.2, wide * 0.14), 0.05, lit(edge), LIFT * 2);
 }
 
 export interface BladeText {
@@ -104,5 +89,3 @@ export function blade(b: ModelBuilder, x: number, [y0, y1]: readonly [number, nu
     }
   }
 }
-
-export const hang = (b: ModelBuilder, from: Point, to: Point, paint: Paint = of('steel')): void => cable(b, from, to, 0, 0.03, paint, 2);

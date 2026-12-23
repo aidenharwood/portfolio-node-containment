@@ -1,6 +1,7 @@
 import type { SkillId } from '../../character/skills.ts';
 import type { GatheringSource } from '../../crafting/gathering.ts';
 import type { ObjectInteraction, WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
+import type { StreetStance } from '../furnishingCatalogue.ts';
 import { DRESSING_THEMES } from '../prefabs/types.ts';
 
 interface Harvest {
@@ -25,12 +26,13 @@ interface Spot {
   readonly model: WorldObjectModel;
   readonly footprint?: WorldObjectDefinition['footprint'];
   readonly light?: WorldObjectDefinition['light'];
+  readonly stands?: StreetStance;
 }
 
-const spot = (piece: Spot, interaction: ObjectInteraction, blocksMovement = true): WorldObjectDefinition => ({
+const spot = ({ stands, ...piece }: Spot, interaction: ObjectInteraction, blocksMovement = true): WorldObjectDefinition => ({
   ...piece,
   blocksMovement,
-  furnishing: { mount: 'free', homes: DRESSING_THEMES },
+  furnishing: { mount: 'free', homes: DRESSING_THEMES, ...(stands ? { stands } : {}) },
   interactions: [interaction],
 });
 
@@ -57,7 +59,7 @@ const SALVAGE_SPOTS: readonly WorldObjectDefinition[] = [
 ];
 
 const GROWN_SPOTS: readonly WorldObjectDefinition[] = [
-  grown({ id: 'w1-culture', name: 'Hydroponic Tray', examine: 'A ration crop grown under ultraviolet lamps.', model: 'stillwaterCulture' }, 'Harvest', { level: 1, gives: 'allotment-greens', experience: 0.9, doing: 'Harvesting', charges: 3, respawnTicks: 50 }),
+  grown({ id: 'w1-culture', name: 'Hydroponic Tray', stands: 'row', examine: 'A ration crop grown under ultraviolet lamps.', model: 'stillwaterCulture' }, 'Harvest', { level: 1, gives: 'allotment-greens', experience: 0.9, doing: 'Harvesting', charges: 3, respawnTicks: 50 }),
   grown({ id: 'eel-trap', name: 'Eel Trap', examine: 'A wire-mesh trap on a cable, hung off the quay. Uma pays for whatever is in it. Mostly.', model: 'eelTrap' }, 'Check', { level: 1, gives: 'basin-eel', experience: 0.9, doing: 'Checking the trap', charges: 3 }),
   grown({ id: 'reed-bed', name: 'Storm-drain Reeds', examine: 'Tough reeds growing out of the canal wall. They lean towards the pumps.', model: 'reedBed' }, 'Cut', { level: 10, gives: 'reed-bundle', experience: 1.4, doing: 'Cutting reeds', charges: 5, respawnTicks: 50 }),
   grown({ id: 'culture-bench', name: 'Culture Bench', examine: 'Trays of pale fibre under a clinic lamp. The label says SKIN, crossed out, then CLOTH.', model: 'cultureBench' }, 'Harvest', { level: 20, gives: 'lab-culture', experience: 2, doing: 'Harvesting culture', respawnTicks: 60 }),

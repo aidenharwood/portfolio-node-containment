@@ -20,6 +20,7 @@ import { findEncounterIssues } from './encounterIntegrity.ts';
 import { findFurnishingIssues } from './furnishingIntegrity.ts';
 import { findSafetyIssues } from './safetyIntegrity.ts';
 import { findSignIssues } from './signIntegrity.ts';
+import { findStreetIssues } from './streetIntegrity.ts';
 import { findTerminalIssues } from './terminalIntegrity.ts';
 import { findTramIssues } from './tramIntegrity.ts';
 import { findWorldDesignIssues } from './worldDesignIntegrity.ts';
@@ -227,6 +228,7 @@ export function findContentIssues(content: GameContent): string[] {
     const isWalkable = (x: number, y: number) => TILE_KINDS[layout.tileAt({ x, y })].walkable;
     const instanceIds = new Set<string>();
     const occupied = new Set<string>();
+    const filled = new Map<string, string>();
     const objects = districtObjectsOf(content, zone.id);
     for (const placement of [...zone.npcs, ...objects]) {
       if (instanceIds.has(placement.instanceId)) report(where, `duplicate instance id "${placement.instanceId}"`);
@@ -248,6 +250,13 @@ export function findContentIssues(content: GameContent): string[] {
       if (!content.worldObjects.has(placement.objectId)) report(where, `unknown object "${placement.objectId}"`);
       const key = `${placement.position.x},${placement.position.y}`;
       if (occupied.has(key)) report(where, `two objects share tile ${key}`);
+      const standing = content.worldObjects.get(placement.objectId);
+      if (standing?.blocksMovement) {
+        const tiles = objectFootprintTiles(standing, placement).map(({ x, y }) => `${x},${y}`);
+        const other = tiles.map((tile) => filled.get(tile)).find((id) => id !== undefined);
+        if (other) report(where, `"${placement.instanceId}" stands inside "${other}"`);
+        for (const tile of tiles) filled.set(tile, placement.instanceId);
+      }
       occupied.add(key);
     }
     for (const placement of zone.objects) {
@@ -268,6 +277,7 @@ export function findContentIssues(content: GameContent): string[] {
   issues.push(...findStoreyIssues(content));
   issues.push(...findArrivalIssues(content));
   issues.push(...findSignIssues(content));
+  issues.push(...findStreetIssues(content));
   issues.push(...findTramIssues(content));
   issues.push(...findTerminalIssues(content));
   issues.push(...findAssemblyIssues(content));
