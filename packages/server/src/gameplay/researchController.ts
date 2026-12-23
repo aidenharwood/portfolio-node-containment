@@ -1,6 +1,5 @@
 import {
   deriveCombatProfile,
-  equipmentStats,
   hasLineOfSight,
   isWithinStudyReach,
   REPEAT_STUDY_COOLDOWN_TICKS,

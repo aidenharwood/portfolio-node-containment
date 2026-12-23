@@ -1,4 +1,4 @@
-import type { ModelBuilder, Paint } from '../kit/builder.ts';
+import type { ModelBuilder } from '../kit/builder.ts';
 import type { Point } from '../../src/lowpoly/model.ts';
 import { decal, patch, type Finish, type Outline, type Panel } from '../kit/hardware.ts';
 import { over, shine, tint } from './kit.ts';
@@ -44,8 +44,3 @@ export const hazard = (b: ModelBuilder, panel: Panel, [wide, tall]: readonly [nu
 };
 
 export const finishOf = (face: string, top: string, under: string, side = under): Finish => ({ face: tint(face), top: tint(top), under: tint(under), side: tint(side) });
-
-export const crisply = ({ face, top, under, side }: Finish): Finish => {
-  const flat = (paint: Paint): Paint => ({ ...paint, flat: true });
-  return { face: flat(face), top: flat(top), under: flat(under), side: flat(side) };
-};

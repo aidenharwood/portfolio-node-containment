@@ -1,7 +1,5 @@
 import {
   addItem,
-  countItem,
-  CURRENCY_ITEM_ID,
   equippedStyleSkill,
   locate,
   levelForExperience,

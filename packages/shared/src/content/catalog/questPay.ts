@@ -18,5 +18,3 @@ export function questPay(skill: SkillId, level: number, weight: number): QuestPa
   const amount = questPayAmount(level, weight);
   return { effect: { type: 'grantExperience', skill, amount }, line: `${amount} ${SKILL_INFO[skill].name} XP` };
 }
-
-export const styleExperiencePay = (amount: number): QuestPay => ({ effect: { type: 'grantStyleExperience', amount }, line: `${amount} combat XP (your weapon's skill)` });

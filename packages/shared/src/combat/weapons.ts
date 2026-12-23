@@ -21,21 +21,14 @@ export const COMBAT_STYLE_INFO: Readonly<Record<CombatStyle, CombatStyleInfo>> =
   psionic: { name: 'Psionic', skill: 'psionics', offenceStat: 'focus', defenceStat: 'cognitiveWard', beats: 'melee', line: 'warden' },
 };
 
-export const isCombatStyle = (value: string): value is CombatStyle => (COMBAT_STYLES as readonly string[]).includes(value);
-
 export const styleBeating = (style: CombatStyle): CombatStyle =>
   COMBAT_STYLES.find((other) => COMBAT_STYLE_INFO[other].beats === style) ?? style;
-
-export const styleOfLine = (line: GearMotif): CombatStyle =>
-  COMBAT_STYLES.find((style) => COMBAT_STYLE_INFO[style].line === line) ?? 'melee';
 
 export type WeaponGrip = 'oneHanded' | 'twoHanded';
 
 export const WEAPON_KINDS = ['unarmed', 'knife', 'baton', 'blade', 'maul', 'polearm', 'pistol', 'carbine', 'rifle', 'scattergun', 'focus', 'resonator'] as const;
 
 export type WeaponKind = (typeof WEAPON_KINDS)[number];
-
-export type HeldWeaponKind = Exclude<WeaponKind, 'unarmed'>;
 
 export type AttackMotion = 'jab' | 'stab' | 'strike' | 'slash' | 'slam' | 'lunge' | 'snapShot' | 'shoulderShot' | 'heavyShot' | 'blast' | 'channel' | 'invoke';
 
@@ -72,8 +65,6 @@ export interface WeaponProfile {
 }
 
 export const UNARMED: WeaponProfile = { kind: 'unarmed', range: 1, speedTicks: 4 };
-
-export const weaponStyle = (weapon: WeaponProfile): CombatStyle => WEAPON_KIND_INFO[weapon.kind].style;
 
 export const isTwoHandedWeapon = (weapon: WeaponProfile | undefined): boolean =>
   weapon !== undefined && WEAPON_KIND_INFO[weapon.kind].grip === 'twoHanded';

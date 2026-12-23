@@ -3,7 +3,6 @@ import { describe, test } from 'node:test';
 import {
   buildLevelIndex,
   createObjectWalkabilityGrid,
-  createWalkabilityGrid,
   doorTilesOf,
   findLevelIssues,
   locate,

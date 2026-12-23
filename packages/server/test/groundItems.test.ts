@@ -4,7 +4,7 @@ import { addItem, countItem, createDefaultDraft, type GroundItemSnapshot, type S
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { Gameplay } from '../src/gameplay/gameplay.ts';
 import { OWNER_PRIVACY_TICKS, GROUND_LIFETIME_TICKS } from '../src/gameplay/groundItemController.ts';
-import { inRoom, RecordingSink, at, levelPoint, localInRoom, CONTENT } from './support/testHarness.ts';
+import { RecordingSink, at, levelPoint, localInRoom, CONTENT } from './support/testHarness.ts';
 
 function setup() {
   const gameplay = new Gameplay(CONTENT, { save: () => undefined, findByName: () => null }, {

@@ -6,8 +6,6 @@ export type TrackPiece =
   | { readonly kind: 'straight'; readonly axis: 'x' | 'y' }
   | { readonly kind: 'block'; readonly x: number; readonly y: number; readonly open: ReadonlySet<TrackSide> };
 
-export type TrackMark = 'rail' | 'sleeper' | null;
-
 export const TRACK_RAMP_REACH = 2;
 
 const BLOCK = 2;
@@ -54,13 +52,6 @@ export function trackPieceAt(layout: TileLayout, tx: number, ty: number): TrackP
     }
   }
   return { kind: 'straight', axis: straightAxis(layout, tx, ty) };
-}
-
-export function laneMark(along: number, across: number, resolution: number): TrackMark {
-  const offset = Math.abs(across - resolution / 2);
-  if (Math.abs(offset - 1.5) <= 0.5) return 'rail';
-  if (offset <= 2.5 && Math.floor(along) % 4 === 1) return 'sleeper';
-  return null;
 }
 
 export function trackRise(layout: TileLayout, tx: number, ty: number, axis: 'x' | 'y'): (u: number) => number {

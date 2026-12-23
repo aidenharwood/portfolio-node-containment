@@ -135,8 +135,6 @@ export interface ItemDefinition {
 
 export type ItemCatalog = ReadonlyMap<ItemId, ItemDefinition>;
 
-export const isStackable = (item: ItemDefinition): boolean => item.maxStack > 1;
-
 export const wornVisualOf = (item: ItemDefinition): { readonly slot: EquipmentSlot; readonly visual: GearVisual } | null =>
   item.equipment ?? null;
 

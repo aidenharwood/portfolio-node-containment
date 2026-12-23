@@ -32,4 +32,8 @@ Colour and silhouette have to work at phone scale without reading the lettering.
 
 | W1 quarantine entrance | Containment vessel |
 | --- | --- |
-| ![MCorp airlock](meridian/airlock.webp) | ![W1 pressure vessel](meridian/wet-well.webp) |
+| ![The W1 Headhouse and its water tower](meridian/headhouse.webp) | ![W1 pressure vessel](meridian/wet-well.webp) |
+
+| Inside a building | On a roof |
+| --- | --- |
+| ![Flats round the landing on Level 3 of Block 12](meridian/upstairs.webp) | ![The Knocker beside Unit 13](meridian/roof.webp) |

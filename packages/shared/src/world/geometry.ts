@@ -10,8 +10,6 @@ export interface TileRect {
   readonly height: number;
 }
 
-export const tilePoint = (x: number, y: number): TilePoint => ({ x, y });
-
 export const tileKey = ({ x, y }: TilePoint): string => `${x},${y}`;
 
 export const samePoint = (a: TilePoint, b: TilePoint): boolean => a.x === b.x && a.y === b.y;
