@@ -19,7 +19,7 @@ Use the old-school MMO rhythm of walking to work, picking up a rumour, learning 
 
 A new operative comes ashore at the end of the **Rinse Row pier**, on the quiet side of Floodline. There is no shop, no board and no crowd. Dew, who cannot speak, writes on his palm: ONE PASSENGER TOO MANY. His sister Mina has dried your coat in the laundry. The name tag in the collar says Block 12, Unit 13, in her stitching, and she has never seen you before.
 
-Nobody can sell you a glass of water until a scanner says you exist, so she sends you up the west road and over the bridge to Exchange Square. The board over the crossing clacks from 412,012 to 412,013 as you step into the square, and people look round. Fenn, who keeps the count, rings the block while you find a locker and the exchange. Then the road goes east, to the red eye in Block 12.
+Nobody can sell you a glass of water until a scanner says you exist, so she sends you up the west road and over the bridge to Exchange Square. The board over the gate clacks from 412,012 to 412,013 as you step into the square, and people look round. Fenn, who keeps the count, rings the block while you find Deposit House and the Exchange. Then the road goes east, to the red eye in Block 12.
 
 | Rinse Row pier | Floodline at street level |
 | --- | --- |
@@ -30,22 +30,32 @@ Nobody can sell you a glass of water until a scanner says you exist, so she send
 An island between two canals, crossed by everybody on the way to somewhere else. All four bridges and the Night Express lead here.
 
 ```text
-  MCorp Registry ── Central Station ── The Commons
-        │                 │                 │
- ═ North bridge ══════════╪═════════ North bridge ═
-        │                 │                 │
- Perl’s Outfitting   Tally ┼ Exchange  Courier Yard
- Contract House   EXCHANGE SQUARE           │
- ═ South bridge ══════════╪═════════ South bridge ═
-        │                 │                 │
-  Ration Garden       Riverside       The Long Table
+  MCorp Registry ───── Central Station ───── The Commons
+        │                     │                     │
+ ═ North bridge ═════════ Station Walk ═════ North bridge ═
+        │                     │                     │
+ Contract House   Deposit House ╪ The Exchange   Perl’s Outfitting
+        └── colonnade ──── the Tally ──── colonnade ┘
+ ═ South bridge ══════════ crossing ════════ South bridge ═
+        │                     │                     │
+  Ration Garden   food · EXCHANGE SQUARE · tables   The Long Table
+                              │
+                          Riverside
 ```
 
-**Exchange Square** is the city’s front room, and the one place where players trade with each other. The city’s two main streets cross in the middle of it, in a wide scramble crossing with LOOK UP painted on every approach. Look up and there is the **Tally**: a tall flat board that counts everyone in New Meridian, with a camera on an arm that watches the crossing. Four lit brackets on the ground mark the edges of its picture. Each corner has its own use. The Tally and the contract terminals stand north-west, outside Contract House. The exchange runs along the north-east corner, one long counter under a ticker of prices, with lockers down its side. A planted grove and more lockers fill the south-west, and a square basin lies south-east, on the way to the Long Table.
+The district has three bands on one line. To the north are the station and the civic buildings. In the middle a row of four buildings faces the square, and each does one job: **Contract House** hands out work, **Deposit House** keeps the lockers, **the Exchange** is the one place where players trade with each other, and **Perl’s Outfitting** sells a first set of plate, jacket or coat and buys old kit. To the south is open ground.
 
-**The Commons** has every workbench under one roof, a minute from the lockers. **Perl’s Outfitting** sells a first set of plate, jacket or coat and buys old kit. **Contract House** is upstairs. Street stalls and a Night Cup line the **Courier Yard**, and the **Long Table** seats sixty and always lays one place extra. Read the big register on the top floor of the **MCorp Registry**, then step out onto the lookout over the square.
+Step off the tram and Station Walk leads between the two great halls and under the **Tally**, a gate with a board on top that counts everyone in New Meridian. A colonnade runs along the front of both halls. Climb the stairs in either one to walk the gallery over it, which crosses the Walk behind the board.
 
-No building has its name written on it. Each hangs out something that shows what goes on inside: a brass key at Court 36, a needle stitching the front of Perl’s, a diving helmet on the W1 Headhouse, and at Block 12 a panel of twelve doorbells with a thirteenth wired on underneath. The four neon tools on the Commons are its four workbenches, and the station roofs show which of the three tram stops you are at.
+**Exchange Square** is the city’s front room. Four lit brackets mark the edges of the Tally’s picture, with LOOK UP on the ground where people cross the road. Two pools lie on the line to the river, with trees and benches either side. Food stalls line the garden, and the **Long Table** puts tables out under umbrellas. It seats sixty and always lays one place extra.
+
+| The gallery behind the Tally | Inside the Exchange |
+| --- | --- |
+| ![The gallery over Station Walk](docs/visuals/meridian/gallery.webp) | ![The trading floor](docs/visuals/meridian/exchange.webp) |
+
+**The Commons** has every workbench under one roof, a minute from the lockers. Read the big register on the top floor of the **MCorp Registry**, then step out onto the lookout over the square.
+
+No building has its name written on it. Each hangs out something that shows what goes on inside: a brass key at Court 36, a needle stitching the front of Perl’s, a padlock on Deposit House that fits it, a diving helmet on the W1 Headhouse, and at Block 12 a panel of twelve doorbells with a thirteenth wired on underneath. The four neon tools on the Commons are its four workbenches, and the station roofs show which of the three tram stops you are at.
 
 ![A brass key, a row of eels and a giant light switch over the streets of the Spill](docs/visuals/meridian/signs.webp)
 

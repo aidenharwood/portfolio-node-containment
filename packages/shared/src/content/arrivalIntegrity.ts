@@ -1,7 +1,7 @@
 import { CRAFTING_STATIONS } from '../crafting/recipes.ts';
 import type { GameEffect } from '../rules/effects.ts';
 import { createObjectWalkabilityGrid, isSafeIn, type DistrictDefinition, type ObjectPlacement } from '../world/district.ts';
-import { chebyshevDistance, rectContains, type TilePoint } from '../world/geometry.ts';
+import { chebyshevDistance, rectContains, type TilePoint, type TileRect } from '../world/geometry.ts';
 import { districtObjectsOf } from './assemblyIntegrity.ts';
 import type { GameContent } from './gameContent.ts';
 
@@ -10,11 +10,16 @@ export const MIN_CENTRE_LOCKERS = 6;
 export const MIN_CENTRE_EXCHANGES = 4;
 export const MIN_CENTRE_CONTRACTS = 2;
 export const MIN_CENTRE_OPEN_TILES = 500;
+export const CENTRE_REACH = 16;
 
 type Service = Extract<GameEffect['type'], 'openStorage' | 'openMarket' | 'openContracts'>;
 
 const SERVICES: Readonly<Record<Service, string>> = { openStorage: 'a storage locker', openMarket: 'an exchange terminal', openContracts: 'a contract terminal' };
+const NOWHERE: TileRect = { x: 0, y: 0, width: 0, height: 0 };
 const NEEDED: readonly (readonly [Service, number])[] = [['openStorage', MIN_CENTRE_LOCKERS], ['openMarket', MIN_CENTRE_EXCHANGES], ['openContracts', MIN_CENTRE_CONTRACTS]];
+
+const isIndoors = (district: DistrictDefinition, position: TilePoint): boolean => (district.dressingLog ?? []).some(({ room, theme }) => theme !== undefined && theme !== 'street' && rectContains(district.rooms?.[room] ?? NOWHERE, position));
+const distanceTo = ({ x, y, width, height }: TileRect, point: TilePoint): number => Math.max(x - point.x, point.x - (x + width - 1), y - point.y, point.y - (y + height - 1), 0);
 
 const effectsOf = (content: GameContent, placement: ObjectPlacement): readonly GameEffect[] => (content.worldObjects.get(placement.objectId)?.interactions ?? []).flatMap((interaction) => interaction.effects);
 const offers = (content: GameContent, placement: ObjectPlacement, service: Service): boolean => effectsOf(content, placement).some((effect) => effect.type === service);
@@ -57,10 +62,10 @@ function findCentreIssues(content: GameContent, { districtId, areaId }: NonNulla
   const issues: string[] = [];
   const report = (problem: string) => issues.push(`centre "${area.name}": ${problem}`);
   if (area.safe === false) report('is not safe ground');
-  const inside = districtObjectsOf(content, districtId).filter(({ position }) => rectContains(area.rect, position));
+  const housed = districtObjectsOf(content, districtId).filter(({ position }) => isIndoors(district, position) && distanceTo(area.rect, position) <= CENTRE_REACH);
   for (const [service, least] of NEEDED) {
-    const count = inside.filter((placement) => offers(content, placement, service)).length;
-    if (count < least) report(`has ${count} object(s) that offer ${SERVICES[service]}; people queue here, so it needs ${least}`);
+    const count = housed.filter((placement) => offers(content, placement, service)).length;
+    if (count < least) report(`has ${count} object(s) that offer ${SERVICES[service]} in the buildings within ${CENTRE_REACH} tiles of it; people queue here, so it needs ${least}`);
   }
   const open = openTilesIn(content, district, area);
   if (open < MIN_CENTRE_OPEN_TILES) report(`has ${open} open tiles; keep ${MIN_CENTRE_OPEN_TILES} free for a crowd`);
@@ -76,6 +81,22 @@ function findCentreIssues(content: GameContent, { districtId, areaId }: NonNulla
   return issues;
 }
 
+function findStreetServiceIssues(content: GameContent): string[] {
+  const issues: string[] = [];
+  for (const level of content.levels.values()) {
+    if (level.definition.depth !== 0) continue;
+    for (const { districtId } of level.definition.districts) {
+      const district = content.districts.get(districtId);
+      if (!district?.dressingLog) continue;
+      for (const placement of districtObjectsOf(content, districtId)) {
+        const service = (Object.keys(SERVICES) as Service[]).find((each) => offers(content, placement, each));
+        if (service && !isIndoors(district, placement.position)) issues.push(`district ${districtId}: "${placement.instanceId}" offers ${SERVICES[service]} out in the street; put it in the building people would go to for it`);
+      }
+    }
+  }
+  return issues;
+}
+
 export function findArrivalIssues(content: GameContent): string[] {
   const { levelId, position } = content.newCharacter.startingLocation;
   const local = content.levels.get(levelId)?.layout.toLocalPoint(position);
@@ -83,5 +104,5 @@ export function findArrivalIssues(content: GameContent): string[] {
   if (!district) return ['arrival: new characters do not start in a known district'];
   const { centre } = content;
   if (!centre) return findLoneArrivalIssues(content, district);
-  return [...findQuietStartIssues(content, district, local.position, centre.districtId), ...findCentreIssues(content, centre)];
+  return [...findQuietStartIssues(content, district, local.position, centre.districtId), ...findCentreIssues(content, centre), ...findStreetServiceIssues(content)];
 }

@@ -56,6 +56,5 @@ export const FURNITURE: Readonly<Record<string, Piece>> = {
   U: backed('wall-vent'),
   V: backed('cable-run'),
   X: free('cable-drum'),
-  Y: free('fl-bike'),
   Z: backed('street-bench'),
 };

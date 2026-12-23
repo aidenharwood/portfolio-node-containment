@@ -33,15 +33,15 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
     {
       id: 'square',
       journal: 'Follow the west road north and cross the bridge to Exchange Square.',
-      fieldNote: 'Look for the big lit board over the crossing. The whole city trades, banks and picks up work on its four corners. Trams stop just north of it.',
+      fieldNote: 'Look for the big lit board over the gate. Everybody walks under it sooner or later. The whole city banks, trades and picks up work in the row of buildings behind it.',
       objectives: [{ type: 'enterArea', districtId: CENTRAL, areaId: EXCHANGE_SQUARE, label: 'Walk to Exchange Square' }],
       onComplete: [{ type: 'notify', text: 'The board clacks as you step into the square. 412,012. 412,013. 412,012. Several people look round.' }],
     },
-    talk('count', 'counter-fenn', 'Ask Fenn about the count', 'Ask Fenn about the count, under the Tally.', 'The Tally is the big board on the north-west corner of the crossing. Fenn keeps it.'),
+    talk('count', 'counter-fenn', 'Ask Fenn about the count', 'Ask Fenn about the count, under the Tally.', 'The Tally is the gate with the board on top, across the road from the square. Fenn keeps it.'),
     {
       id: 'bearings',
       journal: 'Open a locker and look over the exchange while Fenn rings Block 12.',
-      fieldNote: 'Every locker in the city opens onto the same shelves. The exchange trades with other players, even while you are away. Workbenches are north-east in the Commons.',
+      fieldNote: 'Lockers are in Deposit House, under the big padlock. The Exchange is next door, under the rising green line, and trades with other players even while you are away. Every locker in the city opens onto the same shelves. Workbenches are north in the Commons.',
       objectives: [
         { type: 'interactWith', objectId: 'w1-locker', label: 'Open a locker' },
         { type: 'interactWith', objectId: 'exchange-desk', label: 'Look over the exchange' },
@@ -124,7 +124,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
     },
     {
       id: 'watch',
-      journal: 'Read the contract terminal east of Uma. Leave anything heavy in the locker beside it.',
+      journal: 'Read the contract terminal in Dispatch, the brick house west of Uma with the paper plane on it. Leave anything heavy in the locker across from it.',
       fieldNote: 'Contracts pay for daily and weekly jobs. Type /help for chat commands. Right-click another player to invite them to a party.',
       objectives: [
         { type: 'interactWith', objectId: 'w1-orders', label: 'Read the contracts' },

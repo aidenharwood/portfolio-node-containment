@@ -59,7 +59,7 @@ export const BLOCK_TWELVE: BuildingPlan = {
         '#bss.#pn#.pgg#',
         '#p...#..#...p#',
         '#.2..D..D.@3.#',
-        '#Y<..#..#.ctb#',
+        '#s...#..#.ctb#',
         '######..######',
         '#SSS...1...LL#',
         '#SSS.......LL#',

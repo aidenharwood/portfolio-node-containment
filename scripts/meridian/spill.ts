@@ -41,7 +41,6 @@ function drawStation({ paint, put, person }: Drawing): void {
 function drawPillowCourt({ put, scatter }: Drawing): void {
   scatter('fl-rack', [[7, 30], [12, 41], [20, 37], [24, 39], [23, 55]]);
   scatter('sp-marker', [[15, 20], [29, 20], [14, 24], [48, 24], [19, 40], [29, 37], [33, 37], [15, 42], [48, 46], [19, 46], [29, 46], [44, 47], [15, 47], [29, 55], [33, 55]]);
-  scatter('fl-bike', [[8, 41], [12, 27], [33, 24], [40, 42], [20, 55]]);
   scatter('sp-meter', [[12, 19], [27, 35], [53, 36]]);
   scatter('street-bench', [[21, 41], [23, 41]]);
   scatter('burn-barrel', [[26, 41], [9, 27]]);
@@ -61,7 +60,6 @@ function drawCut({ paint, put, person }: Drawing): void {
   person('loop-jax', 47, 42);
   put('sp-night', 42, 37);
   put('w1-synth', 35, 46);
-  put('w1-locker', 37, 46);
   put('w1-press', 39, 46);
   put('sp-routes', 33, 46);
   put('fl-vend', 15, 54);

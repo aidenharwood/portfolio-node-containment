@@ -27,7 +27,7 @@ test('the trail on the ground leads a recruit from the pier to the laundry, up t
   const areaAt = (point: TilePoint) => innermostArea(city.areas, point)?.id;
   let at = GAME_CONTENT.newCharacter.startingLocation.position;
   assert.equal(areaAt(at), 'pier');
-  for (const [stepId, area] of [['wake', 'pier'], ['coat', 'wash-laundry'], ['square', 'exchange-square'], ['count', 'exchange-square'], ['bearings', 'exchange-square'], ['landing', 'plaza'], ['vale', 'plaza']] as const) {
+  for (const [stepId, area] of [['wake', 'pier'], ['coat', 'wash-laundry'], ['square', 'exchange-square'], ['count', 'exchange-square'], ['bearings', 'deposit-hall'], ['landing', 'plaza'], ['vale', 'plaza']] as const) {
     const trail = trailFrom(at, stepId);
     assert.ok(trail.length > 1, `${stepId} has no trail from ${at.x},${at.y}`);
     assert.ok(trail.every((point, index) => index === 0 || (grid.isWalkable(point) && chebyshevDistance(point, trail[index - 1]!) === 1)), `${stepId} has a broken trail`);

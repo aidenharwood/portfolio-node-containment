@@ -338,7 +338,7 @@ Anything bigger than one tile, such as a tram car or a bridge, is an **assembly*
 
 The Site exchange is a player order book. The pure rules live in `shared/src/economy/market.ts`, and `MarketController` (`server/src/gameplay/marketController.ts`) holds the live book.
 
-- **Access:** the `openMarket` effect opens a session, like storage. Only the `exchange-desk` and `exchange-post` objects run it, and `findArrivalIssues` (`content/arrivalIntegrity.ts`) refuses one placed outside the centre’s district, so that traders meet on one floor. Walking, interacting or teleporting closes it.
+- **Access:** the `openMarket` effect opens a session, like storage. Only the `exchange-desk` and `exchange-post` objects run it, and `findArrivalIssues` (`content/arrivalIntegrity.ts`) refuses one placed outside the centre’s district or out in the street, so that traders meet on one floor. Walking, interacting or teleporting closes it.
 - **Tradable items:** anything that is not a quest item or currency. Every item's default price is its `value` (at least 1); players may post any whole price.
 - **Escrow:** placing an order takes its escrow from the inventory straight away: the items for a sell order, `price × quantity` scrip for a buy order. Each character holds at most `MARKET_ORDER_LIMIT` orders.
 - **Matching:** `matchOrder` runs when an order is placed. A buy fills from the cheapest sell orders at or below its price, and a sell fills from the highest buy orders at or above its price; ties go to the older order. Trades happen at the resting order's price, so a buyer who bid high gets the difference back. A player's own orders never match each other.

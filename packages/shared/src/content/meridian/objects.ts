@@ -155,7 +155,7 @@ const STREET: readonly WorldObjectDefinition[] = [
       },
     ],
   }),
-  fixture({ id: 'fl-bike', model: 'magBike', name: 'Courier bike', size: [2, 1], homes: ['street', 'home'], examine: 'A stripped induction bike. The ignition still wants a thumbprint.' }),
+  fixture({ id: 'fl-bike', model: 'magBike', name: 'Courier bike', size: [2, 1], examine: 'A stripped induction bike. The ignition still wants a thumbprint.' }),
   fixture({ id: 'fl-guide', model: 'signalLamp', name: 'Streetlight', examine: 'The municipal colour code for potable water.', light: { color: '#24eaff', radius: 4, intensity: 0.85 } }),
   fixture({
     id: 'fl-vend', model: 'doseVend', name: 'Dose dispenser',

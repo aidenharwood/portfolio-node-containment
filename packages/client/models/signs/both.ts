@@ -69,21 +69,21 @@ function spanner(b: ModelBuilder): void {
 const COAT: Outline = [[-0.8, -1.4], [-0.8, 0.3], [-1.25, -0.55], [-1.62, -0.36], [-0.95, 1], [-0.34, 1.25], [0, 0.55], [0.34, 1.25], [0.95, 1], [1.62, -0.36], [1.25, -0.55], [0.8, 0.3], [0.8, -1.4]];
 
 function stitchedCoat(b: ModelBuilder): void {
-  const spool: Point = [-5.4, 6.05, -1.2];
-  barrel(b, spool, [spool[0], spool[1] + 2.3, spool[2]], [[0, 1, WOOD.face], [0.12, 1, WOOD.face], [0.125, 0.74, of('rose')], [0.3, 0.88, lit('pink')], [0.5, 0.91, of('rose')], [0.7, 0.88, lit('pink')], [0.875, 0.74, of('rose')], [0.88, 1, WOOD.top], [1, 1, WOOD.top]], { sides: 16, end: WOOD.top });
-  const at: Point = [-1.4, 7.85, 0];
-  roofFrame(b, [-3.2, 6.08, 0.4, 9.2], 0, 2);
+  const spool: Point = [-3.25, 6.05, -1.1];
+  barrel(b, spool, [spool[0], spool[1] + 2.1, spool[2]], [[0, 0.86, WOOD.face], [0.12, 0.86, WOOD.face], [0.125, 0.62, of('rose')], [0.3, 0.74, lit('pink')], [0.5, 0.77, of('rose')], [0.7, 0.74, lit('pink')], [0.875, 0.62, of('rose')], [0.88, 0.86, WOOD.top], [1, 0.86, WOOD.top]], { sides: 16, end: WOOD.top });
+  const at: Point = [-0.35, 7.9, 0];
+  roofFrame(b, [-1.95, 6.08, 1.25, 9.3], 0, 2);
   tube(b, at, COAT, 'pink', { closed: true, weight: 0.13, twoSided: true });
   for (const y of [-0.95, -0.45, 0.05]) tube(b, at, circle(0.18, y, 0.08, 8), 'amber', { closed: true, weight: 0.08, twoSided: true });
-  const [tip, eye]: readonly [Point, Point] = [[2.2, 2.85, 0.62], [6.4, 8.3, 0.5]];
+  const [tip, eye]: readonly [Point, Point] = [[1.35, 2.95, 0.62], [3.7, 8.5, 0.5]];
   barrel(b, tip, eye, [[0, 0.01, of('steelLight')], [0.12, 0.09, of('steelLight')], [0.8, 0.14, of('enamelLight')], [0.9, 0.2, of('enamelLight')], [1, 0.1, of('enamelLight')]], { sides: 8, end: of('steelLight') });
   const hole: Point = [tip[0] + (eye[0] - tip[0]) * 0.9, tip[1] + (eye[1] - tip[1]) * 0.9, tip[2] + (eye[2] - tip[2]) * 0.9];
-  b.at({ x: hole[0], y: hole[1], z: hole[2] + 0.16, roll: -0.65 }, () => slab(b, [-0.055, -0.26, -0.01], [0.055, 0.26, 0.05], 0, of('graphiteDeep')));
+  b.at({ x: hole[0], y: hole[1], z: hole[2] + 0.16, roll: -0.4 }, () => slab(b, [-0.055, -0.26, -0.01], [0.055, 0.26, 0.05], 0, of('graphiteDeep')));
   const thread = (path: readonly Point[], steps: number): void => pipe(b, curve(path, steps), { radius: 0.05, sides: 4, paint: lit('pink') });
-  thread([[-4.6, 7.2, -0.8], [-3.6, 6.5, 0], [-2.7, 6.3, 0.05], [-2.2, 6.45, 0.05]], 12);
-  thread([[-0.6, 6.45, 0.05], [0.8, 6.5, 0.1], [3.2, 7.4, 0.4], [5.2, 8.6, 0.6], hole], 22);
-  thread([hole, [6.9, 7.2, 0.8], [6.2, 5.6, 0.5], [6.6, 4.2, 0.4], [7, 3.02, 0.2]], 18);
-  for (let x = 6.6; x > -7.2; x -= 0.95) pipe(b, [[x, 2.98, 0.02], [x - 0.08, 3.02, 0.13], [x - 0.52, 3.02, 0.13], [x - 0.6, 2.98, 0.02]], { radius: 0.05, sides: 4, paint: lit('pink') });
+  thread([[-2.7, 7, -0.7], [-2.1, 6.5, 0], [-1.5, 6.4, 0.05], [-1.15, 6.5, 0.05]], 10);
+  thread([[0.45, 6.5, 0.05], [1.4, 6.55, 0.1], [2.5, 7.5, 0.4], [3.2, 8.7, 0.6], hole], 18);
+  thread([hole, [4.1, 7.2, 0.8], [3.5, 5.6, 0.5], [3.8, 4.2, 0.4], [4.1, 3.02, 0.2]], 16);
+  for (let x = 3.8; x > -4.2; x -= 0.95) pipe(b, [[x, 2.98, 0.02], [x - 0.08, 3.02, 0.13], [x - 0.52, 3.02, 0.13], [x - 0.6, 2.98, 0.02]], { radius: 0.05, sides: 4, paint: lit('pink') });
 }
 
 function noodleBowl(b: ModelBuilder): void {

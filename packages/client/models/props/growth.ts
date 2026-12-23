@@ -46,7 +46,7 @@ export function spike(b: ModelBuilder, dice: Dice, [x, y, z]: Point, radius: num
 export const trunk = (b: ModelBuilder, from: Point, to: Point, radius: number, hue: Hue = 'bark', sides = 6): void =>
   barrel(b, from, to, [[0, radius * 1.7, of('barkDeep')], [0.14, radius * 1.08, of(hue)], [1, radius * 0.72, of(hue)]], { sides, flat: true });
 
-const limb = (b: ModelBuilder, path: readonly Point[], radius: number, hue: Hue = 'bark'): void =>
+export const limb = (b: ModelBuilder, path: readonly Point[], radius: number, hue: Hue = 'bark'): void =>
   pipe(b, path, { radius: path.map((_, step) => Math.max(0.012, radius * (1 - (step / (path.length - 1)) * 0.75))), sides: 4, paint: of(hue) });
 
 const SHEETS: readonly Finish[] = [RUST, GREY, STEEL, { ...RUST, face: of('hazardDeep') }];

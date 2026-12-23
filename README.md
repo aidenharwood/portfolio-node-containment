@@ -43,10 +43,10 @@ Environment variables for the server: `GAME_SERVER_PORT` (default 7420), `DATABA
 - **Character creation:** cosmetic only. There are no classes or attributes, and everything is earned by training skills. A live 3D preview shows the character, and everything equipped appears on the body.
 - **Combat:** server-authoritative and tick-based. Melee beats ranged, ranged beats psionic, and psionic beats melee. Creatures have aggro and leash ranges, loot and respawns, and can be footprinted 2×2. Bosses run data-driven encounters with telegraphs, summons, hazards, phases and enrage. Anomalous specimens can be **contained** instead of killed once you have worn them down and trained enough Containment.
 - **Gathering and crafting:** gear and medicine are crafted from gathered stock. The refinery makes plating, the fabricator gear, the synthesiser medicine and the cooker food. There are six gear ladders: scrap, ferro, plasteel, duralloy, sinter and vault-glass.
-- **Economy and services:** lockers, contract terminals, traders and the player exchange stand on the four corners of Exchange Square, with every workbench next door in the Commons. Daily and weekly contracts pay scrip, XP and commendations.
+- **Economy and services:** a bank of lockers, the player exchange, contracts and an outfitter each have a building facing Exchange Square, with every workbench up the road in the Commons. Daily and weekly contracts pay scrip, XP and commendations.
 - **Crowds:** levels overflow into layers, combat is single-way outside multi-combat areas, everyone who damages a creature gets credit, and respawns speed up when a layer is busy.
 - **New Meridian:** one continuous street level, walked end to end.
-  - **Meridian Central:** Exchange Square, the MCorp Registry, the Commons workshops, the Long Table and the riverside, on an island between the other two.
+  - **Meridian Central:** Exchange Square and the halls that face it, the MCorp Registry, the Commons workshops, the Long Table and the riverside, on an island between the other two.
   - **Floodline:** Block 12, the night market, Rinse Row, Scrap Row and the Outfall, across two canal banks.
   - **The Spill:** Pillow Court's rented bunks, the implant stalls of the Cut and the monitor dump.
   - **Underground:** the W1 Stillwater Works and the C4 Sleep Clinic, each with its own containment rule.

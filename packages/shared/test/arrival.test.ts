@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { findArrivalIssues, MIN_CENTRE_LOCKERS } from '../src/content/arrivalIntegrity.ts';
 import { GAME_CONTENT, type GameContent, type LevelId, type TilePoint } from '../src/index.ts';
-import { CENTRAL, EXCHANGE_SQUARE, FLOODLINE, SQUARE_RECOVERY } from '../src/content/meridian/places.ts';
+import { CENTRAL, EXCHANGE_SQUARE, FLOODLINE } from '../src/content/meridian/places.ts';
 
 const startingAt = (districtId: string, position: TilePoint): GameContent => {
   const levelId = GAME_CONTENT.levelOfDistrict.get(districtId) as LevelId;
@@ -20,10 +20,16 @@ test('new characters start somewhere quiet and the centre has everything', () =>
 });
 
 test('a start in the centre, beside a service or on hostile ground is refused', () => {
-  const centre = findArrivalIssues(startingAt(CENTRAL, SQUARE_RECOVERY));
+  const centre = findArrivalIssues(startingAt(CENTRAL, { x: 42, y: 34 }));
   assert.ok(centre.some((issue) => issue.includes('start in the centre')) && centre.some((issue) => issue.includes('exchange terminal')), centre.join('\n'));
-  assert.ok(findArrivalIssues(startingAt(FLOODLINE, { x: 22, y: 48 })).some((issue) => issue.includes('offers a storage locker')));
+  assert.ok(findArrivalIssues(startingAt(FLOODLINE, { x: 6, y: 56 })).some((issue) => issue.includes('offers a storage locker')));
   assert.ok(findArrivalIssues(startingAt(FLOODLINE, { x: 76, y: 56 })).some((issue) => issue.includes('hostile ground')));
+});
+
+test('a locker, a trading desk or a contract terminal out in the street is refused', () => {
+  const district = GAME_CONTENT.districts.get(CENTRAL)!;
+  const outside = { ...GAME_CONTENT, districts: new Map([...GAME_CONTENT.districts, [CENTRAL, { ...district, objects: [...district.objects, { instanceId: 'kerb-locker', objectId: 'w1-locker', position: { x: 25, y: 50 } }] }]]) };
+  assert.deepEqual(findArrivalIssues(outside), ['district meridian-central: "kerb-locker" offers a storage locker out in the street; put it in the building people would go to for it']);
 });
 
 test('a centre short of lockers, desks or benches is refused, and so is an exchange anywhere else', () => {

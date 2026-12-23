@@ -144,7 +144,7 @@ const RESIDENTS: readonly Resident[] = [
   { id: 'counter-fenn', name: 'Fenn', title: 'Keeper of the Tally', uniform: 'records', look: ['male', '#c98f66', 'swept', '#d8d2c6', { augment: 'ocularImplant' }],
     examine: 'His lips move whenever somebody walks past. He is counting you.', says: 'Four hundred and twelve thousand and twelve. I say it every morning and every night. It’s when I say it twice that I worry.' },
   { id: 'caller-ilya', name: 'Ilya', title: 'Exchange caller', uniform: 'market', look: ['female', '#e2b48e', 'undercut', '#c8702f'],
-    examine: 'She can shout a price across the square without raising her voice.', says: 'Post what you want or what you’ve got, name a price and walk away. The desk fills it while you’re out. Somebody posted for thirteen left shoes last night. Somebody filled it.' },
+    examine: 'She can shout a price across the floor without raising her voice.', says: 'Post what you want or what you’ve got, name a price and walk away. The desk fills it while you’re out. Somebody posted for thirteen left shoes last night. Somebody filled it.' },
   { id: 'locker-sunna', name: 'Sunna', title: 'Locker warden', uniform: 'security', look: ['female', '#7a4a30', 'crop', '#eef2f4'],
     examine: 'One key for every locker in the city. It is always the same key.', says: 'Doesn’t matter which door you open, it’s your shelves behind it. Don’t ask how. I asked how, and they gave me this job.' },
   { id: 'registrar-oda', name: 'Oda', title: 'Registry front desk', uniform: 'records', look: ['female', '#f0c9a8', 'bun', '#3a2f52'],

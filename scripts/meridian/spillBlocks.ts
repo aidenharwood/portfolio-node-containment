@@ -320,13 +320,13 @@ const SLIP_HOUSE: BuildingPlan = {
         '#.....#',
         '#s.1.s#',
         '#s...s#',
-        '#Y<..A#',
+        '#%...A#',
         '#.....#',
         '#.....#',
         '##WDW##',
       ],
       rooms: { 1: { id: 'pawn', floor: 'boards', theme: 'shop', also: ['office', 'home'], name: 'Slip House', light: AMBER } },
-      extras: { '@': { person: 'broker-nook' }, k: counterFacing('south') },
+      extras: { '@': { person: 'broker-nook' }, '%': { object: 'w1-locker', stance: 'backed' }, k: counterFacing('south') },
     },
     {
       plan: [

@@ -8,7 +8,7 @@ The city is low-poly, wet and lit by its own signs. Everything is drawn in code.
 
 | Mark | Means |
 | ---- | ----- |
-| Tall lit board over a crossing | The centre of the city: lockers, the exchange and contracts |
+| Lit board over a gate | The centre of the city. Behind it, a padlock marks the lockers, a rising line the exchange and a clipboard the contracts |
 | Red scanner ring | Ration access, and someone checking who you are |
 | Lit line map | A route: a tram, the riverbus or a walk |
 | Flame, cog, flask and pan in neon | The four workbenches, in the Commons |

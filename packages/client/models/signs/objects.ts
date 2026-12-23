@@ -212,6 +212,40 @@ function rubberStamp(b: ModelBuilder): void {
   }
 }
 
+function padlock(b: ModelBuilder): void {
+  const [y, z] = [6.5, -1];
+  for (const x of [-1.15, 1.15]) slab(b, [x - 0.2, 6.05, z - 0.4], [x + 0.2, y + 0.1, z + 0.4], 0.02, slabLook(DARK));
+  slab(b, [-1.6, y, z - 0.5], [1.6, y + 2.6, z + 0.5], 0.16, slabLook(GOLD));
+  hoop(b, frontAt([0, y + 2.6, z - 0.22]), [0.72, 1.08], 0.44, 12, { face: of('steelLight'), outer: of('enamel'), inner: of('steel'), back: of('steelLight') }, [0, 0.5]);
+  for (const panel of [frontAt([0, y + 1.3, z + 0.5]), backAt([0, y + 1.3, z - 0.5])]) {
+    outlined(b, panel, [0, 0], [2.7, 2.1], 0.3, 0.07, GOLD.under);
+    disc(b, slide(panel, 0, 0.24), 0.52, 16, lit('amber'), LIFT);
+    disc(b, slide(panel, 0, 0.24), 0.42, 16, NIGHT, LIFT * 2);
+    glint(b, panel, [0, -0.34], [0.36, 0.86], 'amber', LIFT);
+    patch(b, panel, [0, -0.3], [0.2, 0.78], NIGHT, LIFT * 2);
+  }
+}
+
+const TASKS: readonly (readonly [y: number, done: boolean])[] = [[5.6, true], [4.8, true], [4, false]];
+
+function workOrder(b: ModelBuilder): void {
+  slab(b, [-1.42, 3.3, 0.06], [1.42, 6.72, 0.24], 0.06, slabLook(WOOD));
+  slab(b, [-1.2, 3.46, 0.24], [1.2, 6.3, 0.28], 0, slabLook({ face: of('cream'), top: of('cream'), under: of('bone'), side: of('bone') }));
+  slab(b, [-0.62, 6.16, 0.24], [0.62, 6.56, 0.46], 0.05, slabLook(STEEL));
+  slab(b, [-0.3, 6.5, 0.2], [0.3, 6.92, 0.38], 0.05, slabLook(STEEL));
+  for (const [y, done] of TASKS) {
+    const row = south(0, y, 0.28);
+    outlined(b, row, [-0.78, 0], [0.46, 0.46], 0.04, 0.05, of(done ? 'graphite' : 'scarletLight'));
+    if (done) tube(b, [-0.78, y, 0.3], [[-0.2, 0.02], [-0.04, -0.16], [0.34, 0.34]], 'green', { weight: 0.11 });
+    for (const [line, wide] of [[0.1, 1.2], [-0.1, 0.86]] as const) patch(b, row, [-0.34 + wide / 2, line], [wide, 0.08], of('graphiteLight'), LIFT);
+  }
+  tube(b, [-0.78, 4, 0.3], [[-0.23, -0.23], [-0.23, 0.23], [0.23, 0.23], [0.23, -0.23]], 'red', { closed: true, weight: 0.06 });
+  b.at({ x: 1.86, y: 4.9, z: 0.34, roll: 0.12 }, () => {
+    barrel(b, [0, -1.1, 0], [0, 1.1, 0], [[0, 0.02, of('graphiteDeep')], [0.06, 0.07, of('cream')], [0.16, 0.16, of('hazard')], [0.88, 0.16, of('steelLight')], [0.93, 0.17, of('rose')], [1, 0.16, of('rose')]], { sides: 6, end: of('rose') });
+  });
+  pipe(b, curve([[1.74, 6, 0.34], [1.66, 6.5, 0.4], [1, 6.7, 0.36], [0.5, 6.5, 0.4]], 8), { radius: 0.02, sides: 4, paint: of('cream') });
+}
+
 function tollCoin(b: ModelBuilder): void {
   const [x, y, z] = [-0.8, 7.75, -1.5];
   slab(b, [x - 2, 6.05, z - 0.75], [x + 2, 6.75, z + 0.75], 0.06, slabLook(DARK));
@@ -353,6 +387,8 @@ export const OBJECT_SIGNS = {
   'valve-wheel': { 2: valveWheel, 3: pressureGauge },
   'capsule': { 1: capsule },
   'rubber-stamp': { 1: rubberStamp },
+  'padlock': { 1: padlock },
+  'work-order': { 1: workOrder },
   'toll-coin': { 1: tollCoin },
   'ice-block': { 1: iceBlock },
   'field-glasses': { 2: fieldGlasses },

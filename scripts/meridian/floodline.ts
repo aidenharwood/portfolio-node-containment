@@ -69,8 +69,6 @@ function drawBlockTwelve({ paint, put, scatter, person }: Drawing): void {
   put('fl-gate', 32, 49);
   person('logistics-uma', 20, 48);
   put('w1-oven', 15, 48, 'north');
-  put('w1-locker', 21, 46);
-  put('w1-orders', 23, 46);
 }
 
 function drawGardenYard({ paint, put, scatter }: Drawing): void {
@@ -118,7 +116,7 @@ function drawStreetLife({ put, scatter, person }: Drawing): void {
   scatter('fl-eel', [[17, 45], [64, 61]]);
   scatter('fl-cup', [[13, 19], [76, 39]]);
   scatter('fl-bolt', [[3, 41], [35, 17]]);
-  scatter('fl-bike', [[15, 42], [29, 46], [31, 51], [32, 19], [6, 56], [64, 22], [80, 42], [56, 59], [9, 20]]);
+  scatter('fl-bike', [[15, 42], [3, 56]]);
   scatter('fl-vend', [[18, 40], [37, 20], [29, 59], [54, 36], [82, 39], [77, 60]]);
   put('fl-vend', 16, 24, 'north');
   put('dead-phone', 11, 38);

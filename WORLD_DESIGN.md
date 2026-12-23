@@ -20,7 +20,7 @@ A building people can climb adds one level per storey over the street (see [Stor
 New Meridian is a rain-soaked company city you cross on foot. MCorp runs the water, the trams and the agency that decides whether a person exists. Read it like an old-school MMO town: walk to work, pick up a rumour, learn a trade, and find a dangerous door around the corner.
 
 - **Everyday first.** Every district has an industry, people who live off it, and a failure of containment that changes their day.
-- **Show the destination early.** The Tally’s tall lit board marks the centre from every bridge, a red scanner marks ration access, lit transit boards mark routes, and twin red bars mark quarantine. Colour and silhouette have to work at phone scale without reading the lettering.
+- **Show the destination early.** The Tally, a lit board over a gate, marks the centre from the bridges, a red scanner marks ration access, lit transit boards mark routes, and twin red bars mark quarantine. Colour and silhouette have to work at phone scale without reading the lettering.
 - **Big buildings are places.** If a building stands over the street, you can walk into it, and there is something on every floor worth the climb.
 - **Underground is enclosed.** A site is rooms joined by links, with rock around it, a rule players can learn and a way out that stays open.
 - **Techy, never medieval.** Cut corners, armoured housings, light strips, tinted glass, cables and vents. No timber trim, clay tiles, flower boxes or sash windows.
@@ -112,7 +112,10 @@ The rest is judgement:
 - **Safe ground is for people.** People, lockers, shops, contract terminals and platforms stand in `safe` areas. Creatures and gathering spots do not. **Checked.**
 - **Creature density stays between 3 and 14** per thousand walkable hostile tiles in a district that has any. A storey may go up to 50, because walls and stairs keep its fights apart. **Checked.**
 - **Bodies fit.** A creature's whole footprint stands on free floor in one room outside safe areas, and no two homes overlap. Bosses stand in a `multiCombat` area. **Checked.**
-- **One centre.** Exchange Square is where people meet. It is safe ground with at least 500 open tiles, 6 lockers, 4 exchange terminals and 2 contract terminals, and its district has every workbench, a shopkeeper and a tram stop. The exchange stands there and nowhere else. Give another district its own locker or trader for convenience, never a second centre. **Checked** (`arrivalIntegrity.ts`).
+- **One centre.** Exchange Square is where people meet. It is safe ground with at least 500 open tiles. The buildings within 16 tiles of it hold at least 6 lockers, 4 exchange terminals and 2 contract terminals, and its district has every workbench, a shopkeeper and a tram stop. The exchange stands there and nowhere else. Give another district its own locker or trader for convenience, never a second centre. **Checked** (`arrivalIntegrity.ts`).
+- **A service lives in a building.** Lockers belong in a bank or a lobby, trading desks in an exchange and contract terminals in an office. None of them stands out in the street. **Checked** (`arrivalIntegrity.ts`).
+- **Plan a district before you furnish it.** Give it bands or quarters with one job each, a street they face, and a line that ties them together. Central has civic buildings and the station to the north, a row of halls in the middle and open ground to the south, all on one axis from the station doors to the pier. Outdoors, place only what a city puts outdoors: seats, trees, stalls, lamps, water.
+- **A vehicle needs an owner.** Two courier bikes stand in the city, one where Max works and one outside Dispatch. Never use one to fill a gap.
 - **New characters start somewhere quiet.** They start on safe ground outside the centre, with somebody to talk to within 10 tiles and no locker, exchange or contract terminal that close. The opening quest walks them to the centre and lets them see it from the road. **Checked.**
 - **Everything made can be sourced.** Each recipe's ingredients come from a gathering spot or a creature somewhere in the city. **Checked.**
 
@@ -131,7 +134,7 @@ The rest is judgement:
 | ----- | ---------------- | ------------- |
 | Streets | `asphalt` roads, `paving` pavements, `concrete` yards, `grate` bridges | Scanners, transit boards, wet neon |
 | Homes and shops | `cladding` or `blockwork`, with `boards` or `plating` inside | Balconies, shutters, AC units, one big sign |
-| Exchange Square | A box of `asphalt` where two streets cross, `paving` in a square grid on its four corners, `grate` at the river | The Tally, a long ticker over the desks, four lit brackets round the crossing |
+| Exchange Square | `paving` in a square grid, two `water` pools on the axis, `grate` at the river | The Tally over its gate, a colonnade with a gallery on top, rows of trees |
 | Lobbies and stations | `cladding` with `glass` fronts, `terrazzo` inside | A line of three tram stops, with the one you are at lit up |
 | MCorp works | `wall` panels, `plating` floors | Hazard bands, twin red bars |
 | Clinics | `wall` panels, `ceramic` floors | Cold light, the watching eye |

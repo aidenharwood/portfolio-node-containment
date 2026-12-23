@@ -79,6 +79,18 @@ function toolRow(b: ModelBuilder): void {
   });
 }
 
+const TREND: Outline = [[-4.8, -1.3], [-3.9, -0.5], [-3.1, -0.95], [-2, 0.15], [-1.2, -0.3], [0, 0.75], [0.9, 0.2], [2.1, 1.15], [2.8, 0.75], [4.5, 1.9]];
+const CANDLES: readonly (readonly [x: number, low: number, tall: number, rising: boolean])[] = [[-4.4, -1.7, 0.6, true], [-3.5, -1.5, 0.42, false], [-2.55, -1.6, 0.86, true], [-1.6, -1.2, 0.44, false], [-0.6, -1.4, 1.1, true], [0.45, -0.95, 0.5, false], [1.5, -1.2, 1.4, true], [2.45, -0.5, 0.5, false], [3.5, -1, 1.7, true]];
+
+function marketLine(b: ModelBuilder): void {
+  const at: Point = [0, 8.25, 0];
+  roofFrame(b, [-5.2, 6.08, 5.2, 10.4], 0, 4);
+  tube(b, at, TREND, 'green', { weight: 0.17, twoSided: true });
+  tube(b, at, [[3.7, 2.05], [4.62, 2], [4.5, 1.06]], 'green', { weight: 0.17, twoSided: true });
+  for (const [x, low, tall, rising] of CANDLES) tube(b, at, [[x - 0.17, low], [x - 0.17, low + tall], [x + 0.17, low + tall], [x + 0.17, low]], rising ? 'cyan' : 'red', { closed: true, weight: 0.08, twoSided: true });
+  tube(b, at, [[-5, -1.95], [5, -1.95]], 'dimWarm', { weight: 0.07, twoSided: true });
+}
+
 const MAST = { x: 2.1, foot: 3.6, top: 13.2 } as const;
 
 function signalMast(b: ModelBuilder): void {
@@ -178,6 +190,7 @@ export const NEON_SIGNS = {
   'shut-eye': { 1: shutEye },
   'cat': { 2: cat },
   'tool-row': { 1: toolRow },
+  'market-line': { 1: marketLine },
   'signal': { 3: signalMast, 4: signalWaves },
   'moon-bottle': { 1: (b) => blade(b, 4.55, [3.3, 7.2], 'pink', 'dimPink', { kana: [2, 5, 0] }), 2: moonBottle },
   'heartbeat': { 1: heartbeat, 2: pharmacyCross },
