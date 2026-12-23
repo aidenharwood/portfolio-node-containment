@@ -190,7 +190,7 @@ export const parcelWisp = creature({
   build: (b, on) => {
     on('body', () => {
       cube(b, [0, 104, 0], [38, 34, 30], 1.5, { ...slabLook(PARCEL.card), top: null });
-      patch(b, panelAt([0, 120, 0], [0, 1, 0], [0, 0, -1]), [0, 0], [35, 27], PARCEL.glow, 0);
+      patch(b, panelAt([0, 120.6, 0], [0, 1, 0], [0, 0, -1]), [0, 0], [38, 30], PARCEL.glow, 0);
       patch(b, panelAt([0, 104, -15.2], [0, 0, -1]), [0, 0], [7, 34], PARCEL.tape, 0.3);
       const label = panelAt([0, 104, 15.2], [0, 0, 1]);
       patch(b, label, [-9, 3], [15, 12], PARCEL.label, 0.6);

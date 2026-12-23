@@ -41,8 +41,10 @@ function treads(b: ModelBuilder, { x: [x0, x1], from: [z0, y0], to: [z1, y1] }: 
   const uphill = run > 0;
   for (let step = 0; step < STEPS; step++) {
     const [z, y] = [z0 + run * step, y0 + rise * step];
-    facingQuad(b, [[x0, y, z], [x1, y, z], [x1, y + rise, z], [x0, y + rise, z]], !uphill, of('graphiteLight'));
-    facingQuad(b, [[x0, y + rise, z], [x1, y + rise, z], [x1, y + rise, z + run], [x0, y + rise, z + run]], !uphill, step === STEPS - 1 || step === 0 ? of('hazard') : skin('tread', 'white'));
+    b.lined(of('graphite', FLAT), () => {
+      facingQuad(b, [[x0, y, z], [x1, y, z], [x1, y + rise, z], [x0, y + rise, z]], !uphill, of('graphiteLight'));
+      facingQuad(b, [[x0, y + rise, z], [x1, y + rise, z], [x1, y + rise, z + run], [x0, y + rise, z + run]], !uphill, step === STEPS - 1 || step === 0 ? of('hazard') : skin('tread', 'white'));
+    });
     glint(b, uphill ? north((x0 + x1) / 2, y + rise - 0.03, z) : south((x0 + x1) / 2, y + rise - 0.03, z), [0, 0], [x1 - x0 - 0.16, 0.022], neon);
   }
 }
@@ -257,8 +259,8 @@ const liftCabin = prop((b, moving) => {
     });
   }
   doorway(b, 1.72, 2.28);
-  slab(b, [-1, 2.4, -1], [1, 2.92, 1], 0.05, slabLook(DARK, { bottom: null }));
-  patch(b, under(0, 2.44, -0.1), [0, 0], [1.2, 1.1], lit('cold'));
+  slab(b, [-1, 2.4, -1], [1, 2.92, 1], 0.05, slabLook(DARK));
+  patch(b, under(0, 2.4, -0.1), [0, 0], [1.2, 1.1], lit('cold'), LIFT);
   const back = south(0, 1.4, -0.9);
   patch(b, back, [0, 0], [1.6, 2.2], of('enamelDeep'), LIFT);
   for (const y of [-0.55, 0.05]) patch(b, back, [0, y], [1.6, 0.03], of('graphite'), LIFT * 2);

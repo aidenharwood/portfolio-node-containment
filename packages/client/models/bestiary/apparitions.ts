@@ -38,7 +38,7 @@ export const staticVeil = creature({
   build: (b, on) => {
     VEIL_BANDS.forEach((name, index) => on(name, () => {
       const [low, high, wide, front, back] = FACE_PROFILE[index]!;
-      loft(b, [upright(low, wide, front, back), upright(high, wide + 1, front + 0.6, back)], { sides: 10, upward: FORWARD, square: 0.9, start: VEIL.noise, end: VEIL.noiseLight, paint: (_, __, side) => crisp(side < 2 || side > 7 ? (side === 0 || side === 9 ? VEIL.bandLight : VEIL.band) : side < 5 ? ((side + index) % 2 ? VEIL.noise : VEIL.noiseLight) : (side + index) % 2 ? VEIL.bandDeep : VEIL.noise) });
+      b.lined(VEIL.noise, () => void loft(b, [upright(low, wide, front, back), upright(high, wide + 1, front + 0.6, back)], { sides: 10, upward: FORWARD, square: 0.9, start: VEIL.noise, end: VEIL.noiseLight, paint: (_, __, side) => crisp(side < 2 || side > 7 ? (side === 0 || side === 9 ? VEIL.bandLight : VEIL.band) : side < 5 ? ((side + index) % 2 ? VEIL.noise : VEIL.noiseLight) : (side + index) % 2 ? VEIL.bandDeep : VEIL.noise) }));
       patch(b, panelAt([0, high, 0], [0, 1, 0], [0, 0, -1]), [0, 0], [wide * 0.9, 2], VEIL.edge, 1);
       const front_ = (x: number, y: number, size: readonly [number, number], look: Parameters<typeof patch>[4], order = 2): void => patch(b, panelAt([x, y, front + 1], [0, 0, 1]), [0, 0], size, over(look, order), 0.6);
       if (index === 3 || index === 4) for (const x of [-10, 10]) {
@@ -132,8 +132,8 @@ export const redaction = creature({
       const [outer, inner] = [arc(26, 4), arc(20, 19)];
       b.newSurface();
       for (let step = 0; step < 6; step++) {
-        b.facet([outer[step]!, outer[step + 1]!, inner[step + 1]!, inner[step]!], [outer[step]![0], (outer[step]![1] - 84) * 1.2, 12], crisp(step % 2 ? VOID.black : VOID.blackLight));
-        b.facet([outer[step]!, outer[step + 1]!, [outer[step + 1]![0] * 0.5, outer[step + 1]![1] * 0.5 + 42, -16], [outer[step]![0] * 0.5, outer[step]![1] * 0.5 + 42, -16]], [outer[step]![0], outer[step]![1] - 84, -8], crisp(VOID.blackDeep));
+        b.lined(crisp(VOID.blackDeep), () => b.facet([outer[step]!, outer[step + 1]!, inner[step + 1]!, inner[step]!], [outer[step]![0], (outer[step]![1] - 84) * 1.2, 12], crisp(step % 2 ? VOID.black : VOID.blackLight)));
+        b.lined(crisp(VOID.blackDeep), () => b.facet([outer[step]!, outer[step + 1]!, [outer[step + 1]![0] * 0.5, outer[step + 1]![1] * 0.5 + 42, -16], [outer[step]![0] * 0.5, outer[step]![1] * 0.5 + 42, -16]], [outer[step]![0], outer[step]![1] - 84, -8], crisp(VOID.blackDeep)));
       }
       b.newSurface();
     });

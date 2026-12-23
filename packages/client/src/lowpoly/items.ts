@@ -1,5 +1,6 @@
 import type { EquipmentSlot, ItemDefinition, ItemIconShape } from '@containment/shared';
 import { library } from '../cache/library.ts';
+import { withInside } from './compose.ts';
 import { itemSwaps } from './itemTint.ts';
 import { recolour, type ModelData } from './model.ts';
 import { wornModelOf } from './wardrobe.ts';
@@ -32,5 +33,6 @@ export function itemModel(item: ItemDefinition): ItemModel | null {
   const worn = wornModelOf(item.id);
   if (!worn) return null;
   const { slot, model } = worn;
-  return { model: PAIRED.has(slot) ? drawnTogether(model) : model, view: viewOf(slot, item.icon) };
+  const empty = slot === 'primary' ? model : withInside(model);
+  return { model: PAIRED.has(slot) ? drawnTogether(empty) : empty, view: viewOf(slot, item.icon) };
 }

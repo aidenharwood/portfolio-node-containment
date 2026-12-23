@@ -153,8 +153,8 @@ const vaultBloom = prop((b, moving, variant) => {
       const angle = (petal / 5) * Math.PI * 2 + 0.3;
       const spoke = (turn: number, reach: number): Pair => [Math.cos(angle + turn) * reach, Math.sin(angle + turn) * reach];
       const outline = [spoke(0, 0.02), spoke(-0.44, 0.08), spoke(0, 0.15), spoke(0.44, 0.08)];
-      decal(part, head, outline, of(petal % 2 ? 'ink' : 'cream'), LIFT);
-      decal(part, { ...head, right: [-1, 0, 0], out: [0, -0.387, -0.922] }, outline.map(([u, v]): Pair => [-u, v]).reverse(), of('enamelDeep'), LIFT);
+      decal(part, head, outline, of(petal % 2 ? 'ink' : 'cream'));
+      decal(part, { ...head, right: [-1, 0, 0], out: [0, -0.387, -0.922] }, outline.map(([u, v]): Pair => [-u, v]).reverse(), of('enamelDeep'));
     }
     disc(part, head, 0.032, 6, lit('cold'), LIFT * 2);
   });

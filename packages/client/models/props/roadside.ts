@@ -41,10 +41,10 @@ const pathLight = prop((b) => {
 });
 
 const bollard = prop((b) => {
-  hull(b, [ringAt(0, 0, 0, 0.16), ringAt(0, 0.08, 0, 0.16), ringAt(0, 0.1, 0, 0.11), ringAt(0, 0.56, 0, 0.1)], byFacing(DARK));
+  hull(b, [ringAt(0, 0, 0, 0.16), ringAt(0, 0.08, 0, 0.16), ringAt(0, 0.1, 0, 0.11), ringAt(0, 0.56, 0, 0.1)], byFacing(DARK), [null, of('graphiteLight')]);
   hull(b, [ringAt(0, 0.56, 0, 0.085), ringAt(0, 0.64, 0, 0.085)], () => lit('cyan'));
   hull(b, [ringAt(0, 0.64, 0, 0.115), ringAt(0, 0.72, 0, 0.115), ringAt(0, 0.77, 0, 0.07)], byFacing(SOFT), [of('graphiteDeep'), of('steel')]);
-  hull(b, [ringAt(0, 0.24, 0, 0.112), ringAt(0, 0.34, 0, 0.11)], byFacing(AMBER));
+  hull(b, [ringAt(0, 0.24, 0, 0.112), ringAt(0, 0.34, 0, 0.11)], byFacing(AMBER), [of('hazardDeep'), of('hazard')]);
 });
 
 const streetBench = prop((b) => {
@@ -329,8 +329,10 @@ const tubeSign = (neon: Neon, dim: Neon, motifs: readonly Motif[]): PropDesign =
   const motif = motifs[variant % motifs.length]!;
   for (const x of [-0.3, 0.3]) slab(b, [x - 0.03, 1.36, WALL], [x + 0.03, 1.72, WALL + 0.1], 0, slabLook(STEEL));
   const board = bolted(b, south(0, 1.54, WALL + 0.06), [0, 0], [0.92, 0.64], 0.08, 0.025, DARK);
-  plate(b, board, [0, 0], [0.84, 0.56], 0.06, of('glass'));
-  outlined(b, board, [0, 0], [0.8, 0.52], 0.07, 0.024, lit(dim), LIFT * 2);
+  b.lined(of('graphiteDeep', { flat: true }), () => {
+    plate(b, board, [0, 0], [0.84, 0.56], 0.06, of('glass'));
+    outlined(b, board, [0, 0], [0.8, 0.52], 0.07, 0.024, lit(dim), LIFT * 2);
+  });
   cable(b, [0.36, 1.84, WALL + 0.04], [0.45, 1.3, WALL + 0.04], 0.12, 0.016, of('rubber'), 4);
   const dead = 'word' in motif ? (variant * 5 + 1) % (motif.word.length + 1) : -1;
   const size = 'word' in motif ? fitted(motif.word, 0.64, 0.3) : 0;
@@ -415,12 +417,12 @@ const shopAwning = prop((b, _moving, variant) => {
   const [first, second] = ([['crimson', 'cream'], ['teal', 'cream'], ['plum', 'straw'], ['navy', 'enamelDeep']] as const)[variant % 4]!;
   slab(b, [-0.5, 2.24, WALL], [0.5, 2.34, WALL + 0.08], 0, slabLook(STEEL));
   b.at({ y: 2.28, z: WALL + 0.06, pitch: 0.42 }, () => {
-    slab(b, [-0.5, -0.015, 0], [0.5, 0.02, 0.96], 0, { top: of(first), bottom: of('graphiteDeep'), front: of(first), side: of(first), back: null });
+    slab(b, [-0.5, -0.015, 0], [0.5, 0.02, 0.96], 0, { top: of(first), bottom: of('graphiteDeep'), front: of(first), side: of(first) });
     for (const x of [-0.375, -0.125, 0.125, 0.375]) if (Math.round((x + 0.375) * 4) % 2 === 0) patch(b, floor(x, 0.02, 0.48), [0, 0], [0.25, 0.96], of(second), LIFT);
   });
   for (let flap = 0; flap < 4; flap++) slab(b, [-0.5 + flap * 0.25, 1.7, 0.425], [-0.25 + flap * 0.25, 1.9, 0.445], 0, { front: of(flap % 2 ? first : second), back: of('graphiteDeep'), side: of(first), bottom: of('graphiteDeep') });
   for (const x of [-0.47, 0.47]) pipe(b, [[x, 1.72, WALL + 0.02], [x, 1.88, 0.4]], { radius: 0.018, sides: 4, paint: of('steelLight') });
-  glint(b, south(0, 2.18, WALL + 0.02), [0, 0], [0.9, 0.03], 'warm');
+  slab(b, [-0.45, 2.165, WALL], [0.45, 2.195, WALL + 0.03], 0, lit('warm'));
 });
 
 const securityCamera = prop((b, moving) => {
@@ -589,7 +591,7 @@ const rollShutter = prop((b, _moving, variant) => {
   const tall = 1.62;
   for (const x of [-0.94, 0.94]) slab(b, [x - 0.06, 0, WALL], [x + 0.06, 1.72, WALL + 0.16], 0.015, slabLook(DARK));
   if (open) {
-    patch(b, onWall(0, 0.17), [0, 0], [1.76, 0.34], lit('dimWarm'), LIFT);
+    b.lined(of('graphiteDeep', { flat: true }), () => patch(b, onWall(0, 0.17), [0, 0], [1.76, 0.34], lit('dimWarm'), LIFT));
     for (const x of [-0.5, 0.12, 0.52]) patch(b, onWall(x, 0.13), [0, 0], [0.2, 0.26], of('graphiteDeep'), LIFT * 2);
   }
   slab(b, [-0.88, open, WALL], [0.88, tall, WALL + 0.07], 0, { front: skin('corrugated', hue, 1), side: null, bottom: of('graphiteDeep') });
@@ -669,8 +671,8 @@ function shirt(b: ModelBuilder, hue: Hue, wide: number, tall: number): void {
   const cut: Outline = [[-wide * 0.3, 0], [-wide * 0.5, -tall * 0.16], [-wide * 0.62, -tall * 0.42], [-wide * 0.44, -tall * 0.48], [-wide * 0.32, -tall * 0.3], [-wide * 0.34, -tall], [wide * 0.34, -tall], [wide * 0.32, -tall * 0.3], [wide * 0.44, -tall * 0.48], [wide * 0.62, -tall * 0.42], [wide * 0.5, -tall * 0.16], [wide * 0.3, 0]];
   const parts: readonly Outline[] = [[cut[0]!, cut[1]!, cut[4]!, cut[5]!, cut[6]!, cut[7]!, cut[10]!, cut[11]!], [cut[1]!, cut[2]!, cut[3]!, cut[4]!], [cut[7]!, cut[8]!, cut[9]!, cut[10]!]];
   for (const outline of parts) {
-    decal(b, south(0, 0, 0), outline, of(hue), 0.008);
-    decal(b, north(0, 0, 0), outline.map(([x, y]): Pair => [-x, y]).reverse(), of(hue), 0.008);
+    decal(b, south(0, 0, 0), outline, of(hue));
+    decal(b, north(0, 0, 0), outline.map(([x, y]): Pair => [-x, y]).reverse(), of(hue));
   }
 }
 
@@ -685,8 +687,8 @@ const washingLine = prop((b, moving, variant) => {
   moving([-0.24, 2.09, 0.12], sway('x', 0.14, 1.5), (part) => shirt(part, hues[0], 0.32, 0.46));
   moving([0.2, 2.09, 0.12], sway('x', 0.11, 1.3, 1.1), (part) => {
     for (const panel of [south(0, -0.38, 0), north(0, -0.38, 0)]) {
-      patch(part, panel, [0, 0], [0.38, 0.76], of(hues[1]), 0.008);
-      patch(part, panel, [0, -0.32], [0.38, 0.05], of(hues[0]), 0.016);
+      patch(part, panel, [0, 0], [0.38, 0.76], of(hues[1]));
+      patch(part, panel, [0, -0.32], [0.38, 0.05], of(hues[0]), LIFT);
     }
   });
   moving([-0.12, 2.09, -0.12], sway('x', 0.07, 1.1, 2.3), (part) => {

@@ -254,7 +254,7 @@ function hair(b: ModelBuilder, style: Styled): void {
           const [px, py, pz] = BRAID[index]!;
           const [cx, cy, cz] = [(x + px) / 2, (y + py) / 2, (z + pz) / 2];
           const wide = 3.4 - index * 0.28;
-          const ring = (at: Point, size: number): Row => [[at[0] + size, at[1], at[2]], [at[0], at[1], at[2] + size], [at[0] - size, at[1], at[2]], [at[0], at[1], at[2] - size]];
+          const ring = (at: Point, size: number): Row => [[at[0] + size, at[1], at[2]], [at[0], at[1], at[2] - size], [at[0] - size, at[1], at[2]], [at[0], at[1], at[2] + size]];
           b.newSurface();
           b.sheet({ closed: true, rows: [ring([x, y, z], 1), ring([cx, cy, cz], wide), ring([px, py, pz], 1)], paint: (band) => ({ ...tone(index === BRAID.length - 2 ? 'topTrim' : band === 0 ? 'hairDeep' : index % 2 === 0 ? 'hair' : 'hairLight'), flat: true }) });
         });

@@ -4,7 +4,7 @@ import { JOINT } from '../../src/lowpoly/joints.ts';
 import type { ModelBuilder } from '../kit/builder.ts';
 import { ARM, armholeSeam, armRow, legRow, limbOf, moved, shoulderRing, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Row } from './frame.ts';
 import { barrel, curve, louvres, panelAt, patch, pipe, plate, symbol } from '../kit/hardware.ts';
-import { AHEAD, BEHIND, gearPaint, gripOf, headLine, inlay, loop, shell, strip, type GearTone } from './plating.ts';
+import { AHEAD, BEHIND, gearPaint, gripOf, headLine, inlay, loop, shell, strip, throat, type GearTone } from './plating.ts';
 import { armShift, block, boxRing, casing, cladLook, FRAME, hose, METAL, mount, OUTWARD, PALE, prism, toneBy, turned } from './cladding.ts';
 
 const NODES: readonly Point[] = [[0, 229, 13], [9, 227, 7], [13, 220, -4], [8, 229, -8]];
@@ -68,7 +68,8 @@ export function longcoat(b: ModelBuilder, body: Frame): void {
       const stand = (grow: number, lift: number): Row => low.map(([x, y, z], column): Point => [x * grow, y + tall[column]! * lift, z * grow]);
       const some = (tone: GearTone): readonly (GearTone | null)[] => [null, tone, tone, tone, tone, tone];
       const top = stand(1.14, 1);
-      shell(b, [loop(moved(low, 0, -6, 0), some('coat')), loop(stand(1.08, 0.76), some('main')), loop(top, some('clothDeep')), loop(moved(low, 0, 1, 0).map(([x, y, z]): Point => [x * 0.86, y, z * 0.86]))], { flat: true });
+      const lip = moved(low, 0, 1, 0).map(([x, y, z]): Point => [x * 0.86, y, z * 0.86]);
+      shell(b, [loop(moved(low, 0, -6, 0), some('coat')), loop(stand(1.08, 0.76), some('main')), loop(top, some('clothDeep')), loop(lip, 'graphiteDeep'), loop(throat(lip))], { flat: true });
     });
     const tones: readonly GearTone[] = ['coatLight', 'coat', 'coatDeep', 'coat', 'coat'];
     const joints = [pelvis, pelvis, thigh, thigh, thigh] as const;

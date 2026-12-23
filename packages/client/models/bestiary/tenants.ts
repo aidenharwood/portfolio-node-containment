@@ -466,7 +466,7 @@ export const steamWraith: CreatureDesign = creature({
       { at: [0, 178, 2], wide: 15, up: 12, joint: joint('body') },
     ], { sides: 9, upward: FORWARD, start: STEAM.veilDeep, end: STEAM.veil, paint: (band, sector) => (band < 2 ? STEAM.veilDeep : (band + sector) % 3 === 0 ? STEAM.core : STEAM.veil) });
     on('body', () => {
-      barrel(b, [0, 142, 8], [0, 142, 21], [[0, 11, STEAM.pipe.under], [0.4, 13, STEAM.pipe.face], [1, 13, STEAM.pipe.top]], { sides: 12, end: STEAM.gauge, flat: true });
+      barrel(b, [0, 142, 8], [0, 142, 21], [[0, 11, STEAM.pipe.under], [0.4, 13, STEAM.pipe.face], [1, 13, STEAM.pipe.top]], { sides: 12, start: STEAM.pipe.under, end: STEAM.gauge, flat: true });
       const dial = panelAt([0, 142, 21], [0, 0, 1]);
       for (let mark = 0; mark < 7; mark++) {
         const angle = Math.PI * (1.15 - mark * 0.216);

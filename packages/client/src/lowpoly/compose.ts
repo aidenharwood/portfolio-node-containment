@@ -1,4 +1,5 @@
-import { faceCountOf, vertexCountOf, type ModelData } from './model.ts';
+import { shade } from './colour.ts';
+import { FACE_GLOW, faceCountOf, NO_TEXTURE, OPAQUE, OWN_MAPPING, vertexCountOf, type ModelData } from './model.ts';
 
 const MAX_VERTICES = 0xffff;
 const EDGE_STRIDE = 0x10000;
@@ -98,4 +99,63 @@ export function mergeModels(models: readonly ModelData[]): ModelData {
     mappingBase += model.mapP.length;
   });
   return merged;
+}
+
+const INSIDE_SHADE = -0.1;
+const joined = <Lane extends Int16Array | Uint16Array | Uint8Array>(lane: Lane, extra: ArrayLike<number>): Lane => {
+  const whole = new (lane.constructor as new (length: number) => Lane)(lane.length + extra.length);
+  whole.set(lane);
+  whole.set(extra, lane.length);
+  return whole;
+};
+
+function openShells(model: ModelData): (face: number) => boolean {
+  const places = new Map<string, number>();
+  const at = Array.from(model.x, (x, vertex) => {
+    const key = `${x},${model.y[vertex]},${model.z[vertex]}`;
+    if (!places.has(key)) places.set(key, places.size);
+    return places.get(key)!;
+  });
+  const parents = Array.from(places.values());
+  const rootOf = (place: number): number => {
+    while (parents[place] !== place) place = parents[place] = parents[parents[place]!]!;
+    return place;
+  };
+  const edges = new Map<number, number>();
+  for (let face = 0; face < faceCountOf(model); face++) {
+    const corners = [at[model.a[face]!]!, at[model.b[face]!]!, at[model.c[face]!]!] as const;
+    corners.forEach((from, corner) => {
+      const to = corners[(corner + 1) % 3]!;
+      parents[rootOf(from)] = rootOf(to);
+      const edge = Math.min(from, to) * EDGE_STRIDE + Math.max(from, to);
+      edges.set(edge, (edges.get(edge) ?? 0) + Math.sign(to - from));
+    });
+  }
+  const open = new Set<number>();
+  for (const [edge, balance] of edges) if (balance !== 0) open.add(rootOf(edge % EDGE_STRIDE));
+  return (face) => open.has(rootOf(at[model.a[face]!]!));
+}
+
+export function withInside(model: ModelData): ModelData {
+  const isOpen = openShells(model);
+  const skin = Array.from({ length: faceCountOf(model) }, (_, face) => face).filter((face) => model.opacity[face] === OPAQUE && model.priority[face] === 0 && isOpen(face));
+  const offset = vertexCountOf(model);
+  if (offset * 2 > MAX_VERTICES) throw new RangeError(`a model with an inside holds at most ${MAX_VERTICES} vertices, not ${offset * 2}`);
+  const filled = (value: number): number[] => skin.map(() => value);
+  return {
+    ...model,
+    x: joined(model.x, model.x),
+    y: joined(model.y, model.y),
+    z: joined(model.z, model.z),
+    group: joined(model.group, model.group),
+    a: joined(model.a, skin.map((face) => model.a[face]! + offset)),
+    b: joined(model.b, skin.map((face) => model.c[face]! + offset)),
+    c: joined(model.c, skin.map((face) => model.b[face]! + offset)),
+    colour: joined(model.colour, skin.map((face) => shade(model.colour[face]!, INSIDE_SHADE))),
+    flags: joined(model.flags, skin.map((face) => model.flags[face]! & ~FACE_GLOW)),
+    priority: joined(model.priority, filled(0)),
+    opacity: joined(model.opacity, filled(OPAQUE)),
+    texture: joined(model.texture, filled(NO_TEXTURE)),
+    mapping: joined(model.mapping, filled(OWN_MAPPING)),
+  };
 }

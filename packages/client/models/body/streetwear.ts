@@ -9,7 +9,7 @@ import type { Covered } from '../../src/lowpoly/wearing.ts';
 import { earpiece, respirator } from './features.ts';
 import { ARM, armholeSeam, armRow, LEG, legRow, limbOf, moved, shoulderRing, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Row } from './frame.ts';
 import { barrel, curve, drawn, louvres, panelAt, patch, pipe, plate, spot, type Panel } from '../kit/hardware.ts';
-import { AHEAD, BEHIND, gearPaint, gripOf, headFit, headLine, onFront, type GearTone } from './plating.ts';
+import { AHEAD, BEHIND, gearPaint, gripOf, headFit, headLine, onFront, throat, type GearTone } from './plating.ts';
 
 type Dye = { readonly slot: Tone } | GearTone;
 
@@ -48,9 +48,9 @@ function visor(b: ModelBuilder, body: Frame): void {
     b.mirror(() => {
       const [low, high] = [line([[0, 208, 18.6], [7, 208, 17.4], [12.6, 209, 10], [14, 210, 0]]), line([[0, 216, 18.6], [7, 216, 17.4], [12.6, 216, 10], [14, 215, 0]])];
       const pushed = (row: Row, by: number): Row => row.map(([x, y, z]): Point => [x * (1 + by / 16), y, z + by * 0.8]);
-      b.sheet({ rows: [low, pushed(low, 1.6)], paint: gearPaint('graphiteDeep', { flat: true }) });
+      b.sheet({ rows: [low, pushed(low, 1.6)], paint: gearPaint('graphiteDeep', { flat: true }), lining: gearPaint('graphiteDeep') });
       b.newSurface();
-      b.sheet({ rows: [pushed(low, 1.6), pushed(high, 1.6)], paint: (_band, column) => gearPaint(column === 2 ? 'graphite' : 'glow', { flat: true }) });
+      b.sheet({ rows: [pushed(low, 1.6), pushed(high, 1.6)], paint: (_band, column) => gearPaint(column === 2 ? 'graphite' : 'glow', { flat: true }), lining: gearPaint('graphiteDeep') });
       b.newSurface();
       b.sheet({ rows: [pushed(high, 1.6), high], paint: gearPaint('graphiteLight', { flat: true }) });
       b.newSurface();
@@ -98,7 +98,8 @@ const shellJacket = ({ bare = false, band = 'stripe', long = false, plain = fals
       const low = torsoSeam(body, 'collar', [4.4, 6, 7, 7, 7, 7, 7]);
       const tall = [7, 10, 12, 13, 13, 13, 13].map((rise) => rise * (long ? 0.55 : 1));
       const stand = (grow: number, lift: number): Row => low.map(([x, y, z], column): Point => [x * grow, y + tall[column]! * lift, z * grow]);
-      wrap(b, [{ row: moved(low, 0, -6, 0), dye: TOP, group: chest }, { row: stand(1.06, 0.7), dye: 'glow', group: chest }, { row: stand(1.08, 0.86), dye: TRIM, group: chest }, { row: stand(1.1, 1), dye: 'graphiteDeep', group: chest }, { row: low.map(([x, y, z]): Point => [x * 0.84, y, z * 0.84]), dye: null, group: chest }], false);
+      const lip = low.map(([x, y, z]): Point => [x * 0.84, y, z * 0.84]);
+      wrap(b, [{ row: moved(low, 0, -6, 0), dye: TOP, group: chest }, { row: stand(1.06, 0.7), dye: 'glow', group: chest }, { row: stand(1.08, 0.86), dye: TRIM, group: chest }, { row: stand(1.1, 1), dye: 'graphiteDeep', group: chest }, { row: lip, dye: 'graphiteDeep', group: chest }, { row: throat(lip), dye: null, group: chest }], false);
     });
     const { upperArm, forearm, hand } = limbOf(side);
     const cut = bare && side === -1;
@@ -291,7 +292,7 @@ function apron(b: ModelBuilder, body: Frame): void {
     b.mirror(() => {
       const bib = [146, 158, 172].map((y, index): Row => [front(0, y, 6), front(index === 2 ? 8 : 10, y, 6), front(index === 2 ? 9 : 11.5, y, 4)]);
       b.newSurface();
-      b.sheet({ rows: bib, paint: (_band, column) => ({ ...gearPaint(column === 1 ? 'deep' : 'main'), flat: true }) });
+      b.sheet({ rows: bib, paint: (_band, column) => ({ ...gearPaint(column === 1 ? 'deep' : 'main'), flat: true }), lining: gearPaint('dark') });
       b.newSurface();
       const strap = [front(7, 172, 5), front(9, 183, 5), [9, 192, 3], [8, 197, -7], [6, 186, -14]] as const;
       b.sheet({ rows: strap.map(([x, y, z]): Row => [[x - 2, y, z], [x + 2, y, z]]), paint: { ...gearPaint('graphite'), flat: true }, lining: gearPaint('graphiteDeep') });
@@ -305,7 +306,7 @@ function apron(b: ModelBuilder, body: Frame): void {
     b.part(pelvis, () => {
       const belt = [128, 134].map((y): Row => torsoRow(body, y, 5.6).slice(0, TORSO.rear + 1));
       b.newSurface();
-      b.sheet({ rows: belt, paint: { ...gearPaint('graphiteDeep'), flat: true } });
+      b.sheet({ rows: belt, paint: { ...gearPaint('graphiteDeep'), flat: true }, lining: gearPaint('graphiteDeep') });
       b.newSurface();
       const pouch = mount(b, panelAt(front(side === 1 ? 11 : 9, 129, 5), AHEAD), [0, -2], [8, 11], 3.4, 1, side === 1 ? FRAME : PALE);
       patch(b, pouch, [0, 3], [6, 1.4], gearPaint(side === 1 ? 'glow' : 'steelLight'), 0.4);
@@ -328,7 +329,7 @@ function goggles(b: ModelBuilder, body: Frame): void {
     b.mirror(() => {
       const [low, high] = [[[0, 221, 18], [8, 221, 16.4], [14.4, 220, 8], [15, 218, -2], [11.6, 215, -14], [0, 214, -18]], [[0, 226, 18.6], [8, 226, 16.8], [14.4, 225, 8], [15, 223, -2], [11.6, 220, -14], [0, 219, -18]]].map((row) => row.map(([x, y, z]) => at([x!, y!, z!])));
       b.newSurface();
-      b.sheet({ rows: [low!, high!], paint: (_band, column) => ({ ...gearPaint(column >= 2 ? 'graphiteDeep' : 'graphite'), flat: true }) });
+      b.sheet({ rows: [low!, high!], paint: (_band, column) => ({ ...gearPaint(column >= 2 ? 'graphiteDeep' : 'graphite'), flat: true }), lining: gearPaint('graphiteDeep') });
       b.newSurface();
       const [x, y, z] = at([5.6, 224, 15]);
       barrel(b, [x, y, z], [x + 0.6, y + 0.6, z + 4.6], turned([[0, 4.8, 'graphiteDeep'], [0.5, 4.8, 'steel'], [0.9, 4.4, 'steelLight'], [1, 3.4, 'graphiteDeep']]), { sides: 6, end: gearPaint('glow'), flat: true });

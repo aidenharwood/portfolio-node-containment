@@ -4,8 +4,8 @@ import { JOINT } from '../../src/lowpoly/joints.ts';
 import type { ModelBuilder } from '../kit/builder.ts';
 import { ARM, armholeSeam, armRow, limbOf, moved, shoulderRing, torsoRow, wristSeam, type Frame, type Row } from './frame.ts';
 import { barrel, curve, drawn, louvres, panelAt, panelOf, patch, plate, spot, stencil, symbol } from '../kit/hardware.ts';
-import { AHEAD, BEHIND, gearPaint, gripOf, headLine, loop, mix, shell, type GearTone } from './plating.ts';
-import { armShift, boxRing, BRIGHT, casing, chevrons, clad, cladLook, FRAME, hose, mount, OUTWARD, PALE, panelOn, prism, SHELL, shifted, suitFit, toneBy, turned } from './cladding.ts';
+import { AHEAD, BEHIND, gearPaint, gripOf, headLine, loop, mix, shell, throat, type GearTone } from './plating.ts';
+import { armShift, boxRing, BRIGHT, casing, chevrons, clad, flushLook, FRAME, hose, mount, OUTWARD, PALE, panelOn, prism, SHELL, shifted, suitFit, toneBy, turned } from './cladding.ts';
 
 export function helmet(b: ModelBuilder, body: Frame): void {
   const line = (row: Row): Row => headLine(body, row);
@@ -95,7 +95,7 @@ export function carapace(b: ModelBuilder, body: Frame): void {
         fit([[0, 188, 17], [9, 189, 15], [15, 191, 7], [16, 192, -2], [14, 192, -11], [8, 192, -17], [0, 192, -19]]),
         fit([[0, 193, 13], [7, 194, 11], [12, 196, 5], [13, 197, -2], [11, 197, -10], [7, 197, -14], [0, 197, -16]]),
       ];
-      shell(b, [loop(neck[0]!, 'rubber'), loop(neck[1]!, 'graphiteLight'), loop(neck[2]!)], { flat: true });
+      shell(b, [loop(neck[0]!, 'rubber'), loop(neck[1]!, 'graphiteLight'), loop(neck[2]!, 'graphiteDeep'), loop(throat(neck[2]!))], { flat: true });
     });
     const { upperArm, forearm, hand } = limbOf(side);
     shell(
@@ -116,9 +116,9 @@ export function carapace(b: ModelBuilder, body: Frame): void {
       const rings = drawn(profile, 14, -17, 3);
       prism(b, rings, (facing) => (facing[1] < -0.3 || facing[0] < -0.5 ? 'graphiteDeep' : toneBy(SHELL)(facing)), ['main', 'deep']);
       patch(b, panelAt([32 + slide, 179, 14], AHEAD), [0, 0], [14, 1.6], gearPaint('graphiteDeep'), 0.6);
-      const face = plate(b, { outline: shifted([[44, 168, 9], [44, 168, -12], [44, 182, -12], [44, 182, 9]], slide), lift: [2.6, 0, 0], bevel: 1 }, cladLook(BRIGHT));
+      const face = plate(b, { outline: shifted([[44, 168, 9], [44, 168, -12], [44, 182, -12], [44, 182, 9]], slide), lift: [2.6, 0, 0], bevel: 1 }, flushLook(BRIGHT));
       if (side === 1) pad = face;
-      plate(b, { outline: shifted([[20, 195, 8], [33, 192, 8], [33, 192, -11], [20, 195, -11]], slide), lift: [0.6, 2, 0], bevel: 1 }, cladLook(FRAME));
+      plate(b, { outline: shifted([[20, 195, 8], [33, 192, 8], [33, 192, -11], [20, 195, -11]], slide), lift: [0.6, 2, 0], bevel: 1 }, flushLook(FRAME));
     });
   });
   b.part(JOINT.upperArmL, () => stencil(b, panelOn(pad), '07', { cell: 2, lift: 0.5 }, gearPaint('graphiteDeep')));
@@ -153,7 +153,7 @@ export function gauntlets(b: ModelBuilder, body: Frame): void {
       const cuffs: readonly GearTone[] = ['edge', 'graphiteLight', 'graphiteLight', 'graphiteLight', 'graphiteLight', 'graphiteLight', 'light', 'edge'];
       casing(b, [boxRing(centre, 125, 0, 5 * k, 5, 2), boxRing(centre, 126, 0, 7.6 * k, 7.6, 2.6), boxRing(centre, 146, -0.5, 10 * k, 9.6, 3), boxRing(centre, 149, -0.5, 7 * k, 7, 2)], ['graphiteDeep', tones, cuffs]);
       const [low, high] = [boxRing(centre, 129, 0, 8 * k, 8, 2.6), boxRing(centre, 144, -0.4, 9.8 * k, 9.4, 3)];
-      const face = panelOf(plate(b, { outline: [low[0]!, low[1]!, high[1]!, high[0]!], lift: [2, 0, 0], bevel: 0.9 }, cladLook(side === 1 ? FRAME : BRIGHT)));
+      const face = panelOf(plate(b, { outline: [low[0]!, low[1]!, high[1]!, high[0]!], lift: [2, 0, 0], bevel: 0.9 }, flushLook(side === 1 ? FRAME : BRIGHT)));
       if (side === 1) {
         patch(b, face, [0, 2.6], [7, 2], gearPaint('glow'), 0.6);
         patch(b, face, [-1.4, -1], [4, 2], gearPaint('glow'), 0.6);
@@ -170,16 +170,16 @@ export function legguards(b: ModelBuilder, body: Frame): void {
     const { thigh, shin } = limbOf(side);
     shell(b, [loop(torsoRow(body, 123, 1), 'graphiteDeep', pelvis), loop(torsoRow(body, 123, 4.4), 'graphite'), loop(torsoRow(body, 133, 4.4), 'graphiteLight'), loop(torsoRow(body, 134, 1))], { flat: true });
     b.part(thigh, () => {
-      plate(b, { outline: ([[4, 107, 13], [15, 109, 11], [17, 87, 10], [5, 85, 13]] as const).map(([x, y, z]): Point => [x * k, y, z]), lift: [0.6, 0, 3], bevel: 1.2 }, cladLook(SHELL));
+      plate(b, { outline: ([[4, 107, 13], [15, 109, 11], [17, 87, 10], [5, 85, 13]] as const).map(([x, y, z]): Point => [x * k, y, z]), lift: [0.6, 0, 3], bevel: 1.2 }, flushLook(SHELL));
       barrel(b, [18, 109, -1], [24, 109, -1], turned([[0, 6, 'graphiteLight'], [1, 4.6, 'graphiteLight']]), { sides: 6, end: gearPaint('steel'), flat: true });
       mount(b, panelAt([18, 94, -1], OUTWARD), [0, 0], [7, 26], 4.4, 1, PALE);
     });
     b.part(shin, () => {
       const ring = (y: number, halfX: number, halfZ: number, cut: number, z: number): Row => boxRing(11, y, z, halfX * k, halfZ, cut);
       casing(b, [ring(25, 6, 7, 2, -3), ring(26, 8, 9, 3, -3), ring(62, 10.6, 11.4, 3.6, -2.4), ring(66, 8.4, 9, 3, -2.4)], ['graphiteDeep', ['graphiteLight', 'graphite', 'graphite', 'graphite', 'graphite', 'graphite', 'graphite', 'graphiteLight'], 'graphiteLight']);
-      const guard = panelOf(plate(b, { outline: [[5, 30, 6], [17, 30, 6], [20, 58, 8.6], [15, 63, 8.8], [7, 63, 8.8], [2.4, 58, 8.6]], lift: [0, 0, 3.4], bevel: 1.4 }, cladLook(SHELL)));
+      const guard = panelOf(plate(b, { outline: [[5, 30, 6], [17, 30, 6], [20, 58, 8.6], [15, 63, 8.8], [7, 63, 8.8], [2.4, 58, 8.6]], lift: [0, 0, 3.4], bevel: 1.4 }, flushLook(SHELL)));
       louvres(b, guard, [0, 7], [7, 5], 2, gearPaint('graphiteDeep'), 0.6);
-      plate(b, { outline: [[5, 69, 5], [17, 69, 5], [18.4, 76, 5], [16, 85, 5], [6, 85, 5], [3.6, 76, 5]], lift: [0, 0, 11], bevel: 2.6 }, cladLook(BRIGHT));
+      plate(b, { outline: [[5, 69, 5], [17, 69, 5], [18.4, 76, 5], [16, 85, 5], [6, 85, 5], [3.6, 76, 5]], lift: [0, 0, 11], bevel: 2.6 }, flushLook(BRIGHT));
       barrel(b, [17, 77, 0], [23.4, 77, 0], turned([[0, 5.6, 'graphiteLight'], [1, 4.2, 'graphiteLight']]), { sides: 6, end: gearPaint('steel'), flat: true });
       mount(b, panelAt([20, 50, -2.4], OUTWARD), [0, 0], [7, 34], 3.4, 1, PALE);
     });
@@ -222,7 +222,7 @@ export function magBoots(b: ModelBuilder, body: Frame): void {
 export function barrier(b: ModelBuilder, _body: Frame): void {
   b.part(JOINT.chest, () => {
     const profile = [[-11, 152], [11, 152], [15, 157], [15, 185], [10, 190], [-10, 190], [-15, 185], [-15, 157]] as const;
-    prism(b, drawn(profile, -18, -24, 0), () => 'graphite');
+    prism(b, drawn(profile, -18, -24, 0), () => 'graphite', ['graphiteDeep', null]);
     prism(b, [...drawn(profile, -24, -36, 0), drawn(profile, -40, -41, 4)[0]!], toneBy(SHELL), [null, 'main']);
     const rear = panelAt([0, 171, -40], BEHIND);
     barrel(b, spot(rear, 0, 4), spot(rear, 0, 4, 4), turned([[0, 8, 'graphiteLight'], [0.7, 7, 'glow'], [0.7, 4.4, 'graphiteDeep'], [1, 3, 'graphiteDeep']]), { sides: 8, turn: Math.PI / 8, end: gearPaint('steel'), flat: true });

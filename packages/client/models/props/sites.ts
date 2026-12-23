@@ -132,7 +132,7 @@ const warningSign = prop((b, _moving, variant) => {
   for (const y of [1.2, 1.66]) slab(b, [-0.06, y - 0.03, WALL], [0.06, y + 0.03, WALL + 0.05], 0, slabLook(STEEL));
   const face = slide(panel, 0, 0, 0.05);
   if (design === 0 || design === 5 || design === 2) {
-    hull(b, [TRIANGLE.map(([x, y]): Point => [x, 1.42 + y, WALL + 0.05]), TRIANGLE.map(([x, y]): Point => [x, 1.42 + y, WALL + 0.09])], byFacing(DARK), [null, of('graphiteDeep')]);
+    hull(b, [TRIANGLE.map(([x, y]): Point => [x, 1.42 + y, WALL + 0.05]), TRIANGLE.map(([x, y]): Point => [x, 1.42 + y, WALL + 0.09])], byFacing(DARK), [of('graphiteDeep'), of('graphiteDeep')]);
     const plateFace = slide(face, 0, 0, 0.04);
     decal(b, plateFace, INNER, of('hazard'), LIFT);
     if (design === 0) {
@@ -294,8 +294,8 @@ const cordonPost = prop((b, moving) => {
     const [from, to] = [step / steps, (step + 1) / steps];
     const y = (share: number): number => 0.93 - 0.44 * share * (1 - share);
     const corners = (z: number): readonly Pair[] => [[0.05 + from * 1.95, y(from) - 0.05], [0.05 + to * 1.95, y(to) - 0.05], [0.05 + to * 1.95, y(to) + 0.05], [0.05 + from * 1.95, y(from) + 0.05]].map(([x, h]): Pair => [z > 0 ? x! : -x!, h!]);
-    decal(b, south(0, 0, 0), corners(1), of(step % 2 ? 'hazard' : 'graphiteDeep'), LIFT);
-    decal(b, north(0, 0, 0), [...corners(-1)].reverse(), of(step % 2 ? 'hazard' : 'graphiteDeep'), LIFT);
+    decal(b, south(0, 0, 0), corners(1), of(step % 2 ? 'hazard' : 'graphiteDeep'));
+    decal(b, north(0, 0, 0), [...corners(-1)].reverse(), of(step % 2 ? 'hazard' : 'graphiteDeep'));
   }
   moving([0, 1.04, 0], blink(2.6), (part) => beacon(part, [0, 0, 0], 'amber', 0.032));
 });
@@ -386,7 +386,8 @@ const eelTrap = prop((b, moving) => {
   cable(b, [0.24, 0.16, -0.1], [-0.1, 0.36, 0.14], 0.1, 0.012, of('straw'), 4);
   moving([-0.22, 1.16, 0.22], sway('x', 0.07, 1.3), (part) => {
     pipe(part, [[0, 0, 0], [0, -0.52, 0]], { radius: 0.012, sides: 3, paint: of('rubber') });
-    barrel(part, [-0.3, -0.7, 0.04], [0.32, -0.7, 0.04], [[0, 0.17, of('steelLight')], [0.04, 0.17, of('steelLight')], [0.041, 0.155, pane('steelLight', 0.45)], [0.95, 0.155, pane('steelLight', 0.45)], [0.951, 0.17, of('steelLight')], [1, 0.17, of('steelLight')]], { sides: 8, start: of('graphiteDeep') });
+    barrel(part, [-0.3, -0.7, 0.04], [0.32, -0.7, 0.04], [[0, 0.17, of('steelLight')], [0.04, 0.17, of('steelLight')], [0.041, 0.155, pane('steelLight', 0.45)], [0.95, 0.155, pane('steelLight', 0.45)], [0.951, 0.17, of('steelLight')], [1, 0.17, of('steelLight')]], { sides: 8 });
+    for (const [x, look] of [[-0.3, 'graphiteDeep'], [0.32, 'graphite']] as const) for (const face of [east(x, -0.7, 0.04), west(x, -0.7, 0.04)]) disc(part, face, 0.17, 8, of(look));
     for (const x of [-0.1, 0.12]) hoop(part, east(x, -0.7, 0.04), [0.145, 0.175], 0.02, 8, { face: of('steel'), outer: of('steel'), inner: of('steel'), back: of('steel') });
     pipe(part, curve([[-0.2, -0.78, 0.04], [-0.04, -0.72, 0.1], [0.12, -0.8, 0.0], [0.26, -0.74, 0.06]], 2), { radius: [0.02, 0.03, 0.034, 0.034, 0.03, 0.022, 0.012], sides: 5, paint: of('teal'), caps: of('tealLight') });
     glint(part, south(-0.18, -0.76, 0.075), [0, 0], [0.02, 0.02], 'lime');

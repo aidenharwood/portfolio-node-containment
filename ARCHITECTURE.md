@@ -473,9 +473,12 @@ Every model, texture, skeleton and animation reaches the game in one file, the *
 
 Spend triangles on the outline first: flat-shaded modules over a smooth dark undersuit, with dark gaps between them. A light trim round a plate reads as a knight's armour, so avoid it. Give each silhouette something uneven, such as one heavy shoulder, an antenna or a pack. Bevel only the large parts: a bevelled box costs 44 triangles and a plain one 10 to 12. Sink a flat part into a rounded limb rather than resting it on the surface, or its edges float. Keep glow to a few small accents. Coordinates snap to 1/128 of a tile (7.8 mm), so faces are drawn as small decals sized in whole units and lifted by priority, and a stencil on a suit needs cells of at least two units. A shirt hem and a waistband one unit apart can still land on the same step, so keep layered parts at least one unit apart.
 
+Only the front of a face is drawn, so a shape with a side missing is seen straight through from behind. The kit closes shapes by itself: `slab`, `plate`, `bolted`, `moulded`, `pipe` and `run` draw every side unless one is set to `null`, and `null` is only for a side nobody can reach. Wrap cloth, sheets and open tubs in `b.lined(paint, …)`, which gives each face a back. A collar ends in a `throat`, which closes the gap round the neck. An item lying on its own has no body inside it, so `itemModel` adds the inside with `withInside`.
+
 The tests that guard all this:
 
 - `lowpolyFormat.test.ts`: colour packing, the model, skeleton and animation formats, outward winding, and raised faces staying joined.
 - `lowpolyCharacters.test.ts`: everything people wear is on the skeleton and none of it is inside out, seams weld, feet stay on the ground and both hands stay on a two-handed weapon in every frame.
 - `wardrobe.test.ts`: every wearable item shows, tiers differ, and nobody shows a placeholder colour or goes over 3,300 triangles with a weapon in hand.
+- `seeThrough.test.ts`: nothing in the world, in a creature, in an item or on a person shows the ground through it, from any side the camera can reach. It names the model and the view when one does.
 - `contentCache.test.ts`: the cache holds every model, texture and clip as it was designed, and every piece a wall can ask for.

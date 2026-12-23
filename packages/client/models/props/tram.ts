@@ -39,7 +39,7 @@ function shell(b: ModelBuilder, from: Station, to: Station, open: readonly Band[
     if (open.includes(band)) continue;
     const corners = [near[index]!, far[index]!, far[index + 1]!, near[index + 1]!];
     const outward: Point = band === 'under' ? [0, -1, 0] : band === 'roof' || band === 'shoulder' ? [0, 1, 0.3] : [0, 0, 1];
-    b.facet(corners, outward, paintOf(band, glazed));
+    b.lined(of('enamelDark', { flat: true }), () => b.facet(corners, outward, paintOf(band, glazed)));
   }
   b.newSurface();
 }

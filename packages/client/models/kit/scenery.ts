@@ -135,7 +135,7 @@ export const cuboid = (b: ModelBuilder, [x, y, z]: Point, [wide, tall, deep]: Po
 
 export const bolted = (b: ModelBuilder, panel: Panel, at: Pair, size: Pair, depth: number, bevel: number, look: Finish): Panel => fitting(b, panel, at, size, depth, bevel, plateLook(look));
 
-export function moulded(b: ModelBuilder, profile: Outline, from: number, to: number, bevel: number, look: Finish, caps: readonly [Paint | null, Paint | null] = [null, look.face]): void {
+export function moulded(b: ModelBuilder, profile: Outline, from: number, to: number, bevel: number, look: Finish, caps: readonly [Paint | null, Paint | null] = [look.side, look.face]): void {
   hull(b, drawn(profile, from, to, bevel), byFacing(look), caps);
 }
 

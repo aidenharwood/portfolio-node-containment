@@ -48,6 +48,7 @@ export type Shading = Paint | ((facing: Point) => Paint);
 
 export interface PlateLook {
   readonly face: Paint | null;
+  readonly back?: Paint | null;
   readonly bevel?: Shading;
   readonly side?: Shading;
 }
@@ -98,6 +99,8 @@ export function plate(b: ModelBuilder, { outline, lift, bevel = 0 }: PlateShape,
     }
   });
   if (look.face) b.facet(face, out, flat(look.face));
+  const back = look.back === undefined ? shadeFor(side, times(out, -1)) : look.back;
+  if (back) b.facet(base, times(out, -1), flat(back));
   b.newSurface();
   return face;
 }
@@ -125,17 +128,18 @@ export const slabLook = ({ face, top, under, side }: Finish, extra: SlabLook = {
 
 export function slab(b: ModelBuilder, min: Point, max: Point, bevel: number, look: Paint | SlabLook): void {
   const paints: SlabLook = 'colour' in look ? { front: look, back: look, top: look, bottom: look, side: look, edge: look } : look;
-  const lateral = paints.side ?? paints.front ?? null;
-  const [right, left] = [paints.right === undefined ? lateral : paints.right, paints.left === undefined ? lateral : paints.left];
-  const faces: readonly (readonly [Point, Paint | null | undefined])[] = [
-    [[0, 0, 1], paints.front],
-    [[0, 0, -1], paints.back],
-    [[0, 1, 0], paints.top],
-    [[0, -1, 0], paints.bottom],
-    [[1, 0, 0], right],
-    [[-1, 0, 0], left],
+  const shell = paints.side ?? paints.front ?? paints.back ?? paints.top ?? null;
+  const closed = (paint: Paint | null | undefined, spare = shell): Paint | null => (paint === undefined ? spare : paint);
+  const lateral = closed(paints.side);
+  const faces: readonly (readonly [Point, Paint | null])[] = [
+    [[0, 0, 1], closed(paints.front)],
+    [[0, 0, -1], closed(paints.back)],
+    [[0, 1, 0], closed(paints.top)],
+    [[0, -1, 0], closed(paints.bottom)],
+    [[1, 0, 0], closed(paints.right, lateral)],
+    [[-1, 0, 0], closed(paints.left, lateral)],
   ];
-  const paintAt = (axis: number, sign: number): Paint | null | undefined => faces.find(([facing]) => facing[axis] === sign)![1];
+  const paintAt = (axis: number, sign: number): Paint | null => faces.find(([facing]) => facing[axis] === sign)![1];
   const corner = (signs: Point, along: number): Point => {
     const at = [0, 1, 2].map((axis) => (signs[axis]! > 0 ? max[axis]! : min[axis]!) - (axis === along ? 0 : signs[axis]! * bevel));
     return [at[0]!, at[1]!, at[2]!];
@@ -200,19 +204,18 @@ export function pipe(b: ModelBuilder, path: Row, options: PipeOptions): void {
       return sum(centre, sum(times(normal!, Math.cos(angle) * radiusAt(index)), times(across, Math.sin(angle) * radiusAt(index))));
     });
   });
-  const paint = typeof options.paint === 'function' ? options.paint : null;
+  const paintAt = (segment: number): Paint => (typeof options.paint === 'function' ? options.paint(segment) : options.paint);
   b.newSurface();
-  b.sheet({ rows: rings, closed: true, ...(options.groups ? { groups: options.groups } : {}), paint: (band) => (paint ? paint(band) : (options.paint as Paint)) });
-  if (options.caps) {
-    const cap: Paint = { flat: true, ...options.caps };
-    const seal = (ring: Row, outward: Point, group: number | undefined): void => {
-      b.newSurface();
-      if (group === undefined) b.facet(ring, outward, cap);
-      else b.part(group, () => b.facet(ring, outward, cap));
-    };
-    seal(rings[0]!, less(path[0]!, path[1]!), options.groups?.[0]);
-    seal(rings.at(-1)!, less(path.at(-1)!, path.at(-2)!), options.groups?.at(-1));
-  }
+  b.sheet({ rows: rings, closed: true, ...(options.groups ? { groups: options.groups } : {}), paint: paintAt });
+  const seal = (ring: Row, outward: Point, segment: number, group: number | undefined): void => {
+    if (options.caps === null) return;
+    const cap: Paint = { flat: true, ...(options.caps ?? paintAt(segment)) };
+    b.newSurface();
+    if (group === undefined) b.facet(ring, outward, cap);
+    else b.part(group, () => b.facet(ring, outward, cap));
+  };
+  seal(rings[0]!, less(path[0]!, path[1]!), 0, options.groups?.[0]);
+  seal(rings.at(-1)!, less(path.at(-1)!, path.at(-2)!), path.length - 2, options.groups?.at(-1));
   b.newSurface();
 }
 
@@ -435,11 +438,17 @@ const around = (panel: Panel, radius: number, lift: number, turn: number): Point
 
 export function hoop(b: ModelBuilder, panel: Panel, [inner, outer]: readonly [number, number], depth: number, sides: number, look: HoopLook, span: readonly [number, number] = [0, 1]): void {
   const turnAt = (side: number): number => (span[0] + ((span[1] - span[0]) * side) / sides) * Math.PI * 2;
+  const flat = (paint: Paint): Paint => ({ flat: true, ...paint });
   b.newSurface();
+  if (depth > 0 && span[1] - span[0] < 1) {
+    for (const [turn, way] of [[turnAt(0), -1], [turnAt(sides), 1]] as const) {
+      const along = less(around(panel, 1, 0, turn + way * 0.25), around(panel, 1, 0, turn));
+      b.facet([around(panel, inner, 0, turn), around(panel, outer, 0, turn), around(panel, outer, depth, turn), around(panel, inner, depth, turn)], along, flat(look.face));
+    }
+  }
   for (let side = 0; side < sides; side++) {
     const [from, to] = [turnAt(side), turnAt(side + 1)];
     const outward = less(around(panel, 1, 0, (from + to) / 2), panel.centre);
-    const flat = (paint: Paint): Paint => ({ flat: true, ...paint });
     b.facet([around(panel, inner, depth, from), around(panel, outer, depth, from), around(panel, outer, depth, to), around(panel, inner, depth, to)], panel.out, flat(look.face));
     if (look.outer) b.facet([around(panel, outer, 0, from), around(panel, outer, 0, to), around(panel, outer, depth, to), around(panel, outer, depth, from)], outward, flat(look.outer));
     if (look.inner) b.facet([around(panel, inner, 0, from), around(panel, inner, 0, to), around(panel, inner, depth, to), around(panel, inner, depth, from)], times(outward, -1), flat(look.inner));

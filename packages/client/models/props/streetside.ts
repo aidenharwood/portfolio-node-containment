@@ -1,7 +1,7 @@
 import type { ModelBuilder } from '../kit/builder.ts';
 import type { Point } from '../../src/lowpoly/model.ts';
 import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, symbol, type Finish, type Outline, type Panel } from '../kit/hardware.ts';
-import { AMBER, bolted, cable, chevronRow, CRIMSON, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, screen, skin, slide, SOFT, south, STEEL, TEAL, turnedProfile, west, type Hue, type Neon } from '../kit/scenery.ts';
+import { AMBER, bolted, cable, chevronRow, CRIMSON, cross, cuboid, DARK, east, ENAMEL, fan, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, screen, skin, slide, SOFT, south, STEEL, TEAL, turnedProfile, west, type Hue, type Neon } from '../kit/scenery.ts';
 import { mark, script } from '../kit/signage.ts';
 import { blink, both, flicker, onceUsed, prop, pump, sway, unlessUsed, windUp, type PropDesign } from './kit.ts';
 import { aerial, beacon, lampPost, paper, plate, readout } from './parts.ts';
@@ -90,7 +90,7 @@ export const rentClock = prop((b, moving) => {
 
 function drum(b: ModelBuilder, at: Point, radius: number, tall: number, look: Hue, band: Hue, marked: boolean): void {
   b.at({ x: at[0], y: at[1], z: at[2] }, () => {
-    barrel(b, [0, 0, 0], [0, tall, 0], [[0, radius * 0.95, of('graphiteDeep')], [0.04, radius, of(look)], [0.3, radius, of(band)], [0.33, radius * 1.07, of(band)], [0.37, radius, of(look)], [0.63, radius, of('graphiteLight')], [0.66, radius * 1.07, of('graphiteLight')], [0.7, radius, of(look)], [0.94, radius, of('graphiteLight')], [1, radius * 1.06, of('graphiteLight')]], { sides: 10, end: of('graphiteLight'), flat: true });
+    barrel(b, [0, 0, 0], [0, tall, 0], [[0, radius * 0.95, of('graphiteDeep')], [0.04, radius, of(look)], [0.3, radius, of(band)], [0.33, radius * 1.07, of(band)], [0.37, radius, of(look)], [0.63, radius, of('graphiteLight')], [0.66, radius * 1.07, of('graphiteLight')], [0.7, radius, of(look)], [0.94, radius, of('graphiteLight')], [1, radius * 1.06, of('graphiteLight')]], { sides: 10, start: of('graphiteDeep'), end: of('graphiteLight'), flat: true });
     hoop(b, floor(0, tall, 0), [radius * 0.84, radius * 1.06], 0.025, 10, { face: of('steel'), outer: of('graphiteLight'), inner: of('graphiteDeep') });
     barrel(b, [radius * 0.4, tall, radius * 0.2], [radius * 0.4, tall + 0.04, radius * 0.2], [[0, radius * 0.17, of('steelLight')], [1, radius * 0.17, of('steelLight')]], { sides: 6, end: of('steelLight') });
     if (!marked) return;
@@ -191,6 +191,11 @@ export function vend(b: ModelBuilder, { shell, neon, dim, word, code, goods, bad
   script(b, east(0.55, 1.35, -0.03), code, { size: 0.13, lift: LIFT }, of('ink'));
   louvres(b, east(0.55, 0.6, -0.03), [0, 0], [0.4, 0.3], 5, of('graphiteDeep'), LIFT);
   louvres(b, west(-0.55, 0.9, -0.03), [0, 0], [0.4, 0.5], 6, of('graphiteDeep'), LIFT);
+  const hatch = bolted(b, north(0, 1.06, -0.4), [0, 0], [0.82, 1.5], 0.03, 0.012, SOFT);
+  louvres(b, hatch, [0, 0.44], [0.6, 0.42], 5, of('graphiteDeep'), LIFT);
+  fan(b, slide(hatch, 0, -0.12), 0.2);
+  hatchTape(b, hatch, [0, -0.58], [0.66, 0.1]);
+  cable(b, [0.3, 0.42, -0.43], [0.46, 0.04, -0.4], 0.04, 0.018, of('rubber'), 3);
 }
 
 export const doseVend = prop((b, moving) => {
@@ -243,7 +248,7 @@ export const callBox = prop((b, moving) => {
   hatchTape(b, west(-0.35, 1.14, 0), [0, 0], [0.36, 0.1]);
   const horn = (z0: number, z1: number, inner: number, outer: number): void => hull(b, [chamfered([0, 0], [inner * 2, inner * 1.7], inner * 0.5).map(([x, y]): Point => [x, 2.16 + y, z0]), chamfered([0, 0], [outer * 2, outer * 1.7], outer * 0.4).map(([x, y]): Point => [x, 2.16 + y, z1])], byFacing(AMBER), [of('graphite'), null]);
   cuboid(b, [0, 1.96, -0.12], [0.3, 0.36, 0.26], 0.03, DARK);
-  horn(-0.02, 0.34, 0.12, 0.46);
+  b.lined(of('hazardDeep', { flat: true }), () => horn(-0.02, 0.34, 0.12, 0.46));
   const mouth = south(0, 2.16, 0.3);
   decal(b, mouth, chamfered([0, 0], [0.78, 0.66], 0.16), of('graphiteDeep'), 0);
   outlined(b, south(0, 2.16, 0.34), [0, 0], [0.88, 0.74], 0.18, 0.05, of('hazard'), 0.004);
@@ -329,13 +334,13 @@ export const dryingRack = prop((b, moving) => {
     moving([-1.26 + index * 0.84, 1.44, 0], sway('x', 0.16, 1.7, index * 1.3), (part) => {
       hoop(part, south(0, 0.02, -0.01), [0.034, 0.05], 0.02, 6, { face: of('steelLight'), back: of('steelLight') });
       const shape: Outline = [[-0.3, -1.02], [0.3, -1.02], [0.32, -0.46], [0.15, -0.3], [0.13, -0.05], [-0.13, -0.05], [-0.15, -0.3], [-0.32, -0.46]];
-      for (const [panel, tone] of [[south(0, 0, 0.012), cloth], [north(0, 0, -0.012), cloth]] as const) {
+      for (const [panel, tone] of [[south(0, 0, 0), cloth], [north(0, 0, 0), cloth]] as const) {
         decal(part, panel, shape, of(tone), 0);
         patch(part, panel, [0, -0.52], [0.6, 0.06], of(band), LIFT);
         patch(part, panel, [0, -0.78], [0.3, 0.2], of(band), LIFT);
         patch(part, panel, [0, -0.7], [0.3, 0.02], of('graphite'), LIFT * 2);
       }
-      const tag = slide(south(0, 0, 0.012), 0.08, -0.2, LIFT);
+      const tag = slide(south(0, 0, 0), 0.08, -0.2, LIFT);
       patch(part, tag, [0, 0], [0.09, 0.13], of('hazard'), LIFT);
       for (const y of [0.02, -0.02]) patch(part, tag, [0, y], [0.06, 0.012], of('graphiteDeep'), LIFT * 2);
     });

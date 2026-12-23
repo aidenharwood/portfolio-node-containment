@@ -25,7 +25,7 @@ function bottle(b: ModelBuilder, [x, y, z]: Point, radius: number, tall: number,
 }
 
 function carton(b: ModelBuilder, [x, y, z]: Point, [wide, tall, deep]: Point, hue: Hue, label: Hue | null = 'cream'): void {
-  slab(b, [x - wide / 2, y, z - deep / 2], [x + wide / 2, y + tall, z + deep / 2], 0, { front: of(hue), back: null, side: of(hue), top: of(hue), bottom: null });
+  slab(b, [x - wide / 2, y, z - deep / 2], [x + wide / 2, y + tall, z + deep / 2], 0, { front: of(hue), side: of(hue), top: of(hue), bottom: null });
   if (label) patch(b, south(x, y + tall * 0.5, z + deep / 2), [0, 0], [wide * 0.6, tall * 0.4], of(label), LIFT);
 }
 
@@ -60,7 +60,7 @@ const counter = prop((b, _moving, variant) => {
 const shelfFrame = (b: ModelBuilder, tall: number, shelves: readonly number[], look: Finish = STEEL): void => {
   for (const x of [-0.42, 0.42]) for (const z of [-0.47, -0.13]) slab(b, [x - 0.03, 0, z - 0.025], [x + 0.03, tall, z + 0.025], 0, slabLook(DARK));
   for (const y of shelves) slab(b, [-0.42, y - 0.04, -0.47], [0.42, y, -0.1], 0, slabLook(look));
-  slab(b, [-0.39, 0.1, -0.49], [0.39, tall - 0.06, -0.47], 0, { front: of('graphiteDeep'), back: of('graphite'), side: null, top: null });
+  slab(b, [-0.39, 0.1, -0.49], [0.39, tall - 0.06, -0.47], 0, { front: of('graphiteDeep'), back: of('graphite') });
 };
 
 const shelving = prop((b, _moving, variant) => {
@@ -213,7 +213,7 @@ const breadOven = prop((b, moving) => {
   const shelf = bolted(b, face, [0, -0.36], [0.7, 0.2], 0.04, 0.02, STEEL);
   louvres(b, shelf, [0, 0], [0.56, 0.12], 3, of('graphiteDeep'), LIFT);
   glint(b, face, [0.36, 0.44], [0.04, 0.04], 'amber');
-  hull(b, [ringAt(0, 1.26, -0.12, 0.44, 0.14, 0.82), ringAt(0, 1.5, -0.2, 0.26, 0.1), ringAt(0, 1.56, -0.24, 0.13)], byFacing(STEEL));
+  hull(b, [ringAt(0, 1.26, -0.12, 0.44, 0.14, 0.82), ringAt(0, 1.5, -0.2, 0.26, 0.1), ringAt(0, 1.56, -0.24, 0.13)], byFacing(STEEL), [of('graphiteDeep'), of('steelLight')]);
   stack(b, [0, 1.54, -0.24], 0.11, 0.62);
   run(b, [[-0.36, 1.26, -0.38], [-0.36, 1.86, -0.38], [-0.1, 1.86, -0.36]], 0.035, 'hazard');
   moving([0, 0.74, 0.348], blink(3.7, 0, -0.3), (part) => {
@@ -401,8 +401,8 @@ const potPlant = prop((b, _moving, variant) => {
     b.at({ y: 0.5 + leaf * 0.045, yaw: leaf * 2.4 }, () => b.at({ pitch: -dice(0.15, 0.4) - leaf * 0.05 }, () => {
       const [half, long] = [0.085, dice(0.32, 0.42)];
       const outline: Outline = [[0, 0.03], [half, long * 0.5], [half * 0.7, long * 0.8], [0, long], [-half * 0.7, long * 0.8], [-half, long * 0.5]];
-      decal(b, panelAt([0, 0, 0], [0, 1, 0], [0, 0, 1]), outline.map(([x, y]): Pair => [x, y]), of(leaf % 3 ? 'leaf' : 'leafLight'), 0.008);
-      decal(b, panelAt([0, 0, 0], [0, -1, 0], [0, 0, 1]), outline, of('leafDeep'), 0.008);
+      decal(b, panelAt([0, 0, 0], [0, 1, 0], [0, 0, 1]), outline.map(([x, y]): Pair => [x, y]), of(leaf % 3 ? 'leaf' : 'leafLight'));
+      decal(b, panelAt([0, 0, 0], [0, -1, 0], [0, 0, 1]), outline, of('leafDeep'));
     }));
   }
   crown(b, dice, [0.03, 1.04, 0], [0.17, 0.18, 0.16], OAK, 6);

@@ -41,7 +41,7 @@ const bolt = (b: ModelBuilder, panel: Panel, at: Pair, size = 0.035): void => di
 
 const bowl: ItemShape = (b, { body, trim }) => {
   barrel(b, [0, 0, 0], [0, 0.44, 0], [[0, 0.2, of('graphite')], [0.12, 0.2, of('graphite')], [0.34, 0.4, of('graphite')], [0.8, 0.5, of('teal')], [0.88, 0.5, of('graphite')], [1, 0.5, of('graphite')]], { sides: 12, flat: true });
-  hoop(b, floor(0, 0.44, 0), [0.44, 0.5], 0, 12, { face: of('graphiteLight') });
+  hoop(b, floor(0, 0.37, 0), [0.44, 0.5], 0.07, 12, { face: of('graphiteLight'), inner: of('graphiteDeep') });
   disc(b, floor(0, 0.37, 0), 0.46, 12, body.face);
   for (const [index, [x, z]] of around(5, 0.18, 0.5).entries()) {
     pipe(b, curve([[x - 0.14, 0.36, z], [x, 0.44 + (index % 2) * 0.03, z + 0.12], [x + 0.14, 0.4, z - 0.02], [x + 0.02, 0.38, z - 0.14]], 3), { radius: 0.03, sides: 4, paint: index % 2 ? body.top : trim.top });
@@ -64,7 +64,7 @@ const coil: ItemShape = (b, { body, trim }) => {
   barrel(b, [-0.36, 0.34, 0], [0.36, 0.34, 0], [[0, 0.12, trim.face], [1, 0.12, trim.face]], { sides: 8, flat: true, start: of('graphiteDeep'), end: of('graphiteDeep') });
   for (let turn = 0; turn < 6; turn++) {
     const x = -0.24 + turn * 0.096;
-    barrel(b, [x - 0.044, 0.34, 0], [x + 0.044, 0.34, 0], [[0, 0.27, body.under], [0.28, 0.32, body.face], [0.72, 0.32, body.top], [1, 0.27, body.under]], { sides: 10, flat: true });
+    barrel(b, [x - 0.044, 0.34, 0], [x + 0.044, 0.34, 0], [[0, 0.27, body.under], [0.28, 0.32, body.face], [0.72, 0.32, body.top], [1, 0.27, body.under]], { sides: 10, flat: true, start: body.under, end: body.under });
   }
   for (const x of [-0.33, 0.33]) barrel(b, [x - 0.03, 0.34, 0], [x + 0.03, 0.34, 0], [[0, 0.36, of('graphite')], [1, 0.36, of('graphite')]], { sides: 10, flat: true, start: of('graphiteLight'), end: of('graphiteLight') });
   pipe(b, curve([[0.2, 0.62, 0.14], [0.34, 0.74, 0.24], [0.52, 0.52, 0.26], [0.5, 0.2, 0.34]], 3), { radius: 0.03, sides: 5, paint: body.top, caps: body.face });
@@ -96,7 +96,7 @@ const eel: ItemShape = (b, { body, trim }) => {
   const thick = path.map((_, index) => 0.035 + 0.1 * Math.min(1, index / 9));
   pipe(b, path, { radius: thick, sides: 7, paint: (segment) => (segment % 4 === 1 ? trim.face : segment % 2 ? body.face : body.top), caps: body.under });
   b.at({ x: 0.27, y: 0.48, z: 0.01, yaw: 0.1 }, () => {
-    hull(b, [[-0.1, 0.13], [0.1, 0.12], [0.24, 0.05]].map(([x, half]) => around(7, half!).map(([z, y]): Point => [x!, y * 0.8, z])), byFacing(body), [null, body.under]);
+    hull(b, [[-0.1, 0.13], [0.1, 0.12], [0.24, 0.05]].map(([x, half]) => around(7, half!).map(([z, y]): Point => [x!, y * 0.8, z])), byFacing(body), [body.under, body.under]);
     for (const z of [-0.09, 0.09]) barrel(b, [0.06, 0.06, z], [0.06, 0.08, z * 1.25], [[0, 0.034, lit('lime')], [1, 0.026, lit('lime')]], { sides: 6, flat: true, end: of('graphiteDeep') });
   });
 };
@@ -108,7 +108,7 @@ const fibre: ItemShape = (b, { body, trim }) => {
     const top: Point = [x * 2.1 + dice(-0.05, 0.05), 0.94 + dice(-0.1, 0.06), z * 2.1];
     pipe(b, [[x * 1.6, dice(0, 0.06), z * 1.6], [x, 0.44, z], top], { radius: [0.036, 0.044, 0.02], sides: 4, paint: strand % 4 === 0 ? trim.face : strand % 2 ? body.face : body.top, caps: body.under });
   }
-  for (const y of [0.34, 0.5]) barrel(b, [0, y, 0], [0, y + 0.07, 0], [[0, 0.24, of('graphite')], [1, 0.24, of('graphite')]], { sides: 9, flat: true });
+  for (const y of [0.34, 0.5]) barrel(b, [0, y, 0], [0, y + 0.07, 0], [[0, 0.24, of('graphite')], [1, 0.24, of('graphite')]], { sides: 9, flat: true, start: of('graphiteDeep'), end: of('graphiteDeep') });
 };
 
 const flower: ItemShape = (b, { body, trim, bodyGlow }) => {
@@ -218,9 +218,9 @@ const rotor: ItemShape = (b, { body, trim }) => {
 
 const scanner: ItemShape = (b, { body, trim }) => {
   b.at({ y: 0.1, yaw: -0.62 }, () => {
-    barrel(b, [0, 0.42, -0.44], [0, 0.42, 0.46], [[0, 0.13, of('graphite')], [0.16, 0.13, of('graphite')], [0.16, 0.1, body.face], [0.62, 0.1, body.face], [0.72, 0.18, of('graphite')], [1, 0.18, of('graphite')]], { sides: 10, flat: true, start: of('graphiteDeep') });
-    disc(b, south(0, 0.42, 0.44), 0.15, 10, lit('dimCyan'));
-    hoop(b, south(0, 0.42, 0.44), [0.09, 0.12], LIFT, 10, { face: lit('cyan') });
+    barrel(b, [0, 0.42, -0.44], [0, 0.42, 0.46], [[0, 0.13, of('graphite')], [0.16, 0.13, of('graphite')], [0.16, 0.1, body.face], [0.62, 0.1, body.face], [0.72, 0.18, of('graphite')], [1, 0.18, of('graphite')]], { sides: 10, flat: true, start: of('graphiteDeep'), end: of('graphiteDeep') });
+    disc(b, south(0, 0.42, 0.46), 0.15, 10, lit('dimCyan'), LIFT);
+    hoop(b, south(0, 0.42, 0.46 + LIFT), [0.09, 0.12], LIFT, 10, { face: lit('cyan') });
     for (const [z, height] of [[-0.04, 0.1], [0.1, 0.07]] as const) barrel(b, [0, 0.5, z], [0, 0.52 + height, z], [[0, 0.07, trim.face], [1, 0.07, trim.face]], { sides: 7, flat: true, end: trim.top });
     cuboid(b, [0, 0.12, 0.02], [0.16, 0.2, 0.5], 0.03, SOFT);
     cuboid(b, [0, 0, 0.02], [0.34, 0.13, 0.62], 0.04, DARK);

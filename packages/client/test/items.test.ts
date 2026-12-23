@@ -6,7 +6,7 @@ import { itemModel } from '../src/lowpoly/items.ts';
 import { FACE_GLOW, faceCountOf, type ModelData } from '../src/lowpoly/model.ts';
 import './support/cache.ts';
 
-const FACES_AT_MOST = 1600;
+const FACES_AT_MOST = 1700;
 const LINES: Readonly<Record<string, readonly string[]>> = {
   bulwark: ['scrap', 'ferro', 'plasteel', 'duralloy', 'sinter', 'vault-glass'],
   skirmisher: ['scav', 'runner', 'rigger', 'slipway', 'cordon', 'gloam'],

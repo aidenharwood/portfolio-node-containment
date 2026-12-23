@@ -5,7 +5,7 @@ import { SLOT } from '../../src/lowpoly/gearColours.ts';
 import type { ModelBuilder } from '../kit/builder.ts';
 import { ARM, armholeSeam, armRow, LEG, legRow, limbOf, moved, shoulderRing, TORSO, torsoFront, torsoRow, torsoSeam, wristSeam, type Fit, type Frame, type Row } from './frame.ts';
 import { barrel, curve, drawn, louvres, panelAt, patch, pipe, plate, stencil } from '../kit/hardware.ts';
-import { AHEAD, BEHIND, gearPaint, gripOf, headLine, inlay, loop, mix, shell, strip, type GearTone } from './plating.ts';
+import { AHEAD, BEHIND, gearPaint, gripOf, headLine, inlay, loop, mix, shell, strip, throat, type GearTone } from './plating.ts';
 import { armShift, boxRing, BRIGHT, casing, chevrons, cladLook, CLOTH, FRAME, hose, METAL, mount, OUTWARD, PALE, panelOn, prism, SHELL, shifted, toneBy, turned } from './cladding.ts';
 
 export function hood(b: ModelBuilder, body: Frame): void {
@@ -77,7 +77,7 @@ export function jacket(b: ModelBuilder, body: Frame): void {
       loop(coat[3], [null, 'light', null, null, 'light', 'light']),
       loop(coat[4], [null, 'light', 'main', 'main', 'light', 'light']),
       loop(coat[5]),
-    ]);
+    ], { lining: 'clothDeep' });
     b.part(chest, () => {
       strip(b, ...inlay(coat.slice(0, 5), TORSO.chest, 0, 1.8, 0.8), 'glow', AHEAD);
       const low = torsoSeam(body, 'collar', [5, 7, 8, 7, 7, 7, 7]);
@@ -86,7 +86,8 @@ export function jacket(b: ModelBuilder, body: Frame): void {
       const [root, top] = [moved(low, 0, -6, 0), stand(1.12, 1)];
       const some: readonly (GearTone | null)[] = [null, 'main', 'deep', 'deep', 'main', 'main'];
       shell(b, [loop(root, some), loop(stand(1.06, 0.7), [null, 'clothDeep', 'clothDeep', 'clothDeep', 'clothDeep', 'clothDeep']), loop(top)], { flat: true });
-      shell(b, [loop(top, [null, 'clothDeep', 'clothDeep', 'clothDeep', 'clothDeep', 'clothDeep']), loop(moved(low, 0, 1, 0).map(([x, y, z]): Point => [x * 0.86, y, z * 0.86]))], { flat: true });
+      const lip = moved(low, 0, 1, 0).map(([x, y, z]): Point => [x * 0.86, y, z * 0.86]);
+      shell(b, [loop(top, [null, 'clothDeep', 'clothDeep', 'clothDeep', 'clothDeep', 'clothDeep']), loop(lip, 'graphiteDeep'), loop(throat(lip))], { flat: true });
     });
     const { upperArm, forearm, hand } = limbOf(side);
     const sleeve: readonly GearTone[] = side === 1 ? ['main', 'deep', 'deep', 'deep', 'main', 'light'] : ['cloth', 'clothDeep', 'clothDeep', 'clothDeep', 'cloth', 'clothLight'];

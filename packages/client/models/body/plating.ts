@@ -44,7 +44,9 @@ export function shell(b: ModelBuilder, loops: readonly Loop[], options: ShellOpt
   b.newSurface();
 }
 
-const gathered = (row: Row): Row => {
+export const throat = (row: Row): Row => row.map(([, y, z]): Point => [0, y, z]);
+
+export const gathered = (row: Row): Row => {
   const middle = row.reduce((sum, point): Point => [sum[0] + point[0] / row.length, sum[1] + point[1] / row.length, sum[2] + point[2] / row.length], [0, 0, 0] as Point);
   return row.map(() => middle);
 };

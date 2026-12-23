@@ -37,9 +37,9 @@ function dish(b: ModelBuilder, [x, y, z]: Point, radius: number, yaw: number, pi
       hull(b, [
         Array.from({ length: 10 }, (_, step): Point => [Math.cos((step / 10) * Math.PI * 2) * radius, Math.sin((step / 10) * Math.PI * 2) * radius, radius * 0.34]),
         Array.from({ length: 10 }, (_, step): Point => [Math.cos((step / 10) * Math.PI * 2) * radius * 0.34, Math.sin((step / 10) * Math.PI * 2) * radius * 0.34, -radius * 0.1]),
-      ].reverse(), byFacing(GREY), [of('graphiteLight'), null]);
+      ].reverse(), byFacing(GREY), [of('graphiteLight'), of('enamelDark')]);
       hoop(b, { ...front, centre: [0, 0, radius * 0.3] }, [radius * 0.92, radius * 1.02], 0.04, 10, { face: of('steelLight'), outer: of('steel') });
-      disc(b, { ...front, centre: [0, 0, radius * 0.04] }, radius * 0.72, 10, of('enamelDeep'), LIFT);
+      disc(b, { ...front, centre: [0, 0, radius * 0.34] }, radius * 0.6, 10, of('enamelDeep'), LIFT);
       pipe(b, [[radius * 0.5, -radius * 0.5, radius * 0.24], [0, 0, radius * 0.9]], { radius: 0.022, sides: 3, paint: of('steelLight') });
       pipe(b, [[-radius * 0.5, -radius * 0.5, radius * 0.24], [0, 0, radius * 0.9]], { radius: 0.022, sides: 3, paint: of('steelLight') });
       cuboid(b, [0, -0.05, radius * 0.88], [0.1, 0.1, 0.1], 0.02, DARK);
@@ -98,7 +98,7 @@ const traumaDesk = prop((b, moving) => {
   cuboid(b, [-0.06, 1.05, 0.12], [0.34, 0.05, 0.24], 0.015, STEEL);
   moving([0, 1.62, -0.24], sway('z', 0.05, 0.8), (part) => {
     pipe(part, [[0, 0.44, 0], [0, 0.1, 0]], { radius: 0.014, sides: 3, paint: of('steelLight') });
-    hull(part, [ringAt(0, -0.16, 0, 0.1, 0.03, 0.6), ringAt(0, 0.1, 0, 0.1, 0.03, 0.6)], () => pane('tint', 0.42), [pane('tint', 0.42), of('steelLight')]);
+    part.lined(of('steel'), () => hull(part, [ringAt(0, -0.16, 0, 0.1, 0.03, 0.6), ringAt(0, 0.1, 0, 0.1, 0.03, 0.6)], () => pane('tint', 0.42), [pane('tint', 0.42), of('steelLight')]));
     hull(part, [ringAt(0, -0.14, 0, 0.08, 0.024, 0.56), ringAt(0, -0.02, 0, 0.08, 0.024, 0.56)], () => lit('red'), [lit('red'), lit('red')]);
   });
   pipe(b, [[-0.3, 1.05, -0.3], [-0.3, 2.06, -0.3], [0.02, 2.06, -0.26]], { radius: 0.022, sides: 4, paint: of('steelLight') });

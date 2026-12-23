@@ -55,7 +55,7 @@ export function readout(b: ModelBuilder, panel: Panel, at: Pair, size: Pair, neo
 
 export function lampPost(b: ModelBuilder, height: number, radius = 0.1): void {
   cuboid(b, [0, 0, 0], [radius * 5, 0.13, radius * 5], 0.045, DARK);
-  hull(b, [ringAt(0, 0.13, 0, radius * 1.7), ringAt(0, 0.46, 0, radius * 1.35)], byFacing({ face: of('hazard'), top: of('hazard'), under: of('hazardDeep'), side: of('graphiteDeep') }));
+  hull(b, [ringAt(0, 0.13, 0, radius * 1.7), ringAt(0, 0.46, 0, radius * 1.35)], byFacing({ face: of('hazard'), top: of('hazard'), under: of('hazardDeep'), side: of('graphiteDeep') }), [null, of('hazardDeep')]);
   hull(b, [ringAt(0, 0.46, 0, radius), ringAt(0, height, 0, radius * 0.74)], byFacing(SOFT), [null, of('steel')]);
 }
 

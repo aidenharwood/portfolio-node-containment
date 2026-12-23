@@ -245,7 +245,8 @@ export function loft(b: ModelBuilder, slices: readonly Slice[], options: LoftOpt
   const cap = (ring: Row, outward: Point, look: Paint | null | undefined, joint: number): void => {
     if (!look) return;
     b.newSurface();
-    const seal = (): void => void b.facet(ring, outward, { flat: true, ...look });
+    const cover: Paint = { flat: true, ...look };
+    const seal = (): void => void b.lined(cover, () => b.facet(ring, outward, cover));
     if (jointed) b.part(joint, seal);
     else seal();
   };

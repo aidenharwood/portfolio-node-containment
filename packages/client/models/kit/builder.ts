@@ -180,6 +180,24 @@ export class ModelBuilder {
     return index;
   }
 
+  lined(lining: Paint, build: () => void): this {
+    const first = this.faces.length;
+    build();
+    const twins = new Map<number, number>();
+    const twin = (vertex: number): number => {
+      const known = twins.get(vertex);
+      if (known !== undefined) return known;
+      if (this.xs.length >= MAX_VERTICES) throw new RangeError('a model holds at most 65535 vertices');
+      const index = this.xs.length;
+      for (const lane of [this.xs, this.ys, this.zs, this.groups]) lane.push(lane[vertex]!);
+      twins.set(vertex, index);
+      return index;
+    };
+    const solid = this.faces.slice(first).filter(({ paint }) => (paint.opacity ?? 1) >= 1);
+    for (const { a, b, c } of solid) this.faces.push({ a: twin(a), b: twin(c), c: twin(b), paint: lining, mapping: OWN_MAPPING });
+    return this;
+  }
+
   newSurface(): this {
     this.surface = ++this.surfaces;
     return this;

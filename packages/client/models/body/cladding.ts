@@ -2,7 +2,7 @@ import type { ModelBuilder, Paint } from '../kit/builder.ts';
 import type { Point } from '../../src/lowpoly/model.ts';
 import { cross, dot, facingOf, fitting, hull, less, panelOf, pipe, plate, plateLook, slab, slabLook, spot, times, type Finish, type Panel, type PlateLook, type SlabLook, type Turning } from '../kit/hardware.ts';
 import type { Frame, Row } from './frame.ts';
-import { gearPaint, loop, mix, shell, type GearTone, type Shade } from './plating.ts';
+import { gathered, gearPaint, loop, mix, shell, type GearTone, type Shade } from './plating.ts';
 
 export type Place = readonly [column: number, level: number];
 
@@ -24,6 +24,7 @@ export const HAZARD: Cladding = { face: 'hazard', top: 'hazard', under: 'graphit
 export const finishOf = ({ face, top, under, side }: Cladding): Finish => ({ face: gearPaint(face), top: gearPaint(top), under: gearPaint(under), side: gearPaint(side) });
 
 export const cladLook = (cladding: Cladding): PlateLook => plateLook(finishOf(cladding));
+export const flushLook = (cladding: Cladding): PlateLook => ({ ...cladLook(cladding), back: null });
 
 export function onHull(rows: readonly Row[], [column, level]: Place): Point {
   const row = Math.max(0, Math.min(rows.length - 2, Math.floor(level)));
@@ -42,13 +43,13 @@ export function clad(b: ModelBuilder, rows: readonly Row[], places: readonly Pla
   const outline = places.map((place) => onHull(rows, place));
   const facing = facingOf(outline);
   const outward = times(facing, dot(facing, outwardOf(rows, places)) < 0 ? -1 : 1);
-  return plate(b, { outline, lift: times(outward, depth), bevel }, cladLook(cladding));
+  return plate(b, { outline, lift: times(outward, depth), bevel }, flushLook(cladding));
 }
 
 export const mirrorRow = (row: Row): Row => row.map(([x, y, z]): Point => [-x, y, z]).reverse();
 export const panelOn = (face: Row, side: 1 | -1 = 1): Panel => panelOf(side === 1 ? face : mirrorRow(face));
 
-export const mount = (b: ModelBuilder, panel: Panel, at: readonly [number, number], size: readonly [number, number], depth: number, bevel: number, cladding: Cladding): Panel => fitting(b, panel, at, size, depth, bevel, cladLook(cladding));
+export const mount = (b: ModelBuilder, panel: Panel, at: readonly [number, number], size: readonly [number, number], depth: number, bevel: number, cladding: Cladding): Panel => fitting(b, panel, at, size, depth, bevel, flushLook(cladding));
 
 export const toneBy = ({ face, top, under }: Cladding) => (facing: Point): GearTone => (facing[1] > 0.45 ? top : facing[1] < -0.4 ? under : face);
 
@@ -74,11 +75,15 @@ export function boxRing(x: number, y: number, z: number, halfX: number, halfZ: n
 }
 
 export function casing(b: ModelBuilder, rings: readonly Row[], shades: readonly Shade[], group?: readonly number[]): void {
-  shell(b, rings.map((ring, index) => loop(ring, shades[index] ?? null, group?.[index])), { closed: true, flat: true });
+  const last = rings.length - 1;
+  shell(b, [
+    ...rings.map((ring, index) => loop(ring, index === last ? 'graphiteDeep' : (shades[index] ?? null), group?.[index])),
+    loop(gathered(rings[last]!), null, group?.[last]),
+  ], { closed: true, flat: true });
 }
 
 export function hose(b: ModelBuilder, path: Row, radius: number, groups?: readonly number[], tones: readonly GearTone[] = ['rubber', 'graphite']): void {
-  pipe(b, path, { radius, sides: 4, paint: (segment) => gearPaint(tones[segment % tones.length]!), ...(groups ? { groups } : {}) });
+  pipe(b, path, { radius, sides: 4, paint: (segment) => gearPaint(tones[segment % tones.length]!), caps: null, ...(groups ? { groups } : {}) });
 }
 
 export const suitFit = (body: Frame): ((row: Row) => Row) => (body.physique === 'male' ? (row) => row : (row) => row.map(([x, y, z]): Point => [x * 0.9, y - 1, z]));
