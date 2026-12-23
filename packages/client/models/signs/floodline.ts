@@ -156,9 +156,9 @@ const HELMET: readonly Stroke[] = [
 const BUBBLES: readonly Stroke[] = [ring('cold', 0, 0, 0.14, 0.07, 8), ring('cyan', 0.34, 0.5, 0.2, 0.07, 10), ring('cold', 0.02, 1.06, 0.26, 0.08, 10)];
 
 function divingHelmet(b: ModelBuilder): void {
-  wallFrame(b, [0.5, 3.45, 3.7, 6.5], 0.5, 2);
-  picture(b, [2, 4.95, 0.5], HELMET);
-  picture(b, [3.55, 5.2, 0.5], BUBBLES);
+  board(b, [0.35, 3.3, 4.35, 6.75], 'cyan');
+  picture(b, [2, 4.95, 0.42], HELMET);
+  picture(b, [3.6, 4.95, 0.42], BUBBLES);
 }
 
 const SPOKES = 5;

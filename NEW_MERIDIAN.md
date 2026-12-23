@@ -57,7 +57,7 @@ Step off the tram and Station Walk leads between the two great halls and under t
 
 No building has its name written on it. Each has a neon picture of what goes on inside: a key at Court 36, a coat with the needle still in the thread at Perl’s, a padlock on Deposit House, a diving helmet on the W1 Headhouse, and at Block 12 a bell over twelve buttons, one of them pressed. The four neon tools on the Commons are its four workbenches, and the station roofs show which of the three tram stops you are at.
 
-![A brass key, a row of eels and a giant light switch over the streets of the Spill](docs/visuals/meridian/signs.webp)
+![Neon signs over the streets of the Spill, with the Cut’s three stalls lit below](docs/visuals/meridian/signs.webp)
 
 Clear W1 and count again. The Tally has settled. The lamp behind the other number is still warm.
 
