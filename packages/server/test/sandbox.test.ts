@@ -17,12 +17,12 @@ import {
 import { WebSocket } from 'ws';
 import { AccountRepository } from '../src/auth/accountRepository.ts';
 import { AuthService } from '../src/auth/authService.ts';
-import { DeveloperAccess } from '../src/auth/developerAccess.ts';
+import { DeveloperAccess, developerFingerprint } from '../src/auth/developerAccess.ts';
+import { DEVELOPER_FINGERPRINTS } from '../src/auth/developers.ts';
 import { LoginThrottle } from '../src/auth/loginThrottle.ts';
 import { SessionRepository } from '../src/auth/sessionRepository.ts';
 import { CharacterRepository } from '../src/characters/characterRepository.ts';
 import { CharacterService } from '../src/characters/characterService.ts';
-import { loadServerConfig } from '../src/config.ts';
 import { Gameplay } from '../src/gameplay/gameplay.ts';
 import { ClientSession } from '../src/net/clientSession.ts';
 import { MessageRouter } from '../src/net/messageRouter.ts';
@@ -74,7 +74,7 @@ async function createServer(withSandbox = true) {
   const accounts = new AccountRepository(database);
   const sessions = new SessionRepository(database, 60_000);
   await new AuthService(accounts, sessions, new LoginThrottle()).register(DEVELOPER, PASSWORD);
-  const auth = new AuthService(accounts, sessions, new LoginThrottle(), new DeveloperAccess([DEVELOPER]));
+  const auth = new AuthService(accounts, sessions, new LoginThrottle(), new DeveloperAccess([developerFingerprint(DEVELOPER)]));
   const characters = new CharacterService(new CharacterRepository(database, CONTENT), CONTENT, 4);
   const gameplay = new Gameplay(CONTENT, characters, { ...TIMING, market: new MarketRepository(database) });
   const sandbox = new Sandbox(CONTENT, TIMING);
@@ -155,16 +155,16 @@ describe('sandbox access', () => {
     assert.equal(client.session.inSandbox, false);
   });
 
-  test('a listed username cannot be registered by somebody else', async () => {
-    const server = await createServer();
-    const auth = new AuthService(new AccountRepository(openDatabase(':memory:')), new SessionRepository(openDatabase(':memory:'), 60_000), new LoginThrottle(), new DeveloperAccess(['Unclaimed']));
-    assert.equal((await auth.register('unclaimed', PASSWORD)).ok, false);
-    assert.equal((await server.auth.register('somebody_else', PASSWORD)).ok, true);
+  test('nobody is a developer until a fingerprint is listed, and one matches a single username', () => {
+    const nobody = new DeveloperAccess();
+    assert.deepEqual([nobody.granted, nobody.allows(DEVELOPER), nobody.allows('')], [false, false, false]);
+    const access = new DeveloperAccess([developerFingerprint(DEVELOPER)]);
+    assert.deepEqual([access.granted, access.allows('Dev_One'), access.allows('dev_two')], [true, true, false]);
   });
 
-  test('developer accounts come from DEV_ACCOUNTS, and there are none by default', () => {
-    assert.deepEqual(loadServerConfig({}).developerUsernames, []);
-    assert.deepEqual(loadServerConfig({ DEV_ACCOUNTS: ' one, two ,,' }).developerUsernames, ['one', 'two']);
+  test('the committed list holds distinct fingerprints and never a readable username', () => {
+    for (const entry of DEVELOPER_FINGERPRINTS) assert.match(entry, /^[0-9a-f]{64}$/, 'run npm run developer to make the entry');
+    assert.equal(new Set(DEVELOPER_FINGERPRINTS).size, DEVELOPER_FINGERPRINTS.length);
   });
 });
 

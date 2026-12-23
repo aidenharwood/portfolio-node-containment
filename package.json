@@ -15,7 +15,8 @@
     "typecheck": "tsc -p packages/shared && tsc -p packages/server && tsc -p packages/client",
     "bench:tick": "node --no-warnings=ExperimentalWarning packages/server/bench/tickLoad.ts",
     "plan": "node --no-warnings=ExperimentalWarning scripts/plan.ts",
-    "audit": "node --no-warnings=ExperimentalWarning scripts/audit.ts"
+    "audit": "node --no-warnings=ExperimentalWarning scripts/audit.ts",
+    "developer": "node --no-warnings=ExperimentalWarning scripts/developer.ts"
   },
   "engines": {
     "node": ">=24"

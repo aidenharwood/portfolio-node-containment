@@ -33,7 +33,7 @@ export class AuthService {
   async register(username: string, password: string): Promise<Result<IssuedSession>> {
     const credentialError = credentialsError(username, password);
     if (credentialError) return failure(credentialError);
-    if (this.developers.allows(username) || this.accounts.findByUsername(username)) return failure('That username is already registered.');
+    if (this.accounts.findByUsername(username)) return failure('That username is already registered.');
 
     const account = { id: randomUUID(), username, passwordHash: await hashPassword(password), createdAt: Date.now() };
     try {

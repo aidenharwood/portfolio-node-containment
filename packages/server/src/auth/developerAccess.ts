@@ -1,13 +1,19 @@
-export class DeveloperAccess {
-  readonly usernames: readonly string[];
-  private readonly known: ReadonlySet<string>;
+import { createHash } from 'node:crypto';
 
-  constructor(usernames: readonly string[] = []) {
-    this.usernames = usernames;
-    this.known = new Set(usernames.map((username) => username.toLowerCase()));
+export const developerFingerprint = (username: string): string => createHash('sha256').update(`containment-developer:${username.toLowerCase()}`).digest('hex');
+
+export class DeveloperAccess {
+  private readonly fingerprints: ReadonlySet<string>;
+
+  constructor(fingerprints: readonly string[] = []) {
+    this.fingerprints = new Set(fingerprints);
+  }
+
+  get granted(): boolean {
+    return this.fingerprints.size > 0;
   }
 
   allows(username: string): boolean {
-    return this.known.has(username.toLowerCase());
+    return this.fingerprints.has(developerFingerprint(username));
   }
 }

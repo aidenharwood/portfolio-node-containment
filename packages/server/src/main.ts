@@ -3,6 +3,7 @@ import { findContentIssues, GAME_CONTENT } from '@containment/shared';
 import { AccountRepository } from './auth/accountRepository.ts';
 import { AuthService } from './auth/authService.ts';
 import { DeveloperAccess } from './auth/developerAccess.ts';
+import { DEVELOPER_FINGERPRINTS } from './auth/developers.ts';
 import { LoginThrottle } from './auth/loginThrottle.ts';
 import { SessionRepository } from './auth/sessionRepository.ts';
 import { CharacterRepository } from './characters/characterRepository.ts';
@@ -27,18 +28,15 @@ const config = loadServerConfig();
 const database = openDatabase(config.databasePath);
 
 const sessions = new SessionRepository(database, config.sessionLifetimeMs);
-const accounts = new AccountRepository(database);
-const auth = new AuthService(accounts, sessions, new LoginThrottle(), new DeveloperAccess(config.developerUsernames));
+const developers = new DeveloperAccess(DEVELOPER_FINGERPRINTS);
+const auth = new AuthService(new AccountRepository(database), sessions, new LoginThrottle(), developers);
 const characters = new CharacterService(new CharacterRepository(database, GAME_CONTENT), GAME_CONTENT, config.maxCharactersPerAccount);
 const gameplay = new Gameplay(GAME_CONTENT, characters, {
   tickMs: config.tickMs,
   autosaveIntervalMs: config.autosaveIntervalMs,
   market: new MarketRepository(database),
 });
-const sandbox = config.developerUsernames.length > 0 ? new Sandbox(GAME_CONTENT, { tickMs: config.tickMs, autosaveIntervalMs: config.autosaveIntervalMs }) : null;
-for (const username of config.developerUsernames) {
-  if (!accounts.findByUsername(username)) console.warn(`DEV_ACCOUNTS lists "${username}", which has no account. Take it off the list, register it, then add it back.`);
-}
+const sandbox = developers.granted ? new Sandbox(GAME_CONTENT, { tickMs: config.tickMs, autosaveIntervalMs: config.autosaveIntervalMs }) : null;
 const httpServer = createServer(createStaticFileHandler(config.clientDistPath));
 attachWebSocketGateway(httpServer, new MessageRouter(auth, characters, gameplay, sandbox));
 
