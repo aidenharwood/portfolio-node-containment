@@ -19,6 +19,7 @@ import type { StatId } from '../gear/stats.ts';
 import type { CharacterId, EntityId, ItemId, LevelId, NpcId, TramStationId, WorldObjectId } from '../ids.ts';
 import type { ChunkKey } from '../world/chunks.ts';
 import type { QuestLog } from '../quests/questProgress.ts';
+import type { SandboxSpawn } from '../sandbox/sandbox.ts';
 import type { Facing, TilePoint } from '../world/geometry.ts';
 
 export interface EntityVitals {
@@ -108,7 +109,7 @@ export const ENTITY_CUES = ['levelUp', 'heal', 'work'] as const;
 export type EntityCue = (typeof ENTITY_CUES)[number];
 
 export type ServerMessage =
-  | { readonly type: 'auth.accepted'; readonly token: string; readonly username: string }
+  | { readonly type: 'auth.accepted'; readonly token: string; readonly username: string; readonly developer?: true }
   | { readonly type: 'auth.rejected'; readonly reason: string }
   | { readonly type: 'auth.loggedOut' }
   | { readonly type: 'character.roster'; readonly characters: readonly CharacterSummary[]; readonly maxCharacters: number }
@@ -193,6 +194,7 @@ export type ServerMessage =
   | { readonly type: 'friends.state'; readonly friends: readonly FriendView[] }
   | { readonly type: 'contracts.opened' }
   | { readonly type: 'contracts.closed' }
+  | { readonly type: 'sandbox.state'; readonly active: boolean; readonly spawns: readonly SandboxSpawn[] }
   | { readonly type: 'notice'; readonly tone: NoticeTone; readonly text: string }
   | { readonly type: 'error'; readonly message: string };
 

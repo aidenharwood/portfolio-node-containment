@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { findContentIssues, GAME_CONTENT } from '@containment/shared';
 import { AccountRepository } from './auth/accountRepository.ts';
 import { AuthService } from './auth/authService.ts';
+import { DeveloperAccess } from './auth/developerAccess.ts';
 import { LoginThrottle } from './auth/loginThrottle.ts';
 import { SessionRepository } from './auth/sessionRepository.ts';
 import { CharacterRepository } from './characters/characterRepository.ts';
@@ -13,6 +14,7 @@ import { createStaticFileHandler } from './net/staticFiles.ts';
 import { attachWebSocketGateway } from './net/webSocketGateway.ts';
 import { openDatabase } from './persistence/database.ts';
 import { MarketRepository } from './persistence/marketRepository.ts';
+import { Sandbox } from './sandbox/sandbox.ts';
 import { startTickTimer } from './tickTimer.ts';
 
 const contentIssues = findContentIssues(GAME_CONTENT);
@@ -32,14 +34,19 @@ const gameplay = new Gameplay(GAME_CONTENT, characters, {
   autosaveIntervalMs: config.autosaveIntervalMs,
   market: new MarketRepository(database),
 });
+const sandbox = new Sandbox(GAME_CONTENT, { tickMs: config.tickMs, autosaveIntervalMs: config.autosaveIntervalMs });
 const httpServer = createServer(createStaticFileHandler(config.clientDistPath));
-attachWebSocketGateway(httpServer, new MessageRouter(auth, characters, gameplay));
+attachWebSocketGateway(httpServer, new MessageRouter(auth, characters, gameplay, sandbox, new DeveloperAccess(config.developersPath)));
 
-const stopTicking = startTickTimer(config.tickMs, () => gameplay.tick());
+const stopTicking = startTickTimer(config.tickMs, () => {
+  gameplay.tick();
+  sandbox.tick();
+});
 sessions.purgeExpired();
 
 httpServer.listen(config.port, () => {
   console.log(`Containment Online server listening on http://localhost:${config.port} (tick ${config.tickMs}ms)`);
+  console.log(`Developer usernames are read from ${config.developersPath}`);
 });
 
 function shutdown(): void {
