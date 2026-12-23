@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { parseTileLayout, type ObjectPlacement } from '../src/world/district.ts';
-import { rectContains, type Facing, type TilePoint } from '../src/world/geometry.ts';
+import { type Facing, type TilePoint } from '../src/world/geometry.ts';
 import { objectFootprintTiles } from '../src/world/footprint.ts';
 import { TILE_KINDS } from '../src/world/tiles.ts';
 import { FIXTURE_CONTENT } from './fixtures/world/index.ts';

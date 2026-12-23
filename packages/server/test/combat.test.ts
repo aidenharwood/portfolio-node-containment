@@ -11,8 +11,7 @@ import {
 } from '@containment/shared';
 import { PLAYER_RECOVERY_TICKS } from '../src/gameplay/combatController.ts';
 import { CONSUMABLE_COOLDOWN_MESSAGE } from '../src/gameplay/gearController.ts';
-import { containSpecimen } from './support/containment.ts';
-import { anchor, createHarness, finishDialogue, type Harness, at, districtOf, inRoom, levelPoint, localInRoom } from './support/testHarness.ts';
+import { anchor, createHarness, type Harness, districtOf, inRoom, levelPoint, localInRoom } from './support/testHarness.ts';
 
 const NEAR_MITE: WorldLocation = inRoom('fx-field', 'lane', { x: 18, y: 4 });
 const FAR_FROM_MITE: WorldLocation = inRoom('fx-field', 'lane', { x: 34, y: 4 });
@@ -20,14 +19,7 @@ const BY_TRADER: WorldLocation = inRoom('fx-hub', 'plaza', { x: 6, y: 5 });
 const leashBreak = () => levelPoint('fx-field', localInRoom('fx-field', 'lane', { x: 1, y: 5 }));
 const inSafehouse = (harness: Harness) => harness.gameplay.world.levelOf(harness.player).areasAt(harness.player.position).some((area) => area.id === 'safehouse');
 
-const activeAt = (questId: string, stepIndex = 0, objectiveCount = 1): QuestProgress => ({
-  questId,
-  status: 'active',
-  stepIndex,
-  objectiveProgress: Array.from({ length: objectiveCount }, () => 0),
-});
 
-const completed = (questId: string): QuestProgress => ({ questId, status: 'completed', stepIndex: 0, objectiveProgress: [] });
 
 const prepared = (location: WorldLocation, quests: Record<string, QuestProgress>, changes: Partial<CharacterRecord> = {}) =>
   (record: CharacterRecord): CharacterRecord => ({ ...record, location, quests, ...changes });
@@ -40,10 +32,6 @@ const veteranSkills = () => {
   return { skills, vitals: { integrity: maxIntegrityFor(skills) } };
 };
 
-function stepOf(harness: Harness, questId: string): number | 'completed' | undefined {
-  const progress = harness.player.record.quests[questId];
-  return progress?.status === 'completed' ? 'completed' : progress?.stepIndex;
-}
 
 function defeat(harness: Harness, instanceId: string, limit = 2000): void {
   const creature = harness.gameplay.world.levelOf(harness.player).creatureByInstance(instanceId);

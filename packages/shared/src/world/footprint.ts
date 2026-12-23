@@ -32,11 +32,6 @@ export const footprintCentre = (anchor: TilePoint, size: number): { x: number; y
 export const fitsFootprint = (grid: WalkabilityGrid, anchor: TilePoint, size: number): boolean =>
   footprintTiles(anchor, size).every((tile) => grid.isWalkable(tile));
 
-export interface ObjectFootprint {
-  readonly width: number;
-  readonly height: number;
-}
-
 export function objectFootprintSize(definition: WorldObjectDefinition | undefined, facing?: Facing): { width: number; height: number } {
   const { width, height } = definition?.footprint ?? { width: 1, height: 1 };
   return facing === 'east' || facing === 'west' ? { width: height, height: width } : { width, height };

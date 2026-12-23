@@ -1,7 +1,7 @@
 import type { ModelBuilder, Paint } from '../kit/builder.ts';
 import type { Point } from '../../src/lowpoly/model.ts';
-import { barrel, byFacing, chamfered, decal, disc, hoop, hull, louvres, patch, pipe, slab, type Finish, type Outline, type Panel } from '../kit/hardware.ts';
-import { BLUE, bolted, cuboid, DARK, floor, glint, GREY, LIFT, lit, moulded, of, outlined, pane, PLUM, quarter, ringAt, screen, skin, SOFT, south, STEEL, type Hue, type Neon, type Pair } from '../kit/scenery.ts';
+import { barrel, byFacing, chamfered, decal, disc, hoop, hull, louvres, patch, pipe, slab, type Finish, type Panel } from '../kit/hardware.ts';
+import { bolted, cuboid, DARK, floor, glint, LIFT, lit, of, pane, ringAt, screen, SOFT, south, STEEL, type Hue, type Neon, type Pair } from '../kit/scenery.ts';
 import { rise, type Moving } from './kit.ts';
 
 export function beacon(b: ModelBuilder, [x, y, z]: Point, neon: Neon, radius = 0.06): void {
@@ -123,9 +123,4 @@ export function railing(b: ModelBuilder, [x0, x1]: Pair, y: number, z: number, l
 export function rungs(b: ModelBuilder, x: number, z: number, [from, to]: Pair, look: Hue = 'steelLight'): void {
   for (const side of [-1, 1]) slab(b, [x + side * 0.18 - 0.02, from, z - 0.02], [x + side * 0.18 + 0.02, to, z + 0.02], 0, of(look));
   for (let y = from + 0.24; y < to - 0.06; y += 0.28) slab(b, [x - 0.16, y, z - 0.014], [x + 0.16, y + 0.03, z + 0.014], 0, of('steelLight'));
-}
-
-export function roller(b: ModelBuilder, panel: Panel, [wide, tall]: Pair, hue: Parameters<typeof skin>[1]): void {
-  patch(b, quarter(panel), [0, 0], [tall, wide], skin('corrugated', hue, 1), LIFT);
-  patch(b, panel, [0, -tall / 2 + 0.05], [wide, 0.1], of('graphiteDeep'), LIFT * 2);
 }

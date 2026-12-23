@@ -30,8 +30,6 @@ export const EQUIPMENT_SHAPES = {
   utility: ['badge', 'lantern', 'key', 'collar'],
 } as const satisfies Readonly<Record<EquipmentSlot, readonly ItemIconShape[]>>;
 
-export type GearShape<S extends EquipmentSlot = EquipmentSlot> = (typeof EQUIPMENT_SHAPES)[S][number];
-
 export const isShapeForSlot = (slot: EquipmentSlot, shape: ItemIconShape): boolean =>
   (EQUIPMENT_SHAPES[slot] as readonly ItemIconShape[]).includes(shape);
 
@@ -48,6 +46,3 @@ export const EQUIPMENT_SLOT_LABELS: Readonly<Record<EquipmentSlot, string>> = {
   implant: 'Implant',
   utility: 'Utility',
 };
-
-export const isEquipmentSlot = (value: string): value is EquipmentSlot =>
-  (EQUIPMENT_SLOTS as readonly string[]).includes(value);

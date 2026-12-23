@@ -13,7 +13,7 @@ import {
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import type { GameplayMessage } from '../src/gameplay/gameplay.ts';
 import type { Player } from '../src/world/player.ts';
-import { inRoom, at, createHarness, RecordingSink, type Harness, localInRoom, CONTENT } from './support/testHarness.ts';
+import { inRoom, createHarness, RecordingSink, type Harness, CONTENT } from './support/testHarness.ts';
 
 const PLAZA = inRoom('fx-hub', 'plaza');
 const DOCKS = inRoom('fx-field', 'lane', { x: 20, y: 6 });

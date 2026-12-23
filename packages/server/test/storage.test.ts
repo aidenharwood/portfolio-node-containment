@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { countItem, storedCount, type CharacterRecord } from '@containment/shared';
-import { inRoom, createHarness, at, levelPoint, localInRoom } from './support/testHarness.ts';
+import { inRoom, createHarness, levelPoint, localInRoom } from './support/testHarness.ts';
 
 const nearLocker = (record: CharacterRecord): CharacterRecord => ({
   ...record,

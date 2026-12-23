@@ -39,8 +39,6 @@ export function replaceChildren(parent: Element, ...children: Child[]): void {
   append(parent, ...children);
 }
 
-export type Unmount = () => void;
-
 export interface Screen {
   readonly element: HTMLElement;
   unmount(): void;

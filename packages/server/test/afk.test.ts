@@ -1,19 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
-  addItem,
   countItem,
   createStartingSkills,
-  CURRENCY_ITEM_ID,
   experienceForLevel,
   maxIntegrityFor,
   type CharacterRecord,
   type QuestProgress,
   type WorldLocation,
 } from '@containment/shared';
-import { anchor, createHarness, at, inRoom, type Harness, localInRoom, CONTENT } from './support/testHarness.ts';
+import { anchor, createHarness, inRoom, type Harness } from './support/testHarness.ts';
 
-const DIAGNOSTICS: WorldLocation = inRoom('fx-hub', 'plaza');
 const COLD_STORE_RESIN: WorldLocation = inRoom('fx-field', 'range', { x: 8, y: 7 });
 const WORKSHOP: WorldLocation = anchor('fx-field', 'laneByNode');
 
@@ -41,11 +38,6 @@ function veteran(location: WorldLocation, extra: Partial<CharacterRecord> = {}) 
   };
 }
 
-const chooseOption = (harness: Harness, prefix: string) => {
-  const option = harness.sink.last('dialogue.opened')?.view.options?.find((candidate) => candidate.text.startsWith(prefix));
-  assert.ok(option, `no dialogue option starting "${prefix}"`);
-  harness.send({ type: 'dialogue.choose', optionIndex: option.index });
-};
 
 describe('relentless training creatures and gathering', () => {
   test('a lint mite attacks an operative far above its level, who fights back', () => {

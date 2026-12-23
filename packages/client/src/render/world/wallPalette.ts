@@ -15,8 +15,6 @@ export const WALL_PALETTE = {
   wall: { body: 0xd5d6ca, joint: 0x929fa1, cap: 0xdde1d6, plinth: 0x192130, dado: 0x293950 },
 } as const satisfies Record<WallMaterialId, WallPalette>;
 
-export const FACILITY_WALL = { body: 0x29374b, cap: 0x46546a, kick: 0x0d1421, trim: 0x556879 } as const;
-
 export const ROOF_TRAY = 0x3c4044;
 
 export const ROOF_HUES: Readonly<Record<WallMaterialId, number>> = { wall: 0xaeb4b2, cladding: 0x4a5568, blockwork: 0x3a3f4a, brick: 0x4a5068 };

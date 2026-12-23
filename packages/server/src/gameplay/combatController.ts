@@ -28,7 +28,6 @@ import {
   boostStats,
   deriveCombatProfile,
   shieldedHazardDamage,
-  equipmentStats,
   hasLineOfSight,
   isBodyWithinAttackRange,
   bodyDistance,

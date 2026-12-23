@@ -16,8 +16,6 @@ export function registerPrefabs(library: readonly Prefab[]): void {
   for (const prefab of library) REGISTERED[prefab.id] = prefab;
 }
 
-export type PrefabName = string;
-
 export function findPrefabLibraryIssues(libraries: readonly (readonly Prefab[])[] = LIBRARIES, merged: Readonly<Record<string, Prefab>> = PREFABS): string[] {
   const issues: string[] = [];
   const seen = new Set<string>();

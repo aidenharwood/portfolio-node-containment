@@ -162,14 +162,3 @@ export class ContextMenu {
     this.close();
   };
 }
-
-export function describeAction(action: MenuAction | undefined, extraCount: number): HTMLElement | null {
-  if (!action) return null;
-  return h(
-    'span',
-    {},
-    action.verb,
-    action.subject && h('span', { className: `subject tone-${action.subjectTone ?? 'object'}` }, ` ${action.subject}`),
-    extraCount > 0 && h('span', { className: 'more' }, ` / ${extraCount} more option${extraCount === 1 ? '' : 's'}`),
-  );
-}

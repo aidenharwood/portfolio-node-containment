@@ -31,7 +31,6 @@ const layout = parseTileLayout([
 ]);
 const sightline = (from: { x: number; y: number }, to: { x: number; y: number }) => hasLineOfSight(layout, from, to);
 
-const weapons = [...items.values()].filter((item) => item.equipment?.weapon);
 
 describe('weapon kinds', () => {
   test('every ranged kind fires a projectile and no melee kind does', () => {

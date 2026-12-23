@@ -33,10 +33,6 @@ export function doorTilesOf(
   return doors;
 }
 
-export function doorObjectIds(doors: DoorTiles): Set<WorldObjectId> {
-  return new Set(doors.values());
-}
-
 export function withOpenDoors(grid: WalkabilityGrid, layout: TileLayout, doors: DoorTiles, isOpen: (objectId: WorldObjectId) => boolean): WalkabilityGrid {
   return {
     isWalkable: (point) => {

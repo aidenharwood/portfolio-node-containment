@@ -10,7 +10,6 @@ import {
   maxIntegrityFor,
   type EntityVitals,
   type AreaId,
-  type DistrictId,
   type CharacterRecord,
   type CraftingStation,
   type DialogueId,

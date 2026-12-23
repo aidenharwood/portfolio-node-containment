@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { addItem, countItem, createDefaultDraft, CURRENCY_ITEM_ID, type CharacterRecord, type MarketOrder } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
-import { inRoom, createHarness, at, levelPoint, RecordingSink, localInRoom, CONTENT } from './support/testHarness.ts';
+import { inRoom, createHarness, levelPoint, RecordingSink, localInRoom, CONTENT } from './support/testHarness.ts';
 
 const atExchange = (record: CharacterRecord): CharacterRecord => ({
   ...record,

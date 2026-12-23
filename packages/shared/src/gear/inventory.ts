@@ -33,8 +33,6 @@ export const normalizeInventory = (inventory: readonly (InventorySlot | undefine
     return slot && !isEmptySlot(slot) ? slot : null;
   });
 
-export const freeSlotCount = (inventory: InventoryState): number => normalizeInventory(inventory).filter((slot) => slot === null).length;
-
 export function addItem(
   inventory: InventoryState,
   catalog: ItemCatalog,
