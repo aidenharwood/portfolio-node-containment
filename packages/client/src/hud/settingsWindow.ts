@@ -159,6 +159,7 @@ export class SettingsWindow {
     const lights = choiceRow('Dynamic lights', DETAIL_LEVELS, DETAIL_LABELS, (value) => store.update({ lights: value }));
     const brightness = sliderControl('Brightness', BRIGHTNESS_MIN, BRIGHTNESS_MAX, BRIGHTNESS_STEP, (value) => store.update({ brightness: value }));
     const glow = choiceRow('Glow', GLOW_LEVELS, GLOW_LABELS, (value) => store.update({ glow: value }));
+    const neon = toggleControl('Moving neon', (value) => store.update({ neon: value }));
     const weather = choiceRow('Weather', WEATHER_LEVELS, WEATHER_LABELS, (value) => store.update({ weather: value }));
     const particles = choiceRow('Particles', DETAIL_LEVELS, DETAIL_LABELS, (value) => store.update({ particles: value }));
     const grading = toggleControl('Colour grading', (value) => store.update({ grading: value }));
@@ -194,6 +195,7 @@ export class SettingsWindow {
         ),
         group('Effects',
           row('Glow', 'Bloom around lamps, screens and energy.', glow.element, true),
+          row('Moving neon', 'Neon signs flicker, chase and change pictures. Turn it off to hold every sign steady.', neon.element),
           row('Weather', 'Falling rain, ash and floating motes. Ground fog is part of the scene and stays.', weather.element, true),
           row('Particles', 'Sparks, debris and bursts from combat, gathering and level-ups.', particles.element, true),
         ),
@@ -229,6 +231,7 @@ export class SettingsWindow {
       lights.sync(settings.lights);
       brightness.sync(settings.brightness);
       glow.sync(settings.glow);
+      neon.sync(settings.neon);
       weather.sync(settings.weather);
       particles.sync(settings.particles);
       grading.sync(settings.grading);

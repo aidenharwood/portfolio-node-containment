@@ -1,3 +1,4 @@
+import { BEAT, seedAt } from '../../lowpoly/neonBeat.ts';
 import { isBuildingWall, isOutdoorFloor, type WallMaterialId } from '@containment/shared';
 import { noise3 } from '../surface/tint.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
@@ -24,6 +25,7 @@ export const alongOf = (side: Side, tx: number, ty: number): number => (side ===
 
 export const NEON_RUN = 6;
 const NEON_SHARE = 0.35;
+const [TIRED_SHARE, FAULTY_SHARE] = [0.3, 0.22] as const;
 const DARK_WINDOWS = 0.4;
 const STOREY_SALT = 8;
 const RIBBON = { pitch: 6, open: 3 } as const;
@@ -36,6 +38,12 @@ export function rooflineNeonGlow(material: WallMaterialId, tx: number, ty: numbe
   const runY = Math.floor(ty / NEON_RUN);
   if (noise3(runX, runY, SIDE_SALT[side], 311) < 1 - NEON_SHARE) return null;
   return pickOf(ROOFLINE_GLOWS, noise3(runX, runY, SIDE_SALT[side], 313), ROOFLINE_GLOWS[0]);
+}
+
+export function rooflineBeat(tx: number, ty: number, side: Side): number {
+  const [runX, runY] = [Math.floor(tx / NEON_RUN), Math.floor(ty / NEON_RUN)];
+  const luck = noise3(runX, runY, SIDE_SALT[side], 317);
+  return (luck < FAULTY_SHARE ? BEAT.faulty : luck < TIRED_SHARE ? BEAT.tired : BEAT.hum) + seedAt(runX * 5, runY * 3);
 }
 
 export const inRibbon = (along: number): boolean => ((along % RIBBON.pitch) + RIBBON.pitch) % RIBBON.pitch < RIBBON.open;

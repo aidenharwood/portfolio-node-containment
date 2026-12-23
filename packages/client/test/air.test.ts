@@ -45,7 +45,7 @@ test('the haze starts a little in front of whatever the camera follows', () => {
 });
 
 test('lit windows and signs take only a share of the haze, so they still read at a distance', () => {
-  const shader = { uniforms: {}, fragmentShader: '#include <fog_pars_fragment>\n#include <fog_fragment>' } as Parameters<typeof SURFACE_MATERIALS.emissive.onBeforeCompile>[0];
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: '#include <fog_pars_fragment>\n#include <fog_fragment>' } as Parameters<typeof SURFACE_MATERIALS.emissive.onBeforeCompile>[0];
   SURFACE_MATERIALS.emissive.onBeforeCompile(shader, undefined as never);
   assert.ok(shader.fragmentShader.includes(AIR_PARS));
   assert.ok(shader.fragmentShader.includes(`airApply( gl_FragColor.rgb, vFogDepth, ${GLOW_SHARE.toFixed(3)} )`));

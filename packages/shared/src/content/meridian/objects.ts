@@ -6,7 +6,7 @@ import { BLOCK_TWELVE_GATE, BLOCK_TWELVE_LOBBY, FLOODLINE, GOING_DOWN, HEADHOUSE
 
 const BUILDINGS: readonly WorldObjectDefinition[] = [
   fixture({
-    id: 'ration-terminal', model: 'rationScanner', name: 'Block 12 · Ration scanner', size: [3, 3],
+    id: 'ration-terminal', model: 'rationScanner', name: 'Block 12 · Ration scanner', stands: 'open', size: [3, 3],
     examine: 'MCorp Water. Look directly into the lens. The camera follows you even with the power cut.',
     light: { color: '#ff1949', radius: 5, intensity: 1.35, flicker: true },
     interactions: [read('MCORP WATER  //  BLOCK 12  //  Retinal scan accepted.', 'Scan ID')],
@@ -24,19 +24,19 @@ const BUILDINGS: readonly WorldObjectDefinition[] = [
     interactions: [trade('rig-lab'), read('An independent garage licensed for military prosthetics. Someone has painted over the MCorp logo.', 'Read display')],
   }),
   fixture({
-    id: 'fl-eel', model: 'eelBar', name: 'Eel Express', size: [3, 2],
+    id: 'fl-eel', model: 'eelBar', name: 'Eel Express', stands: 'backed', size: [3, 2],
     examine: 'Uma’s self-service counter. The franchise number doubles as a biohazard permit.',
     light: { color: '#ff4835', radius: 5, intensity: 1.15 },
     interactions: [trade('eel-express')],
   }),
   fixture({
-    id: 'fl-cup', model: 'cupBar', name: 'Night Cup', size: [3, 2],
+    id: 'fl-cup', model: 'cupBar', name: 'Night Cup', stands: 'backed', size: [3, 2],
     examine: 'An automatic noodle bar. The ticket printer keeps feeding a receipt for car zero back into the slot.',
     light: { color: '#ff9045', radius: 5, intensity: 1.1 },
     interactions: [trade('night-cup')],
   }),
   fixture({
-    id: 'fl-bolt', model: 'boltBar', name: 'Bolt Exchange', size: [3, 2],
+    id: 'fl-bolt', model: 'boltBar', name: 'Bolt Exchange', stands: 'backed', size: [3, 2],
     examine: 'A magnetic hopper sorts scrap by weight. It has a separate price for anything that moves.',
     light: { color: '#26edff', radius: 5, intensity: 1.1 },
     interactions: [trade('bolt-exchange')],
@@ -48,7 +48,7 @@ const BUILDINGS: readonly WorldObjectDefinition[] = [
     interactions: [read('TAP. TAP. Two sharp knocks against the glass. The coat holds its breath, waiting for an answer from the pier.', 'Listen')],
   }),
   fixture({
-    id: 'fl-patch', model: 'patchBooth', name: 'Patch Works', size: [3, 2],
+    id: 'fl-patch', model: 'patchBooth', name: 'Patch Works', stands: 'backed', size: [3, 2],
     examine: 'An automatic unpicker. The green slot takes rag bundles instead of money.',
     light: { color: '#55fcb6', radius: 4, intensity: 1 },
     interactions: [trade('patch-counter')],
@@ -122,12 +122,12 @@ const STREET: readonly WorldObjectDefinition[] = [
     interactions: [read(TENANTS)],
   }),
   fixture({
-    id: 'fl-rack', model: 'dryingRack', name: 'Apron rail', size: [4, 1],
+    id: 'fl-rack', model: 'dryingRack', name: 'Apron rail', stands: 'open', size: [4, 1],
     examine: 'Each apron has a tag with a name and a decontamination date.',
     interactions: [read('A note pinned to the last apron reads “Check the overflow trap at the end of the little jetty southwest of the laundry. Finders keepers. — Pip”', 'Check tags')],
   }),
   fixture({
-    id: 'fl-horn', model: 'callBox', name: 'Riverbus call box',
+    id: 'fl-horn', model: 'callBox', name: 'Riverbus call box', stands: 'backed',
     examine: 'A four-track recording of the last shift before the voice locks went on.',
     light: { color: '#ffaf2a', radius: 3, intensity: 1.15 },
     interactions: [
@@ -158,28 +158,28 @@ const STREET: readonly WorldObjectDefinition[] = [
   fixture({ id: 'fl-bike', model: 'magBike', name: 'Courier bike', size: [2, 1], examine: 'A stripped induction bike. The ignition still wants a thumbprint.' }),
   fixture({ id: 'fl-guide', model: 'signalLamp', name: 'Streetlight', examine: 'The municipal colour code for potable water.', light: { color: '#24eaff', radius: 4, intensity: 0.85 } }),
   fixture({
-    id: 'fl-vend', model: 'doseVend', name: 'Dose dispenser',
+    id: 'fl-vend', model: 'doseVend', name: 'Dose dispenser', stands: 'backed',
     examine: 'A sealed dose drops into the tray with a small, very human sigh.',
     light: { color: '#ff2caa', radius: 4, intensity: 1 },
     interactions: [trade('dose-bank')],
   }),
   fixture({
-    id: 'dead-phone', model: 'hotline', name: 'Disconnected hotline',
+    id: 'dead-phone', model: 'hotline', name: 'Disconnected hotline', stands: 'backed',
     examine: 'Someone is breathing on the other end of a severed cable.',
     light: { color: '#ffc03a', radius: 3, intensity: 1, flicker: true },
     interactions: [read('“Your emergency call was received tomorrow. Please remain submerged.”', 'Answer')],
   }),
   fixture({ id: 'fl-waste', model: 'effluent', name: 'Biohazard drums', examine: 'MCorp Water. Keep at least five metres away from drinking water.' }),
-  fixture({ id: 'fl-gate', model: 'isolationGate', name: 'Quarantine barrier', size: [3, 1], examine: 'Two red bars mean a breach is in progress.' }),
+  fixture({ id: 'fl-gate', model: 'isolationGate', name: 'Quarantine barrier', stands: 'closes', size: [3, 1], examine: 'Two red bars mean a breach is in progress.' }),
   directory('waypost', 'meridianSign'),
   directory('waypost-north', 'meridianSignTurned'),
   fixture({
-    id: 'ferry', model: 'meridianPier', name: 'Riverbus · Outfall', size: [3, 2],
+    id: 'ferry', model: 'meridianPier', name: 'Riverbus · Outfall', stands: 'open', size: [3, 2],
     examine: 'An automatic ferry with a strap for every passenger and one extra. It crosses to the Outfall on the east bank.',
     interactions: [{ verb: 'Ride to the Outfall', effects: [{ type: 'teleport', districtId: FLOODLINE, position: OUTFALL_LANDING }] }],
   }),
   fixture({
-    id: 'ferry-east', model: 'meridianPier', name: 'Riverbus · Rinse Row', size: [3, 2],
+    id: 'ferry-east', model: 'meridianPier', name: 'Riverbus · Rinse Row', stands: 'open', size: [3, 2],
     examine: 'An automatic ferry with a strap for every passenger and one extra. It crosses to Rinse Row on the west bank.',
     interactions: [{ verb: 'Ride to Rinse Row', effects: [{ type: 'teleport', districtId: FLOODLINE, position: RINSE_ROW_LANDING }] }],
   }),
@@ -254,17 +254,17 @@ const WATERWORKS: readonly WorldObjectDefinition[] = [
   }),
   pipeCar('service-line', 'W1', HEADHOUSE),
   pipeCar('return-line', 'Floodline', BLOCK_TWELVE_GATE),
-  fixture({ id: 'w1-pylon', model: 'stillwaterPylon', name: 'Pressure gauge', examine: 'The needle twitches in time with your pulse.', light: { color: '#ff2459', radius: 4, intensity: 0.9, flicker: true } }),
+  fixture({ id: 'w1-pylon', model: 'stillwaterPylon', name: 'Pressure gauge', stands: 'closes', examine: 'The needle twitches in time with your pulse.', light: { color: '#ff2459', radius: 4, intensity: 0.9, flicker: true } }),
   fixture({ id: 'w1-rack', model: 'stillwaterRack', name: 'Meter bank', homes: ['street', 'works'], examine: 'Twelve occupied units and thirteen active leases.' }),
   fixture({ id: 'w1-case', model: 'stillwaterCase', name: 'Water sample', examine: 'The label says tap water. There is a tiny tide going in and out.' }),
   fixture({ id: 'w1-strip', model: 'stillwaterStrip', name: 'Path light', examine: 'A strip of light on the lip of the reservoir.', light: { color: '#33eaff', radius: 3, intensity: 0.62 } }),
 ];
 
 const WORKBENCHES: readonly WorldObjectDefinition[] = [
-  fixture({ id: 'w1-press', model: 'stillwaterPress', name: 'Fabricator', homes: ['street', 'works', 'shop'], examine: 'A servo press extrudes field equipment from reclaimed plating.', interactions: [{ verb: 'Assemble', effects: [{ type: 'openCrafting', station: 'fabricator' }] }] }),
-  fixture({ id: 'w1-furnace', model: 'stillwaterFurnace', name: 'Refinery', homes: ['street', 'works', 'shop'], examine: 'An induction coil inside a ceramic blast shield.', interactions: [{ verb: 'Refine', effects: [{ type: 'openCrafting', station: 'refinery' }] }] }),
-  fixture({ id: 'w1-synth', model: 'stillwaterSynth', name: 'Synthesiser', homes: ['street', 'works', 'shop'], examine: 'A sterile mixing chamber with a single-use hypodermic feed.', interactions: [{ verb: 'Synthesise', effects: [{ type: 'openCrafting', station: 'synthesiser' }] }] }),
-  fixture({ id: 'w1-oven', model: 'stillwaterOven', name: 'Field cooker', homes: ['street', 'home', 'canteen', 'shop'], examine: 'A compact flash smoker in a shielded housing.', interactions: [{ verb: 'Cook', effects: [{ type: 'openCrafting', station: 'cooker' }] }] }),
+  fixture({ id: 'w1-press', model: 'stillwaterPress', name: 'Fabricator', stands: 'backed', homes: ['street', 'works', 'shop'], examine: 'A servo press extrudes field equipment from reclaimed plating.', interactions: [{ verb: 'Assemble', effects: [{ type: 'openCrafting', station: 'fabricator' }] }] }),
+  fixture({ id: 'w1-furnace', model: 'stillwaterFurnace', name: 'Refinery', stands: 'backed', homes: ['street', 'works', 'shop'], examine: 'An induction coil inside a ceramic blast shield.', interactions: [{ verb: 'Refine', effects: [{ type: 'openCrafting', station: 'refinery' }] }] }),
+  fixture({ id: 'w1-synth', model: 'stillwaterSynth', name: 'Synthesiser', stands: 'backed', homes: ['street', 'works', 'shop'], examine: 'A sterile mixing chamber with a single-use hypodermic feed.', interactions: [{ verb: 'Synthesise', effects: [{ type: 'openCrafting', station: 'synthesiser' }] }] }),
+  fixture({ id: 'w1-oven', model: 'stillwaterOven', name: 'Field cooker', stands: 'backed', homes: ['street', 'home', 'canteen', 'shop'], examine: 'A compact flash smoker in a shielded housing.', interactions: [{ verb: 'Cook', effects: [{ type: 'openCrafting', station: 'cooker' }] }] }),
   fixture({ id: 'w1-locker', model: 'stillwaterLocker', name: 'Storage locker', examine: 'Your credentials work at every MCorp locker.', interactions: LOCKER_SERVICE }),
   fixture({ id: 'w1-orders', model: 'stillwaterOrders', name: 'Contract terminal', homes: ['street', 'civic'], examine: 'Incident reports and open bounties from the surface.', interactions: CONTRACT_SERVICE }),
 ];

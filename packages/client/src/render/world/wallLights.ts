@@ -4,7 +4,7 @@ import { noise3 } from '../surface/tint.ts';
 import { ownedLayoutOf } from './chunkStructure.ts';
 import { storeysOver } from './roofs.ts';
 import { lampsOf, signsOver } from './signs.ts';
-import { litWindowGlow, NEON_RUN, rooflineNeonGlow, type Side } from './wallFaces.ts';
+import { litWindowGlow, NEON_RUN, rooflineBeat, rooflineNeonGlow, type Side } from './wallFaces.ts';
 
 export interface SconceSpot {
   readonly floor: TilePoint;
@@ -22,6 +22,7 @@ export interface FillLight {
   readonly position: TilePoint;
   readonly height?: number;
   readonly light: ZoneLight;
+  readonly neon?: number;
 }
 
 export interface WallLighting {
@@ -136,7 +137,7 @@ const hexColor = (color: number): string => `#${color.toString(16).padStart(6, '
 function signLights(zone: DrawnZone): FillLight[] {
   const owned = ownedLayoutOf(zone.definition, zone.layout);
   if (owned.aloft) return [];
-  return signsOver(owned).flatMap(lampsOf).map(({ position, height, colour, reach, strength }) => ({ position, height, light: { position, radius: reach, intensity: strength * SIGN_GAIN, color: hexColor(colour) } }));
+  return signsOver(owned).flatMap(lampsOf).map(({ position, height, colour, reach, strength, neon }) => ({ position, height, neon, light: { position, radius: reach, intensity: strength * SIGN_GAIN, color: hexColor(colour) } }));
 }
 
 function facadeSpills(zone: DrawnZone, existing: readonly FillLight[]): FillLight[] {
@@ -144,7 +145,7 @@ function facadeSpills(zone: DrawnZone, existing: readonly FillLight[]): FillLigh
   const owned = ownedLayoutOf(zone.definition, layout);
   const indoors = indoorsOf(zone);
   const nightGain = (point: TilePoint): number => 1 + NIGHT_SPILL_GAIN * Math.min(1, Math.max(0, (zone.definition.ambienceAt(point).darkness - NIGHT_SPILL_FROM) / NIGHT_SPILL_SPAN));
-  const runs = new Map<string, { readonly color: number; readonly positions: TilePoint[] }>();
+  const runs = new Map<string, { readonly color: number; readonly beat: number; readonly positions: TilePoint[] }>();
   const windows: { readonly position: TilePoint; readonly glow: number }[] = [];
   for (let ty = 0; ty < layout.height; ty++) {
     for (let tx = 0; tx < layout.width; tx++) {
@@ -159,7 +160,7 @@ function facadeSpills(zone: DrawnZone, existing: readonly FillLight[]): FillLigh
         const neon = topmost ? rooflineNeonGlow(material, tx, ty, side) : null;
         if (neon !== null) {
           const key = step.x === 0 ? `${side}:${Math.floor(tx / NEON_RUN)}:${ty}` : `${side}:${tx}:${Math.floor(ty / NEON_RUN)}`;
-          const run = runs.get(key) ?? { color: neon, positions: [] };
+          const run = runs.get(key) ?? { color: neon, beat: rooflineBeat(tx, ty, side), positions: [] };
           run.positions.push(position);
           runs.set(key, run);
         }
@@ -170,10 +171,10 @@ function facadeSpills(zone: DrawnZone, existing: readonly FillLight[]): FillLigh
   }
   const spills: FillLight[] = [];
   const within = (point: TilePoint, spacing: number) => (fill: FillLight) => Math.hypot(fill.position.x - point.x, fill.position.y - point.y) < spacing;
-  for (const { color, positions } of runs.values()) {
+  for (const { color, beat, positions } of runs.values()) {
     const position = positions[Math.floor(positions.length / 2)] as TilePoint;
     if (existing.some(within(position, NEON_SPILL_SPACING)) || spills.some(within(position, NEON_SPILL_SPACING))) continue;
-    spills.push({ position, light: { position, radius: NEON_SPILL_RADIUS, intensity: NEON_SPILL_INTENSITY * nightGain(position), color: hexColor(color) } });
+    spills.push({ position, neon: beat, light: { position, radius: NEON_SPILL_RADIUS, intensity: NEON_SPILL_INTENSITY * nightGain(position), color: hexColor(color) } });
   }
   for (const { position, glow } of windows) {
     if (existing.some(within(position, WINDOW_SPILL_SPACING)) || spills.some(within(position, WINDOW_SPILL_SPACING))) continue;

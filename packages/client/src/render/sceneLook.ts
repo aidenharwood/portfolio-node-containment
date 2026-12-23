@@ -6,6 +6,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { HdPass } from './hdPass.ts';
 import { assignLights, type LightAssignment } from './lightAssignment.ts';
+import { neonNow, setNeonMoves, setNeonTime } from '../lowpoly/neonBeat.ts';
 import { buildFieldLightGrid, clearFieldLights, FIELD_LIGHT_LIMIT, fieldLightFade, KEY_LIGHT_OFFSET, setFieldAmbientGlow, setFieldAtmosphere, setFieldHd, setFieldLights, setFieldMirrorMask, setFieldTime, type FieldLight } from './surface/fieldLights.ts';
 import { BROKEN_PIXEL, HEALED_PIXEL, modernise } from './surface/soundPixels.ts';
 import { lighten } from './surface/tint.ts';
@@ -400,6 +401,7 @@ export class SceneLook {
       this.keyLight.shadow.map = null;
     }
     this.keyLight.castShadow = settings.shadows !== 'off';
+    setNeonMoves(settings.neon);
     this.setHd(settings.hd);
     return needsResize;
   }
@@ -523,7 +525,7 @@ export class SceneLook {
     const field = shining.length > 0 ? [...settled.slice(0, FIELD_LIGHT_LIMIT - shining.length), ...shining] : settled;
     const strength = (source: LightSource, index: number) => {
       const flicker = source.flicker ? 0.78 + 0.22 * (Math.sin(time * 7.3 + source.seed) * 0.5 + Math.sin(time * 17.1 + source.seed * 3) * 0.5) : 1;
-      return source.intensity * LIGHT_INTENSITY_SCALE * flicker * (index >= field.length - shining.length ? 1 : fieldLightFade(Math.sqrt(source.position.distanceToSquared(focus)), edge));
+      return source.intensity * LIGHT_INTENSITY_SCALE * flicker * (source.neon ? neonNow(source.neon) : 1) * (index >= field.length - shining.length ? 1 : fieldLightFade(Math.sqrt(source.position.distanceToSquared(focus)), edge));
     };
     if (field.length !== this.activeFieldLights.length) this.activeFieldLights = this.fieldLights.slice(0, field.length);
     field.forEach((source, index) => {
@@ -542,6 +544,7 @@ export class SceneLook {
     this.finish.uniforms.time!.value = this.time;
     this.sky.setTime(this.time);
     setFieldTime(this.time);
+    setNeonTime(this.time);
     camera.updateMatrixWorld();
     setFieldLights(this.activeFieldLights, camera.matrixWorldInverse);
     setFieldMirrorMask(this.hd.enabled);

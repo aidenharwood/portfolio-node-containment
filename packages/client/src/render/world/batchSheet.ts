@@ -1,7 +1,9 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 import type { Point } from '../../lowpoly/model.ts';
 import { standingShade } from '../../lowpoly/meshing.ts';
+import { seedAt } from '../../lowpoly/neonBeat.ts';
 import type { SurfaceLayer } from '../surface/materials.ts';
+import { NEON_ATTRIBUTE } from '../surface/neon.ts';
 import type { BatchLayer, BatchParts, IndexRange } from './fadeBatch.ts';
 import { EVERY_SIDE, ShadowBlocks, type OpenSides } from './shadowBlocks.ts';
 import type { Stamp, StampPart } from './stamps.ts';
@@ -20,6 +22,8 @@ export interface StampPlace {
   readonly along?: number;
   readonly tone?: Rgb;
   readonly glow?: Rgb;
+  readonly beat?: number;
+  readonly seed?: number;
 }
 
 export type PieceBox = readonly [number, number, number, number, number, number];
@@ -56,6 +60,7 @@ class SheetLayer {
   private normals = new Float32Array(FIRST_VERTICES * 3);
   private colours: Float32Array;
   private texels: Float32Array;
+  private beats: Float32Array | null = null;
   private index = new Uint32Array(FIRST_VERTICES * 2);
   private readonly ranges: (IndexRange | null)[] = [];
   private vertices = 0;
@@ -124,10 +129,20 @@ class SheetLayer {
     }
   }
 
-  add(part: StampPart, { x, y, z, turn = 0, side = 0, out = 0, stretch = 1, along = 0 }: StampPlace, tint: Rgb): void {
+  private beat(part: StampPart, start: number, beat: number, seed: number): void {
+    if (!part.beats && beat === 0) return;
+    this.beats = grown(this.beats ?? new Float32Array(this.positions.length / 3), start + part.count);
+    for (let vertex = 0; vertex < part.count; vertex++) {
+      const own = part.beats?.[vertex] ?? 0;
+      this.beats[start + vertex] = own > 0 ? own + seed : beat;
+    }
+  }
+
+  add(part: StampPart, { x, y, z, turn = 0, side = 0, out = 0, stretch = 1, along = 0, beat = 0, seed = seedAt(x, z) }: StampPlace, tint: Rgb): void {
     const cosine = COSINE[turn];
     const sine = SINE[turn];
     const start = this.reserve(part.count, part.index.length);
+    this.beat(part, start, beat, seed);
     const shift = wrapped(along);
     for (let vertex = 0; vertex < part.count; vertex++) {
       const from = vertex * 3;
@@ -178,6 +193,7 @@ class SheetLayer {
     geometry.setAttribute('position', new BufferAttribute(this.positions.slice(0, this.vertices * 3), 3));
     geometry.setAttribute('normal', new BufferAttribute(this.normals.slice(0, this.vertices * 3), 3));
     geometry.setAttribute('color', new BufferAttribute(this.colours.slice(0, this.vertices * this.channels), this.channels));
+    if (this.beats) geometry.setAttribute(NEON_ATTRIBUTE, new BufferAttribute(grown(this.beats, this.vertices).slice(0, this.vertices), 1));
     if (this.textured) geometry.setAttribute('lowpolyTexel', new BufferAttribute(this.texels.slice(0, this.vertices * 3), 3));
     const index = this.index.subarray(0, this.indices);
     geometry.setIndex(new BufferAttribute(this.vertices > 0xffff ? index.slice() : Uint16Array.from(index), 1));

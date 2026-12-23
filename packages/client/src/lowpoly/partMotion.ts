@@ -1,5 +1,6 @@
 import type { Object3D } from 'three';
 import { kinds, list, oneOf, real, record, row, whole, type ValueOf } from '../cache/schema.ts';
+import { neonMoves } from './neonBeat.ts';
 
 export const AXES = ['x', 'y', 'z'] as const;
 const axis = oneOf(AXES);
@@ -47,6 +48,7 @@ const MOVERS: { readonly [K in Move['kind']]: Mover<K> } = {
     part.visible = Math.sin(time * rate + seed + phase) > above;
   },
   buzz: (part, { rate }, time, seed) => {
+    if (!neonMoves()) return;
     const wave = Math.sin(time * 2.3 * rate + seed * 1.7) + Math.sin(time * 5.9 * rate + seed * 3.1);
     part.visible = wave < 1.7 || Math.sin(time * FALLING_SHUT) > 0;
   },

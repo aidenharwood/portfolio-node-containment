@@ -57,9 +57,9 @@ const PILLOW_COURT: readonly WorldObjectDefinition[] = [
     examine: 'A little thermal printer bills the bunks by the minute.',
     interactions: [read('Bed 08 · 06:00–14:00. Bed 08 · 14:00–22:00. Bed 08 · 22:00–06:00. Bed 08 · 06:00–06:00. Occupant still inside.')],
   }),
-  fixture({ id: 'sp-pin', model: 'pinBooth', name: 'PIN · Ro’s optics', size: [3, 2], light: small('#ff2b78'), examine: 'A surgical arm pinches a tiny pink stabiliser. The registration sticker is a bus ticket.', interactions: [trade('pin-optics')] }),
-  fixture({ id: 'sp-loop', model: 'loopBooth', name: 'LOOP · Jax’s implants', size: [3, 2], light: small('#54ffae'), examine: 'The return tray is full of hearing aids and one very small ear.', interactions: [trade('loop-audio')] }),
-  fixture({ id: 'sp-night', model: 'nightBooth', name: 'Night dispensary', size: [3, 2], light: small('#be5fff'), examine: 'A bank of chilled drawers on the clinic supply circuit.', interactions: [trade('night-doses')] }),
+  fixture({ id: 'sp-pin', model: 'pinBooth', name: 'PIN · Ro’s optics', stands: 'backed', size: [3, 2], light: small('#ff2b78'), examine: 'A surgical arm pinches a tiny pink stabiliser. The registration sticker is a bus ticket.', interactions: [trade('pin-optics')] }),
+  fixture({ id: 'sp-loop', model: 'loopBooth', name: 'LOOP · Jax’s implants', stands: 'backed', size: [3, 2], light: small('#54ffae'), examine: 'The return tray is full of hearing aids and one very small ear.', interactions: [trade('loop-audio')] }),
+  fixture({ id: 'sp-night', model: 'nightBooth', name: 'Night dispensary', stands: 'backed', size: [3, 2], light: small('#be5fff'), examine: 'A bank of chilled drawers on the clinic supply circuit.', interactions: [trade('night-doses')] }),
 ];
 
 const hatch = (id: string, name: string, position: typeof CLINIC_DOOR): WorldObjectDefinition =>
@@ -132,7 +132,7 @@ const SLEEP_CLINIC: readonly WorldObjectDefinition[] = [
       },
     ],
   }),
-  hatch('c4-down', 'the Cut', { x: 42, y: 40 }),
+  hatch('c4-down', 'the Cut', { x: 44, y: 37 }),
   hatch('c4-up', 'C4', { x: 44, y: 21 }),
 ];
 

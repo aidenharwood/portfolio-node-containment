@@ -41,15 +41,15 @@ function drawStation({ paint, put, scatter }: Drawing): void {
   paint(22, 7, 20, 2, 'T');
   paint(31, 15, 3, 1, 'D');
   for (const x of [22, 41]) paint(x, 11, 1, 2, 'D');
-  scatter('w1-strip', [[25, 13], [38, 13]]);
-  put('city-guide', 28, 18);
+  scatter('w1-strip', [[25, 14], [38, 14]]);
+  put('city-guide', 26, 20);
   scatter('street-bench', mirrored([6, 8], 16));
   scatter('fl-vend', mirrored([10], 16));
   scatter('litter-bin', mirrored([7], 16));
 }
 
 function drawNorthStreet({ scatter }: Drawing): void {
-  scatter('street-lamp', mirrored([4, 12, 20, 26], 20));
+  scatter('street-lamp', mirrored([4, 12, 16, 26], 20));
   scatter('fl-guide', mirrored([8, 16, 24], 24));
   scatter('trash-bags', [[15, 27], [49, 27]]);
   scatter('utility-pole', [[14, 33], [50, 33]]);
@@ -73,15 +73,15 @@ function drawSquare({ paint, put, scatter, person, light }: Drawing): void {
     put('street-bench', AXIS + 9, y, 'west');
   }
   scatter('litter-bin', mirrored([10], 53));
-  scatter('square-tree', mirrored([13], 59));
-  scatter('fl-guide', mirrored([6], 59));
+  scatter('square-tree', mirrored([13], 58));
+  scatter('fl-guide', mirrored([6], 57));
   person('busker-lio', 32, 59);
   for (const [x, y] of mirrored([5], 50)) light(x, y, '#ffd9a0', 0.55, 8);
   for (const [npc, stops] of Object.entries(CENTRAL_ROUTES)) person(npc, stops[0]!.x, stops[0]!.y);
 }
 
 function drawFoodLane({ put }: Drawing): void {
-  for (const [stall, y] of [['street-stall', 48], ['food-stall', 51], ['street-stall', 54], ['food-stall', 57]] as const) put(stall, 17, y, 'east');
+  for (const [stall, y] of [['street-stall', 48], ['food-stall', 51], ['street-stall', 54], ['food-stall', 57]] as const) put(stall, 16, y, 'east');
 }
 
 function drawTerrace({ put, scatter }: Drawing): void {
@@ -105,9 +105,9 @@ function drawGarden({ paint, put, scatter }: Drawing): void {
 }
 
 function drawRiverside({ put, scatter }: Drawing): void {
-  for (const [x, y] of mirrored([7, 12, 17], 65)) put('street-bench', x, y, 'south');
+  for (const [x, y] of mirrored([7, 12, 17], 64)) put('street-bench', x, y, 'south');
   scatter('street-lamp', mirrored([5, 14], 63));
-  scatter('w1-strip', mirrored([10, 19], 66));
+  scatter('w1-strip', mirrored([10, 19], 67));
   scatter('mooring-post', mirrored([4, 20], 67));
   scatter('eel-trap', [[29, 71], [35, 71]]);
 }

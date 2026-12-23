@@ -383,6 +383,12 @@ export function ribbon(b: ModelBuilder, panel: Panel, path: Outline, weight: num
       b.facet([place(from[hand], 0), place(to[hand], 0), place(to[hand], depth), place(from[hand], depth)], outward, { flat: true, ...side });
     }
   }
+  if (side && depth > 0 && !closed) {
+    for (const [end, within] of [[0, 1], [count - 1, count - 2]] as const) {
+      const [left, right] = edges[end]!;
+      b.facet([place(left, 0), place(right, 0), place(right, depth), place(left, depth)], less(place(at(end), 0), place(at(within), 0)), { flat: true, ...side });
+    }
+  }
   b.newSurface();
 }
 

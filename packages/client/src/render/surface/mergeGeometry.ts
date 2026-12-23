@@ -16,9 +16,8 @@ export function mergeGeometries(parts: readonly GeometryPart[]): BufferGeometry 
   }
   const positions = new Float32Array(vertices * 3);
   const normals = new Float32Array(vertices * 3);
-  const extras = Object.entries(parts[0]?.geometry.attributes ?? {})
-    .filter(([name]) => name !== 'position' && name !== 'normal')
-    .map(([name, attribute]) => ({ name, size: attribute.itemSize, array: new Float32Array(vertices * attribute.itemSize) }));
+  const sizes = new Map(parts.flatMap(({ geometry }) => Object.entries(geometry.attributes)).map(([name, { itemSize }]) => [name, itemSize]));
+  const extras = [...sizes].filter(([name]) => name !== 'position' && name !== 'normal').map(([name, size]) => ({ name, size, array: new Float32Array(vertices * size) }));
   const index = vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
   let vertexOffset = 0;
   let indexOffset = 0;
@@ -54,7 +53,7 @@ export function mergeGeometries(parts: readonly GeometryPart[]): BufferGeometry 
       positions.set(sourcePositions, target);
       normals.set(sourceNormals, target);
     }
-    for (const extra of extras) extra.array.set(geometry.attributes[extra.name]!.array as Float32Array, vertexOffset * extra.size);
+    for (const { name, size, array } of extras) if (geometry.attributes[name]) array.set(geometry.attributes[name].array as Float32Array, vertexOffset * size);
     const sourceIndex = geometry.index!.array;
     for (let entry = 0; entry < sourceIndex.length; entry++) index[indexOffset + entry] = sourceIndex[entry]! + vertexOffset;
     vertexOffset += count;

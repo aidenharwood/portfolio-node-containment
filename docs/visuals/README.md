@@ -16,7 +16,35 @@ The city is low-poly, wet and lit by its own signs. Everything is drawn in code.
 | Twin red bars | Quarantine |
 | Split M | MCorp owns it |
 
-Colour and silhouette have to work at phone scale without reading the lettering. Give each building one large sign that shows what goes on inside, and keep the smaller details near its edges. Never write the name on it.
+Colour and silhouette have to work at phone scale without reading the lettering. Give each building one neon sign that shows what goes on inside, and keep the smaller details near its edges. Never write the name on it.
+
+## Neon
+
+Night City in *Cyberpunk 2077* is the reference for the street, and Old School RuneScape for how clearly it reads. From the first, take the density: signs stacked up the walls, Japanese lettering beside pictures, warm shopfronts under cold towers. From the second, take the restraint: one idea in one place, and nothing standing where nobody would put it.
+
+- **Thin tube that keeps its colour.** Draw a picture as one fine line and let it glow in its own hue. A fat tube burns to white and reads as plastic.
+- **One colour a picture.** Add a second only for the part that matters, such as a keyhole or a flame.
+- **Tube, frame, dark wall.** Put a sign on a steel frame in front of something dark, or give it a dark box of its own with a lit edge.
+- **Pictures first.** The picture is the sign. Kana beside it is texture, and nobody has to read it.
+- **Mix the kinds.** A street needs more than tube: backlit panels with dark print (`lightbox`), a letter to a box (`stack`), tall blades (`blade`) and red paper lanterns along anywhere that feeds people (`lanterns`).
+- **Give each district a lean.** The Spill is pink, violet and orange. Central is amber, cyan and red. Floodline is cyan, amber and red.
+- **Stack the heights.** Stall boards sit at 3 tiles, wall signs at 3 to 6, roof scaffolds above that, and screens and lettering on the towers across the water. A long street should show all of them.
+- **Leave dark gaps.** Group the detail, then give the eye plain wall to rest on.
+
+### Movement
+
+Every sign does something, and what it does belongs to the picture: a coat is stitched, an eel swims, a valve turns. Give each stroke a beat from [neonBeat.ts](../../packages/client/src/lowpoly/neonBeat.ts).
+
+| Beat | Looks like | Use it for |
+| ---- | ---------- | ---------- |
+| `hum` | Barely moves | Every tube without another beat |
+| `faulty`, `tired` | Stutters now and then, or hardly catches | One letter, border or filament on a sign, never the whole picture |
+| `breathe`, `blink` | Swells, or goes on and off | An eye, a warning lamp |
+| `swapped`, `posed` | Two pictures in turn, quick or slow | Flames, a tail, a spanner |
+| `turn` | Three pictures in turn | A spinning coin |
+| `chase`, `fill` | Light running along, or filling up and starting again | A heartbeat, bubbles, a rising line |
+
+Nothing flashes more than three times in a second. **Moving neon** in the graphics settings holds every sign still on its first picture, so that one has to work alone. It is on by default, except on a device that asks for reduced motion.
 
 ## Shapes
 

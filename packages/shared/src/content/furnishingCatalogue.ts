@@ -4,6 +4,8 @@ import type { DressingTheme } from './prefabs/types.ts';
 
 export type Mount = 'wall' | 'backed' | 'free' | 'seat' | 'flat';
 
+export type StreetStance = 'edge' | 'backed' | 'row' | 'open' | 'closes';
+
 export interface FurnishingProfile {
   readonly mount: Mount;
   readonly homes: readonly DressingTheme[];
@@ -13,6 +15,7 @@ export interface FurnishingProfile {
   readonly backstop?: boolean;
   readonly inRows?: boolean;
   readonly kerbside?: boolean;
+  readonly stands?: StreetStance;
 }
 
 const SIGNATURES: Partial<Record<DressingTheme, readonly WorldObjectId[]>> = {};

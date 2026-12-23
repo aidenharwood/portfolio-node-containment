@@ -45,8 +45,8 @@ export const CENTRAL_OBJECTS: readonly WorldObjectDefinition[] = [
     interactions: [read('The wheel turns a little, by itself, and turns back. Something on the far side is keeping count too.', 'Listen')],
   }),
   fixture({ id: 'arcade-post', model: 'arcadePost', name: 'Column', examine: 'It holds the gallery up. The lamp in it is older than the gallery.' }),
-  fixture({ id: 'square-tree', model: 'squareTree', name: 'Street tree', examine: 'A real one. There is a number on the planter and a fine for touching the leaves.' }),
-  { ...fixture({ id: 'cafe-table', model: 'cafeTable', name: 'Table', examine: 'Two cups, one still warm. Somebody has only just gone.' }), furnishing: { mount: 'free', homes: ['street', 'canteen'], surface: true } },
+  fixture({ id: 'square-tree', model: 'squareTree', name: 'Street tree', stands: 'row', examine: 'A real one. There is a number on the planter and a fine for touching the leaves.' }),
+  { ...fixture({ id: 'cafe-table', model: 'cafeTable', name: 'Table', examine: 'Two cups, one still warm. Somebody has only just gone.' }), furnishing: { mount: 'free', homes: ['street', 'canteen'], surface: true, stands: 'open' } },
   fixture({
     id: 'registry-ledger', model: 'wardRegister', name: 'Register of persons', size: [2, 1], homes: ['office', 'civic', 'archive'],
     examine: 'The big one. If your name is not in here, neither are you.',

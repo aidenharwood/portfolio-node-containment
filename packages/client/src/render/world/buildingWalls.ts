@@ -12,7 +12,7 @@ import { behindSign } from './signs.ts';
 import { stampOf } from './stamps.ts';
 import { rgbOf, scaled, type Rgb } from './surfaceSheet.ts';
 import { corporateFace, facilityFace, roomFace, streetFace, worksFace, type FaceLayer } from './wallChoice.ts';
-import { alongOf, exposureAt, inRibbon, isWindowed, litWindowGlow, OUTWARD, rooflineNeonGlow, SIDE_SALT, SIDES, type Exposure, type Side } from './wallFaces.ts';
+import { alongOf, exposureAt, inRibbon, isWindowed, litWindowGlow, OUTWARD, rooflineBeat, rooflineNeonGlow, SIDE_SALT, SIDES, type Exposure, type Side } from './wallFaces.ts';
 import { STEP_HEIGHT } from './worldScale.ts';
 
 export const FACE_OUT = 0.5 - FACE_INSET;
@@ -119,14 +119,14 @@ function layersOf({ layout, material, style, side, tx, ty, topmost, hollow }: Fa
       return roomFace(style, { pick, detail, opening: window && openingIn(material, useThrough(layout, tx, ty, side)) });
     default: {
       const neon = topmost ? rooflineNeonGlow(material, tx, ty, side) : null;
-      const spot = { pick, detail, window, hollow, glow: litWindowGlow(material, tx, ty, side, storey), neon, aloft: storey > 0, bare: behindSign(layout, tx, ty, side), use: useThrough(layout, tx, ty, side), doorside: besideDoor(layout, tx, ty, side) };
+      const spot = { pick, detail, window, hollow, glow: litWindowGlow(material, tx, ty, side, storey), neon, beat: rooflineBeat(tx, ty, side), aloft: storey > 0, bare: behindSign(layout, tx, ty, side), use: useThrough(layout, tx, ty, side), doorside: besideDoor(layout, tx, ty, side) };
       return style === 'corporate' ? corporateFace(spot) : streetFace(style, spot);
     }
   }
 }
 
 export function layFace(into: BatchSheet, layers: readonly FaceLayer[], place: StampPlace): void {
-  for (const { piece, glow } of layers) into.stamp(stampOf(piece), glow === undefined ? place : { ...place, glow: rgbOf(glow) });
+  for (const { piece, glow, beat } of layers) into.stamp(stampOf(piece), glow === undefined ? place : { ...place, glow: rgbOf(glow), ...(beat ? { beat } : {}) });
 }
 
 export interface WallOptions {

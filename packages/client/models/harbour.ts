@@ -1,9 +1,11 @@
+import { BEAT, pose } from '../src/lowpoly/neonBeat.ts';
 import { SHORE_BAY } from '../src/lowpoly/wallSet.ts';
 import type { Point } from '../src/lowpoly/model.ts';
 import type { ModelBuilder, Paint } from './kit/builder.ts';
 import { barrel, chamfered, hoop, hull, patch, pipe, plate, plateLook, slab, slabLook, type Finish } from './kit/hardware.ts';
 import { diceOf } from './props/kit.ts';
 import { AMBER, BLUE, CRIMSON, cuboid, DARK, east, ENAMEL, floor, glint, GREY, LIFT, lit, moulded, NEON, north, OBSIDIAN, of, pane, PLUM, RUST, skin, slide, SOFT, south, STEEL, STONE, TEAL, under, west, type Hue, type Neon } from './kit/scenery.ts';
+import { beating, kanaRow, moved, PICTOGRAMS, traced, tubeOf, type Pictogram } from './kit/neon.ts';
 import { script } from './kit/signage.ts';
 
 type Build = (b: ModelBuilder) => void;
@@ -153,6 +155,29 @@ export const coolingTower: Build = (b) => {
 
 const SLABS: readonly Finish[] = [OBSIDIAN, BLUE, PLUM, DARK, STONE, RUST];
 
+const LETTER = { cell: 0.36, pitch: 2.3, count: 3 } as const;
+const SCREEN = { wide: 5.2, tall: 6.4, size: 4.4, weight: 5.4 } as const;
+const CAMPAIGNS: readonly (readonly [Pictogram, Pictogram])[] = [['bowl', 'cup'], ['eye', 'loops'], ['night', 'button'], ['cherries', 'pot']];
+
+function advert(b: ModelBuilder, seed: number, [x, y, z]: Point, neon: Neon): void {
+  if (seed % 2 === 0) {
+    const tall = LETTER.count * LETTER.pitch + 0.7;
+    slab(b, [x - 1.35, y - tall / 2, z], [x + 1.35, y + tall / 2, z + 0.5], 0, slabLook(DARK));
+    const face = south(x, y, z + 0.5);
+    for (let place = 0; place < LETTER.count; place++) kanaRow(b, slide(face, 0, ((LETTER.count - 1) / 2 - place) * LETTER.pitch), [seed + place * 3], LETTER.cell, tubeOf({ neon, beat: place === seed % 3 ? BEAT.faulty : BEAT.hum }), 0.03);
+    for (const side of BOTH) patch(b, face, [side * 1.24, 0], [0.09, tall - 0.2], tubeOf({ neon }), 0.03);
+    return;
+  }
+  slab(b, [x - SCREEN.wide / 2 - 0.2, y - SCREEN.tall / 2 - 0.2, z], [x + SCREEN.wide / 2 + 0.2, y + SCREEN.tall / 2 + 0.2, z + 0.4], 0, slabLook(DARK));
+  const screen = south(x, y, z + 0.4);
+  patch(b, screen, [0, 0], [SCREEN.wide, SCREEN.tall], tubeOf({ neon: 'night' }), 0.03);
+  CAMPAIGNS[(seed >> 1) % CAMPAIGNS.length]!.forEach((name, frame) => {
+    const art = moved(PICTOGRAMS[name], 0, 0.7, SCREEN.size).map((stroke) => ({ ...stroke, weight: stroke.weight * SCREEN.weight }));
+    traced(b, screen, beating(pose(frame as 0 | 1), ...art), 0.06);
+  });
+  kanaRow(b, slide(screen, 0, -SCREEN.tall / 2 + 0.95), [seed, seed + 2, seed + 5], 0.19, tubeOf({ neon }), 0.06);
+}
+
 export const arcology = (seed: number): Build => (b) => {
   const dice = diceOf(seed * 101 + 17);
   const neon = (['cyan', 'pink', 'amber', 'violet'] as const)[seed % 4]!;
@@ -165,6 +190,7 @@ export const arcology = (seed: number): Build => (b) => {
     const front = -5 + deep / 2;
     for (const side of BOTH) slab(b, [x + side * (wide / 2 - 1.9) - 0.35, foot, front], [x + side * (wide / 2 - 1.9) + 0.35, foot + tall + 0.9, front + 0.5], 0, slabLook(DARK));
     if (tier === seed % tiers) glint(b, south(x + (seed % 2 ? 1 : -1) * (wide / 2 - 1.9), foot + tall * 0.5, front + 0.5), [0, 0], [0.2, tall * 0.8], neon, 0.02);
+    if (tier === 0) advert(b, seed, [x + (seed % 2 ? 0.16 : -0.16) * wide, foot + tall * 0.54, front + 0.1], neon);
     for (let y = foot + 2.4; y < foot + tall - 1.2; y += 2.75) {
       if (dice(0, 1) < 0.34) continue;
       const [from, to] = [dice(-0.5, 0.1), dice(0.14, 0.5)].map((share) => x + share * (wide - 5.6)) as [number, number];
