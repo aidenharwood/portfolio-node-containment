@@ -449,6 +449,8 @@ To add a look:
 
 The HUD is plain DOM (`ui/dom.ts` → `h()`), with one class or factory per widget in `hud/`. `hud/interactionBubble.ts` is the cursor-following hover bubble: primary action, NPC title, objective tag, and left/right-click hints. `hud/speechLayer.ts` projects overhead chat into screen space.
 
+The HUD has four layouts, all in CSS. `styles/hud.css` is the desktop one, and `styles/mobile.css` changes it for phones in portrait, phones in landscape and tablets in portrait. A phone in landscape is often under 760px wide, so a rule for portrait phones must also ask for `(min-height: 521px)` or `(orientation: portrait)`. `gameScreen.ts` (`fitHudColumns`) measures what CSS cannot: it moves the vitals, objectives and activity bar between columns, and publishes `--objectives-room`, `--hud-chat-top`, `--dialogue-height` and `--side-panel-height`. `--side-width` is the width of the right-hand column, wider under a finger than under a mouse. Copy that names a gesture uses `primaryGesture()` and `secondaryGesture()` (`ui/viewport.ts`).
+
 ### Low-poly models and the content cache
 
 Every model, texture, skeleton and animation reaches the game in one file, the **content cache**. It follows the way classic MMO caches organise content (indexes of numbered groups, each with a checksum), but the format and everything in it are our own. There are no asset files in the repository: `packages/client/models` builds everything from code, and the cache is baked from it when the client is built or the dev server runs. It is never committed.
