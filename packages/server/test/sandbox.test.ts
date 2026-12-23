@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { describe, test } from 'node:test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, describe, test } from 'node:test';
 import {
   chebyshevDistance,
   clientMessageSchema,
@@ -17,14 +20,14 @@ import {
 import { WebSocket } from 'ws';
 import { AccountRepository } from '../src/auth/accountRepository.ts';
 import { AuthService } from '../src/auth/authService.ts';
-import { DeveloperAccess, developerFingerprint } from '../src/auth/developerAccess.ts';
-import { DEVELOPER_FINGERPRINTS } from '../src/auth/developers.ts';
+import { DeveloperAccess, listedUsernames } from '../src/auth/developerAccess.ts';
 import { LoginThrottle } from '../src/auth/loginThrottle.ts';
 import { SessionRepository } from '../src/auth/sessionRepository.ts';
 import { CharacterRepository } from '../src/characters/characterRepository.ts';
 import { CharacterService } from '../src/characters/characterService.ts';
 import { Gameplay } from '../src/gameplay/gameplay.ts';
 import { ClientSession } from '../src/net/clientSession.ts';
+import { loadServerConfig } from '../src/config.ts';
 import { MessageRouter } from '../src/net/messageRouter.ts';
 import { openDatabase } from '../src/persistence/database.ts';
 import { MarketRepository } from '../src/persistence/marketRepository.ts';
@@ -34,6 +37,10 @@ import { CONTENT } from './support/testHarness.ts';
 
 const PASSWORD = 'correct horse battery';
 const DEVELOPER = 'dev_one';
+const FOLDER = mkdtempSync(join(tmpdir(), 'containment-developers-'));
+after(() => rmSync(FOLDER, { recursive: true }));
+let lists = 0;
+
 const TIMING = { tickMs: 300, autosaveIntervalMs: 60_000, random: () => 0.99 };
 
 class Client {
@@ -69,16 +76,20 @@ class Client {
   }
 }
 
-async function createServer(withSandbox = true) {
+async function createServer() {
+  const developersPath = join(FOLDER, `developers-${lists++}.txt`);
+  const list = (text: string) => writeFileSync(developersPath, text);
+  list(DEVELOPER);
+  const developers = new DeveloperAccess(developersPath);
   const database = openDatabase(':memory:');
   const accounts = new AccountRepository(database);
   const sessions = new SessionRepository(database, 60_000);
-  await new AuthService(accounts, sessions, new LoginThrottle()).register(DEVELOPER, PASSWORD);
-  const auth = new AuthService(accounts, sessions, new LoginThrottle(), new DeveloperAccess([developerFingerprint(DEVELOPER)]));
+  const auth = new AuthService(accounts, sessions, new LoginThrottle());
+  await auth.register(DEVELOPER, PASSWORD);
   const characters = new CharacterService(new CharacterRepository(database, CONTENT), CONTENT, 4);
   const gameplay = new Gameplay(CONTENT, characters, { ...TIMING, market: new MarketRepository(database) });
   const sandbox = new Sandbox(CONTENT, TIMING);
-  const router = new MessageRouter(auth, characters, gameplay, withSandbox ? sandbox : null);
+  const router = new MessageRouter(auth, characters, gameplay, sandbox, developers);
   const deploy = async (client: Client, name: string): Promise<Client> => {
     await client.send({ type: 'character.create', draft: { ...createDefaultDraft(), name } });
     assert.ok(client.session.player);
@@ -96,7 +107,7 @@ async function createServer(withSandbox = true) {
   };
   const storedRecords = () => JSON.stringify(database.prepare('SELECT id, record FROM breakwater_characters ORDER BY id').all());
   const storedOrders = () => (database.prepare('SELECT COUNT(*) AS total FROM breakwater_orders').get() as { total: number }).total;
-  return { auth, characters, gameplay, sandbox, router, developer, regular, storedRecords, storedOrders };
+  return { auth, developers, list, characters, gameplay, sandbox, router, developer, regular, storedRecords, storedOrders };
 }
 
 function openTileNear(server: { sandbox: Sandbox }, player: Player): TilePoint {
@@ -147,24 +158,50 @@ describe('sandbox access', () => {
     assert.equal(client.last('sandbox.state'), undefined);
   });
 
-  test('nothing is offered when the server runs without a sandbox', async () => {
-    const server = await createServer(false);
-    const client = await server.developer();
+  test('the list is read again each time, so a developer can be added while the server runs', async () => {
+    const server = await createServer();
+    const client = await server.regular();
     await client.send({ type: 'sandbox.enter' });
-    assert.equal(client.last('auth.accepted')?.developer, undefined);
     assert.equal(client.session.inSandbox, false);
+    server.list(`${DEVELOPER}\nregular_one\n`);
+    const returning = new Client(server.router);
+    await returning.send({ type: 'auth.login', username: 'regular_one', password: PASSWORD });
+    assert.equal(returning.last('auth.accepted')?.developer, true);
+    await client.send({ type: 'sandbox.enter' });
+    assert.equal(client.session.inSandbox, true);
   });
 
-  test('nobody is a developer until a fingerprint is listed, and one matches a single username', () => {
-    const nobody = new DeveloperAccess();
-    assert.deepEqual([nobody.granted, nobody.allows(DEVELOPER), nobody.allows('')], [false, false, false]);
-    const access = new DeveloperAccess([developerFingerprint(DEVELOPER)]);
-    assert.deepEqual([access.granted, access.allows('Dev_One'), access.allows('dev_two')], [true, true, false]);
+  test('a developer taken off the list goes back to the live world on their next command, and can always leave', async () => {
+    const server = await createServer();
+    const client = await server.developer();
+    for (const message of [{ type: 'sandbox.setSkills', levels: { fortitude: 200 } }, { type: 'sandbox.leave' }] as const) {
+      server.list(DEVELOPER);
+      await client.send({ type: 'sandbox.enter' });
+      assert.equal(client.session.inSandbox, true);
+      server.list('');
+      await client.send(message);
+      assert.equal(client.session.inSandbox, false);
+      assert.equal(server.gameplay.isOnline(client.player.record.id), true);
+      assert.equal(levelForExperience(client.player.record.skills.fortitude), 1);
+    }
   });
 
-  test('the committed list holds distinct fingerprints and never a readable username', () => {
-    for (const entry of DEVELOPER_FINGERPRINTS) assert.match(entry, /^[0-9a-f]{64}$/, 'run npm run developer to make the entry');
-    assert.equal(new Set(DEVELOPER_FINGERPRINTS).size, DEVELOPER_FINGERPRINTS.length);
+  test('the file takes one username a line, or several, with notes', () => {
+    assert.deepEqual([...listedUsernames('# who may use the tools\r\nDev_One\r\n\r\n  two , three # on trial\n#four\n')], ['dev_one', 'two', 'three']);
+    assert.deepEqual([...listedUsernames('')], []);
+  });
+
+  test('nobody is a developer when the file is missing or cannot be read', (context) => {
+    const warned = context.mock.method(console, 'warn', () => undefined);
+    assert.equal(new DeveloperAccess(join(FOLDER, 'missing.txt')).allows(DEVELOPER), false);
+    assert.equal(warned.mock.callCount(), 0);
+    const unreadable = new DeveloperAccess(FOLDER);
+    assert.deepEqual([unreadable.allows(DEVELOPER), unreadable.allows(DEVELOPER)], [false, false]);
+    assert.equal(warned.mock.callCount(), 1);
+  });
+
+  test('the file sits beside the database', () => {
+    assert.equal(loadServerConfig({ DATABASE_PATH: '/data/containment.sqlite' }).developersPath, '/data/developers.txt');
   });
 });
 
@@ -387,7 +424,7 @@ describe('sandbox tools', () => {
     await client.send({ type: 'sandbox.leave' });
 
     const restarted = new Sandbox(CONTENT, TIMING);
-    const router = new MessageRouter(server.auth, server.characters, server.gameplay, restarted);
+    const router = new MessageRouter(server.auth, server.characters, server.gameplay, restarted, server.developers);
     const returning = new Client(router);
     await returning.send({ type: 'auth.login', username: DEVELOPER, password: PASSWORD });
     await returning.send({ type: 'character.select', characterId: client.player.record.id });

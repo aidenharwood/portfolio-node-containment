@@ -31,7 +31,7 @@
 | Add a client→server command        | `shared/src/protocol/clientMessages.ts` → `server/src/gameplay/gameplay.ts` |
 | Give a prop its own look | a `prop(…)` design in `client/models/props/`; `props.test.ts` checks its footing, size and triangle budget, and that a model made to hang on a wall does not stand in the open |
 | Change how something looks         | `client/models/*` for models, `client/src/render/world` for levels. Open `/cache.html` to see any model on its own |
-| Give somebody the developer tools  | `npm run developer -- <username>`, then `server/src/auth/developers.ts` |
+| Give somebody the developer tools  | `developers.txt` beside the database, see the [README](README.md#developer-sandbox) |
 | Change the developer tools         | `server/src/sandbox/*` for what they do, `client/src/dev/*` for the panel |
 | Change the HUD                     | `client/src/hud/*`, `client/src/styles/hud.css`     |
 

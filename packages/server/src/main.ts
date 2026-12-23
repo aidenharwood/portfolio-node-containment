@@ -3,7 +3,6 @@ import { findContentIssues, GAME_CONTENT } from '@containment/shared';
 import { AccountRepository } from './auth/accountRepository.ts';
 import { AuthService } from './auth/authService.ts';
 import { DeveloperAccess } from './auth/developerAccess.ts';
-import { DEVELOPER_FINGERPRINTS } from './auth/developers.ts';
 import { LoginThrottle } from './auth/loginThrottle.ts';
 import { SessionRepository } from './auth/sessionRepository.ts';
 import { CharacterRepository } from './characters/characterRepository.ts';
@@ -28,26 +27,26 @@ const config = loadServerConfig();
 const database = openDatabase(config.databasePath);
 
 const sessions = new SessionRepository(database, config.sessionLifetimeMs);
-const developers = new DeveloperAccess(DEVELOPER_FINGERPRINTS);
-const auth = new AuthService(new AccountRepository(database), sessions, new LoginThrottle(), developers);
+const auth = new AuthService(new AccountRepository(database), sessions, new LoginThrottle());
 const characters = new CharacterService(new CharacterRepository(database, GAME_CONTENT), GAME_CONTENT, config.maxCharactersPerAccount);
 const gameplay = new Gameplay(GAME_CONTENT, characters, {
   tickMs: config.tickMs,
   autosaveIntervalMs: config.autosaveIntervalMs,
   market: new MarketRepository(database),
 });
-const sandbox = developers.granted ? new Sandbox(GAME_CONTENT, { tickMs: config.tickMs, autosaveIntervalMs: config.autosaveIntervalMs }) : null;
+const sandbox = new Sandbox(GAME_CONTENT, { tickMs: config.tickMs, autosaveIntervalMs: config.autosaveIntervalMs });
 const httpServer = createServer(createStaticFileHandler(config.clientDistPath));
-attachWebSocketGateway(httpServer, new MessageRouter(auth, characters, gameplay, sandbox));
+attachWebSocketGateway(httpServer, new MessageRouter(auth, characters, gameplay, sandbox, new DeveloperAccess(config.developersPath)));
 
 const stopTicking = startTickTimer(config.tickMs, () => {
   gameplay.tick();
-  sandbox?.tick();
+  sandbox.tick();
 });
 sessions.purgeExpired();
 
 httpServer.listen(config.port, () => {
   console.log(`Containment Online server listening on http://localhost:${config.port} (tick ${config.tickMs}ms)`);
+  console.log(`Developer usernames are read from ${config.developersPath}`);
 });
 
 function shutdown(): void {

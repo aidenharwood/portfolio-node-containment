@@ -1,5 +1,6 @@
 import type { ClientMessage, ClientMessageOf, Result } from '@containment/shared';
 import type { AuthService, IssuedSession } from '../auth/authService.ts';
+import type { DeveloperAccess } from '../auth/developerAccess.ts';
 import type { CharacterService } from '../characters/characterService.ts';
 import type { Gameplay, GameplayMessage } from '../gameplay/gameplay.ts';
 import type { Sandbox, SandboxCommand } from '../sandbox/sandbox.ts';
@@ -56,18 +57,20 @@ export class MessageRouter {
   private readonly auth: AuthService;
   private readonly characters: CharacterService;
   private readonly gameplay: Gameplay;
-  private readonly sandbox: Sandbox | null;
+  private readonly sandbox: Sandbox;
+  private readonly developers: DeveloperAccess;
 
-  constructor(auth: AuthService, characters: CharacterService, gameplay: Gameplay, sandbox: Sandbox | null = null) {
+  constructor(auth: AuthService, characters: CharacterService, gameplay: Gameplay, sandbox: Sandbox, developers: DeveloperAccess) {
     this.auth = auth;
     this.characters = characters;
     this.gameplay = gameplay;
     this.sandbox = sandbox;
+    this.developers = developers;
   }
 
   async dispatch(session: ClientSession, message: ClientMessage): Promise<void> {
     if (isGameplayMessage(message)) {
-      if (session.player) (session.inSandbox && this.sandbox ? this.sandbox : this.gameplay).handle(session.player, message);
+      if (session.player) (session.inSandbox ? this.sandbox : this.gameplay).handle(session.player, message);
       return;
     }
     if (isSandboxMessage(message)) return this.handleSandbox(session, message);
@@ -97,7 +100,7 @@ export class MessageRouter {
 
   disconnect(session: ClientSession): void {
     if (session.player) {
-      if (session.inSandbox) this.sandbox?.leave(session.player);
+      if (session.inSandbox) this.sandbox.leave(session.player);
       else this.gameplay.leaveWorld(session.player);
     }
     session.player = null;
@@ -107,7 +110,15 @@ export class MessageRouter {
   private handleSandbox(session: ClientSession, message: SandboxMessage): void {
     const { sandbox } = this;
     const { account, player } = session;
-    if (!sandbox || !account || !player || !this.auth.isDeveloper(account.username)) return;
+    if (!account || !player) return;
+    if (message.type === 'sandbox.leave' || !this.developers.allows(account.username)) {
+      if (!session.inSandbox) return;
+      this.disconnect(session);
+      const record = this.characters.load(account.accountId, player.record.id);
+      if (!record) return this.sendRoster(session);
+      session.player = this.gameplay.enterWorld(record, session);
+      return;
+    }
     if (message.type === 'sandbox.enter') {
       if (session.inSandbox) return;
       this.disconnect(session);
@@ -118,13 +129,6 @@ export class MessageRouter {
       return;
     }
     if (!session.inSandbox) return;
-    if (message.type === 'sandbox.leave') {
-      this.disconnect(session);
-      const record = this.characters.load(account.accountId, player.record.id);
-      if (!record) return this.sendRoster(session);
-      session.player = this.gameplay.enterWorld(record, session);
-      return;
-    }
     if (message.type === 'sandbox.resetCharacter') {
       const record = this.characters.load(account.accountId, player.record.id);
       if (record) session.player = sandbox.resetCharacter(player, record);
@@ -148,7 +152,7 @@ export class MessageRouter {
     }
     session.account = result.value;
     const { token, username } = result.value;
-    session.send({ type: 'auth.accepted', token, username, ...(this.sandbox && this.auth.isDeveloper(username) ? { developer: true } : {}) });
+    session.send({ type: 'auth.accepted', token, username, ...(this.developers.allows(username) ? { developer: true } : {}) });
     this.sendRoster(session);
   }
 
@@ -171,7 +175,7 @@ export class MessageRouter {
 
   private deleteCharacter(session: ClientSession, message: ClientMessageOf<'character.delete'>): void {
     if (!session.account || session.player) return;
-    if (this.gameplay.isOnline(message.characterId) || this.sandbox?.gameplay.isOnline(message.characterId)) {
+    if (this.gameplay.isOnline(message.characterId) || this.sandbox.gameplay.isOnline(message.characterId)) {
       session.send({ type: 'character.rejected', errors: ['That operative is deployed right now. Leave the world with them first.'] });
       return;
     }
@@ -181,7 +185,7 @@ export class MessageRouter {
       return;
     }
     this.gameplay.forgetCharacter(message.characterId);
-    this.sandbox?.forgetCharacter(message.characterId);
+    this.sandbox.forgetCharacter(message.characterId);
     this.sendRoster(session);
   }
 
