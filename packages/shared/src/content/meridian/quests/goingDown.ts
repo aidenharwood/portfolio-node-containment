@@ -12,7 +12,7 @@ export const SHAFT_QUEST: QuestDefinition = {
   recommendedLevel: 14,
   offeredBy: 'keeper-odile',
   offerRequires: [ABOVE_THE_WELD],
-  summary: 'The old lift of Block 12 broke its weld and climbed out of its shaft to look for its thirteenth passenger. Odile wants it put back.',
+  summary: 'The old welded lift of Block 12 climbed out of its shaft to look for its thirteenth passenger. Odile wants it put back.',
   steps: [
     {
       id: 'ready',
