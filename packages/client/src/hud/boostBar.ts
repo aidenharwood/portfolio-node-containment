@@ -1,4 +1,4 @@
-import { boostGroups, formatBoostDuration, GAME_CONTENT, STAT_SHORT_NAMES, supersededStats, type BoostView } from '@containment/shared';
+import { formatBoostDuration, GAME_CONTENT, isOutdone, SKILL_INFO, type BoostView } from '@containment/shared';
 import { itemIconUrl } from '../render/items/itemSprites.ts';
 import type { WorldState } from '../state/worldState.ts';
 import { h } from '../ui/dom.ts';
@@ -61,16 +61,9 @@ export class BoostBar {
     for (const boost of this.boosts) {
       const chip = this.chips.get(boost.itemId) ?? this.createChip(boost);
       this.element.append(chip.element);
-      const superseded = supersededStats(this.boosts, boost.itemId);
-      const groups = boostGroups(boost.stats);
-      chip.stats.replaceChildren(
-        ...groups.map((group) => {
-          const outranked = group.stats.every((id) => superseded.has(id));
-          return h('span', { className: `boost-stat${outranked ? ' superseded' : ''}` }, `+${group.value} ${group.stats.map((id) => STAT_SHORT_NAMES[id]).join('/')}`);
-        }),
-      );
-      const allSuperseded = groups.length > 0 && groups.every((group) => group.stats.every((id) => superseded.has(id)));
-      chip.element.dataset.state = allSuperseded ? 'superseded' : 'active';
+      const outdone = isOutdone(this.boosts, boost.itemId);
+      chip.stats.replaceChildren(h('span', { className: `boost-stat${outdone ? ' superseded' : ''}` }, `+${boost.levels} ${SKILL_INFO[boost.skill].shortName}`));
+      chip.element.dataset.state = outdone ? 'superseded' : 'active';
     }
   }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { GAME_CONTENT, skillGuide, type ItemDefinition, type SkillId, type StatId } from '../src/index.ts';
+import { BOOSTED_SKILLS, GAME_CONTENT, skillGuide, type ItemDefinition, type SkillId } from '../src/index.ts';
 
 const BANDS: readonly (readonly [number, number])[] = [
   [1, 4],
@@ -19,15 +19,13 @@ const NEW_MATERIALS = ['copper-wire', 'brass-fittings', 'bearing-steel', 'hull-r
 
 const FITTINGS = ['copper-wire', 'induction-coil', 'servo', 'gyro-stabiliser', 'cell-mesh'];
 
-const OFFENCE_STATS: readonly StatId[] = ['power', 'accuracy', 'focus'];
-
 const recipeLevelOf = (itemId: string): number | undefined => [...GAME_CONTENT.recipes.values()].find((recipe) => recipe.output.itemId === itemId)?.level;
 
 const kits = [...GAME_CONTENT.items.values()].filter((item) => item.consumable?.kind === 'kit');
 
-const offenceTinctures = [...GAME_CONTENT.items.values()].filter(
-  (item): item is ItemDefinition => item.consumable?.kind === 'medicine' && OFFENCE_STATS.some((stat) => (item.consumable?.boost?.stats[stat] ?? 0) > 0),
-);
+const boosters = [...GAME_CONTENT.items.values()].filter((item) => item.consumable?.boost);
+
+const boostOf = (item: ItemDefinition): number => item.consumable?.boost?.levels ?? 0;
 
 describe('skill bands', () => {
   for (const skill of ['salvage', 'refining'] as const satisfies readonly SkillId[]) {
@@ -59,21 +57,31 @@ describe('skill bands', () => {
     }
   });
 
-  test('no kit boosts past the best offence tincture within five levels of it', () => {
-    assert.ok(offenceTinctures.length > 0);
-    for (const kit of kits) {
-      const kitLevel = recipeLevelOf(kit.id) ?? 0;
-      const ceiling = (stat: StatId): number =>
-        Math.max(0, ...offenceTinctures.filter((tincture) => (recipeLevelOf(tincture.id) ?? Infinity) <= kitLevel + 5).map((tincture) => tincture.consumable?.boost?.stats[stat] ?? 0));
-      for (const stat of OFFENCE_STATS) {
-        const boost = kit.consumable?.boost?.stats[stat] ?? 0;
-        assert.ok(boost <= ceiling(stat), `${kit.id} gives +${boost} ${stat}, above the +${ceiling(stat)} of tinctures up to level ${kitLevel + 5}`);
+  test('every fighting skill has a medicine and Fortitude has only medicine, since kits are for weapons', () => {
+    const skillsOf = (kind: 'kit' | 'medicine') => new Set(boosters.filter((item) => item.consumable?.kind === kind).map((item) => item.consumable!.boost!.skill));
+    assert.deepEqual([...skillsOf('medicine')].sort(), [...BOOSTED_SKILLS].sort());
+    assert.deepEqual([...skillsOf('kit')].sort(), BOOSTED_SKILLS.filter((skill) => skill !== 'fortitude').sort());
+  });
+
+  test('a medicine wears off sooner than a kit, so it is never weaker than the kit of its level', () => {
+    for (const medicine of boosters.filter((item) => item.consumable?.kind === 'medicine')) {
+      const { skill, durationTicks } = medicine.consumable!.boost!;
+      const level = recipeLevelOf(medicine.id) ?? 0;
+      for (const kit of kits.filter((item) => item.consumable?.boost?.skill === skill)) {
+        assert.ok(durationTicks < kit.consumable!.boost!.durationTicks, `${medicine.id} outlasts ${kit.id}`);
+        if ((recipeLevelOf(kit.id) ?? Infinity) <= level) assert.ok(boostOf(medicine) >= boostOf(kit), `${medicine.id} at ${level} is weaker than ${kit.id}`);
       }
     }
   });
 
+  test('a later medicine for a skill is always stronger than an earlier one', () => {
+    for (const skill of BOOSTED_SKILLS) {
+      const line = boosters.filter((item) => item.consumable?.kind === 'medicine' && item.consumable.boost?.skill === skill).sort((a, b) => (recipeLevelOf(a.id) ?? 0) - (recipeLevelOf(b.id) ?? 0));
+      line.slice(1).forEach((item, index) => assert.ok(boostOf(item) > boostOf(line[index]!), `${item.id} is no stronger than ${line[index]!.id}`));
+    }
+  });
+
   test('kit boosts strictly increase by tier and each tier has its own fitting', () => {
-    const boostOf = (item: ItemDefinition): number => Math.max(0, ...Object.values(item.consumable?.boost?.stats ?? {}).map((value) => value ?? 0));
     const fittingOf = (item: ItemDefinition): string => {
       const recipe = [...GAME_CONTENT.recipes.values()].find((candidate) => candidate.output.itemId === item.id);
       return recipe?.inputs.map((input) => input.itemId).find((itemId) => FITTINGS.includes(itemId)) ?? '';
@@ -89,9 +97,5 @@ describe('skill bands', () => {
       assert.ok(fittings.every((fitting) => fitting !== ''), `${line} kit missing a fitting`);
       assert.equal(new Set(fittings).size, 5, `${line} kits share a fitting`);
     }
-  });
-
-  test('every kit says it does not stack with tinctures', () => {
-    for (const kit of kits) assert.match(kit.examine, /does not stack with tinctures/, kit.id);
   });
 });

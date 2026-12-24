@@ -3,8 +3,8 @@ import type { WeaponKind } from '../../combat/weapons.ts';
 import type { CraftingStation, RecipeDefinition } from '../../crafting/recipes.ts';
 import type { ConsumableKind, GearForm, GearMotif, ItemDefinition, ItemIconShape, ItemRarity } from '../../gear/items.ts';
 import type { EquipmentSlot } from '../../gear/slots.ts';
-import type { StatBlock, StatId } from '../../gear/stats.ts';
-import { boostTicksForMinutes } from '../../character/boosts.ts';
+import type { StatBlock } from '../../gear/stats.ts';
+import { boostTicksForMinutes, type BoostedSkill } from '../../character/boosts.ts';
 import { experienceForLevel, roundExperience } from '../../character/skills.ts';
 import { gear } from '../gearItem.ts';
 
@@ -36,13 +36,13 @@ const consumable = (kind: ConsumableKind) => (id: string, name: string, examine:
 const food = consumable('food');
 const medicine = consumable('medicine');
 
-const boosted = (item: ItemDefinition, stats: StatBlock, minutes: number): ItemDefinition =>
-  item.consumable ? { ...item, consumable: { ...item.consumable, boost: { stats, durationTicks: boostTicksForMinutes(minutes) } } } : item;
+const boosted = (item: ItemDefinition, skill: BoostedSkill, levels: number, minutes: number): ItemDefinition =>
+  item.consumable ? { ...item, consumable: { ...item.consumable, boost: { skill, levels, durationTicks: boostTicksForMinutes(minutes) } } } : item;
 
 export const KIT_BOOST_MINUTES = 10;
 
-const kit = (id: string, name: string, examine: string, icon: ItemIconShape, colors: readonly [string, string], value: number, stats: StatBlock): ItemDefinition =>
-  boosted(consumable('kit')(id, name, examine, icon, colors, value, 0, 'Apply'), stats, KIT_BOOST_MINUTES);
+const kit = (id: string, name: string, examine: string, icon: ItemIconShape, colors: readonly [string, string], value: number, skill: BoostedSkill, levels: number): ItemDefinition =>
+  boosted(consumable('kit')(id, name, examine, icon, colors, value, 0, 'Apply'), skill, levels, KIT_BOOST_MINUTES);
 
 export const MATERIALS: readonly ItemDefinition[] = [
   material('hand-leaf-cutting', 'Hand-leaf Cutting', 'A cutting from a clinic plant that learned to grip. It holds on to the pot.', 'leaf', ['#7aa84a', '#b8683a'], 4),
@@ -90,20 +90,20 @@ export const MATERIALS: readonly ItemDefinition[] = [
 
 export const PROVISIONS: readonly ItemDefinition[] = [
   food('smoked-eel', 'Smoked Eel', 'Brined, smoked and chewy. Uma’s best seller.', 'eel', ['#6a4a2a', '#2a1a10'], 9, 8),
-  boosted(medicine('greens-poultice', 'Greens Poultice', 'Mashed greens bound with trace dust. It stings, then it helps.', 'gel', ['#7cf29a', '#1f5f35'], 10, 3, 'Apply'), { armor: 2, hazardShielding: 2 }, 3),
+  boosted(medicine('greens-poultice', 'Greens Poultice', 'Mashed greens bound with trace dust. It stings, then it helps.', 'gel', ['#7cf29a', '#1f5f35'], 10, 3, 'Apply'), 'fortitude', 2, 3),
   food('noodle-bowl', 'Bowl of Noodles', 'Broth, noodles and whatever came in on the last tram.', 'bowl', ['#e8c070', '#8a5a2a'], 15, 10),
   food('eel-pie', 'Eel Pie', 'A vat-yeast crust with a canal eel inside. A head pokes through the top. Tradition, apparently.', 'pie', ['#c8904a', '#4a3020'], 24, 16),
-  boosted(medicine('culture-salve', 'Culture Salve', 'A cool grey paste that knits skin while you watch.', 'tin', ['#d8d0b8', '#e8a21c'], 70, 8, 'Apply'), { armor: 8, deflection: 8 }, 4),
+  boosted(medicine('culture-salve', 'Culture Salve', 'A cool grey paste that knits skin while you watch.', 'tin', ['#d8d0b8', '#e8a21c'], 70, 8, 'Apply'), 'fortitude', 6, 4),
   food('culture-cutlet', 'Culture Cutlet', 'Lab culture, breaded and fried. Officially it is not food. Unofficially it is the Thursday special.', 'dish', ['#c8923c', '#8a9a7a'], 60, 22),
   food('tide-broth', 'Tide Broth', 'Eel and tide weed. It tastes of the sea and of something underneath the sea.', 'bowl', ['#2a4a3a', '#c79bff'], 70, 26, 'Drink'),
-  boosted(medicine('tide-tincture', 'Tide Tincture', 'Tide weed steeped over hull trace. It sloshes the wrong way in the bottle, and so do you, harder.', 'vial', ['#6a8a4a', '#c79bff'], 100, 12), { power: 5, accuracy: 5, focus: 5 }, 4),
+  boosted(medicine('tide-tincture', 'Tide Tincture', 'Tide weed steeped over hull trace. It sloshes the wrong way in the bottle, and so do you, harder.', 'vial', ['#6a8a4a', '#c79bff'], 100, 12), 'closeQuarters', 5, 4),
   food('moss-pasty', 'Red Moss Pasty', "Red moss baked into yesterday's loaf. It is warm in the middle. It is warm in the middle for a long time.", 'pie', ['#c8a060', '#8a2a22'], 90, 32),
   food('bloom-chowder', 'Bloom Chowder', 'Vault bloom and canal eel in a pale broth. The petals all face the spoon.', 'bowl', ['#c8d8e8', '#2a3a3a'], 150, 40, 'Drink'),
-  boosted(medicine('red-salve', 'Red Salve', 'An MCorp field salve, made from what grows by the beds. It works. Do not ask how.', 'tin', ['#d8322a', '#3a0a08'], 160, 13, 'Apply'), { power: 8, accuracy: 8, focus: 8 }, 4),
-  boosted(medicine('bloom-elixir', 'Bloom Distillate', 'Distilled vault bloom. You feel very well, and very watched.', 'vial', ['#c8d8e8', '#7fd8ff'], 260, 16), { armor: 16, deflection: 16, cognitiveWard: 16, hazardShielding: 6 }, 5),
-  boosted(medicine('grip-tincture', 'Grip Tincture', 'A tincture of hand-leaf. Your fingers close a moment before you tell them to.', 'vial', ['#b6ff4f', '#3a5a2a'], 26, 5), { power: 2, accuracy: 2, focus: 2 }, 3),
-  boosted(medicine('amber-tincture', 'Amber Tincture', 'Culture and amber residue, cooked clear. It is warm going down and it keeps you warm after. Do not ask what remembers.', 'vial', ['#e8a21c', '#3a2a10'], 60, 6), { power: 4, accuracy: 4, focus: 4 }, 4),
-  boosted(medicine('reed-tonic', 'Reed Tonic', 'Bitter green tonic with a bright sediment that never settles. Do not shake.', 'vial', ['#3fe0b0', '#1a4a3a'], 40, 5), { cognitiveWard: 5 }, 3),
+  boosted(medicine('red-salve', 'Red Salve', 'An MCorp field salve for marksmen, made from what grows by the beds. It works. Do not ask how.', 'tin', ['#d8322a', '#3a0a08'], 160, 13, 'Apply'), 'marksmanship', 8, 4),
+  boosted(medicine('bloom-elixir', 'Bloom Distillate', 'Distilled vault bloom. You feel very well, and very watched.', 'vial', ['#c8d8e8', '#7fd8ff'], 260, 16), 'fortitude', 12, 5),
+  boosted(medicine('grip-tincture', 'Grip Tincture', 'A tincture of hand-leaf. Your fingers close a moment before you tell them to.', 'vial', ['#b6ff4f', '#3a5a2a'], 26, 5), 'closeQuarters', 2, 3),
+  boosted(medicine('amber-tincture', 'Amber Tincture', 'Culture and amber residue, cooked clear. It is warm going down, and your hands go very still. Do not ask what remembers.', 'vial', ['#e8a21c', '#3a2a10'], 60, 6), 'marksmanship', 4, 4),
+  boosted(medicine('reed-tonic', 'Reed Tonic', 'Bitter green tonic with a bright sediment that never settles. Do not shake.', 'vial', ['#3fe0b0', '#1a4a3a'], 40, 5), 'psionics', 3, 3),
 ];
 
 export interface Material {
@@ -469,7 +469,7 @@ interface KitTier {
 interface KitLine {
   readonly key: string;
   readonly name: string;
-  readonly stat: StatId;
+  readonly skill: BoostedSkill;
   readonly icon: ItemIconShape;
   readonly colors: readonly [string, string];
   readonly examine: string;
@@ -485,15 +485,15 @@ export const KIT_TIERS: readonly KitTier[] = [
 ];
 
 const KIT_LINES: readonly KitLine[] = [
-  { key: 'overdrive', name: 'Overdrive', stat: 'power', icon: 'tin', colors: ['#8a7a6a', '#c8743a'], examine: 'A servo patch, a tub of actuator grease and a bypassed limiter. Whatever you hit next, you hit harder.', inputs: (tier) => ({ [tier.overdrive]: 1 }) },
-  { key: 'optics', name: 'Optics', stat: 'accuracy', icon: 'scanner', colors: ['#5f7f86', '#e8c070'], examine: 'A lens wipe, a boresight laser and a firmware patch for your sights. Everything lines up, for a while.', inputs: (tier) => ({ [tier.optics]: 1 }) },
-  { key: 'tuning', name: 'Tuning', stat: 'focus', icon: 'vial', colors: ['#3fe0b0', '#5a3a6a'], examine: 'A neural damper and a pinch of trace in a sealed ampoule. It hums the note your head was missing.', inputs: (tier) => ({ [tier.tuning]: 2 }) },
+  { key: 'overdrive', name: 'Overdrive', skill: 'closeQuarters', icon: 'tin', colors: ['#8a7a6a', '#c8743a'], examine: 'A servo patch, a tub of actuator grease and a bypassed limiter. Whatever you hit next, you hit harder.', inputs: (tier) => ({ [tier.overdrive]: 1 }) },
+  { key: 'optics', name: 'Optics', skill: 'marksmanship', icon: 'scanner', colors: ['#5f7f86', '#e8c070'], examine: 'A lens wipe, a boresight laser and a firmware patch for your sights. Everything lines up, for a while.', inputs: (tier) => ({ [tier.optics]: 1 }) },
+  { key: 'tuning', name: 'Tuning', skill: 'psionics', icon: 'vial', colors: ['#3fe0b0', '#5a3a6a'], examine: 'A neural damper and a pinch of trace in a sealed ampoule. It hums the note your head was missing.', inputs: (tier) => ({ [tier.tuning]: 2 }) },
 ];
 
 const kitId = (line: KitLine, tierIndex: number): string => `${line.key}-kit-${tierIndex + 1}`;
 
 export const FIELD_KITS: readonly ItemDefinition[] = KIT_LINES.flatMap((line) =>
-  KIT_TIERS.map((tier, index) => kit(kitId(line, index), `${line.name} Kit ${tier.numeral}`, `${line.examine} ${tier.note} It does not stack with tinctures.`, line.icon, line.colors, tier.value, { [line.stat]: tier.boost })),
+  KIT_TIERS.map((tier, index) => kit(kitId(line, index), `${line.name} Kit ${tier.numeral}`, `${line.examine} ${tier.note}`, line.icon, line.colors, tier.value, line.skill, tier.boost)),
 );
 
 const KIT_RECIPES: readonly RecipeDefinition[] = KIT_LINES.flatMap((line) =>

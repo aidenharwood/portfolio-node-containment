@@ -741,6 +741,7 @@
   color: var(--color-text-faint);
 }
 
+.skill-level.boosted,
 .loadout-stat-gear.boosted {
   color: var(--color-success);
 }
@@ -2358,6 +2359,10 @@
   font-size: var(--text-title);
   letter-spacing: 0.06em;
   margin-bottom: 4px;
+}
+
+.crafting-output .tooltip-meta {
+  margin-top: 6px;
 }
 
 .crafting-requirement {

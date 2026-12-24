@@ -160,6 +160,8 @@ describe('combat', () => {
     const harness = createHarness();
     const { player } = harness;
     const medgelSlot = player.record.inventory.findIndex((slot) => slot?.itemId === 'medgel');
+    player.boosts = [{ itemId: 'medgel', skill: 'fortitude', levels: 4, startedAtTick: 0, expiresAtTick: 100 }];
+    player.setIntegrity(player.maxIntegrity - 3);
     harness.send({ type: 'inventory.use', slotIndex: medgelSlot });
     assert.equal(player.integrity, player.maxIntegrity);
     assert.equal(countItem(player.record.inventory, 'medgel'), 2);
@@ -170,19 +172,24 @@ describe('combat', () => {
     const { player } = harness;
     harness.gameplay.tick();
     const baseDefence = harness.sink.last('player.state')?.self.profile.meleeDefence ?? 0;
+    const baseIntegrity = player.maxIntegrity;
     const slotIndex = player.record.inventory.findIndex((slot) => slot?.itemId === 'medgel');
     harness.send({ type: 'inventory.use', slotIndex });
     harness.gameplay.tick();
     const boosted = harness.sink.last('player.state')?.self;
-    assert.equal(boosted?.profile.meleeDefence, baseDefence + 4);
+    assert.equal(boosted?.profile.meleeDefence, baseDefence + 2);
+    assert.equal(boosted?.vitals.maxIntegrity, baseIntegrity + 16);
+    assert.ok(player.integrity > baseIntegrity, 'the heal can fill what the boost added');
     assert.deepEqual(boosted?.boosts.map((boost) => boost.itemId), ['medgel']);
     assert.ok((boosted?.boosts[0]?.remainingMs ?? 0) > 0);
-    assert.match(harness.sink.last('chat.message')?.text ?? '', /\+4 Armor/);
+    assert.match(harness.sink.last('chat.message')?.text ?? '', /\+4 Fortitude/);
 
     for (let tick = 0; tick < 10; tick++) harness.gameplay.tick();
     const faded = harness.sink.last('player.state')?.self;
     assert.equal(faded?.boosts.length, 0);
     assert.equal(faded?.profile.meleeDefence, baseDefence);
+    assert.deepEqual(player.vitals(), { integrity: baseIntegrity, maxIntegrity: baseIntegrity });
+    assert.deepEqual(harness.sink.last('player.vitals')?.vitals, player.vitals(), 'the bar comes back down with it');
     assert.equal(harness.sink.last('chat.message')?.text, 'The Medgel Ampoule wears off.');
   });
 

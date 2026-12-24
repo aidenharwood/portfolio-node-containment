@@ -24,7 +24,7 @@ const QUIET_LOOP = gear({
 const WAKE_STRIP: ItemDefinition = {
   id: 'wake-strip', name: 'Wake Strip', icon: 'sheet', iconColors: ['#85fcd2', '#9d60ff'], rarity: 'standard',
   category: 'consumable', maxStack: 1, value: 14, examine: 'A little dissolving film. The label guarantees one Tuesday per week.',
-  consumable: { kind: 'medicine', verb: 'Apply', heal: 4, boost: { stats: { cognitiveWard: 3 }, durationTicks: boostTicksForMinutes(3) } },
+  consumable: { kind: 'medicine', verb: 'Apply', heal: 4, boost: { skill: 'psionics', levels: 2, durationTicks: boostTicksForMinutes(3) } },
 };
 
 export const SPILL_ITEMS: readonly ItemDefinition[] = [STEADY_PIN, QUIET_LOOP, WAKE_STRIP];

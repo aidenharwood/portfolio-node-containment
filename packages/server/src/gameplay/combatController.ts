@@ -21,8 +21,7 @@ import {
   creatureDefence,
   defenceAgainst,
   scaledRespawnTicks,
-  boostStats,
-  deriveCombatProfile,
+  boostedLevels,
   shieldedHazardDamage,
   hasLineOfSight,
   isBodyWithinAttackRange,
@@ -181,7 +180,7 @@ export class CombatController implements EncounterHost {
       return;
     }
 
-    const attack = playerAttackProfile(player.record.skills, player.record.equipment, this.content.items, boostStats(player.boosts));
+    const attack = playerAttackProfile(player.record.skills, player.record.equipment, this.content.items, boostedLevels(player.boosts));
     if (isBodyWithinAttackRange(attack, { position: player.position, size: 1 }, creature, sightline) && !level.isSafe(player.position)) {
       player.path = [];
       player.lastChaseTarget = null;
@@ -358,12 +357,12 @@ export class CombatController implements EncounterHost {
   }
 
   scorch(creature: Creature, player: Player, damage: number, level: LevelInstance, tick: number): void {
-    const resistance = deriveCombatProfile(player.record.skills, player.combatStats(this.content.items)).hazardResistance;
+    const resistance = player.combatProfile(this.content.items).hazardResistance;
     this.landOnPlayer(creature, player, { hit: true, damage: shieldedHazardDamage(damage, resistance) }, creature.definition.attack.style, level, tick);
   }
 
   private resolveCreatureAttack(creature: Creature, player: Player, attack: AttackProfile, level: LevelInstance, tick: number, engage: boolean): void {
-    const profile = deriveCombatProfile(player.record.skills, player.combatStats(this.content.items));
+    const profile = player.combatProfile(this.content.items);
     const outcome = rollAttack(attack, defenceAgainst(profile, attack.style), this.random);
     if (engage) this.engageBoth(player, creature, tick);
     this.landOnPlayer(creature, player, outcome, attack.style, level, tick, attack.projectile);

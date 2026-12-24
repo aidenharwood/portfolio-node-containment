@@ -4,7 +4,7 @@ import {
   equipFromInventory,
   expireBoosts,
   formatBoostDuration,
-  isBoostRedundant,
+  isOutdone,
   equippedItemIds,
   recordDestroyed,
   swapSlots,
@@ -74,16 +74,15 @@ export class GearController {
     const inventory = [...player.record.inventory];
     inventory[slotIndex] = stack.quantity > 1 ? { itemId: stack.itemId, quantity: stack.quantity - 1 } : null;
     player.update({ inventory });
+    const { boost, heal } = item.consumable;
+    if (boost) player.boosts = applyBoost(player.boosts, item.id, boost, tick);
     const before = player.integrity;
-    player.setIntegrity(before + item.consumable.heal);
+    player.setIntegrity(before + heal);
     const restored = player.integrity - before;
     if (restored > 0) this.host.cue(player, 'heal');
-    const { boost } = item.consumable;
-    const redundant = boost !== undefined && isBoostRedundant(player.boosts, item.id, boost.stats);
-    if (boost) player.boosts = applyBoost(player.boosts, item.id, boost, tick);
     const verb = `You ${item.consumable.verb.toLowerCase()} the ${item.name}.`;
     const healed = restored > 0 ? ` +${restored} integrity.` : boost ? '' : ' You already feel fine.';
-    const boosted = boost ? ` ${describeBoost(boost.stats)} for ${formatBoostDuration(boost.durationTicks * this.tickMs)}.${redundant ? ' A stronger dose is already active.' : ''}` : '';
+    const boosted = boost ? ` ${describeBoost(boost)} for ${formatBoostDuration(boost.durationTicks * this.tickMs)}.${isOutdone(player.boosts, item.id) ? ' A stronger dose is already active.' : ''}` : '';
     player.send({ type: 'chat.message', channel: 'system', text: `${verb}${healed}${boosted}` });
     this.host.raiseQuestEvent(player, { type: 'usedItem', itemId: item.id });
     this.host.raiseQuestEvent(player, { type: 'loadoutChanged' });
@@ -95,6 +94,7 @@ export class GearController {
     const { active, expired } = expireBoosts(player.boosts, tick);
     if (expired.length === 0) return;
     player.boosts = active;
+    player.setIntegrity(player.integrity);
     player.markStateDirty();
     for (const boost of expired) {
       const name = this.content.items.get(boost.itemId)?.name ?? 'boost';

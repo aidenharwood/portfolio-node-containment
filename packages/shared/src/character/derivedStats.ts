@@ -1,4 +1,5 @@
 import type { StatId } from '../gear/stats.ts';
+import type { BoostedSkill, SkillBoosts } from './boosts.ts';
 import { levelForExperience, type SkillExperience } from './skills.ts';
 
 export const PROFILE_STAT_IDS = [
@@ -33,16 +34,16 @@ export const PROFILE_STAT_INFO: Readonly<Record<ProfileStatId, ProfileStatInfo>>
   hazardResistance: { name: 'Hazard Resistance', derivation: 'Half Fortitude level + Hazard Shielding.', gearStat: 'hazardShielding' },
 };
 
-export const maxIntegrityFor = (skills: SkillExperience): number => 20 + levelForExperience(skills.fortitude) * 4;
+export const maxIntegrityFor = (skills: SkillExperience, boosts: SkillBoosts = {}): number => 20 + (levelForExperience(skills.fortitude) + (boosts.fortitude ?? 0)) * 4;
 
-export function deriveCombatProfile(skills: SkillExperience, gear: Readonly<Record<StatId, number>>): CombatProfile {
-  const level = (experience: number) => levelForExperience(experience);
-  const guard = Math.floor(level(skills.fortitude) / 2);
+export function deriveCombatProfile(skills: SkillExperience, gear: Readonly<Record<StatId, number>>, boosts: SkillBoosts = {}): CombatProfile {
+  const level = (skill: BoostedSkill): number => levelForExperience(skills[skill]) + (boosts[skill] ?? 0);
+  const guard = Math.floor(level('fortitude') / 2);
   return {
-    integrity: maxIntegrityFor(skills),
-    meleeRating: level(skills.closeQuarters) + gear.power,
-    rangedRating: level(skills.marksmanship) + gear.accuracy,
-    psionicRating: level(skills.psionics) + gear.focus,
+    integrity: maxIntegrityFor(skills, boosts),
+    meleeRating: level('closeQuarters') + gear.power,
+    rangedRating: level('marksmanship') + gear.accuracy,
+    psionicRating: level('psionics') + gear.focus,
     meleeDefence: guard + gear.armor,
     rangedDefence: guard + gear.deflection,
     psionicDefence: guard + gear.cognitiveWard,

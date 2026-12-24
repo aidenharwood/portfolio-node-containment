@@ -74,6 +74,8 @@ function suits(recipe: RecipeDefinition, style: CombatStyle | null, catalog: Ite
   const item = catalog.get(recipe.output.itemId);
   const weapon = item?.equipment?.weapon;
   if (weapon) return WEAPON_KIND_INFO[weapon.kind].style === style;
+  const boost = item?.consumable?.boost;
+  if (boost) return boost.skill === COMBAT_STYLE_INFO[style].skill;
   return item ? gearLineOf(item) === COMBAT_STYLE_INFO[style].line : false;
 }
 

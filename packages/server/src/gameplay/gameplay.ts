@@ -544,8 +544,8 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     const recoveryName = this.content.districts.get(recoveryDistrictId)?.name ?? level.name;
     this.dialogues.close(player);
     this.world.transfer(player, recovery);
-    player.setIntegrity(player.maxIntegrity);
     player.boosts = [];
+    player.setIntegrity(player.maxIntegrity);
     player.markStateDirty();
     this.notify(player, 'warning', `You were incapacitated. Medical recovered you to the ${recoveryName}.`);
   }

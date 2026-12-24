@@ -24,7 +24,7 @@ import { itemIconUrl } from '../render/items/itemSprites.ts';
 import { patternsForYou, patternSections, type PatternSections } from '../state/patterns.ts';
 import type { WorldState } from '../state/worldState.ts';
 import { h, replaceChildren } from '../ui/dom.ts';
-import { attachItemTooltip } from '../ui/itemTooltip.ts';
+import { attachItemTooltip, consumableEffects } from '../ui/itemTooltip.ts';
 import { preserveScroll } from './quantityActions.ts';
 import { promptQuantity } from './quantityPrompt.ts';
 
@@ -38,8 +38,6 @@ interface CraftingFilter {
   later: boolean;
   query: string;
 }
-
-const SHORT_LIST = 12;
 
 const lineOf = (recipe: RecipeDefinition): GearMotif | null => {
   const item = GAME_CONTENT.items.get(recipe.output.itemId);
@@ -93,7 +91,7 @@ export class CraftingWindow {
     const query = filter.query.trim().toLowerCase();
     const named = (recipe: RecipeDefinition): boolean => (GAME_CONTENT.items.get(recipe.output.itemId)?.name ?? recipe.output.itemId).toLowerCase().includes(query);
     const sections = patternSections(all.filter((recipe) => (query ? named(recipe) : this.inTab(recipe, filter))), self, GAME_CONTENT.items, GAME_CONTENT.quests);
-    return query || filter.tab !== 'forYou' || all.length <= SHORT_LIST ? sections : patternsForYou(sections, self, GAME_CONTENT.items);
+    return query || filter.tab !== 'forYou' ? sections : patternsForYou(sections, self, GAME_CONTENT.items);
   }
 
   get isOpen(): boolean {
@@ -176,20 +174,20 @@ export class CraftingWindow {
     const more = (label: string, change: Partial<CraftingFilter>): HTMLElement =>
       h('li', {}, h('button', { className: 'button ghost small wide', type: 'button', onclick: () => this.setFilter(filter, change) }, label));
     const next = sections.next[0];
-    const brief = filter.tab === 'forYou' && filter.query.trim() === '' && total > SHORT_LIST;
+    const brief = filter.tab === 'forYou' && filter.query.trim() === '';
+    const shown = sections.wanted.length + sections.ready.length + sections.short.length + sections.next.length;
     return [
       ...section('For your quest', sections.wanted),
       ...section('Ready to make', sections.ready),
       ...section('Needs materials', sections.short),
       ...section(next ? `Next, at ${SKILL_INFO[next.skill].name} ${next.level}` : 'Next', sections.next),
       ...(showLater ? section('Later', sections.later) : []),
-      ...(brief ? [more(`See all ${total} patterns`, { tab: 'all' })] : []),
+      ...(brief && shown < total ? [more(`See all ${total} patterns`, { tab: 'all' })] : []),
       ...(!brief && !showLater && sections.later.length > 0 ? [more(`Show ${sections.later.length} for later levels`, { later: true })] : []),
     ];
   }
 
-  private renderFilters(all: readonly RecipeDefinition[], filter: CraftingFilter): HTMLElement | null {
-    if (all.length <= SHORT_LIST) return null;
+  private renderFilters(all: readonly RecipeDefinition[], filter: CraftingFilter): HTMLElement {
     const groups = RECIPE_GROUPS.filter((group) => all.some((recipe) => recipeGroupOf(recipe, GAME_CONTENT.items) === group));
     const tab = (id: PatternTab, label: string) =>
       h('button', {
@@ -254,6 +252,7 @@ export class CraftingWindow {
         h('div', {},
           h('h4', {}, recipe.output.count > 1 ? `${recipe.output.count} × ${item?.name}` : item?.name ?? recipe.output.itemId),
           h('p', { className: 'tab-hint' }, item?.examine ?? ''),
+          ...(item ? consumableEffects(item) : []),
           h('p', { className: `crafting-requirement${levelForExperience(self.skills[recipe.skill]) < recipe.level ? ' unmet' : ''}` },
             `Requires ${SKILL_INFO[recipe.skill].name} ${recipe.level} · +${recipe.experience} XP each`),
         ),

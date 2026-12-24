@@ -1,11 +1,12 @@
 import {
-  boostStats,
+  boostedLevels,
+  deriveCombatProfile,
   equipmentStats,
   equippedItemIds,
   FACING_STEP,
   storeBoosts,
-  sumStats,
   type ActiveBoost,
+  type CombatProfile,
   type ItemCatalog,
   type StatId,
   maxIntegrityFor,
@@ -135,8 +136,8 @@ export class Player {
     return equipmentStats(this.record.equipment, items);
   }
 
-  combatStats(items: ItemCatalog): Readonly<Record<StatId, number>> {
-    return sumStats([this.gearStats(items), boostStats(this.boosts)]);
+  combatProfile(items: ItemCatalog): CombatProfile {
+    return deriveCombatProfile(this.record.skills, this.gearStats(items), boostedLevels(this.boosts));
   }
 
   consumeStateDirty(): boolean {
@@ -146,7 +147,7 @@ export class Player {
   }
 
   get maxIntegrity(): number {
-    return maxIntegrityFor(this.record.skills);
+    return maxIntegrityFor(this.record.skills, boostedLevels(this.boosts));
   }
 
   get integrity(): number {
