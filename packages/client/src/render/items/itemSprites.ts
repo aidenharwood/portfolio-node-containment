@@ -1,6 +1,5 @@
 import type { ItemDefinition } from '@containment/shared';
 import {
-  ACESFilmicToneMapping,
   Box3,
   DirectionalLight,
   HemisphereLight,
@@ -10,16 +9,17 @@ import {
   type Object3D,
   OrthographicCamera,
   Scene,
-  SRGBColorSpace,
   Vector3,
-  WebGLRenderer,
 } from 'three';
 import type { ItemView } from '../../lowpoly/items.ts';
+import { createPreview } from '../gpu/backend.ts';
+import type { PreviewRenderer } from '../previewRenderer.ts';
 import { itemPicture } from './itemPicture.ts';
 
 const SPRITE_PIXELS = 128;
 const FRAME_PADDING = 1.06;
 const DISTANCE = 10;
+const EXPOSURE = 1.2;
 
 interface Angle {
   readonly from: Vector3;
@@ -40,7 +40,7 @@ const MATERIALS = {
 } as const;
 
 class ItemSpriteStudio {
-  private renderer: WebGLRenderer | null = null;
+  private preview: PreviewRenderer | null = null;
   private readonly scene = new Scene();
   private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0.01, DISTANCE * 2);
   private readonly lights = [new DirectionalLight(0xfff3e3, 3.2), new DirectionalLight(0x41ccff, 1.7)] as const;
@@ -60,12 +60,11 @@ class ItemSpriteStudio {
   }
 
   private photograph(object: Object3D, angle: Angle): string {
-    const renderer = this.ensureRenderer();
+    const preview = (this.preview ??= createPreview(EXPOSURE));
     this.scene.add(object);
     this.frame(object, angle);
-    renderer.clear();
-    renderer.render(this.scene, this.camera);
-    const url = renderer.domElement.toDataURL('image/png');
+    preview.draw(this.scene, this.camera, { width: SPRITE_PIXELS, height: SPRITE_PIXELS });
+    const url = preview.canvas.toDataURL('image/png');
     this.scene.remove(object);
     object.traverse((child) => {
       if (child instanceof Mesh) child.geometry.dispose();
@@ -100,21 +99,7 @@ class ItemSpriteStudio {
     this.camera.top = y + half;
     this.camera.bottom = y - half;
     this.camera.updateProjectionMatrix();
-  }
-
-  private ensureRenderer(): WebGLRenderer {
-    if (!this.renderer) {
-      this.renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-      this.renderer.setPixelRatio(1);
-      this.renderer.setSize(SPRITE_PIXELS, SPRITE_PIXELS, false);
-      this.renderer.outputColorSpace = SRGBColorSpace;
-      this.renderer.toneMapping = ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.2;
-      this.renderer.setClearColor(0x000000, 0);
-    }
-    return this.renderer;
-  }
-}
+  }}
 
 const studio = new ItemSpriteStudio();
 

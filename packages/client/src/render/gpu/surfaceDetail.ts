@@ -45,10 +45,10 @@ export function tintSurface(tint: Vec3 | Float): void {
   diffuseColor.assign(diffuseColor.mul(vec4(vec3(tint as Vec3), 1)));
 }
 
-const steepness = Fn(([tilted, flat]: [Vec3, Vec3]) => {
-  const level = tilted.dot(flat).max(1e-3).toVar();
+const steepness = Fn(([tilted, resting]: [Vec3, Vec3]) => {
+  const level = tilted.dot(resting).max(1e-3).toVar();
   return level.mul(level).oneMinus().max(0).sqrt().div(level).smoothstep(CAVITY.from, CAVITY.to);
-}, { tilted: 'vec3', flat: 'vec3', return: 'float' });
+}, { tilted: 'vec3', resting: 'vec3', return: 'float' });
 
 const relief = Fn(([across, up, normal, rise, facing]: [Vec3, Vec3, Vec3, Vec2, Float]) => {
   const alongY = up.cross(normal).toVar();
@@ -69,9 +69,9 @@ export function raiseTexture(state: SurfaceState, rise: Vec2): void {
   const across = dFdx(positionView).toVar();
   const up = dFdy(positionView).toVar();
   If(field.hd.greaterThan(0).and(rise.dot(rise).greaterThan(0)), () => {
-    const flat = state.normal.toVar();
-    state.normal.assign(relief(across, up, flat, rise.mul(RELIEF_DEPTH), faceDirection));
-    state.cavity.assign(steepness(state.normal, flat));
+    const resting = state.normal.toVar();
+    state.normal.assign(relief(across, up, resting, rise.mul(RELIEF_DEPTH), faceDirection));
+    state.cavity.assign(steepness(state.normal, resting));
     tintSurface(state.cavity.mul(CAVITY_SHADE).oneMinus());
   });
 }

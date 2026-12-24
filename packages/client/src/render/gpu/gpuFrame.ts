@@ -10,8 +10,6 @@ import { drawDescribedMaterials } from './materialLibrary.ts';
 import type { Float, Vec3, Vec4 } from './nodes.ts';
 import { createBrightPass, createHdNodes, finishedNode, gradedNode } from './screenNodes.ts';
 
-const LARGE_ENOUGH = 1;
-
 function screenMaterial(name: string, fragmentNode: Node): NodeMaterial {
   const material = new NodeMaterial();
   material.name = name;
@@ -155,7 +153,7 @@ export class GpuFrame implements FramePipeline {
   setSize(width: number, height: number, pixelRatio: number): void {
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(width, height, false);
-    const { width: across, height: down } = this.renderer.getDrawingBufferSize(new Vector2()).max(new Vector2(LARGE_ENOUGH, LARGE_ENOUGH));
+    const { width: across, height: down } = this.renderer.getDrawingBufferSize(new Vector2()).max(new Vector2(1, 1));
     this.sceneTarget.setSize(across, down);
     this.graded.setSize(across, down);
     this.hdStage?.setSize(across, down);

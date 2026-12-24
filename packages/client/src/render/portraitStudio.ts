@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, DirectionalLight, Group, HemisphereLight, PerspectiveCamera, PointLight, Scene, SRGBColorSpace, WebGLRenderer } from 'three';
+import { DirectionalLight, Group, HemisphereLight, PerspectiveCamera, PointLight, Scene } from 'three';
 import { FIXED_COLOUR, GEAR_COLOUR } from '../lowpoly/gearColours.ts';
 import type { CharacterAppearance, ItemId } from '@containment/shared';
 import { CharacterRig } from './actors/characterRig.ts';
@@ -6,8 +6,9 @@ import { library } from '../cache/library.ts';
 import { colourOf } from '../lowpoly/colour.ts';
 import { recolour } from '../lowpoly/model.ts';
 import { PIECE } from '../lowpoly/wallSet.ts';
-import { programsLinked } from './linking.ts';
+import { createPreview } from './gpu/backend.ts';
 import { plainModel } from './plainModel.ts';
+import type { PreviewRenderer } from './previewRenderer.ts';
 
 export interface PortraitSubject {
   readonly canvas: HTMLCanvasElement;
@@ -25,9 +26,10 @@ export interface HeadShot {
 
 const HEAD_SHOT = { aim: 0.895, rise: 0.02, distance: 0.47, yaw: 0.42 } as const;
 const HEAD_SHOTS_PER_FRAME = 2;
+const EXPOSURE = 1.2;
 
 class PortraitStudio {
-  private renderer: WebGLRenderer | null = null;
+  private preview: PreviewRenderer | null = null;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(28, 1, 0.1, 50);
   private readonly stage = new Group();
@@ -69,15 +71,8 @@ class PortraitStudio {
     if (this.frame === 0) this.frame = requestAnimationFrame(this.tick);
   }
 
-  private ensureRenderer(): WebGLRenderer {
-    if (!this.renderer) {
-      this.renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
-      this.renderer.outputColorSpace = SRGBColorSpace;
-      this.renderer.toneMapping = ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.2;
-      this.renderer.setClearColor(0x000000, 0);
-    }
-    return this.renderer;
+  private ensurePreview(): PreviewRenderer {
+    return (this.preview ??= createPreview(EXPOSURE));
   }
 
   private readonly tick = (now: number): void => {
@@ -117,37 +112,28 @@ class PortraitStudio {
   }
 
   private linkFor({ appearance, gear }: HeadShot): boolean {
-    const renderer = this.ensureRenderer();
+    const preview = this.ensurePreview();
     if (!this.sitter) {
       this.sitter = new CharacterRig(appearance, gear);
       this.stage.add(this.sitter.root);
-      renderer.compile(this.scene, this.camera);
+      preview.warm(this.scene, this.camera);
       this.stage.remove(this.sitter.root);
     }
-    return programsLinked(renderer);
+    return preview.ready;
   }
 
   private photograph(canvas: HTMLCanvasElement, rig: CharacterRig, yaw: number): void {
     const context = canvas.getContext('2d');
     if (!context) return;
-    const renderer = this.ensureRenderer();
-    const sheet = renderer.domElement;
-    if (sheet.width < canvas.width || sheet.height < canvas.height) {
-      renderer.setPixelRatio(1);
-      renderer.setSize(Math.max(sheet.width, canvas.width), Math.max(sheet.height, canvas.height), false);
-    }
+    const preview = this.ensurePreview();
     this.stage.add(rig.root);
     rig.root.rotation.y = yaw;
     this.camera.aspect = canvas.width / canvas.height;
     this.camera.updateProjectionMatrix();
-    renderer.setViewport(0, sheet.height - canvas.height, canvas.width, canvas.height);
-    renderer.setScissor(0, sheet.height - canvas.height, canvas.width, canvas.height);
-    renderer.setScissorTest(true);
-    renderer.clear();
-    renderer.render(this.scene, this.camera);
+    preview.draw(this.scene, this.camera, canvas);
     this.stage.remove(rig.root);
     context.clearRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(sheet, 0, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+    context.drawImage(preview.canvas, 0, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
   }
 }
 

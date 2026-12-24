@@ -1,7 +1,7 @@
 import type { Material, Matrix3, PointsMaterial } from 'three';
 import { NodeMaterial } from 'three/webgpu';
 import {
-  atan, attribute, cameraProjectionMatrix, cameraViewMatrix, cross, Discard, exp, float, Fn, If, instanceIndex, materialColor, materialReference, mix, modelViewMatrix, modelWorldMatrix, normalLocal, positionGeometry, positionLocal, select, transformNormalToView, vec2, vec3, vec4,
+  atan, attribute, cameraProjectionMatrix, cameraViewMatrix, cross, Discard, exp, float, Fn, If, instanceIndex, materialReference, mix, modelViewMatrix, modelWorldMatrix, normalLocal, positionGeometry, positionLocal, select, transformNormalToView, vec2, vec3, vec4,
 } from 'three/tsl';
 import { FLOOR_FADE, SMOKE_CATCH, SPRITE_SHAPE } from '../effects/spriteBatch.ts';
 import { ACES_SCALE, DISPLAY_CEILING, INPUT_INVERSE, OUTPUT_INVERSE } from '../sky/toneCurve.ts';
@@ -257,7 +257,7 @@ export function moteMaterial(material: Material): NodeMaterial {
   node.fog = (material as PointsMaterial).fog;
   node.vertexNode = cameraProjectionMatrix.mul(centre.add(vec4(corner.mul(reach), 0, 0)));
   const picture = materialReference('map', 'texture') as unknown as { sample(at: Vec2): Vec4 };
-  const tint = materialColor as unknown as Vec3;
+  const tint = materialReference('color', 'color') as unknown as Vec3;
   node.colorNode = vec4(tint.mul(spread<Vec3>(attribute<'vec3'>('moteColor', 'vec3'))), 1).mul(picture.sample(spread<Vec2>(corner.add(0.5))));
   node.vertexColors = false;
   return alwaysFresh(node);

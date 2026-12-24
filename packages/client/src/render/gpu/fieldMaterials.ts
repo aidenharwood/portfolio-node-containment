@@ -21,6 +21,8 @@ import { each, type Float, type Vec2, type Vec3, type Vec4 } from './nodes.ts';
 import { beginSurface, createSurfaceState, detailSurface, raiseTexture, type SurfaceState } from './surfaceDetail.ts';
 import { flatToView, rainSlope, waterWaves } from './water.ts';
 
+const hasAir = (builder: NodeBuilder): boolean => (builder as unknown as { readonly fogNode: Node | null }).fogNode !== null;
+
 const viewDepth = (): Float => positionView.z.negate();
 
 function throughMist(shown: Vec4, scatter: Vec3): Float {
@@ -92,9 +94,10 @@ class FieldNodeMaterial extends NodeMaterial {
     return new GroundLighting(this.field.state, this.field.spec.actorFill);
   }
 
-  override setupOutput(_builder: NodeBuilder, outputNode: Node): Node {
+  override setupOutput(builder: NodeBuilder, outputNode: Node): Node {
     const { spec, state } = this.field;
     const shown = vec4(outputNode as Vec4).toVar();
+    if (!hasAir(builder)) return healed(shown);
     const mist = throughMist(shown, state.scatter);
     shown.assign(vec4(throughAir(shown.rgb, viewDepth(), 1), shown.a));
     if (!this.transparent) {
@@ -307,9 +310,9 @@ class GlowNodeMaterial extends NodeMaterial {
     diffuseColor.assign(vec4(gained.mul(neonHere(builder)), diffuseColor.a));
   }
 
-  override setupOutput(_builder: NodeBuilder, outputNode: Node): Node {
+  override setupOutput(builder: NodeBuilder, outputNode: Node): Node {
     const shown = vec4(outputNode as Vec4);
-    return vec4(throughAir(shown.rgb, viewDepth(), GLOW_SHARE), shown.a);
+    return hasAir(builder) ? vec4(throughAir(shown.rgb, viewDepth(), GLOW_SHARE), shown.a) : shown;
   }
 }
 

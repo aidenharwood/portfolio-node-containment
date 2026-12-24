@@ -1,4 +1,6 @@
-import { ACESFilmicToneMapping, Box3, DirectionalLight, HemisphereLight, Mesh, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer, type Object3D } from 'three';
+import { Box3, DirectionalLight, HemisphereLight, Mesh, PerspectiveCamera, Scene, Vector3, type Object3D } from 'three';
+import { createPreview } from '../render/gpu/backend.ts';
+import type { PreviewRenderer } from '../render/previewRenderer.ts';
 import type { PaletteEntry } from './editController.ts';
 import { modelOf } from './itemModels.ts';
 
@@ -8,7 +10,7 @@ const VIEW_DIRECTION = new Vector3(1, 0.85, 1.25).normalize();
 type Ready = (url: string | null) => void;
 
 class ThumbnailStudio {
-  private renderer: WebGLRenderer | null = null;
+  private preview: PreviewRenderer | null = null;
   private failed = false;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(30, 1, 0.01, 200);
@@ -60,26 +62,20 @@ class ThumbnailStudio {
     }, 16);
   }
 
-  private rendererNow(): WebGLRenderer | null {
-    if (this.renderer || this.failed) return this.renderer;
+  private previewNow(): PreviewRenderer | null {
+    if (this.preview || this.failed) return this.preview;
     try {
-      const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-      renderer.setPixelRatio(1);
-      renderer.setSize(SIZE, SIZE, false);
-      renderer.outputColorSpace = SRGBColorSpace;
-      renderer.toneMapping = ACESFilmicToneMapping;
-      renderer.setClearColor(0x000000, 0);
-      this.renderer = renderer;
+      this.preview = createPreview(1);
     } catch {
       this.failed = true;
     }
-    return this.renderer;
+    return this.preview;
   }
 
   private draw(entry: PaletteEntry): string | null {
     const model = modelOf(entry);
-    const renderer = model ? this.rendererNow() : null;
-    if (!model || !renderer) return null;
+    const preview = model ? this.previewNow() : null;
+    if (!model || !preview) return null;
     this.scene.add(model);
     model.updateMatrixWorld(true);
     const box = new Box3().setFromObject(model);
@@ -95,8 +91,8 @@ class ThumbnailStudio {
     this.camera.far = distance * 4;
     this.camera.lookAt(centre);
     this.camera.updateProjectionMatrix();
-    renderer.render(this.scene, this.camera);
-    const url = renderer.domElement.toDataURL('image/png');
+    preview.draw(this.scene, this.camera, { width: SIZE, height: SIZE });
+    const url = preview.canvas.toDataURL('image/png');
     this.release(entry, model);
     return url;
   }
