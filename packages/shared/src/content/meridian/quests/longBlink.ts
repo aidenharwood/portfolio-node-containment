@@ -11,7 +11,7 @@ export const BLINK_QUEST: QuestDefinition = {
   summary:'MCorp buys eight hours of sleep for a week’s rent. Nell sold hers on Monday. It’s been Monday ever since.',
   steps:[
     {id:'check-in',journal:'Go into the C4 Sleep Clinic, take the lift down and read the register in Admissions.',
-      fieldNote:'The clinic is at the west end of Floodline’s north bridge. The emergency lift stays open.',
+      fieldNote:'The clinic is in the Spill, west of Exchange Square. Cross the north footbridge and look for the watching eye on the roof. The emergency lift stays open.',
       objectives:[{type:'interactWith',objectId:'c4-register',label:'Find Nell’s last waking memory'}]},
     {id:'circuit',journal:'Carry Nell’s memory through Pulse (west), Voice (north), then Sight (east).',
       fieldNote:'Each blackout follows you after 45 seconds. Touch the next numbered relay before then. Leaving or losing the signal means starting at Pulse again.',

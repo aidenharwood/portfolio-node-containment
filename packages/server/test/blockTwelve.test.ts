@@ -163,10 +163,11 @@ test('a recruit follows the thirteenth lease from the rats on Level 4 to the ren
   assert.match(talk('dr-nia'), /two this morning/);
 });
 
-test('Odile sends nobody after the Knocker before combat level 12, and its defeat gives Unit 13 its bed and its lift', () => {
+test('Odile has a tenant reach combat level 12 before the Knocker, and its defeat gives Unit 13 its bed and its lift', () => {
   const early = visitor({ level: 6, finished: [UNIT_THIRTEEN, 'above-the-weld'] });
-  assert.match(early.talk('keeper-odile', 'I’ll put it back'), /Toughen up/);
-  assert.equal(early.quest('going-down'), undefined);
+  assert.match(early.talk('keeper-odile', 'I’ll put it back'), /before it learns the stairs/);
+  assert.equal(early.quest('going-down'), 'ready');
+  assert.match(early.talk('keeper-odile'), /Toughen up/);
   early.talk('keeper-odile', 'Send me up');
   early.h.ticksUntil(() => early.player.levelId === 'floodline-5');
   assert.equal(early.area(), 'Unit 13');

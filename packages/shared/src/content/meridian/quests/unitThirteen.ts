@@ -46,6 +46,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
         { type: 'interactWith', objectId: 'w1-locker', label: 'Open a locker' },
         { type: 'interactWith', objectId: 'exchange-desk', label: 'Look over the exchange' },
       ],
+      onComplete: [{ type: 'notify', text: 'No scanner has seen you yet. The locker opened to your hand anyway, and the exchange already had you down as Unit 13.' }],
     },
     {
       id: 'landing',

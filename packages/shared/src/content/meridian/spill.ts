@@ -70,7 +70,7 @@ const hatch = (id: string, name: string, position: typeof CLINIC_DOOR): WorldObj
       {
         verb: `Ride to ${name}`,
         conditions: [completed(LONG_BLINK)],
-        failureText: 'Nell can release the lift after The Long Blink.',
+        failureText: 'Locked. The panel reads BED 08 OCCUPIED. That is Nell’s bed, and she is standing outside the clinic.',
         effects: [{ type: 'teleport', districtId: SPILL, position }],
       },
     ],
@@ -84,7 +84,7 @@ const SLEEP_CLINIC: readonly WorldObjectDefinition[] = [
       {
         verb: 'Descend into C4',
         conditions: [completed(UNIT_THIRTEEN)],
-        failureText: 'MCorp requires W1 clearance. Finish Unit Thirteen, then talk to Nell outside.',
+        failureText: 'MCorp requires W1 clearance. Dr Nia signs it once the Works are sealed. Then talk to Nell outside.',
         effects: [{ type: 'teleport', districtId: CLINIC, position: ADMISSIONS }],
       },
     ],

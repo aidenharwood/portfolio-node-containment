@@ -35,7 +35,7 @@ const from = (left: number, stops: readonly NpcStop[]): NpcDefinition['route'] =
 
 const RESIDENTS: readonly Resident[] = [
   { id: 'keeper-odile', name: 'Odile', title: 'Block 12 caretaker', uniform: 'civic', look: ['female', '#7a4a30', 'bun', '#d8d2c6'],
-    examine: 'Twelve keys on her belt, and one empty hook she keeps polished.', says: 'Lobby, laundry, three floors of flats. The lift stops at four because MCorp welded it there. The stairs don’t stop at all. I stopped going up when somebody started coming down.' },
+    examine: 'Twelve keys on her belt, and one empty hook she keeps polished.', says: 'Lobby, laundry, three floors of flats. MCorp welded the old lift shut and hung a new one under the weld, so this one stops at four. The stairs don’t stop at all. I stopped going up when somebody started coming down.' },
   { id: 'grower-tam', name: 'Tam', title: 'Unit 2, roof gardener', uniform: 'market', look: ['male', '#c98f66', 'swept', '#2f5a3a'],
     examine: 'Soil under every nail. The nearest soil is nine stops away.', says: 'I had trays up on the roof. Good light, clean rain. Then things started nesting between me and them. If you go up, tell the greens I’m sorry.' },
   { id: 'cook-ren', name: 'Ren', title: 'Unit 7, noodles by the door', uniform: 'market', look: ['female', '#e2b48e', 'braids', '#2b1a24'],
@@ -128,7 +128,7 @@ const RESIDENTS: readonly Resident[] = [
   { id: 'aunt-viv', name: 'Auntie Viv', title: 'Bed broker', uniform: 'civic', look: ['female', '#915c43', 'bun', '#d0c6af'],
     examine: 'Twenty keys. They all have the same number.', says: 'Pillow Court rule one. Turn the pillow over when you leave. Rule two. If someone turns it back, get out and tell Nell at C4.' },
   { id: 'alarm-kez', name: 'Kez', title: 'Knocker-up', uniform: 'courier', look: ['male', '#dea67f', 'mohawk', '#ef7f22'],
-    examine: 'Carries a very long pole and a bag of peas.', says: 'I wake people for the early tram. Pea against the window. Two if you’re deaf. Since the clinic went dark I’ve been through three kilos.' },
+    examine: 'Carries a very long pole and a bag of peas.', says: 'I wake people for the early tram. Pea against the window. Two if you’re deaf. There’s one window at the clinic I’ve been through three kilos on. She still says it’s Monday.' },
   { id: 'sleeper-nell', name: 'Nell', title: 'Night tenant', uniform: 'street', look: ['female', '#ac7445', 'crop', '#a861ed', { augment: 'neuralPort' }],
     examine: 'Her bedding is neatly rolled under one arm.', says: 'I sold C4 eight hours of sleep. I keep waking up halfway through yesterday.' },
   { id: 'washer-mina', name: 'Mina', title: 'Rinse Row laundry', uniform: 'market', look: ['female', '#8a5537', 'bun', '#ff398d', { augment: 'ocularImplant' }],

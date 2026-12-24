@@ -1,6 +1,6 @@
 # Questline and theme audit, 2026-12-23
 
-Scope: all 6 quests (49 steps), compared with the world they are set in: 68 placed people, 29 creatures, 68 contracts, the signs and objects, every district and storey, `NEW_MERIDIAN.md` and `WORLD_DESIGN.md`. Counts and positions come from scripts run against `GAME_CONTENT`. Nothing was played live, and no game content was changed.
+Scope: all 6 quests (49 steps), compared with the world they are set in: 68 placed people, 29 creatures, 68 contracts, the signs and objects, every district and storey, `NEW_MERIDIAN.md` and `WORLD_DESIGN.md`. Counts and positions come from scripts run against `GAME_CONTENT`. Nothing was played live. The contradictions have since been fixed; the story findings (F1 to F7) are open.
 
 `2026-11-23-quests-audit.md` describes the retired world. None of it applies to New Meridian.
 
@@ -11,7 +11,7 @@ Scope: all 6 quests (49 steps), compared with the world they are set in: 68 plac
 1. It asks who the thirteenth tenant is, and never says. It ends at level 14, while its named villain waits at level 50 with no quest.
 2. The city holds at least nine clues about your double that no quest picks up.
 3. After Unit Thirteen the main line drops containment, which is what the game is about.
-4. A few lines contradict the map or each other. Most came from the city growing after the quests were written: Central was added on 23 December, the main sequels on the 22nd.
+4. Ten lines contradicted the map or each other, some because Central was built after the quests. These are now fixed.
 
 ## The questline
 
@@ -49,7 +49,7 @@ What works, and should be the model for new quests:
 
 *Above the Weld* names the Landlord as guarantor and puts him at the top of the relay. No quest goes there. The only thing that does is a weekly contract, Rent Strike. After *Going Down* the tracker has no main quest to suggest.
 
-There is a hole in the middle too. Quest rewards alone bring you to combat level 3 by the end of *Above the Weld*, side quests included, and *Going Down* opens at 12. The rest has to come from fighting, with nothing in the main story to carry it.
+There is a hole in the middle too. Quest rewards alone bring you to combat level 3 by the end of *Above the Weld*, side quests included, and *Going Down* asks for 12. The rest has to come from fighting, with nothing in the main story to carry it.
 
 ### F2. The city knows more than the quests do
 
@@ -94,31 +94,32 @@ Steps 8–17 of *Unit Thirteen* (kit to contracts) teach equipment, gathering, c
 
 The storeys have 79 named areas, 38 of them hostile. Quests visit 4, all in Block 12 and the relay. The Spill has one quest. Contracts cover every creature upstairs, so there is something to do, but no story.
 
-## Findings: contradictions
+## Contradictions, fixed
 
-| # | What is wrong | Where | Suggested fix |
-| - | - | - | - |
-| C1 | *The Long Blink* says the clinic is "at the west end of Floodline's north bridge". It is in the Spill, and Floodline's north bridge now leads to Central | `quests/longBlink.ts:14` | "In the Spill, across Central. Take the north bridge west from Station Walk" |
-| C2 | Block 12 has one lift shaft and two lifts. You ride the lobby lift to Level 4 while the same lift is loose on the roof with "no car behind" its doors | `objects.ts:98`, `upperFloors.ts:124`, `people.ts:38` | Have Odile say MCorp hung a new car below the weld, and call the Knocker the old one |
-| C3 | Mina says nobody can serve you until a scanner says you exist. Three steps later you open a locker and use the exchange, still unscanned | `quests/unitThirteen.ts:237` and `:42` | Keep it and make it a clue: the locker already knows your hand |
-| C4 | Tove says nobody has come back from complaining on six. Nia says nobody has ever gone up to complain | `people.ts:44`, `quests/aboveTheWeld.ts` (report) | Nia: "Nobody who went up to complain has come down" |
-| C5 | Kez says the clinic "went dark". Its reception is open and buying sleep | `people.ts:131` | "Since Bed 08 stopped waking up" |
-| C6 | Nia and Odile date your double to the night you arrived. Ren says last month and Jo last week, and the rent goes back a year | `quests/unitThirteen.ts`, `quests/goingDown.ts`, `people.ts` | Decide on one: the lease ran for a year, somebody moved in last month, the light came on that night |
-| C7 | Two locked lifts name quests by title ("Finish Unit Thirteen", "after The Long Blink") | `spill.ts:73`, `:87` | Say what must happen in the world |
-| C8 | Pax, the crane driver, is written but never placed. The Quayside Level 2 plan has no `@` for them to stand on | `scripts/meridian/eastBank.ts:341` | Add the `@` and regenerate |
-| C9 | *Going Down* is gated by combat level on the offer. `CONTRIBUTING.md` asks for a `reach` objective on the first step. The tracker sends you to Odile, who turns you away until level 12 | `quests/goingDown.ts:49` | Move the gate into a first step |
-| C10 | The plan puts the MCorp registry in Crown Heights, but it is built in Central. The README's story section leaves out both main sequels | `NEW_MERIDIAN.md:150`, `README.md:74` | Update both |
+All ten were corrected after the audit.
 
-Every other direction in the quest journals was checked against the map and is right.
+| # | What was wrong | Now |
+| - | - | - |
+| C1 | *The Long Blink* put the clinic "at the west end of Floodline's north bridge". That bridge has led to Central since Central was built | The hint sends you to the Spill, over the north footbridge from Exchange Square, to the eye on the roof |
+| C2 | Block 12 had one shaft and two lifts. You rode the lobby lift while the same lift was loose on the roof | MCorp welded the old car shut and hung a new one under it. The Knocker is the old one, everywhere it is mentioned |
+| C3 | Mina says nobody can serve you until a scanner says you exist. Three steps later you used a locker and the exchange, unscanned | It is a clue. The locker opens to your hand, and the exchange already has you down as Unit 13 |
+| C4 | Tove says nobody has come back from complaining on six. Nia said nobody had ever gone up | Nia says people go up, and she has yet to hear how it went |
+| C5 | Kez said the clinic "went dark", but its reception is open and buying sleep | Kez has spent three kilos of peas on one window, and she still says it's Monday |
+| C6 | Odile dated your double to the night you arrived. Ren and Ivo said this past month | One timeline: the lease was signed a year ago, somebody took the key and moved in a month ago, footprints reached the square last week, and the light came on the night you arrived |
+| C7 | Two locked lifts named quests by title | They say what has to happen in the city. A test keeps quest titles out of refusals |
+| C8 | Pax was written but never placed | Pax stands in Flat B on Quayside Level 2. A test requires everybody to stand somewhere |
+| C9 | *Going Down* was gated on the offer, so the tracker sent you to Odile and she turned you away until level 12 | She gives you the quest, and its first step is to reach combat level 12 |
+| C10 | The plan put the MCorp registry in Crown Heights, though it stands in Central. The README left out both main sequels | Both corrected. Crown Heights holds the vaults behind the Registry |
 
-## What to do, in order
+Every other direction in the quest journals was checked against the map and was right.
+
+## What to do next, in order
 
 | | Change | Fixes | Size |
 | - | - | - | - |
-| 1 | Correct C1 to C10 | Contradictions | S |
-| 2 | Add Ivo as a talk objective to step 17, and give Rae, Jin, Sol and Bo a line for afterwards | F4, F6 | S |
-| 3 | Let the Knocker be contained or ended, with a line from Odile for each. The quest engine already supports this (`either` and `outcomes`); the creature needs a containment profile | F4 | S |
-| 4 | Write a main quest at about level 8, set in the Registry: collect Ivo's parcels, Jo's notebook and the slip from the Outfall, then tell Noll which entry to strike out, ARRIVED or HOME | F1, F2, F5 | M |
-| 5 | Carry the main story to the Landlord in two or three quests, through places the contracts already use: Quayside (32), Slip House evictions (35), relay Records (38) and the relay roof (50). Give the Thirteenth Tenant its meeting with you there | F1, F3, F7 | L |
+| 1 | Add Ivo as a talk objective to step 17, and give Rae, Jin, Sol and Bo a line for afterwards | F4, F6 | S |
+| 2 | Let the Knocker be contained or ended, with a line from Odile for each. The quest engine already supports this (`either` and `outcomes`); the creature needs a containment profile | F4 | S |
+| 3 | Write a main quest at about level 8, set in the Registry: collect Ivo's parcels, Jo's notebook and the slip from the Outfall, then tell Noll which entry to strike out, ARRIVED or HOME | F1, F2, F5 | M |
+| 4 | Carry the main story to the Landlord in two or three quests, through places the contracts already use: Quayside (32), Slip House evictions (35), relay Records (38) and the relay roof (50). Give the Thirteenth Tenant its meeting with you there | F1, F3, F7 | L |
 
-Item 4 does the most for the theme. It gives Central its first quest, fills half the level gap, makes MCorp's paperwork the threat, and gives the main story its first choice. It needs no new engine code.
+Item 3 does the most for the theme. It gives Central its first quest, fills half the level gap, makes MCorp's paperwork the threat, and gives the main story its first choice. It needs no new engine code.

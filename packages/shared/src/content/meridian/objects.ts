@@ -95,7 +95,7 @@ const STREET: readonly WorldObjectDefinition[] = [
       {
         verb: 'Ride down',
         conditions: [completed(GOING_DOWN)],
-        failureText: 'The doors are welded, and there is no car behind them. It is out on the roof.',
+        failureText: 'The doors are welded, and there is no car behind them. The old one is out on the roof.',
         effects: [{ type: 'teleport', districtId: FLOODLINE, position: BLOCK_TWELVE_LOBBY }],
       },
     ],

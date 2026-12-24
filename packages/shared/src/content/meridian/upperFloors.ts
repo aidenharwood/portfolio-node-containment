@@ -121,7 +121,7 @@ const HIGH_FLOORS: readonly CreatureDefinition[] = [
 const BOSSES: readonly CreatureDefinition[] = [
   boss({
     id: 'lift-knocker', name: 'The Knocker', model: 'liftKnocker', designation: 'B12-LIFT', level: 18, guard: 'bulwark', aggressive: true, wander: 1, accuracy: 13,
-    examine: 'The Block 12 lift, welded shut with somebody still in it. It has learned to climb without the cable.',
+    examine: 'The old Block 12 lift, welded shut with somebody still in it. It has learned to climb without the cable.',
     loot: [drop('silt-iron', 1, 3), drop('brass-fittings', 0.6, 2), drop('heavy-scrap', 0.4, 2), drop('servo', 0.2), scrip(60, 0.9), drop('knockers-gauntlets', 0.04)],
   }, 2.6, 300, {
     mechanics: [

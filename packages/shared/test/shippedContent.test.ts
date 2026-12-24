@@ -92,3 +92,14 @@ test('every renamed item points from a retired id to a live one', () => {
     assert.equal(GAME_CONTENT.items.has(to), true, `${to} does not exist`);
   }
 });
+
+test('every person written for the city stands somewhere in it', () => {
+  const placed = new Set([...GAME_CONTENT.districts.values()].flatMap(({ npcs }) => npcs.map(({ npcId }) => npcId)));
+  assert.deepEqual([...GAME_CONTENT.npcs.keys()].filter((npcId) => !placed.has(npcId)), []);
+});
+
+test('nothing in the city refuses a player by naming a quest', () => {
+  const titles = [...GAME_CONTENT.quests.values()].map(({ name }) => name);
+  const refusals = [...GAME_CONTENT.worldObjects.values()].flatMap(({ id, interactions }) => interactions.map(({ failureText = '' }) => ({ id, failureText })));
+  assert.deepEqual(refusals.filter(({ failureText }) => titles.some((title) => failureText.includes(title))), []);
+});

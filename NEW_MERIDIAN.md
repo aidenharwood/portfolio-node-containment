@@ -82,7 +82,7 @@ Return to Block 12 and run the same scan again. The tenant count changes. Nia un
 
 **Above the Weld** goes up instead of down. Take the stairs past the flats, clear the duct rats off Level 4 and ask Odile about the empty hook on her key board. Read the lease in Unit 13 on the roof, keeping well north of what stands there. Then find the rent ledger on the billing floor of the MCorp Relay. Odile’s hoist to the roof runs from then on.
 
-**Going Down** opens at combat level 12. The welded lift has climbed out of its shaft to look for its thirteenth passenger. Step off the marked floor before it strikes, and expect rats at half strength. Putting it back leaves you Unit 13, with a bed that restores your integrity and the old car down to the lobby.
+**Going Down** follows straight on, and has you reach combat level 12 before you face the lift. MCorp welded the old car shut and hung a new one below the weld, which is the one tenants ride. The old one has climbed out of its shaft to look for its thirteenth passenger. Step off the marked floor before it strikes, and expect rats at half strength. Putting it back leaves you Unit 13, with a bed that restores your integrity and the old car down to the lobby.
 
 **Street trading** works from the pavement. Look for the neon eel for raw provisions at Uma’s prices, or the steaming cup for a hot meal. The stall with the hex nut buys materials and sells parts. Bo will take equipment too, and his Rig Lab has the refinery, the fabricator and the synthesiser. The trauma desks undercut the pink dose dispensers. Completing Unit Thirteen adds smoked eel to Eel Express and grip tincture to the dispensers.
 
@@ -147,7 +147,7 @@ Clearing C4 opens the linen lift between the clinic and the Cut. The night dispe
 | --- | --- | --- | --- |
 | Furnace Mile, beyond the outfall | Shift change, drone breaking, rail freight and component foundries | F2 Induction Hall. De-energise a moving machine in the order its workers disappeared | Reopened freight bridge and alloy recipes |
 | Under Central Station | A platform missing from the tram map | T0 Platform Zero. Identify the extra train from its impossible timetable and seal it empty | Cross-city transfer and lost freight |
-| Crown Heights | Corporate arcologies, biometric gates and the MCorp registry | A5 Records. Reconcile two versions of a resident before the older one is deleted | Registry access and the source of Unit 13’s lease |
+| Crown Heights | Corporate arcologies, biometric gates and the vaults behind the Registry in Central | A5 Records. Reconcile two versions of a resident before the older one is deleted | Registry access and the source of Unit 13’s lease |
 
 Next, extend the east bank beyond the outfall to Furnace Mile.
 

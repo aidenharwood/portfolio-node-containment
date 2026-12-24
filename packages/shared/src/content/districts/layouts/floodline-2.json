@@ -804,7 +804,8 @@
     { "id": "tenant-bram", "npc": "tenant-bram", "at": { "x": 42, "y": 54 } },
     { "id": "presser-tobi", "npc": "presser-tobi", "at": { "x": 18, "y": 63 } },
     { "id": "controller-dace", "npc": "controller-dace", "at": { "x": 73, "y": 15 } },
-    { "id": "tenant-lida", "npc": "tenant-lida", "at": { "x": 64, "y": 35 } }
+    { "id": "tenant-lida", "npc": "tenant-lida", "at": { "x": 64, "y": 35 } },
+    { "id": "tenant-pax", "npc": "tenant-pax", "at": { "x": 82, "y": 33 } }
   ],
   "creatures": [
     { "id": "floodline-2-billing-turret-6-27", "creature": "billing-turret", "at": { "x": 6, "y": 27 } },
