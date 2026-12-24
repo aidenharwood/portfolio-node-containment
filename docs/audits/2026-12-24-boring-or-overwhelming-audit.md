@@ -34,11 +34,11 @@ Ranged is the same or worse, and psionics falls to about half. The Repo Hound st
 
 - The last quest is recommended for level 14. Combat level 20 takes about 10 hours and 50 about 24.
 - Quests name 9 of 29 creatures, none above level 18. Only 6 of the 38 hostile rooms upstairs hold one of them.
-- Contracts were the one thing that sent people to the rest. With them gone, nothing mentions the Landlord except a line of Nia's.
+- Contracts were the one thing that sent people to the rest. With them gone, the story names the Landlord twice and never sends you there.
 
 ### B4. The story stops while you grind
 
-Quest rewards alone reach combat level 3. *Going Down* asks for 12, about six hours of fighting away, with only *Two Entries* in between.
+Quest rewards alone reach combat level 4. *Going Down* asks for 12, about six hours of fighting away, with only *Two Entries* in between.
 
 ### B5. Money has no use
 
@@ -79,7 +79,7 @@ The street level carries 56 place names and 169 markers: 53 shops, 47 stairs and
 
 ### O5. 33 things to eat, drink and apply
 
-15 of them are field kits: three kinds in five strengths, from +2 to +8 for ten minutes. Seven tinctures and salves do much the same.
+15 of them are field kits: three kinds in five strengths, from +2 to +8 for ten minutes. Of the 10 medicines, four raise the same three attack stats by different amounts.
 
 ### O6. 41 materials
 
