@@ -2,7 +2,7 @@ import type { Camera, Scene } from 'three';
 import type { FramePipeline } from '../framePipeline.ts';
 import { WebglPreview, type PreviewRenderer } from '../previewRenderer.ts';
 import { WebglFrame } from '../webglFrame.ts';
-import { chosenBackend, chooseBackend, drawsWithNodes } from './choice.ts';
+import { askedBackend, backendFor, chosenBackend, chooseBackend, drawsWithNodes } from './choice.ts';
 
 type GpuModules = typeof import('./gpuFrame.ts') & typeof import('./gpuPreview.ts');
 
@@ -20,7 +20,8 @@ async function hasAdapter(): Promise<boolean> {
 const throughWebgl = (): boolean => chosenBackend() === 'webgpu-gl2';
 
 export async function prepareRenderer(): Promise<void> {
-  chooseBackend(location.search, await hasAdapter());
+  const asked = askedBackend(location.search);
+  chooseBackend(backendFor(asked, asked === 'webgpu' && (await hasAdapter())));
   if (!drawsWithNodes()) return;
   const [frames, previews] = await Promise.all([import('./gpuFrame.ts'), import('./gpuPreview.ts')]);
   await previews.openPreviews(throughWebgl());

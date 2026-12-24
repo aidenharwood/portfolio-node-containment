@@ -3,13 +3,15 @@ export type RenderBackend = (typeof RENDER_BACKENDS)[number];
 
 let chosen: RenderBackend = 'webgl';
 
-export function backendFor(search: string, hasWebGpu: boolean): RenderBackend {
+export const askedBackend = (search: string): RenderBackend => {
   const asked = new URLSearchParams(search).get('renderer');
-  return RENDER_BACKENDS.find((backend) => backend === asked && (backend !== 'webgpu' || hasWebGpu)) ?? (hasWebGpu ? 'webgpu' : 'webgl');
-}
+  return RENDER_BACKENDS.find((backend) => backend === asked) ?? 'webgl';
+};
 
-export function chooseBackend(search: string, hasWebGpu: boolean): void {
-  chosen = backendFor(search, hasWebGpu);
+export const backendFor = (asked: RenderBackend, hasWebGpu: boolean): RenderBackend => (asked === 'webgpu' && !hasWebGpu ? 'webgl' : asked);
+
+export function chooseBackend(backend: RenderBackend): void {
+  chosen = backend;
 }
 
 export const chosenBackend = (): RenderBackend => chosen;

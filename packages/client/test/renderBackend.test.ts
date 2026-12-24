@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Material } from 'three';
 import { ACTOR_MATERIALS, FLASH_MATERIALS } from '../src/render/actors/actorMaterials.ts';
 import { SpriteBatch } from '../src/render/effects/spriteBatch.ts';
-import { backendFor } from '../src/render/gpu/choice.ts';
+import { askedBackend, backendFor } from '../src/render/gpu/choice.ts';
 import { specOf } from '../src/render/gpu/materialSpecs.ts';
 import { SkyDome } from '../src/render/sky/skyDome.ts';
 import { ACTOR_FILL, SURFACE_MATERIALS } from '../src/render/surface/materials.ts';
@@ -12,13 +12,13 @@ import { ROCK_MATERIAL } from '../src/render/world/enclosingRock.ts';
 import { SHORE_MATERIALS } from '../src/render/world/floodlineHarbour.ts';
 import { COOLANT_PALETTE, liquidMaterial, liquidMirrorMaterial } from '../src/render/world/liquidSurface.ts';
 
-test('WebGPU draws the world where the browser has it, and the address can ask for another renderer', () => {
-  assert.equal(backendFor('', true), 'webgpu');
-  assert.equal(backendFor('', false), 'webgl');
-  assert.equal(backendFor('?renderer=webgl', true), 'webgl');
-  assert.equal(backendFor('?renderer=webgpu', false), 'webgl');
-  assert.equal(backendFor('?renderer=webgpu-gl2', false), 'webgpu-gl2');
-  assert.equal(backendFor('?renderer=nonsense', true), 'webgpu');
+test('WebGL draws the world unless the address asks for WebGPU and the browser has it', () => {
+  assert.equal(askedBackend(''), 'webgl');
+  assert.equal(askedBackend('?renderer=nonsense'), 'webgl');
+  assert.equal(askedBackend('?renderer=webgpu'), 'webgpu');
+  assert.equal(backendFor('webgpu', true), 'webgpu');
+  assert.equal(backendFor('webgpu', false), 'webgl');
+  assert.equal(backendFor('webgpu-gl2', false), 'webgpu-gl2');
 });
 
 test('every material that patches or writes GLSL says what it does, so WebGPU can draw it too', () => {
