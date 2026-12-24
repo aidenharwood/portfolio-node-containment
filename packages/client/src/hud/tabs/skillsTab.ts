@@ -1,4 +1,5 @@
 import {
+  boostedLevels,
   experienceForLevel,
   GAME_CONTENT,
   levelForExperience,
@@ -10,6 +11,7 @@ import {
   skillGuide,
   skillMilestones,
   summariseUnlocks,
+  type SkillBoosts,
   type SkillId,
 } from '@containment/shared';
 import { h, replaceChildren } from '../../ui/dom.ts';
@@ -26,6 +28,7 @@ interface SkillTile {
 
 export function createSkillsTab(openSkillGuide: (skill: SkillId) => void): PanelTab {
   let experienceById: Readonly<Record<SkillId, number>> | null = null;
+  let boosts: SkillBoosts = {};
   let shownId: SkillId | null = null;
   let signalAttention: () => void = () => undefined;
   const shownLevels = new Map<SkillId, number>();
@@ -35,6 +38,8 @@ export function createSkillsTab(openSkillGuide: (skill: SkillId) => void): Panel
   const element = h('div', { className: 'tab-skills tab-fit' }, h('header', { className: 'tab-header' }, total), h('div', { className: 'fit-area' }, list));
   const details = h('div', { className: 'item-tooltip skill-tooltip panel', hidden: true, role: 'tooltip' });
   document.body.append(details);
+
+  const boostOf = (id: SkillId): number => (boosts as Partial<Record<SkillId, number>>)[id] ?? 0;
 
   const renderDetails = (id: SkillId) => {
     const experience = experienceById?.[id] ?? 0;
@@ -47,6 +52,7 @@ export function createSkillsTab(openSkillGuide: (skill: SkillId) => void): Panel
       details,
       h('p', { className: 'tooltip-name' }, SKILL_INFO[id].name),
       h('p', { className: 'tooltip-meta' }, `Level ${level} / ${SKILL_LEVEL_CAP}`),
+      boostOf(id) > 0 && h('p', { className: 'tooltip-boost' }, `+${boostOf(id)} for now, from what you have taken`),
       h('dl', { className: 'skill-tooltip-stats' },
         h('dt', {}, 'Experience'), h('dd', {}, experience.toLocaleString()),
         h('dt', {}, mastered ? 'Status' : `To level ${level + 1}`), h('dd', {}, mastered ? 'Mastered' : `${remaining.toLocaleString()} XP`),
@@ -136,6 +142,7 @@ export function createSkillsTab(openSkillGuide: (skill: SkillId) => void): Panel
     },
     update(self) {
       experienceById = self.skills;
+      boosts = boostedLevels(self.boosts);
       let levelSum = 0;
       for (const id of SKILL_IDS) {
         const tile = tiles.get(id);
@@ -151,7 +158,8 @@ export function createSkillsTab(openSkillGuide: (skill: SkillId) => void): Panel
           tile.element.classList.add('levelled');
           signalAttention();
         }
-        tile.level.textContent = String(level);
+        tile.level.textContent = String(level + boostOf(id));
+        tile.level.classList.toggle('boosted', boostOf(id) > 0);
         tile.fill.style.width = `${levelProgress(experience) * 100}%`;
         tile.element.classList.toggle('mastered', level >= SKILL_LEVEL_CAP);
       }

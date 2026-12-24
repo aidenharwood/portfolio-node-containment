@@ -1,8 +1,8 @@
+import type { SkillBoosts } from '../character/boosts.ts';
 import { deriveCombatProfile, type CombatProfile } from '../character/derivedStats.ts';
 import { roundExperience, type SkillExperience, type SkillId } from '../character/skills.ts';
 import { equipmentStats, type EquipmentState } from '../gear/equipment.ts';
 import type { ItemCatalog } from '../gear/items.ts';
-import { sumStats, type StatBlock } from '../gear/stats.ts';
 import { footprintCentre, isInFootprint, nearestFootprintTile } from '../world/footprint.ts';
 import { chebyshevDistance, isCardinallyAdjacent, type TilePoint } from '../world/geometry.ts';
 import type { CreatureDefinition } from './creatures.ts';
@@ -57,10 +57,10 @@ export const ratingFor = (profile: CombatProfile, style: CombatStyle): number =>
 
 export const defenceAgainst = (profile: CombatProfile, style: CombatStyle): number => profile[DEFENCE_OF[style]];
 
-export function playerAttackProfile(skills: SkillExperience, equipment: EquipmentState, items: ItemCatalog, bonus: StatBlock = {}): AttackProfile {
+export function playerAttackProfile(skills: SkillExperience, equipment: EquipmentState, items: ItemCatalog, boosts: SkillBoosts = {}): AttackProfile {
   const weapon = weaponOf(equipment, items);
   const kind = WEAPON_KIND_INFO[weapon.kind];
-  const profile = deriveCombatProfile(skills, sumStats([equipmentStats(equipment, items), bonus]));
+  const profile = deriveCombatProfile(skills, equipmentStats(equipment, items), boosts);
   const accuracy = ratingFor(profile, kind.style);
   return {
     style: kind.style,

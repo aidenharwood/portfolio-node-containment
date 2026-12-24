@@ -102,6 +102,15 @@ function touchSourceFor(start: Element): (() => ItemDefinition | null) | undefin
   return undefined;
 }
 
+export function consumableEffects({ consumable }: ItemDefinition): HTMLElement[] {
+  if (!consumable) return [];
+  const { heal, boost } = consumable;
+  return [
+    ...(heal > 0 ? [h('p', { className: 'tooltip-meta' }, `Restores ${heal} integrity`)] : []),
+    ...(boost ? [h('p', { className: 'tooltip-boost' }, `${describeBoost(boost)} for ${formatBoostDuration(boost.durationTicks * STANDARD_TICK_MS)}`)] : []),
+  ];
+}
+
 function describeItem(item: ItemDefinition): (HTMLElement | null | false | undefined)[] {
   const equipment = item.equipment;
   const line = gearLineOf(item);
@@ -114,8 +123,7 @@ function describeItem(item: ItemDefinition): (HTMLElement | null | false | undef
     line && h('p', { className: 'tooltip-meta' }, `${GEAR_MOTIF_INFO[line].name} line · ${GEAR_MOTIF_INFO[line].summary}`),
     equipment?.weapon && h('p', { className: 'tooltip-meta' }, weaponSummary(equipment.weapon)),
     equipment && renderStats(item),
-    item.consumable && item.consumable.heal > 0 && h('p', { className: 'tooltip-meta' }, `Restores ${item.consumable.heal} integrity`),
-    item.consumable?.boost && h('p', { className: 'tooltip-boost' }, `${describeBoost(item.consumable.boost.stats)} for ${formatBoostDuration(item.consumable.boost.durationTicks * STANDARD_TICK_MS)}`),
+    ...consumableEffects(item),
     requirementLines.length > 0 && h('p', { className: 'tooltip-requirements' }, `Requires ${requirementLines.join(', ')}`),
     h('p', { className: 'tooltip-examine' }, item.examine),
   ];

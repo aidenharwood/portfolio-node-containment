@@ -178,6 +178,8 @@ The pure rules live in `shared/src/combat/combatMath.ts`: attack profiles, hit c
 
 Creatures are content (`content/meridian/creatures.ts`) placed through `DistrictDefinition.creatures`. Consumables are `item.consumable`. Quests use `defeat` and `useItem` objectives.
 
+**Boosts** (`shared/src/character/boosts.ts`) are extra levels in one fighting skill for a while: Close Quarters, Marksmanship, Psionics or Fortitude. The type allows one skill for each item, and `deriveCombatProfile` adds the levels, so +5 Marksmanship does what five more levels would and touches nothing else. Fortitude therefore raises every defence and maximum integrity. Two boosts to one skill count as the stronger (`boostedLevels`). Levels a boost adds do not count toward gear, quests or combat level.
+
 **Footprints:** a creature's `size` is 1 or 2 (`shared/src/world/footprint.ts`), and its `position` is the north-west tile of its footprint.
 
 - Range, melee adjacency, aggro distance, line of sight and `CONTAINMENT_REACH` are measured between the nearest tiles of two bodies (`isBodyWithinAttackRange`, `bodyDistance`). Nobody attacks from inside a body, so a player standing under a 2×2 creature steps out first.
@@ -299,7 +301,7 @@ Each `LevelInstance` holds a `groundItems` map. `GroundItemController` creates t
   - Node charges and depletion are per `LevelInstance` layer, broadcast near the node as `world.objectDepleted` and included in `world.entered` and `world.chunksEntered`.
   - The server re-validates the open station, skill level and materials on every craft.
 - **Quests** use `gather` and `craft` objectives. The matching `gathered` and `crafted` events carry counts.
-- **Client:** a station with more than a dozen patterns opens on **For you** (`state/patterns.ts`): what an active quest wants, what you can make now, the best you are short of materials for, and the next unlock. It leans towards the style you fight in. The other tabs and the search hold the rest.
+- **Client:** every station opens on **For you** (`state/patterns.ts`): what an active quest wants, what you can make now, the best you are short of materials for, and the next unlock. It leans towards the style you fight in. The other tabs and the search hold the rest.
 - **Integrity:** `findCraftingIssues` (`content/craftingIntegrity.ts`) enforces the crafting rule. Every equipment and consumable item needs a recipe at the right station, at or above the item's equip requirement. Every ingredient must trace back to a node or creature drop placed in some district. Items marked `unique` (`content/catalog/uniques.ts`) are the exception: they must have no recipe and must be a rare (chance below 1) drop from a placed creature at or above their equip requirement.
 
 ### Trams and the world map

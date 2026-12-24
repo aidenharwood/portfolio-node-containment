@@ -1,7 +1,6 @@
 import {
   countItem,
   boostViews,
-  deriveCombatProfile,
   equipmentStats,
   isEquipped,
   combatLevel,
@@ -63,7 +62,7 @@ export const selfStateOf = (player: Player, content: GameContent, clock: { reado
     equipment: player.record.equipment,
     quests: player.record.quests,
     stats: gearStats,
-    profile: deriveCombatProfile(player.record.skills, player.combatStats(content.items)),
+    profile: player.combatProfile(content.items),
     ...(player.relay ? { relay: {
       signal: player.relay.signal, next: player.relay.next, label: player.relay.label,
       remainingMs: Math.max(0, player.relay.expires - clock.tick) * clock.tickMs,

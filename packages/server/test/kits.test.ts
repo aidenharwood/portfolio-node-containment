@@ -22,6 +22,6 @@ describe('field kits', () => {
     assert.deepEqual(state?.boosts.map((boost) => boost.itemId), ['edge-kit']);
     assert.equal(state?.boosts[0]?.durationMs, TEN_MINUTES_MS);
     assert.ok((state?.profile.meleeRating ?? 0) > basePower);
-    assert.match(harness.sink.last('chat.message')?.text ?? '', /^You apply the Edge Kit\. \+2 Power for 10:00\.$/);
+    assert.match(harness.sink.last('chat.message')?.text ?? '', /^You apply the Edge Kit\. \+2 Close Quarters for 10:00\.$/);
   });
 });

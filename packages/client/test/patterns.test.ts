@@ -54,3 +54,20 @@ test('patterns lean to the style the maker fights in', () => {
   assert.equal(favouredStyle(maker(), items), null);
   assert.equal(favouredStyle(maker({ equipment: { primary: 'scrap-coil-pistol' } }), items), 'ranged');
 });
+
+test('every station opens on a short list, and the synthesiser and cooker are no exception', () => {
+  for (const station of ['fabricator', 'refinery', 'synthesiser', 'cooker'] as const) for (const level of [1, 12, 30, 60]) {
+    const experience = experienceForLevel(level);
+    const { wanted, ready, short, next } = forYou(maker({ skills: createStartingSkills({ engineering: experience, refining: experience, biochemistry: experience }) }), station);
+    const shown = [wanted, ready, short, next].flat();
+    assert.ok(shown.length > 0 && shown.length <= FOR_YOU_LIMIT + NEXT_LIMIT, `${station} at ${level} shows ${shown.length}`);
+  }
+});
+
+test('of the kits at one level, the one for the maker’s own weapon comes first', () => {
+  for (const style of ['melee', 'ranged', 'psionic'] as const) {
+    const { skill } = COMBAT_STYLE_INFO[style];
+    const self = maker({ skills: createStartingSkills({ [skill]: 500, refining: experienceForLevel(8) }) });
+    assert.equal(items.get(forYou(self, 'refinery').short[0]!.output.itemId)?.consumable?.boost?.skill, skill);
+  }
+});
