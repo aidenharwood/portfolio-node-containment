@@ -136,7 +136,7 @@ const RESIDENTS: readonly Resident[] = [
   { id: 'deckhand-dew', name: 'Dew', title: 'Riverbus deckhand', uniform: 'civic', look: ['male', '#8a5537', 'buzz', '#e8e2d4', { augment: 'jawPlate', bodyType: 'broad' }],
     examine: 'A little padlock blinks on his throat mic.', says: 'Dew writes on his palm. “NO VOICE. ASK MY SISTER MINA.” He points west past the clothes lines.' },
   { id: 'runner-pip', name: 'Pip', title: 'Apron courier', uniform: 'courier', look: ['female', '#d9a37f', 'braids', '#5fd1b8', { faceMark: 'freckles' }], route: from(FLOODLINE_X, FLOODLINE_ROUTES['runner-pip']),
-    examine: 'Counts the aprons with her good hand. Counts again with the other one.', says: 'Six aprons out of Eel Express, seven back from WASH. Ask Mina about it. Follow the west road south and look for the spinning drum.' },
+    examine: 'Counts the aprons with her good hand. Counts again with the other one.', says: 'Six aprons out of Eel Express, seven back from WASH. Ask Mina about it. Follow the west road south to the spinning drum, and check the overflow trap on the jetty past it. Finders keepers.' },
   { id: 'porter-gus', name: 'Gus', title: 'Clinic porter', uniform: 'clinic', look: ['male', '#6b3f28', 'mohawk', '#17d6ed', { bodyType: 'broad' }], route: from(FLOODLINE_X, FLOODLINE_ROUTES['porter-gus']),
     examine: 'Carrying his noodles on a sterile instrument tray.', says: 'The clinic pays me for a six-minute break. I spend five of them waiting for Night Cup to finish arguing with my allergy implant.' },
   { id: 'reader-inez', name: 'Inez', title: 'Meter reader', uniform: 'workshop', look: ['female', '#f6d7c3', 'undercut', '#d8b46a', { augment: 'respirator' }], route: from(FLOODLINE_X, FLOODLINE_ROUTES['reader-inez']),

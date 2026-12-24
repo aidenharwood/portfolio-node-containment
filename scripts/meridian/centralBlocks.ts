@@ -89,7 +89,7 @@ const COMMONS: BuildingPlan = {
         '##WWW#DD#WWW##',
       ],
       rooms: { 1: { id: 'floor', floor: 'plating', theme: 'works', also: ['shop'], name: 'The Commons', light: ['#ffb070', 1.1, 8] } },
-      extras: { '@': { person: 'smith-corra' }, '%': 'w1-furnace', '&': 'w1-press', '~': 'w1-synth', k: counterFacing('north') },
+      extras: { '@': { person: 'smith-corra' }, '%': 'w1-furnace', '&': 'w1-press', '~': 'w1-synth', e: { object: 'w1-oven', stance: 'backed' }, k: counterFacing('north') },
     },
     {
       plan: [
@@ -358,7 +358,7 @@ const LONG_TABLE: BuildingPlan = {
         '##WWWWWW##',
       ],
       rooms: { 1: { id: 'canteen', floor: 'boards', theme: 'canteen', also: ['shop'], name: 'The Long Table', light: WARM } },
-      extras: { '@': { person: 'cook-baptiste' }, k: counterFacing('south') },
+      extras: { '@': { person: 'cook-baptiste' }, e: { object: 'w1-oven', stance: 'backed' }, k: counterFacing('south') },
     },
     {
       plan: [

@@ -36,6 +36,7 @@ import { MERIDIAN_NPCS, MERIDIAN_SMALL_TALK } from './meridian/people.ts';
 import { CENTRAL, EXCHANGE_SQUARE, FLOODLINE, MERIDIAN_LEVELS, UNIT_THIRTEEN } from './meridian/places.ts';
 import { MERIDIAN_QUEST_DIALOGUES, MERIDIAN_QUESTLINES, MERIDIAN_QUESTS } from './meridian/quests/index.ts';
 import { NIGHT_PATCH, NIGHT_PATCH_RECIPE } from './meridian/quests/rinseRow.ts';
+import { SECOND_COAT, SECOND_COAT_RECIPE } from './meridian/quests/twoEntries.ts';
 import { MERIDIAN_SHOPS } from './meridian/shops.ts';
 import { SPILL_ITEMS, SPILL_OBJECTS, SPILL_RECIPES } from './meridian/spill.ts';
 import { NIGHT_EXPRESS, stationsOf } from './meridian/transit.ts';
@@ -100,6 +101,7 @@ function buildGameContent(): GameContent {
       ...PROVISIONS,
       HOTPOT,
       NIGHT_PATCH,
+      SECOND_COAT,
       ...SPILL_ITEMS,
       ...FIELD_KITS,
       ...LADDER_GEAR,
@@ -130,7 +132,7 @@ function buildGameContent(): GameContent {
     tram: buildTramNetwork(stationsOf((districtId) => anchorIn(districts, districtId, 'tramPlatform')), [NIGHT_EXPRESS], districts, levelIndex),
     creatures: indexById(MERIDIAN_CREATURES),
     shops: indexById(MERIDIAN_SHOPS),
-    recipes: indexById([...WORKSHOP_RECIPES, HOTPOT_RECIPE, NIGHT_PATCH_RECIPE, ...SPILL_RECIPES, ...FIELD_GEAR_RECIPES]),
+    recipes: indexById([...WORKSHOP_RECIPES, HOTPOT_RECIPE, NIGHT_PATCH_RECIPE, SECOND_COAT_RECIPE, ...SPILL_RECIPES, ...FIELD_GEAR_RECIPES]),
     contracts: indexById(CONTRACTS),
     centre: { districtId: CENTRAL, areaId: EXCHANGE_SQUARE },
     newCharacter: { startingLocation: start, startingQuestId: UNIT_THIRTEEN, kit: STANDARD_ISSUE_KIT },

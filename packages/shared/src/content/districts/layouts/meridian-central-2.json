@@ -450,7 +450,7 @@
     { "id": "meridian-central-2-stairs-down-52-35", "object": "stairs-down", "at": { "x": 52, "y": 35 }, "facing": "south" },
     { "id": "meridian-central-2-bed-52-27", "object": "bed", "at": { "x": 52, "y": 27 }, "facing": "south" },
     { "id": "meridian-central-2-bed-54-27", "object": "bed", "at": { "x": 54, "y": 27 }, "facing": "south" },
-    { "id": "meridian-central-2-w1-oven-56-27", "object": "w1-oven", "at": { "x": 56, "y": 27 }, "facing": "south" },
+    { "id": "meridian-central-2-home-cooker-56-27", "object": "home-cooker", "at": { "x": 56, "y": 27 }, "facing": "south" },
     { "id": "meridian-central-2-vending-machine-58-27", "object": "vending-machine", "at": { "x": 58, "y": 27 }, "facing": "south" },
     { "id": "meridian-central-2-table-54-29", "object": "table", "at": { "x": 54, "y": 29 } },
     { "id": "meridian-central-2-chair-55-29", "object": "chair", "at": { "x": 55, "y": 29 }, "facing": "west" },

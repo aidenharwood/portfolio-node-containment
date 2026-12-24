@@ -91,11 +91,13 @@ Ground rises in whole steps of half a tile, from step 0 to step 15. Height shape
 - **Every floor tile can be reached,** and everything players use keeps a free tile beside it. **Checked.**
 - **Wall pieces hang on walls, backed pieces back onto something, and seats face something.** **Checked.**
 - **No metronome.** At most four of one prop stand on a fixed pitch in a line, unless they are rows by nature, such as beds, shelving or street lamps. **Checked.**
+- **Clicking does something.** An object takes a click only if using it opens a service, moves you, gives you something or belongs to a quest. Everything else is scenery, and flavour text goes to the people nearby. **Checked** (`interactionIntegrity.ts`).
 - **Large rooms are dressed.** Over 150 walkable tiles, a room holds at least three kinds of object. **Checked.**
 - **Street lights line the ways:** a lamp stands beside a road, path or pavement, never in the middle of one. **Checked.**
 
 The rest is judgement:
 
+- **Other people's things are for show.** A cooker in a stranger's flat is a `home-cooker`, which nobody can use. Put a working one where people would share it.
 - **Group, don't spread.** Two to six pieces make one scene: a desk with its chair and cabinet, a bench with a plant and a bin. A lone prop needs a reason.
 - **Decay is placed, not sprinkled.** Put rubble, barricades and toppled furniture where the story says something happened.
 - **Plain models read best.** Give a new prop a clear outline and a few blocks of colour.

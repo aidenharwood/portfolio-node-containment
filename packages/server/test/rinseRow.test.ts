@@ -53,7 +53,6 @@ test('Rinse Row is walkable during training, with a personal find and barter ind
   talk('washer-mina','listen');
   assert.equal(progress(),undefined);
   assert.match(use('fl-horn',1),/lock at his throat/);
-  assert.match(use('fl-rack'),/jetty/);
   use('fl-lint');
   use('fl-lint');
   assert.equal(count('rag-bundle'),3);

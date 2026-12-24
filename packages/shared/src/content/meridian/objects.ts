@@ -15,13 +15,13 @@ const BUILDINGS: readonly WorldObjectDefinition[] = [
     id: 'fl-clinic', model: 'traumaDesk', name: 'Trauma desk', size: [2, 1], homes: ['medical'],
     examine: 'MCorp will replace your organs on credit. The small print includes a repossession clause.',
     light: { color: '#18faff', radius: 7, intensity: 1.2 },
-    interactions: [trade('med-kiosk'), read('MCorp will replace your organs on credit. The small print includes a repossession clause.', 'Read display')],
+    interactions: [trade('med-kiosk')],
   }),
   fixture({
     id: 'rig-shop', model: 'rigCounter', name: 'Bo’s bench', size: [2, 1], homes: ['works', 'shop'],
     examine: 'An independent garage licensed for military prosthetics. Someone has painted over the MCorp logo.',
     light: { color: '#ff7526', radius: 7, intensity: 1.2 },
-    interactions: [trade('rig-lab'), read('An independent garage licensed for military prosthetics. Someone has painted over the MCorp logo.', 'Read display')],
+    interactions: [trade('rig-lab')],
   }),
   fixture({
     id: 'fl-eel', model: 'eelBar', name: 'Eel Express', stands: 'backed', size: [3, 2],
@@ -56,7 +56,6 @@ const BUILDINGS: readonly WorldObjectDefinition[] = [
   fixture({
     id: 'fl-filter', model: 'filterTower', name: 'Membrane filter', size: [5, 5],
     examine: 'There is a wet handprint on the inside of the service window. The window is solid steel.',
-    interactions: [read('The gauge reads zero. Something knocks on the inside.', 'Check pressure')],
   }),
   fixture({
     id: 'w1-airlock', model: 'stillwaterDescent', name: 'W1 inspection lift', size: [4, 2], homes: ['works'],
@@ -79,11 +78,7 @@ const INSIDE: readonly WorldObjectDefinition[] = [
   fixture({ id: 'pigeon-loft', model: 'pigeonLoft', name: 'Relay loft', size: [2, 1], homes: ['street', 'garden'], examine: 'Relay pigeons nest here. Each one carries a chip somebody else is looking for.' }),
 ];
 
-const directory = (id: string, model: WorldObjectModel): WorldObjectDefinition => fixture({
-  id, model, name: 'Transit directory',
-  examine: 'The airlock is blinking red.',
-  interactions: [read('West to Exchange Square and the Spill. Block 12 · tram north, riverbus south. East bank · W1 north, outfall south.')],
-});
+const directory = (id: string, model: WorldObjectModel): WorldObjectDefinition => fixture({ id, model, name: 'Transit directory', examine: 'The airlock is blinking red.' });
 
 const STREET: readonly WorldObjectDefinition[] = [
   fixture({
@@ -121,11 +116,7 @@ const STREET: readonly WorldObjectDefinition[] = [
     examine: 'One drawer is open. It has been waiting for you.',
     interactions: [read(TENANTS)],
   }),
-  fixture({
-    id: 'fl-rack', model: 'dryingRack', name: 'Apron rail', stands: 'open', size: [4, 1],
-    examine: 'Each apron has a tag with a name and a decontamination date.',
-    interactions: [read('A note pinned to the last apron reads “Check the overflow trap at the end of the little jetty southwest of the laundry. Finders keepers. — Pip”', 'Check tags')],
-  }),
+  fixture({ id: 'fl-rack', model: 'dryingRack', name: 'Apron rail', stands: 'open', size: [4, 1], examine: 'Each apron has a tag with a name and a decontamination date.' }),
   fixture({
     id: 'fl-horn', model: 'callBox', name: 'Riverbus call box', stands: 'backed',
     examine: 'A four-track recording of the last shift before the voice locks went on.',
@@ -265,6 +256,7 @@ const WORKBENCHES: readonly WorldObjectDefinition[] = [
   fixture({ id: 'w1-furnace', model: 'stillwaterFurnace', name: 'Refinery', stands: 'backed', homes: ['street', 'works', 'shop'], examine: 'An induction coil inside a ceramic blast shield.', interactions: [{ verb: 'Refine', effects: [{ type: 'openCrafting', station: 'refinery' }] }] }),
   fixture({ id: 'w1-synth', model: 'stillwaterSynth', name: 'Synthesiser', stands: 'backed', homes: ['street', 'works', 'shop'], examine: 'A sterile mixing chamber with a single-use hypodermic feed.', interactions: [{ verb: 'Synthesise', effects: [{ type: 'openCrafting', station: 'synthesiser' }] }] }),
   fixture({ id: 'w1-oven', model: 'stillwaterOven', name: 'Field cooker', stands: 'backed', homes: ['street', 'home', 'canteen', 'shop'], examine: 'A compact flash smoker in a shielded housing.', interactions: [{ verb: 'Cook', effects: [{ type: 'openCrafting', station: 'cooker' }] }] }),
+  fixture({ id: 'home-cooker', model: 'stillwaterOven', name: 'Cooker', stands: 'backed', homes: ['home', 'shop'], examine: 'Somebody else’s supper. It has been on low for an hour.' }),
   fixture({ id: 'w1-locker', model: 'stillwaterLocker', name: 'Storage locker', examine: 'Your credentials work at every MCorp locker.', interactions: LOCKER_SERVICE }),
   fixture({ id: 'w1-orders', model: 'stillwaterOrders', name: 'Contract terminal', homes: ['street', 'civic'], examine: 'Incident reports and open bounties from the surface.', interactions: CONTRACT_SERVICE }),
 ];

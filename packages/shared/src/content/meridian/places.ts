@@ -35,7 +35,11 @@ export const LAST_PASSENGER = 'the-last-passenger';
 export const LOST_IN_THE_WASH = 'lost-in-the-wash';
 export const LONG_BLINK = 'the-long-blink';
 export const ABOVE_THE_WELD = 'above-the-weld';
+export const TWO_ENTRIES = 'two-entries';
 export const GOING_DOWN = 'going-down';
+
+export const ARRIVED_KEPT = 'two-entries:arrived';
+export const HOME_KEPT = 'two-entries:home';
 
 export const WAKE_SIGNAL = 'c4:awake';
 

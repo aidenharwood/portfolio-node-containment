@@ -2,7 +2,7 @@ import type { WorldObjectDefinition } from '../../world/entities.ts';
 import { completed } from '../catalog/dialogueKit.ts';
 import { EXCHANGE_SERVICE } from '../catalog/services.ts';
 import { fixture, read } from './fixtureKit.ts';
-import { UNIT_THIRTEEN } from './places.ts';
+import { ARRIVED_KEPT, HOME_KEPT, UNIT_THIRTEEN } from './places.ts';
 
 export const CENTRAL_OBJECTS: readonly WorldObjectDefinition[] = [
   {
@@ -36,13 +36,11 @@ export const CENTRAL_OBJECTS: readonly WorldObjectDefinition[] = [
   fixture({
     id: 'city-guide', model: 'holoBillboard', name: 'City guide', light: { color: '#8ad8ff', radius: 4, intensity: 0.7 },
     examine: 'A projected map of the city. Your own dot is there. So is another one, a little way behind it.',
-    interactions: [read('EXCHANGE SQUARE · Along the north side, left to right: Contract House for work, Deposit House for lockers, the Exchange, then Perl’s for kit. Food lane west, tables east, river south. Station up the Walk, with the Registry and the Commons workshops either side of it.')],
   }),
   fixture({
     id: 'vault-door', model: 'vaultDoor', name: 'Vault door', size: [4, 1], homes: ['civic', 'office'],
     examine: 'Two feet of steel. Every locker in the city opens onto whatever is behind it.',
     light: { color: '#ffc46a', radius: 5, intensity: 0.8 },
-    interactions: [read('The wheel turns a little, by itself, and turns back. Something on the far side is keeping count too.', 'Listen')],
   }),
   fixture({ id: 'arcade-post', model: 'arcadePost', name: 'Column', examine: 'It holds the gallery up. The lamp in it is older than the gallery.' }),
   fixture({ id: 'square-tree', model: 'squareTree', name: 'Street tree', stands: 'row', examine: 'A real one. There is a number on the planter and a fine for touching the leaves.' }),
@@ -51,7 +49,14 @@ export const CENTRAL_OBJECTS: readonly WorldObjectDefinition[] = [
     id: 'registry-ledger', model: 'wardRegister', name: 'Register of persons', size: [2, 1], homes: ['office', 'civic', 'archive'],
     examine: 'The big one. If your name is not in here, neither are you.',
     light: { color: '#63ffd1', radius: 3, intensity: 0.7 },
-    interactions: [read('Block 12, Unit 13. Two entries, same name, same hand. One is marked ARRIVED. The other is marked HOME.')],
+    interactions: [
+      {
+        verb: 'Read',
+        conditions: [{ type: 'lacksFlag', flag: ARRIVED_KEPT }, { type: 'lacksFlag', flag: HOME_KEPT }],
+        failureText: 'Block 12, Unit 13. One entry, and under it a strip of paper scraped clean. The paper is damp.',
+        effects: [{ type: 'notify', text: 'Block 12, Unit 13. Two entries, same name, same hand. One is marked ARRIVED. The other is marked HOME.' }],
+      },
+    ],
   }),
 ];
 

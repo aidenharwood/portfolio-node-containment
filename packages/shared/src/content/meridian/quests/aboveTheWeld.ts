@@ -69,7 +69,7 @@ export const WELD_DIALOGUES: readonly DialogueDefinition[] = [
     notes: [{ stepId: 'climb', text: 'Behind the scanner, stairs on the left. The lift will take you to four. After that it’s your own legs.' }],
     report: {
       stepId: 'report',
-      text: 'So the thirteenth tenant is a signature. Yours, on a lease somebody else keeps renewing. The other name on it is the Landlord, and he has the top of the relay. People go up there to complain. I’ve yet to hear how it went.',
+      text: 'So the thirteenth tenant is a signature. Yours, on a lease somebody else keeps renewing. The other name on it is the Landlord, and he has the top of the relay. People go up there to complain. I’ve yet to hear how it went. Try the Registry first. Noll has two of you on file.',
     },
     done: 'Your light was on at two this morning. I’m choosing to believe that was you.',
   }),

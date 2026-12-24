@@ -14,6 +14,7 @@ import { findContainmentIssues } from './containmentIntegrity.ts';
 import { findContractIssues } from './contractIntegrity.ts';
 import { findCraftingIssues, rawSourcesOf } from './craftingIntegrity.ts';
 import type { GameContent } from './gameContent.ts';
+import { findInteractionIssues } from './interactionIntegrity.ts';
 import { findLevelIssues } from './levelIntegrity.ts';
 import { findStoreyIssues } from './storeyIntegrity.ts';
 import { findEncounterIssues } from './encounterIntegrity.ts';
@@ -285,6 +286,7 @@ export function findContentIssues(content: GameContent): string[] {
   issues.push(...findWorldDesignIssues(content));
   issues.push(...findFurnishingIssues(content));
   issues.push(...findContainmentIssues(content));
+  issues.push(...findInteractionIssues(content));
   issues.push(...findEncounterIssues(content));
   issues.push(...findContractIssues(content));
   return issues;

@@ -61,7 +61,7 @@ export const FIXTURE_OBJECTS: readonly WorldObjectDefinition[] = [
   },
   { id: 'crate', name: 'Crate', examine: 'A test prop.', ...placeholder, furnishing: { mount: 'free', homes: DRESSING_THEMES }, interactions: [] },
   { id: 'sign', name: 'Sign', examine: 'Another test prop.', ...placeholder, blocksMovement: false, furnishing: { mount: 'flat', homes: DRESSING_THEMES }, interactions: [] },
-  { id: 'plinth', name: 'Plinth', examine: 'A wide test prop.', ...placeholder, footprint: { width: 3, height: 1 }, interactions: [{ verb: 'Inspect', effects: [{ type: 'notify', text: 'A plinth.' }] }] },
+  { id: 'plinth', name: 'Plinth', examine: 'A wide test prop.', ...placeholder, footprint: { width: 3, height: 1 }, furnishing: { mount: 'free', homes: DRESSING_THEMES }, interactions: [] },
   {
     id: 'vault-door',
     name: 'Vault Door',

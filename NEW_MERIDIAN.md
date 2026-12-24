@@ -82,11 +82,13 @@ Return to Block 12 and run the same scan again. The tenant count changes. Nia un
 
 **Above the Weld** goes up instead of down. Take the stairs past the flats, clear the duct rats off Level 4 and ask Odile about the empty hook on her key board. Read the lease in Unit 13 on the roof, keeping well north of what stands there. Then find the rent ledger on the billing floor of the MCorp Relay. Odile’s hoist to the roof runs from then on.
 
-**Going Down** follows straight on, and has you reach combat level 12 before you face the lift. MCorp welded the old car shut and hung a new one below the weld, which is the one tenants ride. The old one has climbed out of its shaft to look for its thirteenth passenger. Step off the marked floor before it strikes, and expect rats at half strength. Putting it back leaves you Unit 13, with a bed that restores your integrity and the old car down to the lobby.
+**Two Entries** opens in the Registry once Above the Weld is done. Noll has two of you on file and may keep one. Read both lines, then collect what only one of you could have done: Ivo’s parcels, the coat in the Customs impound, the night at the W1 turnstiles and the footprints in Jo’s notebook. Contain the thirteenth parcel or break it open. Then choose which entry is struck out, ARRIVED or HOME. Noll, Fenn and Ren talk differently afterwards, and Perl sells a second coat.
+
+**Going Down** has you reach combat level 12 before you face the lift. MCorp welded the old car shut and hung a new one below the weld, which is the one tenants ride. The old one has climbed out of its shaft to look for its thirteenth passenger. Step off the marked floor before it strikes, and expect rats at half strength. Putting it back leaves you Unit 13, with a bed that restores your integrity and the old car down to the lobby.
 
 **Street trading** works from the pavement. Look for the neon eel for raw provisions at Uma’s prices, or the steaming cup for a hot meal. The stall with the hex nut buys materials and sells parts. Bo will take equipment too, and his Rig Lab has the refinery, the fabricator and the synthesiser. The trauma desks undercut the pink dose dispensers. Completing Unit Thirteen adds smoked eel to Eel Express and grip tincture to the dispensers.
 
-**Rinse Row** lies west of the riverbus. Follow Pip from Eel Express to the laundry with the neon washing machine or take the pier walk past Patch Works. Read the tags on the apron rails. The patch machine takes rag bundles for wire and plating. Gus walks between the tram and the clinic, and Inez checks the east bank meters.
+**Rinse Row** lies west of the riverbus. Follow Pip from Eel Express to the laundry with the neon washing machine or take the pier walk past Patch Works. Ask Pip about the trap on the jetty. The patch machine takes rag bundles for wire and plating. Gus walks between the tram and the clinic, and Inez checks the east bank meters.
 
 **Lost in the Wash** opens after Unit Thirteen. Ask Mina in the laundry about her brother’s coat. Listen to the drum and the pier call box in either order, then try the shift call on Dew’s voice lock. Return to Mina to unlock heated Night Patches for two rag bundles each. A level 5 biochemist can also synthesise one from a rag bundle, trace dust and greens. Visit Dew again after the case and try joining in at the call box.
 
@@ -133,7 +135,7 @@ Shared kitchens ─┴──── The Cut ────────── South 
                      Monitor Dump
 ```
 
-**Pillow Court** rents bunks by the shift. Read the rent clocks, visit Auntie Viv in Pillow House and find out how Kez makes a living with a bag of peas. Scrapped monitors and live traces collect on the dangerous south deck.
+**Pillow Court** rents bunks by the shift. Visit Auntie Viv in Pillow House and find out how Kez makes a living with a bag of peas. Scrapped monitors and live traces collect on the dangerous south deck.
 
 **The Cut** sells implants without serial numbers. Visit Ro at PIN for a Steady Pin (+2 accuracy) or Jax at LOOP for a Quiet Loop (+2 cognitive ward). Trade with either the dealer or the booth. Each costs 32 scrip. At Engineering 4, use the fabricator opposite the stalls to make either implant from scrap plating, two copper wire and trace dust.
 

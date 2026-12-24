@@ -94,7 +94,7 @@ export const BLOCK_TWELVE: BuildingPlan = {
         '   ||||||||   ',
       ],
       rooms: { 1: landing(3, false), 2: flat(5, COOL, ['office']), 3: flat(6, ['#a8ffe0', 0.8, 4.5], ['lab']), 4: flat(7, WARM), 5: flat(8, CANDLES), 6: balcony(3) },
-      extras: { '@': { person: 'cook-ren' } },
+      extras: { '@': { person: 'cook-ren' }, e: { object: 'w1-oven', stance: 'backed' } },
     },
     {
       plan: [

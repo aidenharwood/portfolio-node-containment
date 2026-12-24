@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { findContentIssues, GAME_CONTENT } from '../src/index.ts';
+import { findInteractionIssues } from '../src/content/interactionIntegrity.ts';
 import { GEAR_MOTIFS } from '../src/gear/items.ts';
 import { ladderArmourId, ladderWeaponId, MATERIAL_LADDER } from '../src/content/catalog/items.ts';
 
@@ -96,6 +97,17 @@ test('every renamed item points from a retired id to a live one', () => {
 test('every person written for the city stands somewhere in it', () => {
   const placed = new Set([...GAME_CONTENT.districts.values()].flatMap(({ npcs }) => npcs.map(({ npcId }) => npcId)));
   assert.deepEqual([...GAME_CONTENT.npcs.keys()].filter((npcId) => !placed.has(npcId)), []);
+});
+
+test('an object that only shows a line of text cannot be clicked, unless a quest needs it', () => {
+  const reading = { verb: 'Read', effects: [{ type: 'notify', text: 'A line of text.' }] } as const;
+  const bench = GAME_CONTENT.worldObjects.get('street-bench')!;
+  const issuesWith = (interactions: typeof bench.interactions) => findInteractionIssues({ ...GAME_CONTENT, worldObjects: new Map([[bench.id, { ...bench, interactions }]]) });
+  assert.equal(issuesWith([reading]).length, 1);
+  assert.equal(issuesWith([{ verb: 'Trade', effects: [{ type: 'openShop', shopId: 'eel-express' }] }, reading]).length, 1);
+  assert.deepEqual(issuesWith([]), []);
+  assert.deepEqual(issuesWith([{ ...reading, conditions: [{ type: 'questActive', questId: 'two-entries' }] }]), []);
+  assert.deepEqual(findInteractionIssues({ ...GAME_CONTENT, worldObjects: new Map([['registry-ledger', { ...bench, id: 'registry-ledger', interactions: [reading] }]]) }), []);
 });
 
 test('nothing in the city refuses a player by naming a quest', () => {

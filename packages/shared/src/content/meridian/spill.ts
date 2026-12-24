@@ -50,12 +50,10 @@ const PILLOW_COURT: readonly WorldObjectDefinition[] = [
   fixture({
     id: 'sp-routes', model: 'spillSign', name: 'Spill directory', light: small('#ab72ff'),
     examine: 'An MCorp map corrected in permanent marker.',
-    interactions: [read('THE SPILL · North bridge to C4. South bridge to the Cut for implants. Trams north of Pillow Court. Both bridges run east to Exchange Square, and on to Floodline.')],
   }),
   fixture({
     id: 'sp-meter', model: 'rentClock', name: 'Rent clock', light: small('#ff8737'),
     examine: 'A little thermal printer bills the bunks by the minute.',
-    interactions: [read('Bed 08 · 06:00–14:00. Bed 08 · 14:00–22:00. Bed 08 · 22:00–06:00. Bed 08 · 06:00–06:00. Occupant still inside.')],
   }),
   fixture({ id: 'sp-pin', model: 'pinBooth', name: 'PIN · Ro’s optics', stands: 'backed', size: [3, 2], light: small('#ff2b78'), examine: 'A surgical arm pinches a tiny pink stabiliser. The registration sticker is a bus ticket.', interactions: [trade('pin-optics')] }),
   fixture({ id: 'sp-loop', model: 'loopBooth', name: 'LOOP · Jax’s implants', stands: 'backed', size: [3, 2], light: small('#54ffae'), examine: 'The return tray is full of hearing aids and one very small ear.', interactions: [trade('loop-audio')] }),
@@ -102,7 +100,6 @@ const SLEEP_CLINIC: readonly WorldObjectDefinition[] = [
   fixture({
     id: 'c4-pod', model: 'wardPod', name: 'Rental pod', size: [2, 2], homes: ['street', 'medical', 'ward'], light: small('#705ce3'),
     examine: 'The mattress rises and falls under an empty sheet.',
-    interactions: [read('MCorp Somatics · By lying down you agree that any dreams, memories or dependants found in your sleep become company property.')],
   }),
   ...RELAYS.map(({ id, model, name, color, text }, index) =>
     fixture({

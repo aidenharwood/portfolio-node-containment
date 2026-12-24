@@ -19,7 +19,7 @@ export const FURNITURE: Readonly<Record<string, Piece>> = {
   b: backed('bed'),
   c: seat('chair'),
   d: surface('desk'),
-  e: backed('w1-oven'),
+  e: backed('home-cooker'),
   f: backed('filing-cabinet'),
   g: free('overgrown-planter'),
   h: free('washing-line'),

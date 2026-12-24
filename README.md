@@ -71,7 +71,7 @@ The server reads the file every time it checks, so there is nothing to restart. 
   - **The Spill:** Pillow Court's rented bunks, the implant stalls of the Cut and the monitor dump.
   - **Underground:** the W1 Stillwater Works and the C4 Sleep Clinic, each with its own containment rule.
 - **Transit:** the Night Express runs on drawn track between three walled stations, and the riverbus crosses the canal.
-- **Story:** *Unit Thirteen* opens the game: the board over Exchange Square counts one person too many as you walk in, and a scanner at Block 12 finds thirteen tenants where twelve live. *Above the Weld* and *Going Down* climb to the flat on the roof and the lift that came looking for it. *The Last Passenger*, *Lost in the Wash* and *The Long Blink* follow the people around it.
+- **Story:** *Unit Thirteen* opens the game: the board over Exchange Square counts one person too many as you walk in, and a scanner at Block 12 finds thirteen tenants where twelve live. *Above the Weld*, *Two Entries* and *Going Down* follow it to the flat on the roof, the Registry that has you down twice, and the lift that came looking for you. *The Last Passenger*, *Lost in the Wash* and *The Long Blink* follow the people around it.
 - **Guidance:** one tracked quest draws a walking route, objective markers and a transit plan. The world map is fully charted.
 
 ## Repository layout

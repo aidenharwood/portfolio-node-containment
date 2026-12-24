@@ -1,7 +1,8 @@
 import type { ShopDefinition } from '../../economy/shop.ts';
 import { HOTPOT } from './hotpot.ts';
-import { LAST_PASSENGER, LONG_BLINK, LOST_IN_THE_WASH, UNIT_THIRTEEN } from './places.ts';
+import { LAST_PASSENGER, LONG_BLINK, LOST_IN_THE_WASH, TWO_ENTRIES, UNIT_THIRTEEN } from './places.ts';
 import { NIGHT_PATCH } from './quests/rinseRow.ts';
+import { SECOND_COAT } from './quests/twoEntries.ts';
 
 type Listing = readonly [itemId: string, price: number, afterQuest?: string];
 
@@ -71,6 +72,7 @@ export const MERIDIAN_SHOPS: readonly ShopDefinition[] = [
       ['static-longcoat', 85],
       ['static-leggings', 70],
       ['static-boots', 36],
+      [SECOND_COAT.id, 120, TWO_ENTRIES],
     ]),
     ['equipment'],
   ),

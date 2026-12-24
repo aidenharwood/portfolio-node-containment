@@ -1,6 +1,6 @@
 # Questline and theme audit, 2026-12-23
 
-Scope: all 6 quests (49 steps), compared with the world they are set in: 68 placed people, 29 creatures, 68 contracts, the signs and objects, every district and storey, `NEW_MERIDIAN.md` and `WORLD_DESIGN.md`. Counts and positions come from scripts run against `GAME_CONTENT`. Nothing was played live. The contradictions have since been fixed; the story findings (F1 to F7) are open.
+Scope: all 6 quests (49 steps), compared with the world they are set in: 68 placed people, 29 creatures, 68 contracts, the signs and objects, every district and storey, `NEW_MERIDIAN.md` and `WORLD_DESIGN.md`. Counts and positions come from scripts run against `GAME_CONTENT`. Nothing was played live. The findings describe the city as it was on that day. See [what has changed since](#changed-since).
 
 `2026-11-23-quests-audit.md` describes the retired world. None of it applies to New Meridian.
 
@@ -113,13 +113,18 @@ All ten were corrected after the audit.
 
 Every other direction in the quest journals was checked against the map and was right.
 
+## Changed since
+
+- **The ten contradictions are fixed**, as listed above.
+- **Two Entries is written** (`quests/twoEntries.ts`), a main quest at level 10 between *Above the Weld* and *Going Down*. It starts and ends with Noll in the Registry, and uses five of the nine clues in F2: Noll, the register, Ivo, Jo and Vale. The words on the slip in the sample case turn up again inside the parcel. MCorp reports you to yourself, has Vale sign a paper and charges you a fee. The parcel can be contained or broken, and you choose which of your two entries is struck out. Noll, Fenn, Ren and Ivo talk differently afterwards. This closes F2, most of F5, and the hole in the middle of F1.
+- **Scenery no longer takes clicks.** The city guide in F2 is one of the pieces that can now only be looked at.
+
+`NEW_MERIDIAN.md` still plans A5 Records in Crown Heights around reconciling two versions of a resident, which is now what *Two Entries* does. It needs an idea of its own before it is built.
+
 ## What to do next, in order
 
 | | Change | Fixes | Size |
 | - | - | - | - |
-| 1 | Add Ivo as a talk objective to step 17, and give Rae, Jin, Sol and Bo a line for afterwards | F4, F6 | S |
+| 1 | Add Ivo as a talk objective to step 17 of *Unit Thirteen*, and give Rae, Jin, Sol and Bo a line for afterwards | F4, F6 | S |
 | 2 | Let the Knocker be contained or ended, with a line from Odile for each. The quest engine already supports this (`either` and `outcomes`); the creature needs a containment profile | F4 | S |
-| 3 | Write a main quest at about level 8, set in the Registry: collect Ivo's parcels, Jo's notebook and the slip from the Outfall, then tell Noll which entry to strike out, ARRIVED or HOME | F1, F2, F5 | M |
-| 4 | Carry the main story to the Landlord in two or three quests, through places the contracts already use: Quayside (32), Slip House evictions (35), relay Records (38) and the relay roof (50). Give the Thirteenth Tenant its meeting with you there | F1, F3, F7 | L |
-
-Item 3 does the most for the theme. It gives Central its first quest, fills half the level gap, makes MCorp's paperwork the threat, and gives the main story its first choice. It needs no new engine code.
+| 3 | Carry the main story to the Landlord in two or three quests, through places the contracts already use: Quayside (32), Slip House evictions (35), relay Records (38) and the relay roof (50). Give the Thirteenth Tenant its meeting with you there, as whichever of you was struck out | F1, F3, F7 | L |
