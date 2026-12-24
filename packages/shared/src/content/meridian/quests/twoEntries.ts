@@ -36,7 +36,7 @@ export const ENTRIES_QUEST: QuestDefinition = {
     {
       id: 'register',
       journal: 'Read the register of persons in the Registry count room.',
-      fieldNote: 'The register is the big lit book beside Noll, on the top floor of the MCorp Registry.',
+      fieldNote: 'The register is the lit desk beside Noll, on the top floor of the MCorp Registry.',
       objectives: [{ type: 'interactWith', objectId: 'registry-ledger', label: 'Read both entries' }],
       onComplete: [{ type: 'notify', text: 'ARRIVED, the night you came ashore. HOME, a month before that. The desk prints you a slip. “DUPLICATE REPORTED. Thank you for reporting yourself.”' }],
     },
@@ -87,7 +87,7 @@ export const ENTRIES_DIALOGUES: readonly DialogueDefinition[] = [
         text: 'There you are. And there you are, one line down. I’m allowed one entry per person. If I haven’t struck one out when the books close on Friday, the machine strikes out both.',
       },
       notes: [
-        { stepId: 'register', text: 'The big book, right beside me. Read both lines. Don’t touch the second one, it’s still wet.' },
+        { stepId: 'register', text: 'It’s the desk right beside me. Read both lines. Don’t touch the second one, it’s still wet.' },
         { stepId: 'post', text: 'I need something with a date on it. Start with your post. Ivo at Dispatch has never thrown anything away.' },
       ],
       waiting: 'Post, turnstiles, footprints. Bring me anything that only one of you could have done.',

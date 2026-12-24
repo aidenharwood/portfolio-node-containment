@@ -93,6 +93,7 @@ export type WorldObjectModel =
   | 'loopBed'
   | 'wardPod'
   | 'wardRegister'
+  | 'ledgerDesk'
   | 'clinicLift'
   | 'wardLift'
   | 'clinicHatch'

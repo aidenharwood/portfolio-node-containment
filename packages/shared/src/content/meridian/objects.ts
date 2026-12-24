@@ -96,7 +96,7 @@ const STREET: readonly WorldObjectDefinition[] = [
     ],
   }),
   fixture({
-    id: 'relay-ledger', model: 'wardRegister', name: 'Rent ledger', size: [2, 1], homes: ['office'],
+    id: 'relay-ledger', model: 'ledgerDesk', name: 'Rent ledger', size: [2, 1], homes: ['office'],
     examine: 'Every lease in New Meridian, payment by payment. One page is damp.',
     light: { color: '#63ffd1', radius: 3, intensity: 0.7 },
     interactions: [read('Unit 13. Paid. Paid. Paid. Paid. The hand gets neater every month, as if somebody were practising.')],

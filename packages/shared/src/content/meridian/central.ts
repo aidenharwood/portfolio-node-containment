@@ -46,7 +46,7 @@ export const CENTRAL_OBJECTS: readonly WorldObjectDefinition[] = [
   fixture({ id: 'square-tree', model: 'squareTree', name: 'Street tree', stands: 'row', examine: 'A real one. There is a number on the planter and a fine for touching the leaves.' }),
   { ...fixture({ id: 'cafe-table', model: 'cafeTable', name: 'Table', examine: 'Two cups, one still warm. Somebody has only just gone.' }), furnishing: { mount: 'free', homes: ['street', 'canteen'], surface: true, stands: 'open' } },
   fixture({
-    id: 'registry-ledger', model: 'wardRegister', name: 'Register of persons', size: [2, 1], homes: ['office', 'civic', 'archive'],
+    id: 'registry-ledger', model: 'ledgerDesk', name: 'Register of persons', size: [2, 1], homes: ['office', 'civic', 'archive'],
     examine: 'The big one. If your name is not in here, neither are you.',
     light: { color: '#63ffd1', radius: 3, intensity: 0.7 },
     interactions: [

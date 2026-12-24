@@ -2,7 +2,7 @@ import type { ModelBuilder } from '../kit/builder.ts';
 import type { Point } from '../../src/lowpoly/model.ts';
 import { barrel, byFacing, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, ribbon, slab, type Outline, type Panel } from '../kit/hardware.ts';
 import { bolted, cable, cooler, cross, cuboid, DARK, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, north, of, pane, ringAt, run, screen, skin, slide, SOFT, south, STEEL, turnedProfile, under, type Neon, type Pair } from '../kit/scenery.ts';
-import { script } from '../kit/signage.ts';
+import { mark, script } from '../kit/signage.ts';
 import { blink, breathe, drift, onceUsed, prop, still, unlessUsed, type PropDesign } from './kit.ts';
 import { beacon, paper, plate } from './parts.ts';
 import { doorway } from './scale.ts';
@@ -37,16 +37,25 @@ export const wardPod = prop((b, moving, variant) => {
   });
 });
 
-export const wardRegister = prop((b, moving) => {
+interface RegisterLook {
+  readonly heading: (b: ModelBuilder, panel: Panel) => void;
+  readonly marked: readonly number[];
+  readonly line: Neon;
+  readonly tick: Neon;
+  readonly flagged: Neon;
+  readonly front?: (b: ModelBuilder) => void;
+}
+
+const registerDesk = ({ heading, marked, line: plain, tick, flagged, front }: RegisterLook): PropDesign => prop((b, moving) => {
   cuboid(b, [0, 0, -0.04], [1.92, 0.14, 0.86], 0.04, DARK);
   cuboid(b, [0, 0.14, -0.06], [1.62, 0.72, 0.62], 0.05, GREY);
   slab(b, [-0.96, 0.84, -0.44], [0.96, 0.96, 0.46], 0.04, { front: of('enamel'), back: of('enamelDark'), side: of('enamel'), top: of('enamelLight'), bottom: of('graphiteDeep') });
   const board = bolted(b, south(0, 1.42, -0.3), [0, 0], [1.72, 0.9], 0.14, 0.05, DARK);
   plate(b, board, [0, 0], [1.6, 0.78], 0.07, of('glass'));
-  script(b, slide(board, -0.44, 0), 'C4', { size: 0.42, weight: 0.075, lift: LIFT * 2 }, lit('green'));
+  heading(b, slide(board, -0.44, 0));
   for (let line = 0; line < 5; line++) {
-    patch(b, board, [0.3 - (line % 2) * 0.04, 0.26 - line * 0.13], [0.62 - (line % 2) * 0.08, 0.04], lit(line === 3 ? 'red' : 'cold'), LIFT * 2);
-    patch(b, board, [0.7, 0.26 - line * 0.13], [0.06, 0.05], lit(line === 3 ? 'red' : 'green'), LIFT * 2);
+    patch(b, board, [0.3 - (line % 2) * 0.04, 0.26 - line * 0.13], [0.62 - (line % 2) * 0.08, 0.04], lit(marked.includes(line) ? flagged : plain), LIFT * 2);
+    patch(b, board, [0.7, 0.26 - line * 0.13], [0.06, 0.05], lit(marked.includes(line) ? flagged : tick), LIFT * 2);
   }
   louvres(b, north(0, 1.42, -0.3), [0, 0], [1.3, 0.5], 4, of('graphiteDeep'), LIFT);
   const strip: Point[] = [[0, 0.99, -0.08], [0, 0.975, 0.42], [0, 0.94, 0.5], [0, 0.6, 0.52], [0, 0.26, 0.56], [0, 0.16, 0.66], [0, 0.18, 0.78]];
@@ -62,8 +71,25 @@ export const wardRegister = prop((b, moving) => {
   barrel(b, [0.5, 0.96, 0.16], [0.5, 1.02, 0.16], [[0, 0.12, of('graphite')], [1, 0.1, of('graphiteLight')]], { sides: 8, end: of('steelLight') });
   barrel(b, [0.5, 1.02, 0.16], [0.5, 1.08, 0.16], [[0, 0.04, of('hazard')], [1, 0.03, of('hazard')]], { sides: 6, end: of('hazard') });
   pipe(b, [[0.72, 0.96, 0.26], [0.78, 1.12, 0.16]], { radius: 0.012, sides: 4, paint: of('ink') });
-  cross(b, south(0.44, 0.5, 0.25), [0, 0], 0.34, lit('dimGreen'));
+  front?.(b);
   moving([0.7, 1.7, -0.14], blink(3.6), (part) => glint(part, south(0, 0, 0), [0, 0], [0.09, 0.05], 'cold', LIFT * 2));
+});
+
+export const wardRegister = registerDesk({
+  heading: (b, panel) => script(b, panel, 'C4', { size: 0.42, weight: 0.075, lift: LIFT * 2 }, lit('green')),
+  marked: [3],
+  line: 'cold',
+  tick: 'green',
+  flagged: 'red',
+  front: (b) => cross(b, south(0.44, 0.5, 0.25), [0, 0], 0.34, lit('dimGreen')),
+});
+
+export const ledgerDesk = registerDesk({
+  heading: (b, panel) => mark(b, panel, 'mcorp', { size: 0.42, weight: 0.075, lift: LIFT * 2 }, lit('cyan')),
+  marked: [2, 3],
+  line: 'cold',
+  tick: 'cyan',
+  flagged: 'amber',
 });
 
 const GLYPHS: Readonly<Record<'pulse' | 'voice' | 'sight', (b: ModelBuilder, panel: Panel, neon: Neon) => void>> = {
@@ -206,4 +232,4 @@ export const clinicLift = signedLift({ word: 'EXIT', way: 'up', neon: 'green', d
 
 export const wardLift = signedLift({ word: 'C4', way: 'down', neon: 'violet', dim: 'dimViolet' });
 
-export const WARD = { wardPod, wardRegister, pulseRelay, voiceRelay, sightRelay, loopBed, clinicLift, wardLift } as const satisfies Readonly<Record<string, PropDesign>>;
+export const WARD = { wardPod, wardRegister, ledgerDesk, pulseRelay, voiceRelay, sightRelay, loopBed, clinicLift, wardLift } as const satisfies Readonly<Record<string, PropDesign>>;
