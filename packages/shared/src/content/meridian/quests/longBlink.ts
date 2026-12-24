@@ -16,15 +16,15 @@ export const BLINK_QUEST: QuestDefinition = {
     {id:'circuit',journal:'Carry Nell’s memory through Pulse (west), Voice (north), then Sight (east).',
       fieldNote:'Each blackout follows you after 45 seconds. Touch the next numbered relay before then. Leaving or losing the signal means starting at Pulse again.',
       objectives:[{type:'signal',signal:WAKE_SIGNAL,searchObjects:RELAYS.map(r=>r.id),inOrder:true,label:'Keep the memory awake through all three wards'}]},
-    {id:'blink',journal:'Weaken a Borrowed Blink in the middle ward. Choose Contain while it is alive.',
-      fieldNote:'The Blink folds the same second over and over. Catch one and Bed 08 can play the rest of Monday.',
+    {id:'blink',journal:'Contain a Borrowed Blink alive in the middle ward.',
+      fieldNote:'Attack one until you hold fire, then click it again to contain it. Catch one and Bed 08 can play the rest of Monday.',
       objectives:[{type:'contain',creatureId:'c4-blink',count:1,label:'Contain a Borrowed Blink'}]},
     {id:'seal',journal:'Seal the loop at Bed 08 in the middle ward.',
       objectives:[{type:'interactWith',objectId:'c4-bed',label:'Re-contain C4'}]},
     {id:'home',journal:'Take the lift south of Bed 08 and tell Nell what happened next.',
       objectives:[{type:'talkTo',npcId:'sleeper-nell',label:'Wake Nell outside C4'}]},
   ],
-  ...paid([scrip(36),questPay('containment',3,2)],[],['Night supply at the dispensary in the Cut','Maintenance lift between C4 and the Cut']),
+  ...paid([scrip(36),questPay('biochemistry',3,2)],[],['Night supply at the dispensary in the Cut','Maintenance lift between C4 and the Cut']),
 };
 
 export const BLINK_DIALOGUES: DialogueDefinition[] = [

@@ -1,9 +1,8 @@
 import { combatLevel, createStartingSkills, experienceForLevel, levelForExperience, SKILL_IDS, type SkillId } from '../src/character/skills.ts';
 import { deriveCombatProfile } from '../src/character/derivedStats.ts';
 import { combatExperience, creatureAttackProfile, defenceAgainst, hitChance, playerAttackProfile } from '../src/combat/combatMath.ts';
-import { containmentExperience, containmentLevelFor, containmentThresholdFraction } from '../src/combat/containment.ts';
 import type { CreatureDefinition } from '../src/combat/creatures.ts';
-import { creatureDefence, REPEAT_STUDY_COOLDOWN_TICKS, STUDY_TICKS, studyExperience } from '../src/combat/study.ts';
+import { creatureDefence } from '../src/combat/guard.ts';
 import { REGENERATION_INTERVAL_TICKS, regenerationPerInterval } from '../src/combat/regeneration.ts';
 import { COMBAT_STYLE_INFO, WEAPON_KIND_INFO, type WeaponKind } from '../src/combat/weapons.ts';
 import { equipmentStats, type EquipmentState } from '../src/gear/equipment.ts';
@@ -25,9 +24,7 @@ const FIGHT_PRACTICAL = 1.5;
 const GATHER_WALK_TICKS = 20;
 const GATHER_PRACTICAL = 2;
 const CRAFT_PRACTICAL = 2;
-const STUDY_WALK_TICKS = 10;
 const SAFE_LOSS = 0.5;
-const CONTAIN_TICKS = 4;
 
 export type Style = keyof typeof COMBAT_STYLE_INFO;
 export const STYLES = Object.keys(COMBAT_STYLE_INFO) as Style[];
@@ -66,7 +63,7 @@ export function fightAt(style: Style, level: number, creature: CreatureDefinitio
   const skills = styleSkills(style, level);
   const attack = playerAttackProfile(skills, gear, GAME_CONTENT.items);
   const profile = deriveCombatProfile(skills, equipmentStats(gear, GAME_CONTENT.items));
-  const swing = hitChance(attack.accuracy, creatureDefence(creature, attack.style, false)) * (1 + attack.maxHit) / 2;
+  const swing = hitChance(attack.accuracy, creatureDefence(creature, attack.style)) * (1 + attack.maxHit) / 2;
   const fight = ((creature.integrity * share) / swing) * attack.speedTicks;
   const theirs = creatureAttackProfile(creature);
   const taken = (fight / theirs.speedTicks) * hitChance(theirs.accuracy, defenceAgainst(profile, creature.attack.style)) * (1 + theirs.maxHit) / 2;
@@ -102,7 +99,7 @@ export function combatHours(style: Style, from: number, to: number, creatures = 
 
 const placedGatherSources = (skill?: SkillId): GatheringSource[] => {
   const sources: GatheringSource[] = [];
-  const skills = skill ? [skill] : (['salvage', 'research', 'biochemistry'] as SkillId[]);
+  const skills = skill ? [skill] : (['salvage', 'biochemistry'] as SkillId[]);
   for (const each of skills) {
     for (const entry of skillGuide(GAME_CONTENT, each)) {
       if (entry.kind !== 'gather' || entry.onlyDuring || entry.locations.length === 0) continue;
@@ -159,36 +156,7 @@ export const recipeMethods = (skill: SkillId): Method[] =>
     })
     .filter((method) => Number.isFinite(method.perTick(method.level)));
 
-export const studyMethods = (creatures = farmable()): Method[] =>
-  creatures.map((creature) => ({
-    name: `study ${creature.id}`,
-    level: creature.level,
-    perTick: () => studyExperience(creature, false) / Math.max(REPEAT_STUDY_COOLDOWN_TICKS, (STUDY_TICKS + STUDY_WALK_TICKS) * GATHER_PRACTICAL),
-  }));
-
-export function containFight(level: number, creature: CreatureDefinition): Fight {
-  const fights = STYLES.map((style) => fightAt(style, Math.max(level, creature.level), creature, 1 - containmentThresholdFraction(0))).filter((fight) => fight.lost <= SAFE_LOSS);
-  const fight = fights.sort((a, b) => a.ticks - b.ticks)[0] ?? fightAt('melee', Math.max(level, creature.level), creature, 1 - containmentThresholdFraction(0));
-  return { ...fight, ticks: fight.ticks + CONTAIN_TICKS, experience: containmentExperience(creature) };
-}
-
-export const containMethods = (creatures = farmable()): Method[] =>
-  creatures
-    .filter((creature) => creature.containment)
-    .map((creature) => ({
-      name: creature.id,
-      level: containmentLevelFor(creature),
-      perTick: (level: number) => {
-        const fight = containFight(level, creature);
-        return fight.lost <= SAFE_LOSS ? fight.experience / fight.ticks : 0;
-      },
-    }));
-
-export const methodsFor = (skill: SkillId): Method[] => {
-  if (skill === 'containment') return containMethods();
-  if (skill === 'research') return [...gatherMethods(skill), ...studyMethods()];
-  return [...gatherMethods(skill), ...recipeMethods(skill)];
-};
+export const methodsFor = (skill: SkillId): Method[] => [...gatherMethods(skill), ...recipeMethods(skill)];
 
 export function bestMethod(methods: readonly Method[], level: number): { method: Method; perTick: number } | undefined {
   return methods
@@ -278,6 +246,6 @@ export function questOnlyRun(): QuestRun {
 }
 
 export function lastUnlock(skill: SkillId): number {
-  const levels = skillGuide(GAME_CONTENT, skill).filter((entry) => entry.kind === 'gather' || entry.kind === 'recipe' || entry.kind === 'contain').map((entry) => entry.level);
+  const levels = skillGuide(GAME_CONTENT, skill).filter((entry) => entry.kind === 'gather' || entry.kind === 'recipe').map((entry) => entry.level);
   return Math.max(...levels);
 }

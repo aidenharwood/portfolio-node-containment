@@ -7,7 +7,7 @@ import { motionFor, type PoseMotion } from '../../state/attackTiming.ts';
 import { swingCurve } from './entityRig.ts';
 
 const GRIP_OF: Readonly<Record<Family, Grip>> = { none: 'none', light: 'none', pistol: 'none', focus: 'none', rifle: 'rifle', heavy: 'heavy', staff: 'staff' };
-const FADE = { attack: 0.06, work: 0.12, move: 0.12, idle: 0.2, ready: 0.16, stoop: 0.14, study: 0.2, death: 0.05 } as const;
+const FADE = { attack: 0.06, work: 0.12, move: 0.12, idle: 0.2, ready: 0.16, stoop: 0.14, death: 0.05 } as const;
 const READY_SECONDS = 3.5;
 const STOOP_SECONDS = 1.3;
 const WALK_PACE = 1.5;
@@ -32,7 +32,6 @@ export interface Cue {
   readonly attackMotion: PoseMotion | null;
   readonly hurtProgress: number | null;
   readonly dying: number;
-  readonly studying: boolean;
 }
 
 type Mode = keyof typeof FADE;
@@ -63,10 +62,6 @@ export class Performer {
 
   get working(): boolean {
     return this.mode === 'work' || this.mode === 'stoop';
-  }
-
-  get studying(): boolean {
-    return this.mode === 'study';
   }
 
   perform(cue: Cue): Pose {
@@ -115,7 +110,6 @@ export class Performer {
       this.workedAt = -Infinity;
       return 'move';
     }
-    if (cue.studying) return 'study';
     if (cue.time - this.workedAt < STOOP_SECONDS && this.family !== 'heavy') return 'stoop';
     return cue.time - this.foughtAt < READY_SECONDS ? 'ready' : 'idle';
   }
@@ -136,9 +130,6 @@ export class Performer {
         return;
       case 'stoop':
         sampleClip(clip('stoop'), millis, this.target);
-        return;
-      case 'study':
-        sampleClip(clip('study'), millis, this.target);
         return;
       case 'ready':
         sampleClip(clip(`ready ${family}`), millis, this.target);

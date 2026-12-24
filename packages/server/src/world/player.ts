@@ -41,7 +41,6 @@ export interface PendingInteraction {
 
 export type PlayerActivity =
   | { readonly kind: 'gather'; readonly instanceId: InstanceId; readonly interactionIndex: number; readonly nextTick: number }
-  | { readonly kind: 'study'; readonly creatureEntityId: EntityId; readonly dueTick: number | null; readonly lastApproach: TilePoint | null }
   | { readonly kind: 'craft'; readonly recipeId: string; readonly remaining: number; readonly nextTick: number }
   | {
       readonly kind: 'tram';
@@ -80,7 +79,6 @@ export class Player {
   activity: PlayerActivity | null = null;
   craftingStation: CraftingStation | null = null;
   storageOpen = false;
-  contractsOpen = false;
   lastWhisperFrom: string | null = null;
   engagedWith: EntityId | null = null;
   engagedUntilTick = 0;
@@ -92,7 +90,6 @@ export class Player {
   // persist normally, but leaving the floor drops a live signal.
   relay: { signal: string; next: number; label: string; expires: number; restart: string } | null = null;
   lastCombatTick = -Infinity;
-  lastNoteTick = -Infinity;
   lastChaseTarget: TilePoint | null = null;
   incapacitatedAtTick: number | null = null;
   interestChunk: ChunkCoord | null = null;
@@ -161,10 +158,7 @@ export class Player {
   }
 
   get focus(): EntityFocus | null {
-    const study = this.activity?.kind === 'study' ? this.activity : null;
-    const targetId = this.combatTargetId ?? study?.creatureEntityId;
-    if (!targetId) return null;
-    return { targetId, studying: study?.creatureEntityId === targetId && study.dueTick !== null };
+    return this.combatTargetId ? { targetId: this.combatTargetId } : null;
   }
 
   get isRidingTram(): boolean {

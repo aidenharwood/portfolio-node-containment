@@ -24,4 +24,3 @@ export const FAMILY_OF: Readonly<Record<WeaponKind, Family>> = {
 export const WALK_CYCLE_TILES = 0.92;
 export const RUN_CYCLE_TILES = 1.9;
 
-export const PROBE_REACH = 32;

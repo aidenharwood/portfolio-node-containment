@@ -42,7 +42,7 @@ export const PASSENGER_QUEST: QuestDefinition = {
       objectives: [handTo(DECISION, 'courier-max', 'Decide what to do with the tape')],
     },
   ],
-  ...paid([scrip(30), questPay('research', 2, 2)], [], ['Glowpot at Night Cup']),
+  ...paid([scrip(30), questPay('salvage', 2, 2)], [], ['Glowpot at Night Cup']),
 };
 
 export const PASSENGER_DIALOGUES: readonly DialogueDefinition[] = [

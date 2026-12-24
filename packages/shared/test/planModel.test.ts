@@ -29,7 +29,7 @@ describe('planMarks', () => {
       { instanceId: 'plaza-dressing-1-1', objectId: 'planter', position: { x: 6, y: 4 } },
       { instanceId: 'atrium-plaza-ring/1', objectId: 'bench-curve', position: { x: 8, y: 4 } },
       { instanceId: 'plaza-litter-1', objectId: 'litter-papers', position: { x: 4, y: 8 } },
-      { instanceId: 'board', objectId: 'contract-board', position: { x: 6, y: 8 } },
+      { instanceId: 'board', objectId: 'mantle-rack', position: { x: 6, y: 8 } },
     ]);
     const kinds = Object.fromEntries(planMarks(content, atrium.id).map((mark) => [mark.id, mark.kind]));
     assert.deepEqual([kinds.a, kinds['plaza-dressing-1-1'], kinds['atrium-plaza-ring/1'], kinds['plaza-litter-1'], kinds.board], ['fixture', 'dressing', 'set-piece', 'litter', 'quest']);

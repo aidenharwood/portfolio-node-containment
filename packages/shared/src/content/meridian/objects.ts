@@ -1,6 +1,6 @@
 import type { WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
 import { active, completed } from '../catalog/dialogueKit.ts';
-import { CONTRACT_SERVICE, LOCKER_SERVICE } from '../catalog/services.ts';
+import { LOCKER_SERVICE } from '../catalog/services.ts';
 import { fixture, read, trade } from './fixtureKit.ts';
 import { BLOCK_TWELVE_GATE, BLOCK_TWELVE_LOBBY, FLOODLINE, GOING_DOWN, HEADHOUSE, INTAKE, LOST_IN_THE_WASH, OUTFALL_LANDING, RINSE_ROW_LANDING, UNIT_THIRTEEN, WORKS } from './places.ts';
 
@@ -258,7 +258,6 @@ const WORKBENCHES: readonly WorldObjectDefinition[] = [
   fixture({ id: 'w1-oven', model: 'stillwaterOven', name: 'Field cooker', stands: 'backed', homes: ['street', 'home', 'canteen', 'shop'], examine: 'A compact flash smoker in a shielded housing.', interactions: [{ verb: 'Cook', effects: [{ type: 'openCrafting', station: 'cooker' }] }] }),
   fixture({ id: 'home-cooker', model: 'stillwaterOven', name: 'Cooker', stands: 'backed', homes: ['home', 'shop'], examine: 'Somebody else’s supper. It has been on low for an hour.' }),
   fixture({ id: 'w1-locker', model: 'stillwaterLocker', name: 'Storage locker', examine: 'Your credentials work at every MCorp locker.', interactions: LOCKER_SERVICE }),
-  fixture({ id: 'w1-orders', model: 'stillwaterOrders', name: 'Contract terminal', homes: ['street', 'civic'], examine: 'Incident reports and open bounties from the surface.', interactions: CONTRACT_SERVICE }),
 ];
 
 export const FLOODLINE_OBJECTS: readonly WorldObjectDefinition[] = [...BUILDINGS, ...INSIDE, ...STREET, ...WATERWORKS, ...WORKBENCHES];

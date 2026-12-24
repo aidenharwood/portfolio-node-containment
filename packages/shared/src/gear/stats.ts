@@ -1,4 +1,4 @@
-export const STAT_IDS = ['armor', 'deflection', 'hazardShielding', 'cognitiveWard', 'power', 'accuracy', 'focus', 'insight'] as const;
+export const STAT_IDS = ['armor', 'deflection', 'hazardShielding', 'cognitiveWard', 'power', 'accuracy', 'focus'] as const;
 
 export type StatId = (typeof STAT_IDS)[number];
 
@@ -12,7 +12,6 @@ export const STAT_INFO: Readonly<Record<StatId, { name: string; summary: string 
   power: { name: 'Power', summary: 'Raw force delivered by your equipped armament.' },
   accuracy: { name: 'Accuracy', summary: 'How reliably your shots land.' },
   focus: { name: 'Focus', summary: 'How much will your conduits carry into a psionic attack.' },
-  insight: { name: 'Insight', summary: 'Bonus to research yields and anomaly analysis.' },
 };
 
 export function sumStats(blocks: readonly StatBlock[]): Readonly<Record<StatId, number>> {

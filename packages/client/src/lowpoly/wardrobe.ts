@@ -99,13 +99,11 @@ const AUGMENT_LIGHT = '#46e7ff';
 const ONE_OFFS: Readonly<Record<string, string>> = {
   'biochemistry-mastery-mantle': 'mantleTrefoil',
   'close-quarters-mastery-mantle': 'mantleWedges',
-  'containment-mastery-mantle': 'mantleRing',
   'engineering-mastery-mantle': 'mantleBolt',
   'fortitude-mastery-mantle': 'mantleHeart',
   'marksmanship-mastery-mantle': 'mantleEye',
   'psionics-mastery-mantle': 'mantleEye',
   'refining-mastery-mantle': 'mantleBolt',
-  'research-mastery-mantle': 'mantleStar',
   'salvage-mastery-mantle': 'mantleWedges',
   'moth-wing-cloak': 'mothCloak',
   'wraith-shroud': 'shroud',

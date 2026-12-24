@@ -18,13 +18,11 @@ export const FIXTURE_OBJECTS: readonly WorldObjectDefinition[] = [
   { id: 'market-terminal', name: 'Exchange Terminal', examine: 'A test exchange.', ...placeholder, interactions: [{ verb: 'Trade', effects: [{ type: 'openMarket' }] }] },
   { id: 'market-mailbox', name: 'Exchange Mailbox', examine: 'A test mailbox.', ...placeholder, interactions: [{ verb: 'Collect', effects: [{ type: 'openMarket', access: 'collect' }] }] },
   {
-    id: 'contract-board',
-    name: 'Contract Board',
-    examine: 'A test contract board.',
+    id: 'mantle-rack',
+    name: 'Mantle Rack',
+    examine: 'A test rack.',
     ...placeholder,
     interactions: [
-      { verb: 'Review contracts', effects: [{ type: 'openContracts' }] },
-      { verb: 'Spend commendations', effects: [{ type: 'openShop', shopId: 'contracts-office' }] },
       { verb: 'Claim mastery', effects: [{ type: 'grantMasteryMantles' }] },
     ],
   },

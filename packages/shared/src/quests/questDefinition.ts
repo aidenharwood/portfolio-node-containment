@@ -9,7 +9,6 @@ export type QuestMeasure = SkillId | 'combat' | 'questPoints';
 export interface ReachHint {
   readonly objects?: readonly WorldObjectId[];
   readonly creatures?: readonly CreatureId[];
-  readonly study?: readonly CreatureId[];
 }
 
 export type QuestObjective =
@@ -48,6 +47,7 @@ export interface QuestDefinition {
   readonly rewardSummary: readonly string[];
   readonly followUpQuestId?: QuestId;
   readonly stepsAddedBeforeStepIds?: number;
+  readonly retiredSteps?: Readonly<Record<string, string>>;
   readonly offeredBy?: NpcId;
   readonly offerRequires?: readonly QuestId[];
   readonly recommendedLevel?: number;

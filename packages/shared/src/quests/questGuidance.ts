@@ -109,20 +109,19 @@ export function npcQuestMarker(
   return offersQuest ? 'available' : null;
 }
 
-export function creatureIdsForObjective(objective: QuestObjective, studied: ReadonlySet<string> = new Set()): CreatureId[] {
+export function creatureIdsForObjective(objective: QuestObjective): CreatureId[] {
   if (objective.type === 'defeat' || objective.type === 'contain') return [objective.creatureId];
   if (objective.type === 'obtainItem') return [...(objective.from ?? [])];
   if (objective.type !== 'reach' || !objective.toward) return [];
-  return [...(objective.toward.creatures ?? []), ...(objective.toward.study ?? []).filter((creatureId) => !studied.has(creatureId))];
+  return [...(objective.toward.creatures ?? [])];
 }
 
 export function objectiveCreatureIds(
   log: QuestLog,
   quests: ReadonlyMap<QuestId, QuestDefinition>,
   preferred: QuestId | null,
-  studied: ReadonlySet<string> = new Set(),
 ): Set<string> {
-  return new Set(openObjectives(log, quests, preferred).flatMap((objective) => creatureIdsForObjective(objective, studied)));
+  return new Set(openObjectives(log, quests, preferred).flatMap(creatureIdsForObjective));
 }
 
 export interface ObjectiveArea {

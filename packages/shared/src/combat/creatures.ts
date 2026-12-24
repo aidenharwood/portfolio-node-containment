@@ -34,17 +34,6 @@ export interface LootEntry {
   readonly chance: number;
 }
 
-export const CONTAINMENT_CLASSES = ['safe', 'euclid', 'keter'] as const;
-
-export type ContainmentClass = (typeof CONTAINMENT_CLASSES)[number];
-
-export interface ContainmentProfile {
-  readonly containmentClass: ContainmentClass;
-  readonly procedures: string;
-  readonly loot: readonly LootEntry[];
-  readonly requiredLevel?: number;
-}
-
 export interface CreatureAttack {
   readonly style: CombatStyle;
   readonly accuracy: number;
@@ -74,6 +63,5 @@ export interface CreatureDefinition {
   readonly respawnTicks: number;
   readonly experience: number;
   readonly loot: readonly LootEntry[];
-  readonly containment?: ContainmentProfile;
   readonly encounter?: EncounterDefinition;
 }

@@ -60,7 +60,7 @@ export const FIXTURE_HUB = build({
   objects: [
     object('hub-storage', 'storage-locker', 'plaza', 0, 0),
     object('hub-exchange', 'market-terminal', 'plaza', 2, 0),
-    object('hub-contracts', 'contract-board', 'plaza', 4, 0),
+    object('hub-mantles', 'mantle-rack', 'plaza', 4, 0),
     object('hub-lift', 'lift-down', 'plaza', 11, 0),
     object('hub-refinery', 'refinery', 'plaza', 0, 10),
     object('hub-fabricator', 'fabricator', 'plaza', 2, 10),
@@ -176,7 +176,7 @@ export const FIXTURE_OUTPOST = build({
   objects: [
     object('post-storage', 'storage-locker', 'post', 2, 0),
     object('post-mailbox', 'market-mailbox', 'post', 4, 0),
-    object('post-contracts', 'contract-board', 'post', 6, 0),
+    object('post-mantles', 'mantle-rack', 'post', 6, 0),
   ],
   assemblies: [tramCar('post-tram-car')],
   npcs: [npc('post-trader', 'outpost-trader', 'post', 6, 4)],

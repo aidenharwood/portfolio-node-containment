@@ -359,10 +359,6 @@ export class WorldState {
     return target ? headingBetween(this.bodyPosition(entity, now), this.bodyPosition(target, now), entity.heading) : entity.heading;
   }
 
-  isStudying(entity: ClientEntity, now: number): boolean {
-    return entity.focus?.studying === true && this.focusTarget(entity)?.dyingAt === null && !this.isMoving(entity, now);
-  }
-
   motionEndsAt(entity: ClientEntity): number {
     return entity.motion.endsAt(this.tickMs) + this.tickClock.delayMs;
   }

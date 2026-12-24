@@ -4,7 +4,7 @@ import { advanceQuest, realignedProgress, awaitsContainment, creatureIdsForObjec
 import { CENTRAL, EXCHANGE_SQUARE } from '../src/content/meridian/places.ts';
 import { FIXTURE_CONTENT } from './fixtures/world/index.ts';
 
-const { quests, npcs, creatures } = GAME_CONTENT;
+const { quests, npcs } = GAME_CONTENT;
 const probe: QuestStateProbe = { countItem: () => 0, isEquipped: () => false, levelOf: () => 0 };
 const vault = FIXTURE_CONTENT.quests.get('vault-run')!;
 const errand = FIXTURE_CONTENT.quests.get('survey')!;
@@ -53,26 +53,15 @@ test('a creature the story leaves to the player can be ended or contained, and t
   };
   assert.deepEqual(flagsAfter(false), ['warden:ended']);
   assert.deepEqual(flagsAfter(true), ['warden:contained']);
-  assert.equal(awaitsContainment(started(fate.id, stepIndex), known, 'hollow-warden'), false);
+  assert.equal(awaitsContainment(started(fate.id, stepIndex), known, 'hollow-warden'), true);
   assert.equal(awaitsContainment(started(vault.id, stepIndex), known, 'hollow-warden'), true);
 });
 
 test('an item that comes off a creature is looked for on that creature', () => {
-  const found: QuestObjective[] = [];
-  for (const quest of quests.values()) {
-    for (const objective of quest.steps.flatMap(({ objectives }) => objectives)) {
-      if (objective.type !== 'obtainItem' || !objective.from) continue;
-      found.push(objective);
-      for (const creatureId of objective.from) {
-        const creature = creatures.get(creatureId);
-        assert.ok([...(creature?.loot ?? []), ...(creature?.containment?.loot ?? [])].some(({ itemId }) => itemId === objective.itemId), quest.id + ': ' + creatureId + ' does not carry ' + objective.itemId);
-      }
-      assert.deepEqual(creatureIdsForObjective(objective), objective.from);
-      assert.equal(objectIdsForObjective(objective, GAME_CONTENT.worldObjects, GAME_CONTENT.recipes).size, 0);
-      assert.equal(npcIdsForObjective(objective, npcs, GAME_CONTENT.dialogues, GAME_CONTENT.shops).size, 0);
-    }
-  }
-  assert.ok(found.length > 0);
+  const objective: QuestObjective = { type: 'obtainItem', itemId: 'trace-dust', count: 2, from: ['well-echo'], label: '' };
+  assert.deepEqual(creatureIdsForObjective(objective), ['well-echo']);
+  assert.equal(objectIdsForObjective(objective, GAME_CONTENT.worldObjects, GAME_CONTENT.recipes).size, 0);
+  assert.equal(npcIdsForObjective(objective, npcs, GAME_CONTENT.dialogues, GAME_CONTENT.shops).size, 0);
 });
 
 test('the map stops pointing at shops once the thing to equip is held', () => {
@@ -130,15 +119,26 @@ test('a recruit scans the Floodline ration terminal and draws equipment before e
   assert.equal(kit.progress.stepId, 'equip');
 });
 
-test('two dust and a kill cannot substitute for a live W1 capture', () => {
+test('a kill cannot substitute for a live W1 capture', () => {
   const quest = quests.get('the-thirteenth-stroke')!;
   const stepIndex = quest.steps.findIndex(step => step.id === 'wisp');
-  const stocked = {...probe, countItem: (id:string) => id === 'trace-dust' ? 2 : 0};
-  const current = {...startQuest(quest,probe).progress, stepId:'wisp', stepIndex, objectiveProgress:[0,0]};
-  const kill = advanceQuest(quest,current,{type:'defeated',creatureId:'well-echo'},stocked);
+  const current = {...startQuest(quest,probe).progress, stepId:'wisp', stepIndex, objectiveProgress:[0]};
+  const kill = advanceQuest(quest,current,{type:'defeated',creatureId:'well-echo'},probe);
   assert.equal(kill.progress.stepId,'wisp');
-  const substitute = advanceQuest(quest,kill.progress,{type:'contained',creatureId:'sim-wisp'},stocked);
+  const substitute = advanceQuest(quest,kill.progress,{type:'contained',creatureId:'sim-wisp'},probe);
   assert.equal(substitute.progress.stepId,'wisp');
-  const caught = advanceQuest(quest,substitute.progress,{type:'contained',creatureId:'well-echo'},stocked);
+  const caught = advanceQuest(quest,substitute.progress,{type:'contained',creatureId:'well-echo'},probe);
   assert.equal(caught.progress.stepId,'seal');
+});
+
+test('a recruit saved on a lesson that has gone moves on to the one after it', () => {
+  const tutorial = quests.get('the-thirteenth-stroke')!;
+  for (const [gone, next] of [['watch', 'descend'], ['study', 'focus']] as const) {
+    assert.equal(tutorial.steps.some(({ id }) => id === gone), false);
+    const saved = { ...startQuest(tutorial, probe).progress, stepId: gone, stepIndex: 21, objectiveProgress: [1] };
+    const resumed = realignedProgress(tutorial, saved);
+    assert.equal(resumed.stepId, next);
+    assert.equal(tutorial.steps[resumed.stepIndex]?.id, next);
+    assert.ok(resumed.objectiveProgress.every((count) => count === 0));
+  }
 });

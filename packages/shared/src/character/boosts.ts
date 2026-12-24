@@ -108,7 +108,6 @@ export const STAT_SHORT_NAMES: Readonly<Record<StatId, string>> = {
   power: 'PWR',
   accuracy: 'ACC',
   focus: 'FOC',
-  insight: 'INS',
 };
 
 export function boostGroups(stats: StatBlock): { readonly value: number; readonly stats: readonly StatId[] }[] {

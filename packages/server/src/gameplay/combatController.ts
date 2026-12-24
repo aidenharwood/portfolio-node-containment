@@ -13,17 +13,13 @@ import {
   activeQuestWantsItem,
   countItem,
   type LootEntry,
-  CONTAINMENT_CLASS_INFO,
-  containmentExperience,
-  containmentBlocker,
-  containmentReadiness,
-  isWeakenedFor,
+  containmentThreshold,
+  isWeakened,
   isWithinContainmentReach,
   ignoresOutclassedPlayer,
   defeatExperience,
   creatureDefence,
   defenceAgainst,
-  studiedFlag,
   scaledRespawnTicks,
   boostStats,
   deriveCombatProfile,
@@ -33,7 +29,6 @@ import {
   bodyDistance,
   facingTiles,
   nearestFootprintTile,
-  equippedStyle,
   playerAttackProfile,
   rollAttack,
   samePoint,
@@ -104,7 +99,7 @@ export class CombatController implements EncounterHost {
       this.host.notify(player, 'warning', refusal);
       return;
     }
-    const finishing = player.heldFireOn === creature.entityId && isWeakenedFor(creature.definition, creature.integrity, player.record.skills);
+    const finishing = player.heldFireOn === creature.entityId && isWeakened(creature.integrity, creature.definition.integrity);
     player.pendingInteraction = null;
     player.combatTargetId = creature.entityId;
     player.containTargetId = null;
@@ -118,7 +113,7 @@ export class CombatController implements EncounterHost {
     const level = this.world.levelOf(player);
     const creature = level.creatureByInstance(instanceId);
     if (!creature?.isAlive || !level.isInterestOf(player, creature.position)) return;
-    const blocker = containmentBlocker(creature.definition, creature.integrity, player.record.skills);
+    const blocker = this.containmentBlocker(player, creature);
     if (blocker) {
       this.host.notify(player, 'warning', blocker);
       return;
@@ -198,7 +193,7 @@ export class CombatController implements EncounterHost {
         return;
       }
       const restrained = this.pullsBlows(player, creature);
-      if (restrained && isWeakenedFor(creature.definition, creature.integrity, player.record.skills)) {
+      if (restrained && isWeakened(creature.integrity, creature.definition.integrity)) {
         this.holdFire(player, creature);
         return;
       }
@@ -206,8 +201,7 @@ export class CombatController implements EncounterHost {
       this.world.faceBody(player, creature);
       player.nextAttackTick = tick + attack.speedTicks;
       player.lastCombatTick = tick;
-      const studied = player.hasFlag(studiedFlag(creature.definition.id));
-      const outcome = rollAttack(attack, creatureDefence(creature.fightingDefinition, attack.style, studied), this.random);
+      const outcome = rollAttack(attack, creatureDefence(creature.fightingDefinition, attack.style), this.random);
       const damage = restrained ? Math.min(outcome.damage, creature.integrity - 1) : outcome.damage;
       creature.integrity = Math.max(0, creature.integrity - damage);
       if (damage > 0) creature.contributors.add(player.entityId);
@@ -248,32 +242,31 @@ export class CombatController implements EncounterHost {
     }
   }
 
+  private wantedAlive(player: Player, creature: Creature): boolean {
+    return awaitsContainment(player.record.quests, this.content.quests, creature.definition.id);
+  }
+
+  private containmentBlocker(player: Player, creature: Creature): string | null {
+    const { name, integrity } = creature.definition;
+    if (!this.wantedAlive(player, creature)) return `Nobody has asked you to take ${name} alive.`;
+    if (!isWeakened(creature.integrity, integrity)) return `${name} is too strong to contain. Wear it down to ${containmentThreshold(integrity)} integrity first.`;
+    return null;
+  }
+
   private pullsBlows(player: Player, creature: Creature): boolean {
-    if (!creature.definition.containment || player.finishingTargetId === creature.entityId) return false;
-    if (this.questAwaitsContainment(player, creature)) return true;
-    return containmentReadiness(creature.definition, player.record.skills) === null;
+    return player.finishingTargetId !== creature.entityId && this.wantedAlive(player, creature);
   }
 
   private holdFire(player: Player, creature: Creature): void {
     player.path = [];
     if (player.heldFireOn === creature.entityId) return;
     player.heldFireOn = creature.entityId;
-    const name = creature.definition.name;
-    const readiness = containmentReadiness(creature.definition, player.record.skills);
-    if (readiness && this.questAwaitsContainment(player, creature)) {
-      this.host.notify(player, 'warning', `${name} is weakened, and your orders are to contain it. ${readiness} Attack it again only if you mean to finish it.`);
-      return;
-    }
-    this.host.notify(player, 'info', `${name} is weakened. Contain it now, or attack it again to finish it.`);
-  }
-
-  private questAwaitsContainment(player: Player, creature: Creature): boolean {
-    return awaitsContainment(player.record.quests, this.content.quests, creature.definition.id);
+    this.host.notify(player, 'info', `${creature.definition.name} is weak enough to take alive. Contain it now. Attack it again only if you mean to finish it.`);
   }
 
   private containCreature(player: Player, creature: Creature, level: LevelInstance, tick: number): void {
     player.containTargetId = null;
-    const blocker = containmentBlocker(creature.definition, creature.integrity, player.record.skills);
+    const blocker = this.containmentBlocker(player, creature);
     if (blocker) {
       this.host.notify(player, 'warning', blocker);
       this.disengage(player);
@@ -432,7 +425,10 @@ export class CombatController implements EncounterHost {
       if (player) this.rewardDefeat(player, creature, nearestFootprintTile(creature.position, creature.size, player.position), container !== null);
     }
     this.creditPartyMates(credited, creature, level, container !== null);
-    if (container) this.rewardContainment(container, creature, nearestFootprintTile(creature.position, creature.size, container.position));
+    if (container) {
+      this.host.notify(container, 'success', `${creature.definition.name} contained.`);
+      this.host.raiseQuestEvent(container, { type: 'contained', creatureId: creature.definition.id });
+    }
   }
 
   private creditPartyMates(credited: ReadonlySet<string>, creature: Creature, level: LevelInstance, contained: boolean): void {
@@ -447,25 +443,6 @@ export class CombatController implements EncounterHost {
         this.host.raiseQuestEvent(mate, { type: 'defeated', creatureId: creature.definition.id, contained });
       }
     }
-  }
-
-  private rewardContainment(player: Player, creature: Creature, position: TilePoint): void {
-    const profile = creature.definition.containment;
-    if (!profile) return;
-    const label = creature.definition.designation ? `${creature.definition.designation} (${creature.definition.name})` : creature.definition.name;
-    this.host.notify(player, 'success', `${label} contained. Class: ${CONTAINMENT_CLASS_INFO[profile.containmentClass].name}.`);
-    this.effects.awardExperience(player, 'containment', containmentExperience(creature.definition), true);
-    const style = equippedStyle(player.record.equipment, this.content.items);
-    for (const award of defeatExperience(style, creature.definition.experience)) {
-      this.effects.awardExperience(player, award.skill, award.amount, false);
-    }
-    const loot = this.lootFor(player, profile.loot);
-    if (loot.length > 0) {
-      for (const entry of loot) this.host.dropToGround(player, entry.itemId, entry.count, position);
-      const names = loot.map((entry) => `${entry.count > 1 ? `${entry.count} × ` : ''}${this.content.items.get(entry.itemId)?.name ?? entry.itemId}`);
-      player.send({ type: 'chat.message', channel: 'system', text: `Containment bonus: ${names.join(', ')}` });
-    }
-    this.host.raiseQuestEvent(player, { type: 'contained', creatureId: creature.definition.id });
   }
 
   private lootFor(player: Player, entries: readonly LootEntry[]): LootEntry[] {

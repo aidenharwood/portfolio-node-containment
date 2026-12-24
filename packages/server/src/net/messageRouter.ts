@@ -29,8 +29,6 @@ const GAMEPLAY_MESSAGE_TYPES = new Set<ClientMessage['type']>([
   'party.promote',
   'friends.add',
   'friends.remove',
-  'contracts.claim',
-  'contracts.close',
   'shop.buy',
   'shop.sell',
   'shop.close',

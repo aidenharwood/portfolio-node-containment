@@ -14,7 +14,7 @@ export * from './combat/combatMath.ts';
 export * from './combat/containment.ts';
 export * from './combat/creatures.ts';
 export * from './combat/encounters.ts';
-export * from './combat/study.ts';
+export * from './combat/guard.ts';
 export * from './combat/regeneration.ts';
 export * from './combat/weapons.ts';
 
@@ -24,10 +24,6 @@ export * from './crafting/salvageGuide.ts';
 export * from './crafting/skillGuide.ts';
 export * from './crafting/recipes.ts';
 export * from './crafting/tiers.ts';
-
-export * from './contracts/contract.ts';
-export * from './contracts/contractLedger.ts';
-export * from './contracts/contractSchedule.ts';
 
 export * from './economy/market.ts';
 export * from './economy/shop.ts';
@@ -111,8 +107,6 @@ export * from './content/playerScaleIntegrity.ts';
 export * from './content/furnishingIntegrity.ts';
 export * from './content/tramNetwork.ts';
 export * from './content/questLocations.ts';
-export * from './content/containmentIntegrity.ts';
-export * from './content/contractIntegrity.ts';
 export * from './content/districts/layouts/index.ts';
 export { PREFABS } from './content/prefabs/index.ts';
 export * from './content/furnishingKit.ts';

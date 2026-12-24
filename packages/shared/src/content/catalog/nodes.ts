@@ -38,7 +38,7 @@ const spot = ({ stands, ...piece }: Spot, interaction: ObjectInteraction, blocks
 
 const salvage = (piece: Spot, verb: string, harvest: Harvest): WorldObjectDefinition => spot(piece, gathering('salvage', verb, harvest));
 const grown = (piece: Spot, verb: string, harvest: Harvest): WorldObjectDefinition => spot(piece, gathering('biochemistry', verb, harvest));
-const trace = (piece: Spot, harvest: Omit<Harvest, 'doing'>): WorldObjectDefinition => spot(piece, gathering('research', 'Study', { charges: 3, ...harvest, doing: 'Studying the trace' }), false);
+const trace = (piece: Spot, harvest: Omit<Harvest, 'doing'>): WorldObjectDefinition => spot(piece, gathering('salvage', 'Collect', { charges: 3, ...harvest, doing: 'Collecting the trace' }), false);
 
 const SALVAGE_SPOTS: readonly WorldObjectDefinition[] = [
   salvage({ id: 'w1-drone', name: 'Wrecked Drone', examine: 'A maintenance unit crushed from the inside. Salvageable.', model: 'stillwaterDrone' }, 'Salvage', { level: 1, gives: 'scrap-metal', experience: 0.9, doing: 'Salvaging' }),
@@ -69,7 +69,7 @@ const GROWN_SPOTS: readonly WorldObjectDefinition[] = [
 ];
 
 const TRACE_SPOTS: readonly WorldObjectDefinition[] = [
-  spot({ id: 'w1-residue', name: 'Trace Leak', examine: 'Dust curls up out of the breach in the floor.', model: 'stillwaterResidue' }, gathering('research', 'Study', { level: 1, gives: 'trace-dust', experience: 0.9, doing: 'Studying the trace', charges: 3, respawnTicks: 60 })),
+  spot({ id: 'w1-residue', name: 'Trace Leak', examine: 'Dust curls up out of the breach in the floor.', model: 'stillwaterResidue' }, gathering('salvage', 'Collect', { level: 1, gives: 'trace-dust', experience: 0.9, doing: 'Collecting the trace', charges: 3, respawnTicks: 60 })),
   trace({ id: 'culvert-trace', name: 'Drain Trace', examine: 'A bright smear where something was washed out of the storm drain. It hums.', model: 'greenTrace' }, { level: 10, gives: 'culvert-trace', experience: 1.4, respawnTicks: 70 }),
   trace({ id: 'amber-trace', name: 'Amber Trace', examine: 'A warm amber smear on the ward floor, in the shape of a sleeper.', model: 'amberTrace' }, { level: 20, gives: 'amber-trace', experience: 2, respawnTicks: 70 }),
   trace({ id: 'hull-trace', name: 'Hull Trace', examine: 'A violet smear inside the barge plate. It knocks if you put your ear to it.', model: 'violetTrace' }, { level: 30, gives: 'hull-trace', experience: 2.6, respawnTicks: 80 }),

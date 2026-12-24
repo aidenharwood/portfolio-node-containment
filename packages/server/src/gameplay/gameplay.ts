@@ -16,12 +16,11 @@ import type {
   WorldLocation,
   WorldObjectId,
 } from '@containment/shared';
-import { CONTAIN_INTERACTION, type EntityCue, locate, restoreBoosts, STUDY_INTERACTION, visitedLevelFlag } from '@containment/shared';
+import { CONTAIN_INTERACTION, type EntityCue, locate, restoreBoosts, visitedLevelFlag } from '@containment/shared';
 import { Player, type MessageSink } from '../world/player.ts';
 import type { LevelInstance } from '../world/levelInstance.ts';
 import { World, type WorldHooks } from '../world/world.ts';
 import { CombatController, type CombatHost } from './combatController.ts';
-import { ContractController } from './contractController.ts';
 import { CraftingController } from './craftingController.ts';
 import { GatheringController, type GatheringHost } from './gatheringController.ts';
 import { DialogueController } from './dialogueController.ts';
@@ -32,7 +31,6 @@ import { InteractionController } from './interactionController.ts';
 import { createMemoryMarketStore, MarketController, type MarketStore } from './marketController.ts';
 import { openDoorsOf, selfStateOf } from './playerContext.ts';
 import { QuestTracker } from './questTracker.ts';
-import { ResearchController } from './researchController.ts';
 import { ShopController } from './shopController.ts';
 import { SocialController, type SocialHost } from './socialController.ts';
 import { StorageController } from './storageController.ts';
@@ -61,8 +59,6 @@ export type GameplayMessage = ClientMessageOf<
   | 'party.promote'
   | 'friends.add'
   | 'friends.remove'
-  | 'contracts.claim'
-  | 'contracts.close'
   | 'shop.buy'
   | 'shop.sell'
   | 'shop.close'
@@ -78,8 +74,6 @@ export type GameplayMessage = ClientMessageOf<
   | 'market.close'
   | 'tram.board'
 >;
-
-const CONTRACT_REFRESH_TICKS = 200;
 
 const SOCIAL_MESSAGE_TYPES = new Set<GameplayMessage['type']>(['chat.say', 'chat.whisper', 'party.invite', 'party.accept', 'party.decline', 'party.leave', 'party.kick', 'party.promote', 'friends.add', 'friends.remove']);
 
@@ -111,7 +105,6 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
   private readonly interactions: InteractionController;
   private readonly gear: GearController;
   private readonly social: SocialController;
-  private readonly contracts: ContractController;
   private readonly now: () => number;
   private readonly combat: CombatController;
   private readonly shops: ShopController;
@@ -121,7 +114,6 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
   private readonly storage: StorageController;
   private readonly market: MarketController;
   private readonly trams: TramController;
-  private readonly research: ResearchController;
   private tickNumber = 0;
   private readonly tickMs: number;
   private readonly autosaveEveryTicks: number;
@@ -139,7 +131,6 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.gear = new GearController(content, this.world, this, options.tickMs);
     this.now = options.now ?? Date.now;
     this.social = new SocialController(content, this.world, this);
-    this.contracts = new ContractController(content, this.effects, this, this.now);
     this.shops = new ShopController(content, this.world, this);
     this.groundItems = new GroundItemController(content, this.world, this);
     this.gathering = new GatheringController(content, this.world, this.effects, this, options.gatheringRandom ?? options.random ?? Math.random);
@@ -147,7 +138,6 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.storage = new StorageController(content, this);
     this.market = new MarketController(content, this, options.market ?? createMemoryMarketStore(), (characterId) => this.online.get(characterId));
     this.trams = new TramController(content, this.world, this);
-    this.research = new ResearchController(content, this.world, this.effects, this);
     this.combat = new CombatController(content, this.world, this.effects, this, options.combatRandom ?? options.random ?? Math.random);
     this.autosaveEveryTicks = Math.max(1, Math.round(options.autosaveIntervalMs / options.tickMs));
   }
@@ -173,7 +163,6 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.world.spawn(player);
     this.quests.handle(player, { type: 'loadoutChanged' });
     this.quests.resumeFollowUps(player);
-    this.contracts.refresh(player, true);
     this.social.arrive(player);
     this.flush(player);
     player.send({ type: 'chat.message', channel: 'system', text: `Welcome to New Meridian, ${player.record.name}.` });
@@ -210,10 +199,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
         this.stopActivities(player);
         if (message.targetKind === 'creature') {
           this.dialogues.close(player);
-          if (message.interactionIndex === STUDY_INTERACTION) {
-            this.combat.disengage(player);
-            this.research.study(player, message.instanceId);
-          } else if (message.interactionIndex === CONTAIN_INTERACTION) this.combat.contain(player, message.instanceId, this.tickNumber);
+          if (message.interactionIndex === CONTAIN_INTERACTION) this.combat.contain(player, message.instanceId, this.tickNumber);
           else this.combat.engage(player, message.instanceId, this.tickNumber);
           break;
         }
@@ -287,13 +273,6 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
       case 'friends.remove':
         this.social.removeFriend(player, message.characterId);
         break;
-      case 'contracts.claim':
-        this.contracts.claim(player, message.cadence, message.contractId);
-        this.store.save(player.persistableRecord());
-        break;
-      case 'contracts.close':
-        this.contracts.close(player);
-        break;
       case 'shop.buy':
         this.shops.buy(player, message.itemId, message.quantity);
         break;
@@ -353,7 +332,6 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.combat.tick(++this.tickNumber);
     this.groundItems.tick(this.tickNumber);
     this.gathering.tick(this.tickNumber);
-    this.research.tick(this.tickNumber);
     this.crafting.tick(this.tickNumber, this.online.values());
     this.trams.tick(this.tickNumber);
     this.world.shareFocus();
@@ -366,7 +344,6 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
       this.gear.expireBoosts(player, this.tickNumber);
     }
     this.social.tick(this.tickNumber);
-    if (this.tickNumber % CONTRACT_REFRESH_TICKS === 0) for (const player of this.online.values()) this.contracts.refresh(player, true);
     for (const player of this.online.values()) this.flush(player);
     if (++this.ticksSinceAutosave >= this.autosaveEveryTicks) {
       this.ticksSinceAutosave = 0;
@@ -403,7 +380,6 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
 
   raiseQuestEvent(player: Player, event: QuestEvent): void {
     this.quests.handle(player, event);
-    this.contracts.handle(player, event);
   }
 
   onlinePlayer(characterId: CharacterId): Player | undefined {
@@ -421,15 +397,6 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
   partyMatesOf(player: Player): readonly Player[] {
     return this.social.partyMatesOf(player);
   }
-
-  openContracts(player: Player): void {
-    this.shops.close(player);
-    this.crafting.close(player);
-    this.storage.close(player);
-    this.market.close(player);
-    this.contracts.open(player);
-  }
-
 
   dropToGround(owner: Player, itemId: string, quantity: number, position: TilePoint): void {
     this.groundItems.drop(this.world.levelOf(owner), { itemId, quantity, position, ownerId: owner.entityId });
@@ -497,11 +464,9 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
   private stopActivities(player: Player): void {
     this.trams.cancelBoarding(player);
     this.gathering.stop(player);
-    this.research.stop(player);
     this.crafting.close(player);
     this.storage.close(player);
     this.market.close(player);
-    this.contracts.close(player);
   }
 
   openShop(player: Player, shopId: string, vendorInstanceId: string | null): void {

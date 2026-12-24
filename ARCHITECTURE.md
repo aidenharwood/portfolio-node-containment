@@ -62,9 +62,9 @@ The world is New Meridian: one street **level** (`floodline`) and two sites unde
 
 ### How the content is laid out
 
-- `content/catalog/` holds the world-neutral assets: gear ladders, materials, food and kits, recipes (`items.ts`), gathering nodes and crafting stations (`nodes.ts`), the furnishing kits (`cityKit.ts`, `streetKit.ts`), trams, uniques, mastery mantles, currency, the storage locker and the contracts office (`services.ts`), and the creature and dialogue helpers.
+- `content/catalog/` holds the world-neutral assets: gear ladders, materials, food and kits, recipes (`items.ts`), gathering nodes and crafting stations (`nodes.ts`), the furnishing kits (`cityKit.ts`, `streetKit.ts`), trams, uniques, mastery mantles, currency, the storage locker (`services.ts`), and the creature and dialogue helpers.
 - `content/meridian/` holds the city itself: places and levels (`places.ts`), objects, people, shops, creatures, transit, its furnishing profiles (`fixtureKit.ts`) and the quests in `quests/`.
-- **No engine rule names a district, quest or item of the world.** The content names its own centre (`GameContent.centre`, an area of a district), where the player exchange stands, and the contract board check counts a new character as having finished the questline that holds the starting quest.
+- **No engine rule names a district, quest or item of the world.** The content names its own centre (`GameContent.centre`, an area of a district), where the player exchange stands.
 - **Furnishing kit.** Props, prefabs and room signatures are registered by content with `registerFurnishingKit` (`content/furnishingKit.ts`) before any district that uses them is built.
 - **Test fixture world.** Engine tests run against `FIXTURE_CONTENT` (`packages/shared/test/fixtures/world/`, imported as `@containment/shared/fixtures`), a small world that exercises every system. `shippedContent.test.ts` checks the real content separately.
 - The world map is fully charted from the start. Tram stations are the one thing a player still has to find.
@@ -103,7 +103,9 @@ The world markers below also follow only the tracked quest, apart from the gold 
 - `enterArea` objectives raise a light beacon in the middle of the target area when it is on the current level (`objectiveAreas`).
 - The world map outlines districts holding the tracked quest's objectives (`objectiveDistricts`), and stops outlining the sellers of something to equip or use once the player holds it.
 
-A step with `either: true` is done when any one of its objectives is, and applies the matching entry of `outcomes`. A `defeated` event says whether the creature was `contained`, so a step that offers both records the right one for the container and for everyone who helped. The story's bosses that can be contained are such steps, written with `fateOf` and `endOrContain` (`span/quests/questKit.ts`); `fateReport` is the line of whoever is reported to and `fateAftermath` what people say once the quest is done. Where a person has several dialogues, the latest one whose conditions hold after a quest wins, so an aftermath is listed in `span/quests/index.ts` after the errands it should outlast, and takes `until` when a later quest should end it. `storyFlow.test.ts` resolves what each of them really says, and checks that the story always leads on between acts, that creature drops come off the creatures named, and that a direction in a journal ("X, south-east of Y") is true on the map.
+A step with `either: true` is done when any one of its objectives is, and applies the matching entry of `outcomes`. A `defeated` event says whether the creature was `contained`, so a step that offers both records the right one for the container and for everyone who helped. *Two Entries* has one: the thirteenth parcel can be broken open or contained. Where a person has several dialogues, the latest one whose conditions hold after a quest wins, so list an aftermath after the quests it should outlast.
+
+When a step is taken out of a shipped quest, name the step that follows it in `retiredSteps`, so that anyone saved on it carries on from there (`realignedProgress`).
 
 ### Tick model
 
@@ -124,7 +126,7 @@ The client plays each step from the previous tile to the new one over one tick (
 
 People and creatures carry a `Heading`, the exact direction they last stepped or turned, as an offset in tiles (`headingBetween` in `world/geometry.ts`). It is sent with every movement and snapshot, so somebody who stops keeps facing the way they were travelling, diagonals included. The four-way `Facing` is for things placed on the map. A creature's `facing` is its heading rounded by `facingOf`, which aims its line and cone telegraphs.
 
-`Player.focus` is the creature a player is fighting or studying, and whether the study has begun. At the end of each tick `World.shareFocus` turns standing players toward their focus and sends `world.entityFocus` when it changes; snapshots carry it for anyone who arrives later. On the client `WorldState.headingOf` decides which way to draw an entity: along its step while it moves, toward its focus as that moves, and otherwise along its last heading.
+`Player.focus` is the creature a player is fighting. At the end of each tick `World.shareFocus` turns standing players toward their focus and sends `world.entityFocus` when it changes; snapshots carry it for anyone who arrives later. On the client `WorldState.headingOf` decides which way to draw an entity: along its step while it moves, toward its focus as that moves, and otherwise along its last heading.
 
 ### Interest management
 
@@ -155,7 +157,7 @@ When a player clicks an NPC or object, `InteractionController.request` stores a 
 
 `QuestTracker` wires the pure engine to players: it applies `onComplete` effects and rewards, and starts follow-up quests.
 
-**The opening quest** (`content/meridian/quests/unitThirteen.ts`) starts a new operative on the Rinse Row pier, with nothing to do but talk to two people and follow the road up to Exchange Square. The square teaches the locker and the exchange. The quest then goes on from the red scanner at Block 12 through salvage, crafting, food, storage and contracts, then across the canal to Stillwater Works for the combat styles, study and a live containment, and back to scan in again.
+**The opening quest** (`content/meridian/quests/unitThirteen.ts`) starts a new operative on the Rinse Row pier, with nothing to do but talk to two people and follow the road up to Exchange Square. The square teaches the locker and the exchange. The quest then goes on from the red scanner at Block 12 through salvage, crafting and food, then across the canal to Stillwater Works for the combat styles and a live containment, and back to scan in again.
 
 **Questlines** (`MERIDIAN_QUESTLINES` in `content/meridian/quests/index.ts`) group quests for the journal. A questline is `main` (a chapter of the storyline) or `side` (a run of related errands), and lists its quests in story order. Every quest belongs to exactly one questline of its own kind (`tutorial` and `main` quests in main questlines, `side` quests in side ones), which `findContentIssues` enforces. The journal shows Main storyline and Side quests sections, each split by questline, and folds away questlines that are finished. Add a new storyline or quest chain by adding a questline.
 
@@ -172,7 +174,7 @@ The pure rules live in `shared/src/combat/combatMath.ts`: attack profiles, hit c
 - **Incapacitation:** an incapacitated player is moved to the `recovery` location of the district they fell in (or the level spawn) at full integrity.
 - **Regeneration and auto-retaliate:** integrity regenerates 1 point every 20 ticks once out of combat. A player who is idle when attacked fights back automatically.
 
-**Combat triangle:** melee beats ranged, ranged beats psionic, psionic beats melee. `COMBAT_STYLE_INFO` in `weapons.ts` gives each style its skill (Close Quarters, Marksmanship, Psionics), offence stat (Power, Accuracy, Focus), defence stat (Armor, Deflection, Cognitive Ward) and armour line (Bulwark, Skirmisher, Warden). A creature attack rolls against the player's defence for its style (`defenceAgainst`). A creature's optional `guard` names the line it fights like: `creatureDefence` raises its Defence against the styles that line resists and lowers it against the style that beats it, and `weaknessOf` derives the weakness that study exploits. Creatures without a guard are neutral.
+**Combat triangle:** melee beats ranged, ranged beats psionic, psionic beats melee. `COMBAT_STYLE_INFO` in `weapons.ts` gives each style its skill (Close Quarters, Marksmanship, Psionics), offence stat (Power, Accuracy, Focus), defence stat (Armor, Deflection, Cognitive Ward) and armour line (Bulwark, Skirmisher, Warden). A creature attack rolls against the player's defence for its style (`defenceAgainst`). A creature's optional `guard` names the line it fights like: `creatureDefence` raises its Defence against the styles that line resists and lowers it against the style that beats it, and `weaknessOf` names that style, which the hover bubble shows. Creatures without a guard are neutral.
 
 Creatures are content (`content/meridian/creatures.ts`) placed through `DistrictDefinition.creatures`. Consumables are `item.consumable`. Quests use `defeat` and `useItem` objectives.
 
@@ -186,13 +188,12 @@ Creatures are content (`content/meridian/creatures.ts`) placed through `District
 
 ### Containment
 
-Bosses are anomalous specimens. A creature with `containment` (a `ContainmentProfile`: object class Safe, Euclid or Keter, special containment procedures, containment XP and bonus loot) can be contained instead of killed. The pure rules live in `shared/src/combat/containment.ts`.
+Some quests want a creature alive. It is part of the story and not a skill: a `contain` objective is all it takes, on any creature, and there is nothing to train or to carry. The rules live in `shared/src/combat/containment.ts`.
 
-- **Rules:** `containmentBlocker` needs Containment at or above `containmentLevelFor` (the profile's `requiredLevel`, or else the specimen's level) and the specimen at or below its threshold: a tenth of its integrity, plus a hundredth for each Research level above that requirement, at most a quarter (`containmentThresholdFor`). Containment is trained only by containing and by quest rewards; nothing is spent.
-- **Server:** `world.interact` on a creature with `CONTAIN_INTERACTION` calls `CombatController.contain`, which validates, chases into `CONTAINMENT_REACH` with line of sight and defeats the creature with `containedBy`. Everyone credited gets the normal defeat rewards; the container also gets the profile's XP and loot and a `contained` quest event (the `contain` objective).
-- **Pulled blows:** while a player could contain their target, their hits never take it below 1 integrity, and once it is weakened they hold fire with a notice. Attacking it again while fire is held (`finishingTargetId`) finishes it normally. Attacking a weakened specimen after fire was released (by walking off, say) holds fire again first, so stepping out of a telegraph never ends a boss the player meant to contain.
-- **Client:** the context menu adds Contain, examine shows the object class and procedures, and the target panel shows the class, a threshold tick and a Contain button gated by the same shared rule. A contained creature spins down inside a shrinking field instead of falling.
-- **Integrity:** `findContainmentIssues` requires a required level from 1 to the specimen's level, written procedures, and known containment loot. A unique item in containment loot must also be a rare regular drop.
+- **When:** `awaitsContainment` says whether an active step wants a creature alive. Only then does the client offer Contain, and only then does the server allow it.
+- **Pulled blows:** while a quest wants the target alive, the player's hits never take it below 1 integrity, and they hold fire once it is at a quarter of its integrity (`isWeakened`). Attacking it again while fire is held (`finishingTargetId`) finishes it. Attacking a weakened creature after fire was released (by walking off, say) holds fire again first, so stepping out of a telegraph never ends something the player meant to take alive.
+- **Client:** `state/capture.ts` tells the menu and the overhead bar what to show. Contain comes first once the creature is weak, so a plain click does it. A contained creature spins down inside a shrinking field instead of falling.
+- **Server:** `world.interact` on a creature with `CONTAIN_INTERACTION` calls `CombatController.contain`, which validates, chases into `CONTAINMENT_REACH` with line of sight and defeats the creature with `containedBy`. It pays what a kill pays, and raises a `contained` quest event.
 
 ### Boss encounters
 
@@ -257,7 +258,6 @@ On the client, `models/bestiary/` holds one `CreatureDesign` per `CreatureModel`
   - **Flashes:** hits, muzzles and projectiles in flight light their surroundings through `SceneLook.updateLights`, at most `FLASH_LIGHT_LIMIT` of each at once.
   - **Standing effects** (`render/effects/ambientEffects.ts`): steam from street hatches and food stalls, embers and smoke from barrels, sparks from broken panels. `MODEL_PLUMES` maps an object model to what it gives off. Feet splash in the rain and scuff loose ground, and hazards smoulder.
 
-  - **Study scan** (`render/effects/studyScanLayer.ts`): while a focus is `studying`, beams from the operative's probe follow a ring up and down the subject, and readings drift back. Everyone nearby sees it.
 
   Presets are fired for:
   - melee sparks, misses and weapon-tip trails
@@ -359,24 +359,13 @@ The Site exchange is a player order book. The pure rules live in `shared/src/eco
 - **Collection:** proceeds wait on the order (`uncollectedItems`, `uncollectedScrip`) until the owner collects them at the exchange, so offline traders and full packs lose nothing. Cancelling returns the unfilled escrow the same way. An order disappears once it is closed and fully collected.
 - **Persistence:** orders live in the `market_orders` table (`persistence/marketRepository.ts`) and are loaded at boot. The trader's character is saved after every market action, so escrow and the order book never disagree after a crash.
 
-### Contracts
-
-Repeatable daily and weekly work. The pure rules live in `shared/src/contracts`, the pool in `content/contracts.ts`, and `ContractController` (`server/src/gameplay/contractController.ts`) applies them.
-
-- **Definitions:** a `ContractDefinition` has a cadence, a tier, `requires` conditions (usually `questCompleted` for district access plus `combatLevel` or `skillLevel`), one objective (`defeat`, `contain`, `gather` or `craft` over a list of creature or item ids) and reward effects. The `contract` helper derives scrip, XP and commendations from the cadence and tier.
-- **Periods:** daily boards turn over at midnight UTC and weekly ones at Monday 00:00 UTC (`contractPeriod`, `contractPeriodEndsAt`). The server clock is injectable through `GameplayOptions.now`.
-- **Boards:** each character keeps a `ContractLedger` on its record. `refreshContractLedger` rolls `CONTRACTS_OFFERED` contracts per cadence (3 daily, 2 weekly) from those the character is eligible for, seeded by character and period so a board never changes within its period. Rolls favour the top two tiers the character qualifies for. The server refreshes on login, on opening a board and every 200 ticks, and announces new boards.
-- **Progress:** every quest event also goes to `advanceContracts`, so kills, containments, gathering and crafting count anywhere. Completed contracts are paid only at a board (`contracts.claim` needs a session opened by the `openContracts` effect). Clearing a whole board pays `SWEEP_BONUS_COMMENDATIONS`.
-- **Commendations:** `directorate-commendation` is a currency item, so it cannot be traded on the market. The Contract Board's second interaction opens the `contracts-office` shop, whose `currency` is commendations (`shopCurrencyOf`).
-- **Integrity:** `findContractIssues` checks ids, that creatures are placed (and containable for `contain`), that `gather` items have a node and `craft` items a recipe, that a board is placed, and that a character fresh out of the opening quest qualifies for a full board of each cadence.
-
 ### Social: parties, contacts and chat channels
 
 `SocialController` (`server/src/gameplay/socialController.ts`) owns chat, parties and contacts. Pure rules live in `shared/src/social`.
 
 - **Chat:** `chat.say` takes a `channel` (`local` near the speaker, `party`, or `site` to everyone online, limited to one message every five seconds). `chat.whisper` resolves the recipient by name among online players and, failing that, tries longer prefixes of `to + text` so unquoted multi-word names work. The client parses slash commands with `parseChatInput` (`/p`, `/s`, `/w`, `/r`, `/invite`, `/friend`, `/leave`, `/help`).
 - **Parties:** held in memory, up to `PARTY_SIZE_LIMIT` (5). The leader invites by name, invites expire after `PARTY_INVITE_TICKS`, and a party disbands below two members. Leaving the world leaves the party. Members get `party.state` (name, combat level, district and integrity) whenever it changes.
-- **Shared credit:** when a creature dies, `CombatController.creditPartyMates` raises a `defeated` event for every party mate of a credited player who is on the same layer with the kill inside their interest set. They get quest and contract credit, not XP or loot.
+- **Shared credit:** when a creature dies, `CombatController.creditPartyMates` raises a `defeated` event for every party mate of a credited player who is on the same layer with the kill inside their interest set. They get quest credit, not XP or loot.
 - **Layers:** `World.spawn` prefers the layer holding the most of a player's party mates, so a party moving between levels lands together.
 - **Contacts:** `CharacterRecord.friends` persists a list of `{ characterId, name }`, found by name online or through `CharacterStore.findByName`. `friends.state` reports who is online and in which district, refreshed on login, logout and every 20 ticks when it changes.
 
@@ -443,7 +432,7 @@ Everything in the world is built procedurally; there are no model or texture ass
 - **`render/actors/`** draws characters and creatures from the low-poly models.
   - `characterRig.ts` is `CharacterRig`. It dresses a `CharacterAppearance` and its gear through `lowpoly/wardrobe.ts`. Looks are cached and counted, so NPCs that look the same share geometry.
   - `skinnedModel.ts` turns a model into skinned meshes. Sleeves, torso and collar are open shells that move with different joints, so `lineOpenEdges` (`lowpoly/seams.ts`) turns a short lip inward along every open edge, and a gap between them shows cloth instead of the background. Every vertex follows one joint, and one skeleton moves the body, weapon and tool meshes of a rig. A rig owns a bone texture, so call `dispose()` when it leaves the scene.
-  - `performer.ts` picks and blends the motion. Its modes are idle, move, ready, attack, work, study and death. It crossfades on a change of mode, drives the stride by distance travelled so feet do not slide, and blends walking into running by speed. An attack on the move uses only the upper body. Hurt is a flinch on top, and the cape joint swings with speed.
+  - `performer.ts` picks and blends the motion. Its modes are idle, move, ready, attack, work and death. It crossfades on a change of mode, drives the stride by distance travelled so feet do not slide, and blends walking into running by speed. An attack on the move uses only the upper body. Hurt is a flinch on top, and the cape joint swings with speed.
   - `creatureRig.ts` is `CreatureRig`. It plays the record and clips the cache holds for a `CreatureModel`: the idle loop, with walking (by distance, so feet do not slide), striking, flinching and dying laid over it. All creatures of a model share their geometry. The design behind it (`models/bestiary/`) is a list of bones, a `build` that sculpts each bone's part and an `act` that poses them from one `Moment`: time, distance travelled, pace, strike, hurt and dying. `strike` runs from a small wind-up below zero to 1 at the shared contact time. Legs use `act.leg`, which solves the hip and knee so a planted foot stays on the ground while the body lunges, flinches or sinks. `height`, `reach`, `accent`, `spirit` and `muzzle` tell the renderer how tall it is, how far its limbs swing (for culling), how it glows, whether it fades to motes and where its shots start.
   - Every rig plays its own death, so `GameRenderer` never tips a body over.
 - **`gameRenderer.ts`** handles:
@@ -467,7 +456,7 @@ Everything in the world is built procedurally; there are no model or texture ass
   - **Reflectivity mask:** each ground fragment writes how much it mirrors into the alpha of the scene target (as `1 - alpha`), less the fog and mist in front of it. It writes the mask only inside `SceneLook.render` (`fieldMirrorMask`), because the portrait studio, item sprites and editor thumbnails share these materials and draw to transparent canvases. Water is transparent, so a second draw of its surface (`liquidMirrorMaterial`) writes only alpha and depth: a negative alpha marks open water, and the depth is that of the surface instead of the bed.
   - The composer's two render targets carry depth textures only while HD is on, so with HD off the pass costs nothing.
 - **`cameraRig.ts`** is the orbit camera. Drag or middle-drag orbits, Q/E or the arrow keys rotate and tilt, the wheel zooms, and Home resets. It tilts from 10 to 82 degrees and pulls back from 3.5 to 30 tiles. It keeps its eye 1.2 above the ground under it and halfway to the player (`clearedEyeHeight`), rising at once and easing back down, so it never sinks into a slope. Its near plane grows with the zoom from 0.3 to 0.9 for depth precision.
-- **`portraitStudio.ts`** is one shared offscreen WebGL renderer that draws every `AvatarPreview` (dossier, equipment) and every still `createHeadPortrait` (roster files, creator options) into its own 2D canvas. It avoids exhausting browser WebGL contexts. Head portraits wait for its shaders to link (`render/linking.ts`).
+- **`portraitStudio.ts`** is one shared offscreen WebGL renderer that draws every `AvatarPreview` (the Loadout tab) and every still `createHeadPortrait` (roster files, creator options) into its own 2D canvas. It avoids exhausting browser WebGL contexts. Head portraits wait for its shaders to link (`render/linking.ts`).
 - **`render/stage/`** is the live backdrop of the roster and creator. `OperativeStage` draws the operative in the level they were left in, with the same `LevelScene`, `SceneLook` and weather as the game. `viewpointFor` picks a clear camera angle there, and `frameSubject` fits the operative to the space the panels leave free. `App` owns the one stage both screens share. On deployment the stage **hands over** (`handOver`) its canvas, `SceneLook` and built `LevelScene`s to `GameRenderer`, which adopts any scene that draws the level it is entering. The game therefore starts with its shaders linked and its chunks built and uploaded. Anything the stage adds to its own scene must be freed in `handOver`, since the WebGL context lives on.
 
 To add a look:

@@ -45,7 +45,7 @@ test('an entity faces along its step while it moves and stays that way when it s
 
 test('a focused entity follows its target, then keeps the heading it was left with', () => {
   const { world, receive, self, later } = standing();
-  receive({ type: 'world.entityFocus', entityId: SELF, heading: { x: 3, y: 0 }, focus: { targetId: SUBJECT, studying: true } });
+  receive({ type: 'world.entityFocus', entityId: SELF, heading: { x: 3, y: 0 }, focus: { targetId: SUBJECT } });
   near(world.headingOf(self, later()), { x: 3, y: 0 });
   receive({ type: 'world.tick', movements: [{ entityId: SUBJECT, position: { x: 8, y: 6 }, heading: { x: 0, y: 1 } }] });
   const halfway = world.headingOf(self, performance.now() + 150);
@@ -53,17 +53,4 @@ test('a focused entity follows its target, then keeps the heading it was left wi
   near(world.headingOf(self, later()), { x: 3, y: 1 });
   receive({ type: 'world.entityFocus', entityId: SELF, heading: { x: 3, y: 1 }, focus: null });
   near(world.headingOf(self, later()), { x: 3, y: 1 });
-});
-
-test('studying shows only while the operative stands still over a living subject', () => {
-  const { world, receive, self, subject, later } = standing();
-  assert.equal(world.isStudying(self, later()), false);
-  receive({ type: 'world.entityFocus', entityId: SELF, heading: { x: 3, y: 0 }, focus: { targetId: SUBJECT, studying: true } });
-  assert.equal(world.isStudying(self, later()), true);
-  subject.dyingAt = 1;
-  assert.equal(world.isStudying(self, later()), false);
-  subject.dyingAt = null;
-  world.entities.delete(SUBJECT);
-  assert.equal(world.isStudying(self, later()), false);
-  near(world.headingOf(self, later()), { x: 3, y: 0 });
 });

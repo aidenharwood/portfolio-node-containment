@@ -5,7 +5,7 @@ import type { NpcDefinition, WorldObjectDefinition } from './entities.ts';
 import type { TilePoint } from './geometry.ts';
 import type { ResolvedLevel } from './levelLayout.ts';
 
-export const POINT_OF_INTEREST_KINDS = ['tram', 'passage', 'contracts', 'shop', 'market', 'storage', 'crafting', 'medical', 'quest', 'gathering'] as const;
+export const POINT_OF_INTEREST_KINDS = ['tram', 'passage', 'shop', 'market', 'storage', 'crafting', 'medical', 'quest', 'gathering'] as const;
 
 export type PointOfInterestKind = (typeof POINT_OF_INTEREST_KINDS)[number];
 
@@ -16,7 +16,6 @@ export const POINT_OF_INTEREST_LABELS: Readonly<Record<PointOfInterestKind, stri
   market: 'Market',
   storage: 'Storage',
   crafting: 'Crafting station',
-  contracts: 'Contracts',
   medical: 'Medical',
   quest: 'Quest giver',
   gathering: 'Resource',
@@ -43,7 +42,6 @@ const EFFECT_KINDS: Partial<Record<GameEffect['type'], PointOfInterestKind>> = {
   openMarket: 'market',
   openStorage: 'storage',
   openCrafting: 'crafting',
-  openContracts: 'contracts',
   restoreIntegrity: 'medical',
   teleport: 'passage',
   climb: 'passage',

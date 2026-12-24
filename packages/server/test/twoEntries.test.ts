@@ -19,7 +19,7 @@ function tenant() {
     return {
       ...record,
       equipment: { primary: 'plasteel-monoblade', torso: 'plasteel-carapace' },
-      skills: { ...record.skills, closeQuarters: trained, fortitude: trained, containment: trained },
+      skills: { ...record.skills, closeQuarters: trained, fortitude: trained },
       quests: Object.fromEntries(FINISHED.map((questId) => [questId, { questId, status: 'completed' as const, stepIndex: 0, objectiveProgress: [] }])),
     };
   } });

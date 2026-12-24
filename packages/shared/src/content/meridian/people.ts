@@ -1,5 +1,5 @@
 import type { CharacterAppearance, Uniform } from '../../character/appearance.ts';
-import type { DialogueDefinition } from '../../dialogue/dialogue.ts';
+import type { DialogueDefinition, DialogueOption } from '../../dialogue/dialogue.ts';
 import type { ShopId } from '../../economy/shop.ts';
 import type { NpcDefinition, NpcStop } from '../../world/entities.ts';
 import { CENTRAL_ROUTES, CENTRAL_X, FLOODLINE_ROUTES, FLOODLINE_X } from './places.ts';
@@ -28,6 +28,7 @@ interface Resident {
   readonly look: Look;
   readonly says: string;
   readonly shop?: ShopId;
+  readonly offers?: readonly DialogueOption[];
   readonly route?: NpcDefinition['route'];
 }
 
@@ -154,9 +155,10 @@ const RESIDENTS: readonly Resident[] = [
   { id: 'smith-corra', name: 'Corra', title: 'The Commons', uniform: 'workshop', look: ['female', '#935f4a', 'mohawk', '#ffaf2a', { bodyType: 'broad' }], shop: 'bolt-exchange',
     examine: 'Her gloves are older than the building.', says: 'Every bench here is free. Plates from the refinery, gear from the press, medicine from the glass thing in the corner. I sell stock and I buy scrap. Sweep up after yourself.' },
   { id: 'outfitter-perl', name: 'Perl', title: 'Perl’s Outfitting', uniform: 'market', look: ['female', '#c1865c', 'braids', '#5fd1b8'], shop: 'square-outfitters',
+    offers: [{ text: 'I’ve mastered a skill. Do you have my mantle?', effects: [{ type: 'grantMasteryMantles' }], next: null }],
     examine: 'A tape measure round her neck. She has already guessed your size.', says: 'Plates if you hit things, a jacket if you shoot them, a coat if they get inside your head. I buy the old kit too. I don’t ask whose.' },
-  { id: 'dispatcher-wynn', name: 'Wynn', title: 'Contract House', uniform: 'courier', look: ['male', '#a5694a', 'undercut', '#53edb2'],
-    examine: 'A pin board for a desk and a desk for a chair.', says: 'New work goes up every day, and the big jobs every week. Bring commendations back and spend them at any terminal. If a contract is signed in your handwriting, leave that one alone.' },
+  { id: 'dispatcher-wynn', name: 'Wynn', title: 'Square Clinic', uniform: 'clinic', look: ['male', '#a5694a', 'undercut', '#53edb2'], shop: 'med-kiosk',
+    examine: 'Gloves in every pocket, and every one of them is a left.', says: 'Poultices, tinctures and a second opinion, before you go anywhere that bites. If your chart is already filled in, and it’s your handwriting, don’t show me.' },
   { id: 'cook-baptiste', name: 'Baptiste', title: 'The Long Table', uniform: 'market', look: ['male', '#4f2f20', 'bun', '#d8d2c6', { bodyType: 'broad' }], shop: 'night-cup',
     examine: 'He salts the pot, tastes it and salts the floor.', says: 'One table, sixty seats, and you sit next to whoever is there. That’s the rule. We lay one place extra. That’s also the rule.' },
   { id: 'busker-lio', name: 'Lio', title: 'Busker', uniform: 'street', look: ['male', '#dea67f', 'braids', '#bd47ff', { faceMark: 'freckles' }],
@@ -174,7 +176,7 @@ const say = (resident: Resident): DialogueDefinition => ({
     start: {
       speaker: 'npc',
       text: resident.says,
-      options: [...(resident.shop ? [{ text: 'Show me what you have.', effects: [{ type: 'openShop' as const, shopId: resident.shop }], next: null }] : []), { text: 'Goodbye.', next: null }],
+      options: [...(resident.shop ? [{ text: 'Show me what you have.', effects: [{ type: 'openShop' as const, shopId: resident.shop }], next: null }] : []), ...(resident.offers ?? []), { text: 'Goodbye.', next: null }],
     },
   },
 });

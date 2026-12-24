@@ -22,14 +22,12 @@ const sourcesOf = (itemId: ItemId): readonly ItemSource[] => {
 const GROUP_LABELS: Readonly<Record<ItemSourceKind, string>> = {
   gather: 'Gathered',
   drop: 'Dropped by',
-  containment: 'Recovered by containing',
   recipe: 'Crafted',
   shop: 'Sold by',
   sell: 'Selling items to',
   object: 'Found',
   npc: 'Given by',
   quest: 'Quest reward',
-  contract: 'Contract reward',
   starter: 'Starting kit',
 };
 
@@ -126,8 +124,6 @@ export class ItemSourcesWindow {
         return line(source.name, `${source.verb} · Requires ${SKILL_INFO[source.skill].name} ${source.level}${questOnly(source.onlyDuring)}`, placeText(source.locations, 'Not placed in the world yet'));
       case 'drop':
         return line(`${source.name} · Lv ${source.level}`, `${percent(source.chance)}${times(source.count)}`, placeText(source.locations, 'Not found roaming the world'));
-      case 'containment':
-        return line(source.name, `Requires ${SKILL_INFO.containment.name} ${source.level} · ${percent(source.chance)}${times(source.count)}`, placeText(source.locations, 'Not found roaming the world'));
       case 'recipe':
         return line(
           `${STATION_INFO[source.station].name}${times(source.count)}`,
@@ -148,11 +144,6 @@ export class ItemSourcesWindow {
         return line(source.name, 'Sell them the items they trade in', placeText(source.locations, 'Vendor location unknown'));
       case 'quest':
         return line(`${source.name}${times(source.count)}`, source.giver ? `Offered by ${source.giver}` : false, source.giver ? placeText(source.locations, 'Location unknown') : false);
-      case 'contract':
-        return line(
-          `${source.contracts} contract${source.contracts > 1 ? 's' : ''}`,
-          `${source.minCount === source.maxCount ? source.minCount : `${source.minCount}–${source.maxCount}`} each · from the contract board`,
-        );
       case 'starter':
         return line(`Every new recruit${times(source.count)}`);
     }

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
-  containmentLevelFor,
   GAME_CONTENT,
   nextSkillUnlocks,
   SKILL_IDS,
@@ -16,7 +15,6 @@ import {
   experienceForLevel,
   skillUnlocksBetween,
   summariseUnlocks,
-  type ContractDefinition,
   type SkillGuideEntry,
   type SkillId,
 } from '../src/index.ts';
@@ -52,25 +50,13 @@ describe('skill guide', () => {
   });
 
   test('lists gear under each skill it requires', () => {
-    const badge = skillGuide(FIXTURE_CONTENT, 'containment').find((candidate) => candidate.kind === 'equip' && candidate.itemId === 'warden-badge');
+    const badge = skillGuide(FIXTURE_CONTENT, 'fortitude').find((candidate) => candidate.kind === 'equip' && candidate.itemId === 'warden-badge');
     assert.equal(badge?.level, 3);
     for (const item of FIXTURE_CONTENT.items.values()) {
       for (const [skill, level] of Object.entries(item.equipment?.requirements?.skills ?? {})) {
         const found = skillGuide(FIXTURE_CONTENT, skill as SkillId).find((candidate) => candidate.kind === 'equip' && candidate.itemId === item.id);
         assert.equal(found?.level, level, item.id);
       }
-    }
-  });
-
-  test('lists containable creatures under Containment and every creature under Research', () => {
-    const contain = skillGuide(FIXTURE_CONTENT, 'containment').filter((candidate) => candidate.kind === 'contain');
-    const study = skillGuide(FIXTURE_CONTENT, 'research').filter((candidate) => candidate.kind === 'study');
-    const creatures = [...FIXTURE_CONTENT.creatures.values()];
-    assert.equal(contain.length, creatures.filter((creature) => creature.containment).length);
-    assert.equal(study.length, creatures.length);
-    for (const creature of creatures) {
-      if (creature.containment) assert.equal(contain.find((candidate) => candidate.kind === 'contain' && candidate.creatureId === creature.id)?.level, containmentLevelFor(creature));
-      assert.equal(study.find((candidate) => candidate.kind === 'study' && candidate.creatureId === creature.id)?.level, creature.level);
     }
   });
 
@@ -81,28 +67,8 @@ describe('skill guide', () => {
       const found = skillGuide(GAME_CONTENT, skill).find((candidate) => candidate.kind === 'equip' && candidate.itemId === mantle.id);
       assert.equal(found?.level, SKILL_LEVEL_CAP, skill);
       assert.ok(found && nextSkillUnlocks(skillGuide(GAME_CONTENT, skill), SKILL_LEVEL_CAP - 1).includes(found), skill);
-      assert.equal(found && skillGuideLabel(found), 'Mastery mantle (claim at the contract board)');
+      assert.equal(found && skillGuideLabel(found), 'Mastery mantle (Perl’s Outfitting has it)');
     }
-  });
-
-  test('lists contracts gated by a skill level', () => {
-    const gated: ContractDefinition = {
-      id: 'daily:test-gate',
-      name: 'Test Gate',
-      brief: '',
-      cadence: 'daily',
-      tier: 1,
-      requires: [{ type: 'skillLevel', skill: 'refining', atLeast: 7 }],
-      objective: { type: 'craft', itemIds: ['scrap-bar'], count: 1 },
-      commendations: 0,
-      rewards: [],
-      rewardSummary: '',
-    };
-    const contracts = new Map(FIXTURE_CONTENT.contracts);
-    contracts.set(gated.id, gated);
-    const found = skillGuide({ ...FIXTURE_CONTENT, contracts }, 'refining').find((candidate) => candidate.kind === 'contract');
-    assert.equal(found?.level, 7);
-    assert.equal(found && skillGuideLabel(found), 'Contract: Test Gate');
   });
 
   test('every shipped skill except Fortitude has something to unlock', () => {
@@ -114,8 +80,8 @@ describe('skill guide', () => {
 
   test('lists skill reach objectives as story entries', () => {
     const quest = FIXTURE_CONTENT.quests.get('survey')!;
-    const step = { ...quest.steps[0]!, objectives: [{ type: 'reach' as const, measure: 'research' as const, level: 7, label: 'Reach Research 7' }] };
-    const found = skillGuide({ ...FIXTURE_CONTENT, quests: new Map([...FIXTURE_CONTENT.quests, ['survey', { ...quest, steps: [step] }]]) }, 'research').find((candidate) => candidate.kind === 'story');
+    const step = { ...quest.steps[0]!, objectives: [{ type: 'reach' as const, measure: 'salvage' as const, level: 7, label: 'Reach Salvage 7' }] };
+    const found = skillGuide({ ...FIXTURE_CONTENT, quests: new Map([...FIXTURE_CONTENT.quests, ['survey', { ...quest, steps: [step] }]]) }, 'salvage').find((candidate) => candidate.kind === 'story');
     assert.equal(found?.level, 7);
     assert.equal(found && skillGuideLabel(found), `Story: ${quest.name}`);
   });
@@ -158,7 +124,7 @@ describe('skill guide', () => {
     assert.ok(lines[0]?.startsWith(`+${perLevel} integrity`));
     assert.ok(lines[1]?.includes('every 2 levels'));
     assert.ok(lines[2]?.includes('+1 combat level every 2 levels'));
-    const noGear = { armor: 0, deflection: 0, hazardShielding: 0, cognitiveWard: 0, power: 0, accuracy: 0, focus: 0, insight: 0 };
+    const noGear = { armor: 0, deflection: 0, hazardShielding: 0, cognitiveWard: 0, power: 0, accuracy: 0, focus: 0 };
     assert.equal(deriveCombatProfile(at(4), noGear).meleeDefence - deriveCombatProfile(at(2), noGear).meleeDefence, 1);
     assert.deepEqual(skillMilestones('salvage'), []);
   });

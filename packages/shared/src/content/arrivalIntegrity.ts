@@ -8,15 +8,14 @@ import type { GameContent } from './gameContent.ts';
 export const QUIET_REACH = 10;
 export const MIN_CENTRE_LOCKERS = 6;
 export const MIN_CENTRE_EXCHANGES = 4;
-export const MIN_CENTRE_CONTRACTS = 2;
 export const MIN_CENTRE_OPEN_TILES = 500;
 export const CENTRE_REACH = 16;
 
-type Service = Extract<GameEffect['type'], 'openStorage' | 'openMarket' | 'openContracts'>;
+type Service = Extract<GameEffect['type'], 'openStorage' | 'openMarket'>;
 
-const SERVICES: Readonly<Record<Service, string>> = { openStorage: 'a storage locker', openMarket: 'an exchange terminal', openContracts: 'a contract terminal' };
+const SERVICES: Readonly<Record<Service, string>> = { openStorage: 'a storage locker', openMarket: 'an exchange terminal' };
 const NOWHERE: TileRect = { x: 0, y: 0, width: 0, height: 0 };
-const NEEDED: readonly (readonly [Service, number])[] = [['openStorage', MIN_CENTRE_LOCKERS], ['openMarket', MIN_CENTRE_EXCHANGES], ['openContracts', MIN_CENTRE_CONTRACTS]];
+const NEEDED: readonly (readonly [Service, number])[] = [['openStorage', MIN_CENTRE_LOCKERS], ['openMarket', MIN_CENTRE_EXCHANGES]];
 
 const isIndoors = (district: DistrictDefinition, position: TilePoint): boolean => (district.dressingLog ?? []).some(({ room, theme }) => theme !== undefined && theme !== 'street' && rectContains(district.rooms?.[room] ?? NOWHERE, position));
 const distanceTo = ({ x, y, width, height }: TileRect, point: TilePoint): number => Math.max(x - point.x, point.x - (x + width - 1), y - point.y, point.y - (y + height - 1), 0);

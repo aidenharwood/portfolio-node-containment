@@ -1,6 +1,4 @@
 export const SKILL_IDS = [
-  'containment',
-  'research',
   'engineering',
   'marksmanship',
   'closeQuarters',
@@ -23,18 +21,6 @@ export interface SkillInfo {
 }
 
 export const SKILL_INFO: Readonly<Record<SkillId, SkillInfo>> = {
-  containment: {
-    name: 'Containment',
-    shortName: 'Contain',
-    summary: 'Securing, restraining and re-housing anomalous entities and objects.',
-    trainedBy: 'Wearing creatures down and containing them before they recover.',
-  },
-  research: {
-    name: 'Research',
-    shortName: 'Research',
-    summary: 'Studying anomalies, decoding artefacts and filing the paperwork nobody reads.',
-    trainedBy: 'Studying creatures (first studies pay most) and sampling anomalous traces.',
-  },
   engineering: {
     name: 'Engineering',
     shortName: 'Engineer',
@@ -45,31 +31,31 @@ export const SKILL_INFO: Readonly<Record<SkillId, SkillInfo>> = {
     name: 'Marksmanship',
     shortName: 'Marksman',
     summary: 'Accuracy with ranged armaments, from sidearms to suppression rigs.',
-    trainedBy: 'Damaging, defeating and containing creatures with ranged weapons.',
+    trainedBy: 'Damaging and defeating creatures with ranged weapons.',
   },
   closeQuarters: {
     name: 'Close Quarters',
     shortName: 'Close Qtrs',
     summary: 'Batons, blades and the art of not being grabbed.',
-    trainedBy: 'Damaging, defeating and containing creatures in melee or unarmed.',
+    trainedBy: 'Damaging and defeating creatures in melee or unarmed.',
   },
   psionics: {
     name: 'Psionics',
     shortName: 'Psionics',
     summary: 'Projecting will through focus conduits, and enduring what projects back.',
-    trainedBy: 'Damaging, defeating and containing creatures with focus conduits.',
+    trainedBy: 'Damaging and defeating creatures with focus conduits.',
   },
   fortitude: {
     name: 'Fortitude',
     shortName: 'Fortitude',
     summary: 'Endurance against injury, exposure and long shifts in cold corridors.',
-    trainedBy: 'Damaging, defeating and containing creatures in any combat style.',
+    trainedBy: 'Damaging and defeating creatures in any combat style.',
   },
   salvage: {
     name: 'Salvage',
     shortName: 'Salvage',
-    summary: 'Recovering useful material from wreckage, breach sites and forgotten storerooms.',
-    trainedBy: 'Salvaging scrap heaps, wrecks and residue, and dredging the basin.',
+    summary: 'Recovering useful material from wreckage, canals and whatever an anomaly left behind.',
+    trainedBy: 'Salvaging scrap heaps and wrecks, dredging the canal and collecting trace.',
   },
   refining: {
     name: 'Refining',
@@ -117,8 +103,16 @@ export function levelProgress(experience: number): number {
   return (experience - floor) / (ceiling - floor);
 }
 
-export const normalizeSkills = (stored: Partial<SkillExperience>): SkillExperience =>
-  Object.fromEntries(SKILL_IDS.map((id) => [id, stored[id] ?? 0])) as SkillExperience;
+interface RetiredSkills {
+  readonly research?: number;
+  readonly containment?: number;
+}
+
+export const normalizeSkills = (stored: Partial<SkillExperience> & RetiredSkills): SkillExperience => ({
+  ...stored,
+  ...createStartingSkills(stored),
+  salvage: Math.max(stored.salvage ?? 0, stored.research ?? 0),
+});
 
 export const createStartingSkills = (bonusExperience: Partial<SkillExperience> = {}): SkillExperience =>
   Object.fromEntries(SKILL_IDS.map((id) => [id, bonusExperience[id] ?? 0])) as SkillExperience;

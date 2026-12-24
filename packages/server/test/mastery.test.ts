@@ -3,19 +3,19 @@ import { describe, test } from 'node:test';
 import { countItem, experienceForLevel, masteryFlag, masteryMantleId, SKILL_INFO, SKILL_LEVEL_CAP, type CharacterRecord } from '@containment/shared';
 import { createHarness, inRoom } from './support/testHarness.ts';
 
-const atTheBoard = (skills: Partial<CharacterRecord['skills']>) => (record: CharacterRecord): CharacterRecord => ({
+const atTheRack = (skills: Partial<CharacterRecord['skills']>) => (record: CharacterRecord): CharacterRecord => ({
   ...record,
   location: inRoom('fx-hub', 'plaza'),
   quests: {},
   skills: { ...record.skills, ...skills },
 });
 
-const claim = (harness: ReturnType<typeof createHarness>): void => harness.interactWithObject('hub-contracts', 2);
+const claim = (harness: ReturnType<typeof createHarness>): void => harness.interactWithObject('hub-mantles');
 
 describe('mastery mantles', () => {
   test('are claimed only at the cap, only once and only for qualifying skills', () => {
     const harness = createHarness({
-      prepare: atTheBoard({ psionics: experienceForLevel(SKILL_LEVEL_CAP) + 5000, salvage: experienceForLevel(SKILL_LEVEL_CAP - 1) }),
+      prepare: atTheRack({ psionics: experienceForLevel(SKILL_LEVEL_CAP) + 5000, salvage: experienceForLevel(SKILL_LEVEL_CAP - 1) }),
     });
     const { player } = harness;
     claim(harness);
@@ -30,7 +30,7 @@ describe('mastery mantles', () => {
   });
 
   test('give nothing below the cap and name the closest skill', () => {
-    const harness = createHarness({ prepare: atTheBoard({ biochemistry: experienceForLevel(52) }) });
+    const harness = createHarness({ prepare: atTheRack({ biochemistry: experienceForLevel(52) }) });
     claim(harness);
     assert.equal(harness.sink.last('notice')?.text, `No mastery to claim yet. Closest: ${SKILL_INFO.biochemistry.name} 52/${SKILL_LEVEL_CAP}.`);
     assert.ok(!harness.player.record.inventory.some((slot) => slot?.itemId.endsWith('-mastery-mantle')));

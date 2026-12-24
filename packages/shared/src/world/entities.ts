@@ -130,7 +130,6 @@ export type WorldObjectModel =
   | 'stillwaterSynth'
   | 'stillwaterOven'
   | 'stillwaterLocker'
-  | 'stillwaterOrders'
   | 'stillwaterCulture'
   | 'stillwaterResidue'
   | 'stillwaterDrone'

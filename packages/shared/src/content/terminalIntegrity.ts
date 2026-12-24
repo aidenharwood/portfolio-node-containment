@@ -7,7 +7,7 @@ import type { GameContent } from './gameContent.ts';
 export const TERMINAL_AREA_ID = 'tram-terminal';
 export const MAX_TERMINAL_DOOR_WIDTH = 3;
 
-const SERVICE_EFFECTS: ReadonlySet<string> = new Set(['openStorage', 'openShop', 'openMarket', 'openContracts', 'openCrafting', 'teleport']);
+const SERVICE_EFFECTS: ReadonlySet<string> = new Set(['openStorage', 'openShop', 'openMarket', 'openCrafting', 'teleport']);
 
 const besideRect = (rect: TileRect, point: TilePoint): boolean =>
   rectContains(rect, point) || CARDINAL_OFFSETS.some((offset) => rectContains(rect, { x: point.x + offset.x, y: point.y + offset.y }));

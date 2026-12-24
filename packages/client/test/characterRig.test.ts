@@ -151,26 +151,6 @@ test('gathering swaps a gun for a service tool and keeps a hammer in hand', () =
   assert.equal(hammer.weaponShown, true);
 });
 
-test('studying holds a probe out at the subject, whatever the operative carries', () => {
-  for (const gear of [[], ['ferro-rail-rifle'], ['ferro-power-hammer']]) {
-    const rig = new CharacterRig(APPEARANCE, gear);
-    const [probe, hand] = [new Vector3(), new Vector3()];
-    for (let time = 10; time < 12; time += 0.1) {
-      rig.animate({ moving: false, walkPhase: 0, time: 1, studying: true });
-      rig.animate({ moving: false, walkPhase: 0, time, studying: true });
-      assert.equal(rig.weaponShown, false);
-      rig.probe(probe);
-      rig.hand('right', hand);
-      const reach = probe.clone().sub(hand).normalize();
-      assert.ok(reach.z > 0.9, `the probe points ${reach.z.toFixed(2)} forward`);
-      assert.ok(probe.y > 1 && probe.y < 1.6 && probe.z > 0.5, `the probe is at ${probe.y.toFixed(2)}, ${probe.z.toFixed(2)}`);
-      assert.ok(Math.abs(lowestFoot(rig)) <= GROUND_SLACK);
-    }
-    rig.animate({ moving: false, walkPhase: 0, time: 14 });
-    assert.equal(rig.weaponShown, gear.length > 0);
-  }
-});
-
 test('a rig keeps its height and frees its look when it is disposed', () => {
   const rig = new CharacterRig({ ...APPEARANCE, height: 1.1 }, ['ferro-helmet', 'ferro-carapace']);
   assert.ok(Math.abs(rig.height - (230 / 128) * 1.1) < 1e-9);

@@ -116,28 +116,6 @@ export const stillwaterLocker = prop((b, moving, variant) => {
   moving([0.2, 1.0, 0.45], blink(2.2, variant), (part) => glint(part, south(0, 0, 0), [0, 0], [0.05, 0.03], 'green'));
 });
 
-export const stillwaterOrders = prop((b, moving) => {
-  cuboid(b, [0, 0, 0], [0.96, 0.14, 0.76], 0.04, DARK);
-  moulded(b, [[-0.4, 0.14], [0.4, 0.14], [0.46, 0.4], [0.46, 1.74], [0.36, 1.86], [-0.36, 1.86], [-0.46, 1.74], [-0.46, 0.4]], -0.3, 0.2, 0.04, DARK);
-  const face = south(0, 1.18, 0.2);
-  const board = bolted(b, face, [0, 0.06], [0.76, 1.06], 0.05, 0.02, SOFT);
-  patch(b, board, [0, 0], [0.68, 0.98], of('glass'), LIFT);
-  script(b, slide(board, 0, 0.32), 'JOB', { size: 0.2, lift: LIFT * 2 }, lit('amber'));
-  for (let row = 0; row < 4; row++) {
-    patch(b, board, [-0.26, 0.1 - row * 0.14], [0.06, 0.06], lit(row === 1 ? 'red' : 'cyan'), LIFT * 2);
-    patch(b, board, [0.06 - (row % 2) * 0.04, 0.115 - row * 0.14], [0.42 - (row % 2) * 0.08, 0.03], lit('cold'), LIFT * 2);
-    patch(b, board, [0.0 - (row % 3) * 0.03, 0.07 - row * 0.14], [0.3 - (row % 3) * 0.06, 0.02], lit('dimCyan'), LIFT * 2);
-  }
-  const desk = panelAt([0, 0.66, 0.3], [0, 0.8, 1]);
-  const keys = bolted(b, desk, [0, 0], [0.7, 0.3], 0.07, 0.03, STEEL);
-  for (let key = 0; key < 10; key++) patch(b, keys, [-0.24 + (key % 5) * 0.08, 0.04 - Math.floor(key / 5) * 0.08], [0.055, 0.045], of('graphiteDeep'), LIFT);
-  glint(b, keys, [0.24, 0], [0.09, 0.11], 'green');
-  cuboid(b, [0, 1.84, 0.0], [0.84, 0.07, 0.62], 0.02, SOFT);
-  patch(b, under(0, 1.84, 0.24), [0, 0], [0.6, 0.06], lit('cold'), LIFT);
-  mark(b, east(0.46, 1.2, -0.05), 'mcorp', { size: 0.2, weight: 0.05, lift: LIFT }, of('ink'));
-  moving([-0.26, 1.2, 0.25], blink(3.3), (part) => patch(part, south(0, 0, 0), [0, -0.04], [0.07, 0.07], of('glass'), LIFT * 3));
-});
-
 function tray(b: ModelBuilder, inner: Hue): void {
   cuboid(b, [0, 0, 0], [0.96, 0.24, 0.86], 0.05, DARK);
   patch(b, floor(0, 0.24, 0), [0, 0], [0.8, 0.7], of(inner), LIFT);
@@ -408,4 +386,4 @@ export const stillwaterLift = signedGate({ word: 'EXIT', note: 'UP', size: 0.36,
 
 export const stillwaterDescent = signedGate({ word: 'W1', note: 'DOWN', size: 0.16, way: -1, neon: 'red' });
 
-export const STILLWATER = { stillwaterPress, stillwaterSynth, stillwaterOven, stillwaterFurnace, stillwaterLocker, stillwaterOrders, stillwaterCulture, stillwaterDrone, stillwaterResidue, stillwaterPylon, stillwaterRack, stillwaterCase, stillwaterStrip, stillwaterVault, stillwaterLift, stillwaterDescent } as const satisfies Readonly<Record<string, PropDesign>>;
+export const STILLWATER = { stillwaterPress, stillwaterSynth, stillwaterOven, stillwaterFurnace, stillwaterLocker, stillwaterCulture, stillwaterDrone, stillwaterResidue, stillwaterPylon, stillwaterRack, stillwaterCase, stillwaterStrip, stillwaterVault, stillwaterLift, stillwaterDescent } as const satisfies Readonly<Record<string, PropDesign>>;

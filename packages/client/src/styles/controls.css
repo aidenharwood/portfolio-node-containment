@@ -126,11 +126,6 @@
   box-shadow: 0 0 0 3px var(--color-accent-dim);
 }
 
-.field-input.dossier {
-  resize: vertical;
-  min-height: 84px;
-}
-
 .field-error,
 .form-error {
   color: var(--color-danger);

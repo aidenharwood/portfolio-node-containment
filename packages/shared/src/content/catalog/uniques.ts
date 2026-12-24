@@ -16,7 +16,7 @@ export const CREATURE_UNIQUES: readonly ItemDefinition[] = [
 ];
 
 export const FIELD_GEAR: readonly ItemDefinition[] = [
-  gear({ id: 'survey-loupe', name: 'Survey Loupe', examine: 'An MCorp field loupe with a drain-trace lens. Things you look at through it hold still a moment longer.', rarity: 'standard', icon: 'visor', slot: 'eyes', stats: { insight: 4 }, requires: { research: 12 }, visual: { primary: '#8a9098', secondary: '#2a3038', emissive: '#4fe3ff' }, value: 400 }),
+  gear({ id: 'survey-loupe', name: 'Survey Loupe', examine: 'An MCorp field loupe with a drain-trace lens. Things you look at through it hold still a moment longer.', rarity: 'standard', icon: 'visor', slot: 'eyes', stats: { accuracy: 2 }, requires: { marksmanship: 12 }, visual: { primary: '#8a9098', secondary: '#2a3038', emissive: '#4fe3ff' }, value: 400 }),
 ];
 
 export const FIELD_GEAR_RECIPES: readonly RecipeDefinition[] = [

@@ -16,7 +16,7 @@ test('objects take their point-of-interest kind from what interacting with them 
   assert.equal(objectPointOfInterestKind(object([{ type: 'openStorage' }])), 'storage');
   assert.equal(objectPointOfInterestKind(object([{ type: 'openTramMap' }])), 'tram');
   assert.equal(objectPointOfInterestKind(object([{ type: 'restoreIntegrity' }])), 'medical');
-  assert.equal(objectPointOfInterestKind(object([{ type: 'openShop', shopId: 'x' }, { type: 'openContracts' }])), 'contracts');
+  assert.equal(objectPointOfInterestKind(object([{ type: 'openStorage' }, { type: 'openShop', shopId: 'x' }])), 'shop');
   assert.equal(objectPointOfInterestKind(object([{ type: 'notify', text: 'hm' }])), undefined);
 });
 

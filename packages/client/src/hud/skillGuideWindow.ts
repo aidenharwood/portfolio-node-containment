@@ -32,23 +32,17 @@ function detailOf(entry: SkillGuideEntry): string {
       return `${STATION_INFO[entry.station].name}${entry.count > 1 ? ` · makes ${entry.count}` : ''} · +${entry.experience} xp`;
     case 'equip':
       return `${EQUIPMENT_SLOT_LABELS[entry.slot]} gear`;
-    case 'contain':
-      return `Contain once weakened · +${entry.experience} xp`;
-    case 'study':
-      return `First study · +${entry.experience} xp · needs Analysis ${entry.level}`;
     case 'quest':
       return 'Quest requirement';
     case 'story':
       return 'Story requirement';
-    case 'contract':
-      return 'Contract requirement';
     case 'fight':
       return `Creature level ${entry.level}`;
   }
 }
 
 const locationsOf = (entry: SkillGuideEntry): readonly SourceLocation[] | null =>
-  entry.kind === 'gather' || entry.kind === 'contain' || entry.kind === 'study' || entry.kind === 'fight' ? entry.locations : null;
+  entry.kind === 'gather' || entry.kind === 'fight' ? entry.locations : null;
 
 const itemOf = (entry: SkillGuideEntry): string | null =>
   entry.kind === 'gather' || entry.kind === 'recipe' || entry.kind === 'equip' ? entry.itemId : null;

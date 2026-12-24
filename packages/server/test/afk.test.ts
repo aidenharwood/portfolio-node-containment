@@ -24,7 +24,6 @@ function veteran(location: WorldLocation, extra: Partial<CharacterRecord> = {}) 
       closeQuarters: experienceForLevel(40),
       fortitude: experienceForLevel(40),
       salvage: experienceForLevel(10),
-      containment: experienceForLevel(5),
     });
     return {
       ...record,

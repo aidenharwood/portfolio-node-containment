@@ -17,7 +17,7 @@ export const SHAFT_QUEST: QuestDefinition = {
     {
       id: 'ready',
       journal: 'Reach combat level 12 before you face the old lift.',
-      fieldNote: 'The stray hounds in Bolt House are level 6 and attack on sight. The cable mites in the relay’s cable loft are level 10. Contracts pay for both.',
+      fieldNote: 'The stray hounds in Bolt House are level 6 and attack on sight. The cable mites in the relay’s cable loft are level 10.',
       objectives: [{ type: 'reach', measure: 'combat', level: 12, label: 'Reach combat level 12', toward: { creatures: ['stray-hound'] } }],
     },
     {

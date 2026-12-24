@@ -16,6 +16,7 @@ import { attachItemTooltip, hideItemTooltip, itemDetails } from '../../ui/itemTo
 import type { ContextMenu } from '../contextMenu.ts';
 import type { PanelTab } from '../sidePanel.ts';
 import type { ItemExaminer } from './inventoryTab.ts';
+import { createLoadoutStats } from './loadoutStats.ts';
 
 const ARMOUR_COLUMN: readonly EquipmentSlot[] = ['head', 'eyes', 'torso', 'hands', 'legs', 'feet'];
 const KIT_COLUMN: readonly EquipmentSlot[] = ['primary', 'secondary', 'back', 'implant', 'utility'];
@@ -27,6 +28,7 @@ export function createEquipmentTab(connection: GameConnection, world: WorldState
   let preview: AvatarPreview | null = null;
   const figure = h('div', { className: 'loadout-figure' });
   const worn = h('span', { className: 'tab-hint' });
+  const stats = createLoadoutStats();
   const tappedSlots = new Set<EquipmentSlot>();
 
   const slots = new Map<EquipmentSlot, HTMLButtonElement>(
@@ -72,6 +74,7 @@ export function createEquipmentTab(connection: GameConnection, world: WorldState
 
   const element = h('div', { className: 'tab-equipment tab-fit' },
     h('header', { className: 'tab-header' }, worn, h('span', { className: 'tab-hint' }, isCoarsePointer() ? 'Tap a slot for options' : 'Click a slot to remove')),
+    stats.element,
     h('div', { className: 'fit-area' },
       h('div', { className: 'loadout' }, column(ARMOUR_COLUMN, 'left'), figure, column(KIT_COLUMN, 'right')),
     ),
@@ -91,6 +94,7 @@ export function createEquipmentTab(connection: GameConnection, world: WorldState
       }
       const equipped = equippedItemIds(next.equipment);
       if (preview) preview.model.gear = equipped;
+      stats.update(next);
       worn.textContent = `${equipped.length} / ${EQUIPMENT_SLOTS.length} worn`;
       for (const [slot, button] of slots) {
         const itemId = next.equipment[slot];

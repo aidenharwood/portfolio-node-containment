@@ -55,7 +55,7 @@ const WALK_SNAP_ATTEMPTS = 8;
 const NPC_WANDER_CHANCE_PER_TICK = 0.04;
 const NPC_WANDER_SEARCH_LIMIT = 200;
 
-const sameFocus = (a: EntityFocus | null, b: EntityFocus | null): boolean => a?.targetId === b?.targetId && a?.studying === b?.studying;
+const sameFocus = (a: EntityFocus | null, b: EntityFocus | null): boolean => a?.targetId === b?.targetId;
 
 export class World {
   readonly tickMs: number;

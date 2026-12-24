@@ -1,6 +1,5 @@
 import type { StartingKit } from '../character/startingKit.ts';
 import type { CreatureDefinition, CreatureId } from '../combat/creatures.ts';
-import type { ContractDefinition, ContractId } from '../contracts/contract.ts';
 import type { RecipeDefinition } from '../crafting/recipes.ts';
 import type { DialogueDefinition } from '../dialogue/dialogue.ts';
 import type { ShopDefinition, ShopId } from '../economy/shop.ts';
@@ -25,7 +24,6 @@ import { STREET_KIT_OBJECTS } from './catalog/streetKit.ts';
 import { TRANSIT_ASSEMBLIES, TRANSIT_OBJECTS } from './catalog/transit.ts';
 import { CREATURE_UNIQUES, FIELD_GEAR, FIELD_GEAR_RECIPES } from './catalog/uniques.ts';
 import { CLIMB_OBJECTS } from './climbs.ts';
-import { CONTRACTS } from './contracts.ts';
 import { buildLevelIndex, locate } from './levelIndex.ts';
 import { CENTRAL_OBJECTS } from './meridian/central.ts';
 import { MERIDIAN_CREATURES } from './meridian/creatures.ts';
@@ -58,7 +56,6 @@ export interface GameContent {
   readonly creatures: ReadonlyMap<CreatureId, CreatureDefinition>;
   readonly shops: ReadonlyMap<ShopId, ShopDefinition>;
   readonly recipes: ReadonlyMap<string, RecipeDefinition>;
-  readonly contracts: ReadonlyMap<ContractId, ContractDefinition>;
   readonly centre?: { readonly districtId: DistrictId; readonly areaId: AreaId };
   readonly newCharacter: {
     readonly startingLocation: WorldLocation;
@@ -133,7 +130,6 @@ function buildGameContent(): GameContent {
     creatures: indexById(MERIDIAN_CREATURES),
     shops: indexById(MERIDIAN_SHOPS),
     recipes: indexById([...WORKSHOP_RECIPES, HOTPOT_RECIPE, NIGHT_PATCH_RECIPE, SECOND_COAT_RECIPE, ...SPILL_RECIPES, ...FIELD_GEAR_RECIPES]),
-    contracts: indexById(CONTRACTS),
     centre: { districtId: CENTRAL, areaId: EXCHANGE_SQUARE },
     newCharacter: { startingLocation: start, startingQuestId: UNIT_THIRTEEN, kit: STANDARD_ISSUE_KIT },
   };

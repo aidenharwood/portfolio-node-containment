@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findContentIssues, GAME_CONTENT } from '../src/index.ts';
+import { findContentIssues, GAME_CONTENT, itemSources } from '../src/index.ts';
 import { findInteractionIssues } from '../src/content/interactionIntegrity.ts';
 import { GEAR_MOTIFS } from '../src/gear/items.ts';
 import { ladderArmourId, ladderWeaponId, MATERIAL_LADDER } from '../src/content/catalog/items.ts';
@@ -114,4 +114,10 @@ test('nothing in the city refuses a player by naming a quest', () => {
   const titles = [...GAME_CONTENT.quests.values()].map(({ name }) => name);
   const refusals = [...GAME_CONTENT.worldObjects.values()].flatMap(({ id, interactions }) => interactions.map(({ failureText = '' }) => ({ id, failureText })));
   assert.deepEqual(refusals.filter(({ failureText }) => titles.some((title) => failureText.includes(title))), []);
+});
+
+test('every mastery mantle can be had from the outfitter', () => {
+  const mantles = [...GAME_CONTENT.items.values()].filter(({ mastery }) => mastery);
+  assert.ok(mantles.length > 0);
+  for (const { id } of mantles) assert.ok(itemSources(GAME_CONTENT).get(id)?.some((source) => source.kind === 'npc' && source.npcId === 'outfitter-perl'), id);
 });

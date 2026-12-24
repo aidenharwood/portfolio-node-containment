@@ -15,8 +15,6 @@ const MASTERY: Readonly<Record<SkillId, MasterySpec>> = {
   marksmanship: { stats: { accuracy: 4, deflection: 8 }, motif: 'skirmisher', colors: ['#4a6a5a', '#16241c', '#b6ff4f'], examine: 'A long grey mantle with a bullet-hole pattern stitched into the hem, every one of them a bullseye.' },
   psionics: { stats: { focus: 4, cognitiveWard: 8 }, motif: 'warden', colors: ['#6a4a9a', '#1c1430', '#c79bff'], examine: 'A mantle that hangs a half-step behind you, as if it were listening to a quieter room.' },
   fortitude: { stats: { armor: 6, deflection: 6, cognitiveWard: 6 }, colors: ['#7a6a5a', '#2a2420', '#ffd08a'], examine: 'A mantle that has been through every shift and every cold corridor, and has not once complained.' },
-  containment: { stats: { cognitiveWard: 8, insight: 4 }, colors: ['#c8c0a8', '#3a3a34', '#ff5a3a'], examine: 'A white MCorp mantle with a red seal at the clasp. The seal has never been broken.' },
-  research: { stats: { insight: 6, cognitiveWard: 4 }, colors: ['#8a9ab8', '#202838', '#4fe3ff'], examine: 'A mantle lined with pockets of annotated margins. Some of the notes are in your handwriting.' },
   engineering: { stats: { armor: 6, deflection: 6 }, colors: ['#b8864a', '#2e2216', '#ffcf4a'], examine: 'A canvas mantle hung with spanners, fuse wire and a spare battery. It weighs exactly what it should.' },
   salvage: { stats: { hazardShielding: 6, armor: 6 }, colors: ['#6a6a4a', '#24241a', '#b6ff4f'], examine: 'A mantle of reclaimed hazard tarp, patched from a dozen breach sites. It smells faintly of all of them.' },
   refining: { stats: { hazardShielding: 6, deflection: 6 }, colors: ['#9a7a5a', '#2e2218', '#ff9a4a'], examine: 'A smelter-grey mantle, scorched at the edges and still warm on a cold morning.' },

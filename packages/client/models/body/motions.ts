@@ -322,15 +322,6 @@ export const workCycle = (): Animation => cycle(2, 700, (figure, frame) => {
   figure.wield(LEFT, [13, 100 + frame * 1.5, 60], [-0.9, 0.1, 0.4], ELBOW_LEFT);
 });
 
-const PROBE_SWEEP: readonly number[] = [0, 1, 0, -1];
-
-export const studyCycle = (): Animation => cycle(PROBE_SWEEP.length, 400, (figure, frame) => {
-  const sweep = PROBE_SWEEP[frame]!;
-  brace(figure, { drop: 4, lean: 0.07 - sweep * 0.02, twist: 0.2, lead: 13, tilt: 0.06 });
-  figure.wield(RIGHT, [-10, 163 + sweep * 7, 56], [0.04, sweep * 0.24, 1], ELBOW_OUT);
-  figure.wield(LEFT, [13, 146 + sweep * 1.5, 34], [-0.92, 0.12, 0.36], ELBOW_LEFT);
-});
-
 export const workAnimation = (heavy: boolean): Animation =>
   heavy
     ? track([

@@ -49,7 +49,7 @@ export const ENTRIES_QUEST: QuestDefinition = {
     {
       id: 'parcel',
       journal: 'Find the thirteenth parcel in the impound over Customs House. Contain it alive or break it open.',
-      fieldNote: 'Customs House is on the east bank, just west of the W1 Headhouse. Undelivered Parcels are level 12 and leave you alone until you start. Catching one alive takes Containment 9.',
+      fieldNote: 'Customs House is on the east bank, just west of the W1 Headhouse. Undelivered Parcels are level 12 and leave you alone until you start. You hold fire once one is weak. Then contain it, or attack it again to break it open.',
       either: true,
       objectives: [
         { type: 'defeat', creatureId: 'parcel-wisp', count: 1, label: 'Break the parcel open' },
@@ -73,7 +73,7 @@ export const ENTRIES_QUEST: QuestDefinition = {
       objectives: [handTo(VERDICT, 'archivist-noll', 'Decide which entry goes')],
     },
   ],
-  ...paid([{ ...scrip(77), line: '77 Scrip, less than it was after a fee for being two people' }, questPay('research', 10, 2)], [], ['The Second Coat at Perl’s Outfitting']),
+  ...paid([{ ...scrip(77), line: '77 Scrip, less than it was after a fee for being two people' }, questPay('fortitude', 10, 2)], [], ['The Second Coat at Perl’s Outfitting']),
 };
 
 export const ENTRIES_DIALOGUES: readonly DialogueDefinition[] = [

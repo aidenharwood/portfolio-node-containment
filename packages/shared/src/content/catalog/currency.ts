@@ -12,15 +12,4 @@ export const CURRENCY_ITEMS: readonly ItemDefinition[] = [
     maxStack: 1_000_000,
     value: 1,
   },
-  {
-    id: 'directorate-commendation',
-    name: 'Commendation',
-    examine: 'Stamped, countersigned and filed. Worth more than the work was.',
-    category: 'currency',
-    rarity: 'issued',
-    icon: 'keycard',
-    iconColors: ['#ffcf4d', '#7a3a8a'],
-    maxStack: 1_000_000,
-    value: 0,
-  },
 ];

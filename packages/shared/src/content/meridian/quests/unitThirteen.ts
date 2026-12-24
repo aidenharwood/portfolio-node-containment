@@ -1,12 +1,9 @@
 import type { SkillId } from '../../../character/skills.ts';
-import { studiedFlag } from '../../../combat/study.ts';
 import type { DialogueDefinition } from '../../../dialogue/dialogue.ts';
 import type { QuestDefinition, QuestStepDefinition } from '../../../quests/questDefinition.ts';
 import type { GameEffect } from '../../../rules/effects.ts';
 import { active, completed, say } from '../../catalog/dialogueKit.ts';
 import { CENTRAL, EXCHANGE_SQUARE, UNIT_THIRTEEN } from '../places.ts';
-
-const ARMOUR_NOTES = 'w1:armour-notes';
 
 const during = (stepId: string) => [active(UNIT_THIRTEEN, stepId)];
 
@@ -26,6 +23,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
   name: 'Unit Thirteen',
   category: 'tutorial',
   stepsAddedBeforeStepIds: 5,
+  retiredSteps: { watch: 'descend', study: 'focus' },
   summary: 'You came ashore at Rinse Row with somebody’s address sewn into your coat. Block 12 already has a tenant with your eyes. Follow the water main to MCorp’s underground containment site.',
   steps: [
     talk('wake', 'deckhand-dew', 'Talk to the deckhand', 'Talk to the deckhand beside you on the Rinse Row pier.', 'Click Dew to walk over and talk. Drag to turn. Right-click for options.'),
@@ -74,7 +72,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
     {
       id: 'gather',
       journal: 'Work a wreck and a trace on Scrap Row, east of the Rig Lab. Pick greens from the trays in the yard behind it.',
-      fieldNote: 'Gather twice for metal and greens. Salvage, Research and Biochemistry improve as you work. Depleted resources refill.',
+      fieldNote: 'Gather twice for metal and greens. Salvage and Biochemistry improve as you work. Depleted resources refill.',
       objectives: [
         { type: 'gather', itemId: 'scrap-metal', count: 2, label: 'Salvage scrap metal' },
         { type: 'gather', itemId: 'allotment-greens', count: 2, label: 'Pick hydroponic greens' },
@@ -124,14 +122,6 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
       objectives: [{ type: 'useItem', itemId: 'smoked-eel', label: 'Eat the smoked eel' }],
     },
     {
-      id: 'watch',
-      journal: 'Read the contract terminal in Dispatch, the brick house west of Uma with the paper plane on it. Leave anything heavy in the locker across from it.',
-      fieldNote: 'Contracts pay for daily and weekly jobs. Type /help for chat commands. Right-click another player to invite them to a party.',
-      objectives: [
-        { type: 'interactWith', objectId: 'w1-orders', label: 'Read the contracts' },
-      ],
-    },
-    {
       id: 'descend',
       journal: 'Cross the canal. Go into the W1 Headhouse at the north end of the east bank and take the inspection lift down.',
       fieldNote: 'Both bridges lead there. The lift stands past the turnstiles. The one in the intake always takes you back outside.',
@@ -156,15 +146,9 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
       onComplete: [trained('marksmanship', 30), trained('fortitude', 10)],
     },
     {
-      id: 'study',
-      journal: 'Study a riot frame on the north walkway. Bring your notes to Sol.',
-      fieldNote: 'Right-click a riot frame and choose Study. Check its weakness in the Bestiary.',
-      objectives: [{ type: 'signal', signal: ARMOUR_NOTES, npcId: 'agent-sol', label: 'Study a riot frame and show Sol' }],
-    },
-    {
       id: 'focus',
       journal: 'Wield the psi focus and disable a riot frame in the north.',
-      fieldNote: 'Psionics beat melee. Check Loadout for your gear and Dossier for its effect on your stats.',
+      fieldNote: 'Psionics beat melee. Loadout shows your gear and what it adds to your stats.',
       objectives: [
         { type: 'equipItem', itemId: 'scrap-psi-focus', label: 'Equip the psi focus' },
         { type: 'defeat', creatureId: 'plated-drone', count: 1, style: 'psionic', label: 'Defeat a riot frame with the focus' },
@@ -182,13 +166,10 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
     },
     {
       id: 'wisp',
-      journal: 'Contain a living Pipe Mimic in the north wet well. Pick up two trace dust.',
-      fieldNote: 'Weaken the eye, then choose Contain before it dies. Take the dust it leaves. If it dies, wait for another mimic.',
-      objectives: [
-        { type: 'contain', creatureId: 'well-echo', count: 1, label: 'Contain a Pipe Mimic' },
-        { type: 'obtainItem', itemId: 'trace-dust', count: 2, from: ['well-echo'], label: 'Collect trace dust from the mimic' },
-      ],
-      onComplete: [trained('containment', 50)],
+      journal: 'Contain a living Pipe Mimic in the north wet well.',
+      fieldNote: 'Attack the eye. You hold fire once it is weak. Click it again to contain it. If it dies, wait for another.',
+      objectives: [{ type: 'contain', creatureId: 'well-echo', count: 1, label: 'Contain a Pipe Mimic' }],
+      onComplete: [trained('fortitude', 20)],
     },
     {
       id: 'seal',
@@ -257,7 +238,7 @@ export const UNIT_THIRTEEN_DIALOGUES: readonly DialogueDefinition[] = [
         ],
       },
       which: say('Both. That’s the trouble. Whoever you are, you were already home. Block 12, Unit 13.', 'address'),
-      address: say('I’ll ring the block and tell them to expect you. Have a look round while I do. Lockers, exchange, contracts and benches, all inside a minute’s walk. Everybody ends up here sooner or later.'),
+      address: say('I’ll ring the block and tell them to expect you. Have a look round while I do. Lockers, exchange, a clinic and benches, all inside a minute’s walk. Everybody ends up here sooner or later.'),
       ringing: say('Still ringing. Somebody has picked up, but they’re only breathing. Try a locker and the exchange desks while I wait.'),
       rang: say('A woman called Nia answered. She says to come over and look into the red eye. Then she asked me why you were calling from upstairs.'),
       settled: say('Back to twelve. It jumps to thirteen when you cross the bridge, just for a second. I’ve stopped writing it down.'),
@@ -300,21 +281,12 @@ export const UNIT_THIRTEEN_DIALOGUES: readonly DialogueDefinition[] = [
     id: 'agent-sol',
     entries: [
       { node: 'tactics', conditions: during('brandt') },
-      { node: 'notes', conditions: during('study') },
       { node: 'catch', conditions: during('wisp') },
     ],
     nodes: {
-      tactics: say('You closed on the turret. Good. The static veils in the east gallery attack your mind. Shoot one from range. Then study a riot frame and report back.'),
-      notes: {
-        speaker: 'npc',
-        text: 'Tell me what’s moving inside that armour.',
-        options: [
-          { text: 'Here are my notes.', conditions: [{ type: 'hasFlag', flag: studiedFlag('plated-drone') }], effects: [{ type: 'emitSignal', signal: ARMOUR_NOTES }], next: 'read' },
-          { text: 'I need another look.', next: null },
-        ],
-      },
-      read: say('Neural tissue. A focus can hit that through the plating. Then isolate the two feeds. I need the mimic alive.'),
-      catch: say('The eye opens when the shell weakens. Stop firing and contain it. Collect the trace dust before you leave.'),
+      tactics: say('You closed on the turret. Good. The static veils in the east gallery attack your mind. Shoot one from range. The riot frames up north are plate outside and nerves inside. A focus goes straight through the plate.', 'feeds'),
+      feeds: say('Then isolate the two feeds. I need the mimic alive.'),
+      catch: say('The eye opens when the shell weakens. Stop firing and contain it. I need whatever is in there talking.'),
     },
   },
 ];

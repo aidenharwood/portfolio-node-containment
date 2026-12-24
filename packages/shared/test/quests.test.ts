@@ -41,10 +41,10 @@ describe('quest progression', () => {
 
   test('a reach objective follows the measured level and completes once it is met', () => {
     const gated: QuestDefinition = { id: 'gated', name: 'Gated', category: 'main', summary: '', rewards: [], rewardSummary: [], steps: [
-      { id: 'ready', journal: '', objectives: [{ type: 'reach', measure: 'research', level: 25, label: '' }] },
+      { id: 'ready', journal: '', objectives: [{ type: 'reach', measure: 'salvage', level: 25, label: '' }] },
       { id: 'go', journal: '', objectives: [{ type: 'talkTo', npcId: 'guide', label: '' }] },
     ] };
-    const at = (research: number): QuestStateProbe => ({ countItem: () => 0, isEquipped: () => false, levelOf: (measure) => (measure === 'research' ? research : 1) });
+    const at = (salvage: number): QuestStateProbe => ({ countItem: () => 0, isEquipped: () => false, levelOf: (measure) => (measure === 'salvage' ? salvage : 1) });
     const started = startQuest(gated, at(11)).progress;
     assert.deepEqual([started.stepIndex, started.objectiveProgress], [0, [11]]);
     const ready = advanceQuest(gated, started, { type: 'standingChanged' }, at(25));

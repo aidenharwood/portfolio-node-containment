@@ -114,7 +114,6 @@ export function awaitsContainment(log: QuestLog, quests: ReadonlyMap<QuestId, Qu
   return Object.values(log).some((progress) => {
     if (progress.status !== 'active') return false;
     const step = quests.get(progress.questId)?.steps[progress.stepIndex];
-    if (step?.either) return false;
     return (
       step?.objectives.some(
         (objective, index) => objective.type === 'contain' && objective.creatureId === creatureId && (progress.objectiveProgress[index] ?? 0) < objective.count,
@@ -198,7 +197,9 @@ export function realignedProgress(definition: QuestDefinition, progress: QuestPr
     return { ...progress, stepIndex, stepId: definition.steps[stepIndex]?.id, objectiveProgress: freshCounts(definition.steps[stepIndex]) };
   }
   if (progress.status !== 'active' || progress.stepId === undefined || definition.steps[progress.stepIndex]?.id === progress.stepId) return progress;
-  const stepIndex = definition.steps.findIndex((step) => step.id === progress.stepId);
+  const successor = definition.retiredSteps?.[progress.stepId];
+  const stepIndex = definition.steps.findIndex((step) => step.id === (successor ?? progress.stepId));
   if (stepIndex < 0) return progress;
+  if (successor) return { ...progress, stepIndex, stepId: successor, objectiveProgress: freshCounts(definition.steps[stepIndex]) };
   return { ...progress, stepIndex, objectiveProgress: freshCounts(definition.steps[stepIndex]).map((zero, index) => progress.objectiveProgress[index] ?? zero) };
 }

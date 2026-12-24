@@ -34,7 +34,7 @@ An island between two canals, crossed by everybody on the way to somewhere else.
         │                     │                     │
  ═ North bridge ═════════ Station Walk ═════ North bridge ═
         │                     │                     │
- Contract House   Deposit House ╪ The Exchange   Perl’s Outfitting
+ Square Clinic    Deposit House ╪ The Exchange   Perl’s Outfitting
         └── colonnade ──── the Tally ──── colonnade ┘
  ═ South bridge ══════════ crossing ════════ South bridge ═
         │                     │                     │
@@ -43,7 +43,7 @@ An island between two canals, crossed by everybody on the way to somewhere else.
                           Riverside
 ```
 
-The district has three bands on one line. To the north are the station and the civic buildings. In the middle a row of four buildings faces the square, and each does one job: **Contract House** hands out work, **Deposit House** keeps the lockers, **the Exchange** is the one place where players trade with each other, and **Perl’s Outfitting** sells a first set of plate, jacket or coat and buys old kit. To the south is open ground.
+The district has three bands on one line. To the north are the station and the civic buildings. In the middle a row of four buildings faces the square, and each does one job: the **Square Clinic** sells medicine, **Deposit House** keeps the lockers, **the Exchange** is the one place where players trade with each other, and **Perl’s Outfitting** sells a first set of plate, jacket or coat and buys old kit. To the south is open ground.
 
 Step off the tram and Station Walk leads between the two great halls and under the **Tally**, a gate with a board on top that counts everyone in New Meridian. A colonnade runs along the front of both halls. Climb the stairs in either one to walk the gallery over it, which crosses the Walk behind the board.
 
@@ -76,7 +76,7 @@ The 96 × 80 district east of Central covers two canal banks. Eighteen buildings
 Rinse Row ─ Riverbus ────────────────── Outfall Quay
 ```
 
-**Unit Thirteen** begins on the pier and turns strange at the red retinal scanner. Follow Dr Nia’s tip to Bo, salvage hardware, fabricate protection, synthesise medicine and prepare a meal with Uma. Read the contracts before crossing the canal. Inside W1, switch weapons, study the riot frames and report to Sol. Isolate both water feeds, capture a Pipe Mimic alive and seal the pressure vessel. Killing a mimic alone leaves the breach open.
+**Unit Thirteen** begins on the pier and turns strange at the red retinal scanner. Follow Dr Nia’s tip to Bo, salvage hardware, fabricate protection, synthesise medicine and prepare a meal with Uma. Inside W1, switch weapons and report to Sol. Isolate both water feeds, capture a Pipe Mimic alive and seal the pressure vessel. Killing a mimic alone leaves the breach open.
 
 Return to Block 12 and run the same scan again. The tenant count changes. Nia unlocks a permanent inspection shuttle between the scanner and the W1 Headhouse, and points at the light above the weld at the top of Block 12.
 

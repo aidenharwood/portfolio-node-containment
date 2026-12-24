@@ -10,11 +10,10 @@ import { TILE_KINDS } from '../world/tiles.ts';
 import { parseTileLayout } from '../world/district.ts';
 import { districtObjectsOf, findAssemblyIssues } from './assemblyIntegrity.ts';
 import { findArrivalIssues } from './arrivalIntegrity.ts';
-import { findContainmentIssues } from './containmentIntegrity.ts';
-import { findContractIssues } from './contractIntegrity.ts';
 import { findCraftingIssues, rawSourcesOf } from './craftingIntegrity.ts';
 import type { GameContent } from './gameContent.ts';
 import { findInteractionIssues } from './interactionIntegrity.ts';
+import { findRelentlessIssues } from './relentlessIntegrity.ts';
 import { findLevelIssues } from './levelIntegrity.ts';
 import { findStoreyIssues } from './storeyIntegrity.ts';
 import { findEncounterIssues } from './encounterIntegrity.ts';
@@ -92,9 +91,9 @@ export function findContentIssues(content: GameContent): string[] {
       report(where, `unknown creature "${objective.creatureId}"`);
     }
     if (objective.type === 'reach' && objective.toward) {
-      const { objects = [], creatures = [], study = [] } = objective.toward;
+      const { objects = [], creatures = [] } = objective.toward;
       for (const objectId of objects) if (!content.worldObjects.has(objectId)) report(where, `unknown object "${objectId}"`);
-      for (const creatureId of [...creatures, ...study]) if (!content.creatures.has(creatureId)) report(where, `unknown creature "${creatureId}"`);
+      for (const creatureId of creatures) if (!content.creatures.has(creatureId)) report(where, `unknown creature "${creatureId}"`);
     }
     if (objective.type === 'signal') {
       for (const id of objective.searchObjects ?? []) if (!content.worldObjects.has(id)) report(where, `unknown search object "${id}"`);
@@ -285,9 +284,8 @@ export function findContentIssues(content: GameContent): string[] {
   issues.push(...findSafetyIssues(content));
   issues.push(...findWorldDesignIssues(content));
   issues.push(...findFurnishingIssues(content));
-  issues.push(...findContainmentIssues(content));
   issues.push(...findInteractionIssues(content));
+  issues.push(...findRelentlessIssues(content));
   issues.push(...findEncounterIssues(content));
-  issues.push(...findContractIssues(content));
   return issues;
 }

@@ -294,7 +294,6 @@ body {
   .crafting-window,
   .storage-window,
   .market-window,
-  .contract-window,
   .quest-info-window {
     width: calc(100% - 2 * var(--hud-inset) - var(--safe-left) - var(--safe-right));
     height: auto;
@@ -342,7 +341,6 @@ body {
   .shop-window,
   .storage-window,
   .market-window,
-  .contract-window,
   .quest-info-window {
     top: calc(var(--hud-inset) + var(--safe-top));
     transform: translateX(-50%);
@@ -362,7 +360,6 @@ body {
   .shop-window,
   .storage-window,
   .market-window,
-  .contract-window,
   .quest-info-window {
     top: calc(var(--hud-inset) + var(--safe-top));
     left: calc(var(--hud-inset) + var(--safe-left));
@@ -599,7 +596,6 @@ body {
   .party-leave,
   .questline-header,
   .quest-entry,
-  .bestiary-entry,
   .button.small,
   .crafting-tab,
   .crafting-chip,
@@ -984,8 +980,7 @@ body {
     height: 0;
   }
 
-  .market-window,
-  .contract-window {
+  .market-window {
     overflow: hidden;
   }
 
@@ -1068,8 +1063,7 @@ body {
     border-top: none;
   }
 
-  .market-window .shop-greeting,
-  .contract-window .shop-greeting {
+  .market-window .shop-greeting {
     display: none;
   }
 
@@ -1129,7 +1123,6 @@ body {
   .shop-window,
   .storage-window,
   .market-window,
-  .contract-window,
   .quest-info-window,
   .skill-guide-window,
   .item-sources-window {

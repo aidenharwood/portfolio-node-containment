@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
-  contractPeriod,
   createDefaultDraft,
   createStartingSkills,
-  emptyContractLedger,
   experienceForLevel,
   maxIntegrityFor,
   type CharacterRecord,
@@ -59,12 +57,12 @@ describe('parties', () => {
     assert.equal(second.sink.last('party.state')?.party, null);
   });
 
-  test('party members nearby share kill credit for contracts, and spawn into the same layer', () => {
+  test('party members nearby share kill credit for quests, and spawn into the same layer', () => {
     const skills = createStartingSkills({ closeQuarters: experienceForLevel(30), fortitude: experienceForLevel(30) });
     const fighter = { skills, vitals: { integrity: maxIntegrityFor(skills) } };
     const harness = createHarness({ prepare: (record) => ({ ...placed(DOCKS)(record), ...fighter }) });
-    const board = { ...emptyContractLedger(), daily: { period: contractPeriod('daily', Date.now()), entries: [{ contractId: 'daily:mites', progress: 0, claimed: false }] } };
-    const second = joinSecond(harness, DOCKS, { contracts: board });
+    const hunt = { 'vault-run': { questId: 'vault-run', status: 'active' as const, stepIndex: 3, stepId: 'cull', objectiveProgress: [0] } };
+    const second = joinSecond(harness, DOCKS, { quests: hunt });
     harness.send({ type: 'party.invite', name: 'Second Operative' });
     second.send({ type: 'party.accept', inviterId: harness.player.record.id });
 
@@ -72,7 +70,7 @@ describe('parties', () => {
     assert.ok(creature?.isAlive);
     harness.send({ type: 'world.interact', targetKind: 'creature', instanceId: 'field-mite-a', interactionIndex: 0 });
     harness.ticksUntil(() => !creature.isAlive, 400);
-    assert.equal(second.player.record.contracts.daily?.entries[0]?.progress, 1);
+    assert.deepEqual(second.player.record.quests['vault-run']?.objectiveProgress, [1]);
 
     harness.gameplay.leaveWorld(second.player);
     const rejoined = harness.gameplay.enterWorld(second.player.record, second.sink);

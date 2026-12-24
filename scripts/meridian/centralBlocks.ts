@@ -110,7 +110,7 @@ const COMMONS: BuildingPlan = {
   ],
 };
 
-const CONTRACT_HOUSE: BuildingPlan = {
+const SQUARE_CLINIC: BuildingPlan = {
   id: 'contracts',
   at: [5, 26],
   walls: 'brick',
@@ -120,12 +120,12 @@ const CONTRACT_HOUSE: BuildingPlan = {
     {
       plan: [
         '#########',
-        '#nn.f.nn#',
+        '#ss.f.ll#',
         '#...@...#',
-        '#..kkk..#',
+        '#..%<...#',
         '#.......#',
-        '#%.....%#',
-        '#%.....%#',
+        '#b.....b#',
+        '#b.....b#',
         '#...1...#',
         '#.......#',
         '#SS.....#',
@@ -134,27 +134,27 @@ const CONTRACT_HOUSE: BuildingPlan = {
         '#......p#',
         '#W#DDD#W#',
       ],
-      rooms: { 1: { id: 'office', floor: 'terrazzo', theme: 'civic', also: ['office', 'post'], name: 'Contract House', light: COOL } },
-      extras: { '@': { person: 'dispatcher-wynn' }, '%': { object: 'w1-orders', stance: 'backed' }, k: counterFacing('south') },
+      rooms: { 1: { id: 'office', floor: 'ceramic', theme: 'medical', also: ['civic', 'shop'], name: 'Square Clinic', light: GREEN } },
+      extras: { '@': { person: 'dispatcher-wynn' }, '%': { object: 'fl-clinic', stance: 'free', facing: 'south' } },
     },
     {
       plan: [
         '#########',
-        '#nn.n.ff#',
+        '#b.b.b.b#',
         '#.......#',
-        '#..mm...#',
-        '#..mm...#',
         '#.......#',
-        '#.dc.dc.#',
+        '#..ll...#',
+        '#.......#',
+        '#b.....b#',
         '#...1...#',
         '#.......#',
         '#SS.....#',
-        '#SS.....#',
-        '#SS....y#',
-        '#.....yy#',
+        '#SS....z#',
+        '#SS....z#',
+        '#.....pf#',
         '#WW###WW#',
       ],
-      rooms: { 1: { id: 'briefing', floor: 'carpet', theme: 'office', also: ['civic', 'post'], name: 'Contract House · Briefing room', light: AMBER } },
+      rooms: { 1: { id: 'briefing', floor: 'ceramic', theme: 'ward', also: ['medical', 'office'], name: 'Square Clinic · Beds', light: COOL } },
     },
   ],
 };
@@ -383,4 +383,4 @@ const LONG_TABLE: BuildingPlan = {
   ],
 };
 
-export const CENTRAL_BLOCKS: readonly BuildingPlan[] = [REGISTRY, COMMONS, CONTRACT_HOUSE, DEPOSIT_HOUSE, EXCHANGE, PERLS, LONG_TABLE];
+export const CENTRAL_BLOCKS: readonly BuildingPlan[] = [REGISTRY, COMMONS, SQUARE_CLINIC, DEPOSIT_HOUSE, EXCHANGE, PERLS, LONG_TABLE];

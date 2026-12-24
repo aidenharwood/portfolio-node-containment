@@ -1,9 +1,6 @@
 import { deriveCombatProfile } from '../character/derivedStats.ts';
 import { combatLevel, createStartingSkills, experienceForLevel, SKILL_IDS, SKILL_LEVEL_CAP, type SkillId } from '../character/skills.ts';
-import { containmentExperience, containmentLevelFor } from '../combat/containment.ts';
 import type { CreatureId } from '../combat/creatures.ts';
-import { studyExperience } from '../combat/study.ts';
-import type { ContractId } from '../contracts/contract.ts';
 import type { GameContent } from '../content/gameContent.ts';
 import type { EquipmentSlot } from '../gear/slots.ts';
 import { STAT_IDS, type StatId } from '../gear/stats.ts';
@@ -18,16 +15,13 @@ export type SkillGuideEntry =
   | { readonly kind: 'gather'; readonly name: string; readonly level: number; readonly objectId: WorldObjectId; readonly verb: string; readonly itemId: ItemId; readonly experience: number; readonly onlyDuring: QuestId | null; readonly locations: readonly SourceLocation[] }
   | { readonly kind: 'recipe'; readonly name: string; readonly level: number; readonly recipeId: string; readonly station: CraftingStation; readonly itemId: ItemId; readonly count: number; readonly experience: number }
   | { readonly kind: 'equip'; readonly name: string; readonly level: number; readonly itemId: ItemId; readonly slot: EquipmentSlot; readonly mastery: boolean }
-  | { readonly kind: 'contain'; readonly name: string; readonly level: number; readonly creatureId: CreatureId; readonly experience: number; readonly locations: readonly SourceLocation[] }
-  | { readonly kind: 'study'; readonly name: string; readonly level: number; readonly creatureId: CreatureId; readonly experience: number; readonly locations: readonly SourceLocation[] }
   | { readonly kind: 'quest'; readonly name: string; readonly level: number; readonly questId: QuestId }
-  | { readonly kind: 'contract'; readonly name: string; readonly level: number; readonly contractId: ContractId }
   | { readonly kind: 'story'; readonly name: string; readonly level: number; readonly questId: QuestId }
   | { readonly kind: 'fight'; readonly name: string; readonly level: number; readonly creatureId: CreatureId; readonly locations: readonly SourceLocation[] };
 
 export type SkillGuideKind = SkillGuideEntry['kind'];
 
-export const SKILL_GUIDE_KINDS: readonly SkillGuideKind[] = ['gather', 'recipe', 'equip', 'contain', 'study', 'quest', 'story', 'contract', 'fight'];
+export const SKILL_GUIDE_KINDS: readonly SkillGuideKind[] = ['gather', 'recipe', 'equip', 'quest', 'story', 'fight'];
 
 export const FIGHT_GUIDE_SKILLS: readonly SkillId[] = ['closeQuarters', 'marksmanship', 'psionics'];
 
@@ -84,11 +78,7 @@ function buildSkillGuides(content: GameContent): ReadonlyMap<SkillId, readonly S
 
   for (const creature of content.creatures.values()) {
     const locations = creaturesAt(creature.id);
-    if (creature.containment) {
-      add('containment', { kind: 'contain', name: creature.name, level: containmentLevelFor(creature), creatureId: creature.id, experience: containmentExperience(creature), locations });
-    }
     for (const skill of FIGHT_GUIDE_SKILLS) add(skill, { kind: 'fight', name: creature.name, level: creature.level, creatureId: creature.id, locations });
-    add('research', { kind: 'study', name: creature.name, level: creature.level, creatureId: creature.id, experience: studyExperience(creature, true), locations });
   }
 
   for (const quest of content.quests.values()) {
@@ -106,10 +96,6 @@ function buildSkillGuides(content: GameContent): ReadonlyMap<SkillId, readonly S
         add(objective.measure, { kind: 'story', name: quest.name, level: objective.level, questId: quest.id });
       }
     }
-  }
-
-  for (const contract of content.contracts.values()) {
-    for (const gate of skillGates(contract.requires)) add(gate.skill, { kind: 'contract', name: contract.name, level: gate.level, contractId: contract.id });
   }
 
   for (const entries of guides.values()) {
@@ -137,17 +123,11 @@ export function skillGuideLabel(entry: SkillGuideEntry): string {
     case 'recipe':
       return `${STATION_INFO[entry.station].verb} ${entry.name}`;
     case 'equip':
-      return entry.mastery ? 'Mastery mantle (claim at the contract board)' : `Equip ${entry.name}`;
-    case 'contain':
-      return `Contain ${entry.name}`;
-    case 'study':
-      return `Study ${entry.name}`;
+      return entry.mastery ? 'Mastery mantle (Perl’s Outfitting has it)' : `Equip ${entry.name}`;
     case 'quest':
       return `Quest: ${entry.name}`;
     case 'story':
       return `Story: ${entry.name}`;
-    case 'contract':
-      return `Contract: ${entry.name}`;
     case 'fight':
       return `Fight ${entry.name}`;
   }

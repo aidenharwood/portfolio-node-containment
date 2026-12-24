@@ -159,13 +159,11 @@ export function serviceTool(b: ModelBuilder, body: Frame): void {
 }
 
 export const KEEPSAKES = {
-  mantleStar: { key: 'mastery mantle (star)', slot: 'back', hides: [], build: drape({ ...MANTLE, emblem: 'star' }) },
   mantleBolt: { key: 'mastery mantle (bolt)', slot: 'back', hides: [], build: drape({ ...MANTLE, emblem: 'bolt' }) },
   mantleEye: { key: 'mastery mantle (eye)', slot: 'back', hides: [], build: drape({ ...MANTLE, emblem: 'eye' }) },
   mantleHeart: { key: 'mastery mantle (heart)', slot: 'back', hides: [], build: drape({ ...MANTLE, emblem: 'heart' }) },
   mantleWedges: { key: 'mastery mantle (wedges)', slot: 'back', hides: [], build: drape({ ...MANTLE, emblem: 'wedges' }) },
   mantleTrefoil: { key: 'mastery mantle (trefoil)', slot: 'back', hides: [], build: drape({ ...MANTLE, emblem: 'trefoil' }) },
-  mantleRing: { key: 'mastery mantle (ring)', slot: 'back', hides: [], build: drape({ ...MANTLE, emblem: 'ring' }) },
   shroud: { key: 'shroud', slot: 'back', hides: [], build: drape({ hem: [76, 64, 78, 58, 72, 62, 80, 66, 74], tones: ['main', 'deep', 'main', 'dark', 'dark', 'main', 'deep', 'main'], border: 'deep' }) },
   mothCloak: { key: 'moth cloak', slot: 'back', hides: [], build: drape({ hem: [92, 70, 62, 70, 84, 70, 62, 70, 92], tones: ['light', 'main', 'deep', 'main', 'main', 'deep', 'main', 'light'], border: 'edge', eyes: true }) },
   loupe: { key: 'loupe', slot: 'eyes', hides: [], build: loupe },

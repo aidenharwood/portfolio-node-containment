@@ -1508,7 +1508,6 @@
     { "id": "floodline-counter-7-50", "object": "counter", "at": { "x": 7, "y": 50 } },
     { "id": "floodline-counter-8-50", "object": "counter", "at": { "x": 8, "y": 50 } },
     { "id": "floodline-w1-locker-4-52", "object": "w1-locker", "at": { "x": 4, "y": 52 }, "facing": "east" },
-    { "id": "floodline-w1-orders-8-52", "object": "w1-orders", "at": { "x": 8, "y": 52 }, "facing": "west" },
     { "id": "floodline-stairs-up-39-48", "object": "stairs-up", "at": { "x": 39, "y": 48 }, "facing": "east" },
     { "id": "floodline-bread-oven-36-48", "object": "bread-oven", "at": { "x": 36, "y": 48 }, "facing": "south" },
     { "id": "floodline-bread-rack-37-48", "object": "bread-rack", "at": { "x": 37, "y": 48 }, "facing": "south" },

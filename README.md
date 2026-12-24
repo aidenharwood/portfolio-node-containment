@@ -33,7 +33,7 @@ Open http://localhost:5173. The Vite client proxies `/ws` to the game server on 
 
 - Left-click to walk or to do the default action. Hover anything interactive to see its bubble; right-click for every option.
 - Drag, middle-drag or Q/E to rotate the camera. Use the arrow keys to tilt, scroll to zoom, and Home to reset.
-- 1–8 (or F1–F8) switch the side panel tabs. M opens the world map. H toggles HD mode. Enter opens chat. Hotkeys are ignored while you are typing in a text field; Escape leaves the field.
+- 1–6 (or F1–F6) switch the side panel tabs. M opens the world map. H toggles HD mode. Enter opens chat. Hotkeys are ignored while you are typing in a text field; Escape leaves the field.
 
 Environment variables for the server: `GAME_SERVER_PORT` (default 7420), `DATABASE_PATH` (default `data/containment.sqlite`) and `CLIENT_DIST_PATH`. For the client dev server, `GAME_SERVER_URL` sets the proxy target.
 
@@ -61,9 +61,9 @@ The server reads the file every time it checks, so there is nothing to restart. 
 
 - **Auth:** scrypt-hashed passwords. Session tokens are stored as SHA-256 hashes and expire after 14 days. Failed logins are throttled.
 - **Character creation:** cosmetic only. There are no classes or attributes, and everything is earned by training skills. A live 3D preview shows the character, and everything equipped appears on the body.
-- **Combat:** server-authoritative and tick-based. Melee beats ranged, ranged beats psionic, and psionic beats melee. Creatures have aggro and leash ranges, loot and respawns, and can be footprinted 2×2. Bosses run data-driven encounters with telegraphs, summons, hazards, phases and enrage. Anomalous specimens can be **contained** instead of killed once you have worn them down and trained enough Containment.
+- **Combat:** server-authoritative and tick-based. Melee beats ranged, ranged beats psionic, and psionic beats melee. Creatures have aggro and leash ranges, loot and respawns, and can be footprinted 2×2. Bosses run data-driven encounters with telegraphs, summons, hazards, phases and enrage. Creatures say what they are weak to when you point at them. When a quest wants one alive, you hold fire as it weakens and can **contain** it.
 - **Gathering and crafting:** gear and medicine are crafted from gathered stock. The refinery makes plating, the fabricator gear, the synthesiser medicine and the cooker food. There are six gear ladders: scrap, ferro, plasteel, duralloy, sinter and vault-glass.
-- **Economy and services:** a bank of lockers, the player exchange, contracts and an outfitter each have a building facing Exchange Square, with every workbench up the road in the Commons. Daily and weekly contracts pay scrip, XP and commendations.
+- **Economy and services:** a bank of lockers, the player exchange, a clinic and an outfitter each have a building facing Exchange Square, with every workbench up the road in the Commons.
 - **Crowds:** levels overflow into layers, combat is single-way outside multi-combat areas, everyone who damages a creature gets credit, and respawns speed up when a layer is busy.
 - **New Meridian:** one continuous street level, walked end to end.
   - **Meridian Central:** Exchange Square and the halls that face it, the MCorp Registry, the Commons workshops, the Long Table and the riverside, on an island between the other two.

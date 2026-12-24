@@ -29,7 +29,7 @@ function findDefinitionIssues(content: GameContent, creature: CreatureDefinition
       if (!summoned) report(`summon "${mechanic.id}" names unknown creature "${mechanic.creatureId}"`);
       else {
         if (summoned.level > creature.level) report(`summon "${mechanic.id}" calls "${summoned.id}", which outranks its summoner`);
-        if (summoned.containment || summoned.encounter) report(`summon "${mechanic.id}" calls "${summoned.id}", which is a boss itself`);
+        if (summoned.encounter) report(`summon "${mechanic.id}" calls "${summoned.id}", which is a boss itself`);
       }
     }
   }

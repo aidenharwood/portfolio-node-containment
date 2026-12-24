@@ -1,7 +1,9 @@
-import { CONTAIN_INTERACTION, CONTAINMENT_CLASS_INFO, GAME_CONTENT, STUDY_INTERACTION, type CreatureDefinition, type TilePoint } from '@containment/shared';
+import { CONTAIN_INTERACTION, GAME_CONTENT, type CreatureDefinition, type TilePoint } from '@containment/shared';
 import type { MenuAction } from '../hud/contextMenu.ts';
 import type { GameConnection } from '../net/gameConnection.ts';
 import type { PickTarget } from '../render/pickTarget.ts';
+import type { Capture } from '../state/capture.ts';
+import type { ClientEntity } from '../state/worldState.ts';
 
 export interface ActionContext {
   readonly connection: GameConnection;
@@ -9,6 +11,7 @@ export interface ActionContext {
   examine(text: string): void;
   markClick(tile: TilePoint, tone: 'walk' | 'interact'): void;
   whisper(name: string): void;
+  captureOf(entity: ClientEntity): Capture;
 }
 
 export function actionsForTarget(target: PickTarget | null, context: ActionContext): MenuAction[] {
@@ -24,39 +27,20 @@ export function actionsForTarget(target: PickTarget | null, context: ActionConte
         const creature = entity.creatureId ? GAME_CONTENT.creatures.get(entity.creatureId) : undefined;
         const instanceId = entity.id.replace(/^creature:/, '');
         const subject = creature ? `${entity.name} (level ${creature.level})` : entity.name;
-        const actions: MenuAction[] = [
-          {
-            verb: 'Attack',
-            subject,
-            subjectTone: 'creature',
-            run: () => {
-              context.markClick(entity.to, 'interact');
-              context.connection.send({ type: 'world.interact', targetKind: 'creature', instanceId, interactionIndex: 0 });
-            },
-          },
-        ];
-        if (creature?.containment) {
-          actions.push({
-            verb: 'Contain',
-            subject,
-            subjectTone: 'creature',
-            run: () => {
-              context.markClick(entity.to, 'interact');
-              context.connection.send({ type: 'world.interact', targetKind: 'creature', instanceId, interactionIndex: CONTAIN_INTERACTION });
-            },
-          });
-        }
-        actions.push({
-          verb: 'Study',
+        const strike = (verb: string, interactionIndex: number): MenuAction => ({
+          verb,
           subject,
           subjectTone: 'creature',
           run: () => {
             context.markClick(entity.to, 'interact');
-            context.connection.send({ type: 'world.interact', targetKind: 'creature', instanceId, interactionIndex: STUDY_INTERACTION });
+            context.connection.send({ type: 'world.interact', targetKind: 'creature', instanceId, interactionIndex });
           },
         });
-        actions.push({ verb: 'Examine', subject: entity.name, subjectTone: 'creature', run: () => context.examine(creature ? creatureExamine(creature) : entity.name) });
-        return actions;
+        const attack = strike('Attack', 0);
+        const contain = strike('Contain', CONTAIN_INTERACTION);
+        const examine: MenuAction = { verb: 'Examine', subject: entity.name, subjectTone: 'creature', run: () => context.examine(creature ? creatureExamine(creature) : entity.name) };
+        const capture = context.captureOf(entity);
+        return capture === 'ready' ? [contain, attack, examine] : capture === 'wanted' ? [attack, contain, examine] : [attack, examine];
       }
       if (entity.kind === 'player') {
         return [
@@ -132,11 +116,7 @@ export function actionsForTarget(target: PickTarget | null, context: ActionConte
   }
 }
 
-function creatureExamine(creature: CreatureDefinition): string {
-  const profile = creature.containment;
-  if (!profile) return creature.examine;
-  return `${creature.examine} Object class: ${CONTAINMENT_CLASS_INFO[profile.containmentClass].name}. Special containment procedures: ${profile.procedures}`;
-}
+const creatureExamine = ({ designation, examine }: CreatureDefinition): string => (designation ? `${designation}. ${examine}` : examine);
 
 function walkHere(tile: TilePoint, context: ActionContext): MenuAction {
   return {

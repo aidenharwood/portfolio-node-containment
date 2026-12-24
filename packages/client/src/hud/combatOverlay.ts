@@ -1,6 +1,7 @@
-import { containmentBlocker, containmentReadiness, containmentResearchEdge, containmentThreshold, GAME_CONTENT, type EntityId } from '@containment/shared';
+import { containmentThreshold, GAME_CONTENT, type EntityId } from '@containment/shared';
 import type { GameRenderer } from '../render/gameRenderer.ts';
 import type { PickTarget } from '../render/pickTarget.ts';
+import { captureOf } from '../state/capture.ts';
 import type { ClientEntity, CombatHitEvent, WorldState } from '../state/worldState.ts';
 import { h, replaceChildren } from '../ui/dom.ts';
 
@@ -20,8 +21,6 @@ interface OverheadBar {
   readonly label: HTMLElement;
   signature: string;
 }
-
-type ContainState = 'none' | 'locked' | 'strong' | 'ready';
 
 const SPLAT_LIFETIME_MS = 1100;
 const SPLAT_RISE_PIXELS = 30;
@@ -103,9 +102,9 @@ export class CombatOverlay {
     const vitals = entity.vitals;
     if (!vitals) return;
     const creature = entity.creatureId ? GAME_CONTENT.creatures.get(entity.creatureId) : undefined;
-    const skills = world.self?.skills;
+    const capture = captureOf(world.self, entity);
     const targeted = entity.id === world.combatTargetId;
-    const signature = `${vitals.integrity}/${vitals.maxIntegrity}|${entity.phase}|${targeted}|${creature?.containment && skills ? `${skills.containment}/${skills.research}` : ''}`;
+    const signature = `${vitals.integrity}/${vitals.maxIntegrity}|${entity.phase}|${targeted}|${capture}`;
     if (signature === bar.signature) return;
     bar.signature = signature;
     bar.element.dataset.target = String(targeted);
@@ -130,16 +129,10 @@ export class CombatOverlay {
       return pip;
     }));
 
-    const profile = creature?.containment;
-    let state: ContainState = 'none';
-    if (creature && profile && skills) {
-      const threshold = containmentThreshold(vitals.maxIntegrity, containmentResearchEdge(creature, skills));
-      bar.threshold.style.left = `${Math.min(100, (threshold / vitals.maxIntegrity) * 100)}%`;
-      state = containmentReadiness(creature, skills) ? 'locked' : containmentBlocker(creature, vitals.integrity, skills) ? 'strong' : 'ready';
-    }
-    bar.element.dataset.contain = state;
-    bar.threshold.hidden = state === 'none';
-    bar.chip.hidden = state !== 'ready';
+    bar.threshold.style.left = `${Math.min(100, (containmentThreshold(vitals.maxIntegrity) / vitals.maxIntegrity) * 100)}%`;
+    bar.element.dataset.contain = capture;
+    bar.threshold.hidden = capture === 'none';
+    bar.chip.hidden = capture !== 'ready';
   }
 
   private updateNodeBars(world: WorldState, renderer: GameRenderer, now: number, hover: PickTarget | null): void {

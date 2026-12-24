@@ -2,21 +2,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { experienceForLevel, type SkillId } from '../src/character/skills.ts';
 import { STYLE_EXPERIENCE_PER_DAMAGE } from '../src/combat/combatMath.ts';
-import { containmentExperience } from '../src/combat/containment.ts';
 import type { CreatureDefinition } from '../src/combat/creatures.ts';
 import { beast, killExperience, standardIntegrity } from '../src/content/catalog/creatureKit.ts';
 import { MATERIAL_LADDER } from '../src/content/catalog/items.ts';
 import { GAME_CONTENT } from '../src/index.ts';
-import { bestMethod, combatHours, containMethods, gatherMethods, lastUnlock, levelStep, questOnlyRun, skillHours, studyMethods, STYLES, type Style } from './pacingModel.ts';
+import { combatHours, lastUnlock, levelStep, questOnlyRun, skillHours, STYLES, type Style } from './pacingModel.ts';
 
 const LAST_LEVEL = MATERIAL_LADDER.at(-1)!.level;
 const CREATURE_STEP = 3;
 
-const fightersOf = (style: Style, containable = false): CreatureDefinition[] =>
+const fightersOf = (style: Style): CreatureDefinition[] =>
   Array.from({ length: Math.ceil(LAST_LEVEL / CREATURE_STEP) }, (_, index) => 1 + index * CREATURE_STEP).map((level) =>
     beast({
       id: `standard-${level}`, name: `Standard ${level}`, examine: 'Made by the creature kit alone.', model: 'monitor', level, style, loot: [],
-      ...(containable ? { containment: { containmentClass: 'safe' as const, requiredLevel: level, procedures: '', loot: [] } } : {}),
     }),
   );
 
@@ -37,7 +35,7 @@ for (const style of STYLES) {
   });
 }
 
-const PROFESSIONS: readonly SkillId[] = ['salvage', 'research', 'biochemistry', 'refining', 'engineering'];
+const PROFESSIONS: readonly SkillId[] = ['salvage', 'biochemistry', 'refining', 'engineering'];
 
 for (const skill of PROFESSIONS) {
   test(`${skill} reaches its last unlock in 14 to 26 hours of its best training`, () => {
@@ -46,27 +44,6 @@ for (const skill of PROFESSIONS) {
     assert.ok(hours >= 14 && hours <= 26, `${skill}: ${hours.toFixed(1)} h to ${last}`);
   });
 }
-
-test(`containing creatures from the kit reaches level ${LAST_LEVEL} in 14 to 26 hours, and a harder one always pays more a catch and keeps its hourly pace`, () => {
-  const creatures = fightersOf('melee', true);
-  const methods = containMethods(creatures);
-  const hours = skillHours('containment', 1, LAST_LEVEL, methods);
-  assert.ok(hours >= 14 && hours <= 26, `${hours.toFixed(1)} h to ${LAST_LEVEL}`);
-  for (const [index, method] of methods.entries()) {
-    if (index > 0) assert.ok(containmentExperience(creatures[index]!) > containmentExperience(creatures[index - 1]!), method.name);
-    const earlier = methods[index - 2];
-    if (earlier) assert.ok(method.perTick(method.level + 5) > earlier.perTick(method.level + 5) * 0.8, `${method.name} against ${earlier.name}`);
-  }
-});
-
-test('repeat study is a real Research method, close to the best trace', () => {
-  for (const level of [20, 30, 40, 50]) {
-    const study = bestMethod(studyMethods(fightersOf('melee')), level);
-    const trace = bestMethod(gatherMethods('research'), level);
-    assert.ok(study && trace, `research methods at ${level}`);
-    assert.ok(study.perTick >= trace.perTick * 0.6 && study.perTick <= trace.perTick * 1.6, `at ${level} ${study.method.name} pays ${(study.perTick * 12000).toFixed(0)}/h against ${trace.method.name}'s ${(trace.perTick * 12000).toFixed(0)}/h`);
-  }
-});
 
 test('every quest together pays at most a third of the way to the last content of each skill', () => {
   const { paid, order } = questOnlyRun();

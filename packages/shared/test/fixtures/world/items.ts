@@ -5,7 +5,6 @@ import { MASTERY_MANTLES } from '../../../src/content/catalog/mastery.ts';
 export const FIXTURE_ITEMS: readonly ItemDefinition[] = [
   ...MASTERY_MANTLES,
   { id: 'meridian-scrip', name: 'Scrip', examine: 'Test currency.', category: 'currency', rarity: 'standard', icon: 'credits', iconColors: ['#e3c35a', '#8a6a1f'], maxStack: 1_000_000, value: 1 },
-  { id: 'directorate-commendation', name: 'Commendation', examine: 'Test commendation.', category: 'currency', rarity: 'issued', icon: 'keycard', iconColors: ['#ffcf4d', '#7a3a8a'], maxStack: 1_000_000, value: 0 },
   { id: 'scrap-alloy', name: 'Scrap Alloy', examine: 'Raw test salvage.', category: 'material', rarity: 'standard', icon: 'scrap', iconColors: ['#8a9aa6', '#4a5660'], maxStack: 100, value: 2 },
   { id: 'alloy-plate', name: 'Alloy Plate', examine: 'A refined test part.', category: 'material', rarity: 'standard', icon: 'plate', iconColors: ['#b8c4cc', '#5a6670'], maxStack: 100, value: 6 },
   { id: 'gel-sac', name: 'Gel Sac', examine: 'A raw test reagent dropped by mites.', category: 'material', rarity: 'standard', icon: 'vial', iconColors: ['#7cf29a', '#1f5f35'], maxStack: 100, value: 6 },
@@ -85,7 +84,7 @@ export const FIXTURE_ITEMS: readonly ItemDefinition[] = [
   },
   { id: 'work-jumpsuit', name: 'Work Jumpsuit', examine: 'A plain test jumpsuit.', category: 'equipment', rarity: 'standard', icon: 'jumpsuit', iconColors: ['#4a5a6a', '#2a3a4a'], maxStack: 1, value: 10, equipment: { slot: 'torso', stats: {}, visual: { primary: '#4a5a6a', secondary: '#2a3a4a' } } },
   { id: 'hazard-visor', name: 'Hazard Visor', examine: 'A test visor.', category: 'equipment', rarity: 'standard', icon: 'visor', iconColors: ['#ffcf4d', '#3a3a2a'], maxStack: 1, value: 15, equipment: { slot: 'eyes', stats: { hazardShielding: 3, cognitiveWard: 2 }, visual: { primary: '#ffcf4d', secondary: '#3a3a2a' } } },
-  { id: 'research-datapad', name: 'Research Datapad', examine: 'A test off-hand item.', category: 'equipment', rarity: 'standard', icon: 'datapad', iconColors: ['#4fd8ff', '#1a3a4a'], maxStack: 1, value: 20, equipment: { slot: 'secondary', stats: { insight: 2 }, visual: { primary: '#2a3a4a', secondary: '#1a2a3a', emissive: '#4fd8ff' } } },
+  { id: 'research-datapad', name: 'Research Datapad', examine: 'A test off-hand item.', category: 'equipment', rarity: 'standard', icon: 'datapad', iconColors: ['#4fd8ff', '#1a3a4a'], maxStack: 1, value: 20, equipment: { slot: 'secondary', stats: { focus: 2 }, visual: { primary: '#2a3a4a', secondary: '#1a2a3a', emissive: '#4fd8ff' } } },
   {
     id: 'field-knife',
     name: 'Field Knife',
@@ -110,7 +109,7 @@ export const FIXTURE_ITEMS: readonly ItemDefinition[] = [
     value: 90,
     equipment: { slot: 'primary', stats: { power: 12 }, requirements: { skills: { closeQuarters: 5 } }, visual: { primary: '#4a3a2a', secondary: '#2a1a0a' }, weapon: { kind: 'maul', range: 1, speedTicks: 6 } },
   },
-  { id: 'warden-badge', name: "Warden's Badge", examine: 'A unique test drop.', category: 'equipment', rarity: 'restricted', unique: true, icon: 'badge', iconColors: ['#c9a227', '#3a2a0a'], maxStack: 1, value: 50, equipment: { slot: 'utility', stats: { cognitiveWard: 1 }, requirements: { skills: { containment: 3 } }, visual: { primary: '#c9a227', secondary: '#3a2a0a' } } },
+  { id: 'warden-badge', name: "Warden's Badge", examine: 'A unique test drop.', category: 'equipment', rarity: 'restricted', unique: true, icon: 'badge', iconColors: ['#c9a227', '#3a2a0a'], maxStack: 1, value: 50, equipment: { slot: 'utility', stats: { cognitiveWard: 1 }, requirements: { skills: { fortitude: 3 } }, visual: { primary: '#c9a227', secondary: '#3a2a0a' } } },
   { id: 'vault-keycard', name: 'Vault Keycard', examine: 'A test quest item that opens the vault door.', category: 'quest', rarity: 'issued', icon: 'keycard', iconColors: ['#ff4d4d', '#5a1a1a'], maxStack: 1, value: 0 },
   { id: 'field-log', name: 'Field Log', examine: 'A test quest item recovered from the vault.', category: 'quest', rarity: 'issued', icon: 'datapad', iconColors: ['#4fd8ff', '#1a3a4a'], maxStack: 1, value: 0 },
 ];

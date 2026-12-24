@@ -395,12 +395,12 @@ const NARROW_HOUSE: BuildingPlan = {
         '#SS..@#',
         '#SS.kk#',
         '#..1..#',
-        '#%...&#',
+        '#%....#',
         '#.....#',
         '###D###',
       ],
       rooms: { 1: { id: 'dispatch', floor: 'concrete', theme: 'post', also: ['office', 'home'], name: 'Dispatch', light: COOL } },
-      extras: { '@': { person: 'dispatch-ivo' }, '%': { object: 'w1-locker', stance: 'backed' }, '&': { object: 'w1-orders', stance: 'backed' } },
+      extras: { '@': { person: 'dispatch-ivo' }, '%': { object: 'w1-locker', stance: 'backed' } },
     },
     {
       plan: [

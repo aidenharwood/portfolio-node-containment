@@ -29,7 +29,6 @@ export interface RouteScene {
   readonly creatures: readonly LiveCreature[];
   readonly depletedInstances: ReadonlySet<string>;
   readonly relay?: { readonly signal: string; readonly next: number };
-  readonly studiedCreatures?: ReadonlySet<CreatureId>;
 }
 
 export interface RouteContent {
@@ -99,7 +98,7 @@ function goalsForObjective(objective: QuestObjective, scene: RouteScene, content
     case 'reach':
       return [
         ...objectGoals(objective, scene, content),
-        ...creatureIdsForObjective(objective, scene.studiedCreatures).flatMap((creatureId) => creatureGoals(creatureId, scene)),
+        ...creatureIdsForObjective(objective).flatMap((creatureId) => creatureGoals(creatureId, scene)),
       ];
     case 'interactWith':
     case 'gather':

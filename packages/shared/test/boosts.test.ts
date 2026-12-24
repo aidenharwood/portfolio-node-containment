@@ -19,7 +19,7 @@ test('different medicines take the strongest bonus for each stat', () => {
 });
 
 test('boosts expire on their tick and report what is left', () => {
-  const boosts = applyBoost([], 'tonic', { stats: { insight: 2 }, durationTicks: 10 }, 0);
+  const boosts = applyBoost([], 'tonic', { stats: { focus: 2 }, durationTicks: 10 }, 0);
   assert.equal(boostViews(boosts, 4, 300)[0]?.remainingMs, 1800);
   assert.equal(expireBoosts(boosts, 9).expired.length, 0);
   assert.equal(expireBoosts(boosts, 10).expired.length, 1);
@@ -33,7 +33,7 @@ test('boosts read as stat names and a clock', () => {
 
 test('a refreshed boost keeps its place in the bar', () => {
   const salve = { stats: { armor: 8 }, durationTicks: 100 };
-  const tonic = { stats: { insight: 2 }, durationTicks: 100 };
+  const tonic = { stats: { focus: 2 }, durationTicks: 100 };
   const boosts = applyBoost(applyBoost(applyBoost([], 'salve', salve, 0), 'tonic', tonic, 0), 'salve', salve, 40);
   assert.deepEqual(boosts.map((boost) => boost.itemId), ['salve', 'tonic']);
 });

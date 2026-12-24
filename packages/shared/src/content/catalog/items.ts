@@ -103,7 +103,7 @@ export const PROVISIONS: readonly ItemDefinition[] = [
   boosted(medicine('bloom-elixir', 'Bloom Distillate', 'Distilled vault bloom. You feel very well, and very watched.', 'vial', ['#c8d8e8', '#7fd8ff'], 260, 16), { armor: 16, deflection: 16, cognitiveWard: 16, hazardShielding: 6 }, 5),
   boosted(medicine('grip-tincture', 'Grip Tincture', 'A tincture of hand-leaf. Your fingers close a moment before you tell them to.', 'vial', ['#b6ff4f', '#3a5a2a'], 26, 5), { power: 2, accuracy: 2, focus: 2 }, 3),
   boosted(medicine('amber-tincture', 'Amber Tincture', 'Culture and amber residue, cooked clear. It is warm going down and it keeps you warm after. Do not ask what remembers.', 'vial', ['#e8a21c', '#3a2a10'], 60, 6), { power: 4, accuracy: 4, focus: 4 }, 4),
-  boosted(medicine('reed-tonic', 'Reed Tonic', 'Bitter green tonic with a bright sediment that never settles. Do not shake.', 'vial', ['#3fe0b0', '#1a4a3a'], 40, 5), { cognitiveWard: 5, insight: 2 }, 3),
+  boosted(medicine('reed-tonic', 'Reed Tonic', 'Bitter green tonic with a bright sediment that never settles. Do not shake.', 'vial', ['#3fe0b0', '#1a4a3a'], 40, 5), { cognitiveWard: 5 }, 3),
 ];
 
 export interface Material {
@@ -340,7 +340,7 @@ function armourStats(motif: GearMotif, slot: ArmourSlot, level: number): StatBlo
     case 'skirmisher':
       return prune({ deflection: Math.max(1, base), armor: r(base * 0.45), hazardShielding: hazard, accuracy: slot === 'hands' ? 1 + r(level * 0.12) : 0 });
     case 'warden':
-      return prune({ cognitiveWard: Math.max(1, base), armor: r(base * 0.3), insight: slot === 'head' ? 1 + r(level / 10) : 0, focus: slot === 'hands' ? 1 + r(level * 0.12) : 0 });
+      return prune({ cognitiveWard: Math.max(1, base), armor: r(base * 0.3), focus: slot === 'hands' ? 1 + r(level * 0.12) : 0 });
   }
 }
 

@@ -53,7 +53,6 @@ const SERVICE_OBJECTS: readonly WorldObjectDefinition[] = [
   serviceObject('test-storage', { type: 'openStorage' }),
   serviceObject('test-shop', { type: 'openShop', shopId: 'any' }),
   serviceObject('test-market', { type: 'openMarket' }),
-  serviceObject('test-contracts', { type: 'openContracts' }),
   serviceObject('test-crafting', { type: 'openCrafting', station: 'refinery' }),
   serviceObject('test-teleport', { type: 'teleport', districtId: 'elsewhere', position: { x: 1, y: 1 } }),
 ];

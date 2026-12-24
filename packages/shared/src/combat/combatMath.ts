@@ -177,8 +177,6 @@ export function defeatExperience(style: CombatStyle, experience: number): Experi
   ];
 }
 
-export const killValue = (creature: { readonly experience: number; readonly integrity: number }): number => creature.experience + creature.integrity * STYLE_EXPERIENCE_PER_DAMAGE;
-
 const MIN_RESPAWN_FRACTION = 0.35;
 const RESPAWN_SPEEDUP_PER_PLAYER = 0.15;
 

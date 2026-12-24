@@ -1,7 +1,5 @@
 import type { SkillId } from '../character/skills.ts';
-import { containmentLevelFor } from '../combat/containment.ts';
 import type { CreatureId } from '../combat/creatures.ts';
-import { COMMENDATION_ITEM_ID } from '../contracts/contract.ts';
 import type { GameContent } from '../content/gameContent.ts';
 import { CURRENCY_ITEM_ID, type ShopId } from '../economy/shop.ts';
 import type { DistrictId, ItemId, LevelId, NpcId, QuestId, WorldObjectId } from '../ids.ts';
@@ -22,20 +20,18 @@ export interface SourceLocation {
 
 export type ItemSource =
   | { readonly kind: 'drop'; readonly creatureId: CreatureId; readonly name: string; readonly level: number; readonly count: number; readonly chance: number; readonly locations: readonly SourceLocation[] }
-  | { readonly kind: 'containment'; readonly creatureId: CreatureId; readonly name: string; readonly level: number; readonly count: number; readonly chance: number; readonly locations: readonly SourceLocation[] }
   | { readonly kind: 'gather'; readonly objectId: WorldObjectId; readonly name: string; readonly verb: string; readonly skill: SkillId; readonly level: number; readonly onlyDuring: QuestId | null; readonly locations: readonly SourceLocation[] }
   | { readonly kind: 'recipe'; readonly recipeId: string; readonly station: CraftingStation; readonly skill: SkillId; readonly level: number; readonly count: number }
   | { readonly kind: 'shop'; readonly shopId: ShopId; readonly name: string; readonly price: number; readonly currencyItemId: ItemId; readonly unlockedBy: QuestId | null; readonly locations: readonly SourceLocation[] }
   | { readonly kind: 'sell'; readonly shopId: ShopId; readonly name: string; readonly locations: readonly SourceLocation[] }
   | { readonly kind: 'quest'; readonly questId: QuestId; readonly name: string; readonly count: number; readonly giver: string | null; readonly locations: readonly SourceLocation[] }
-  | { readonly kind: 'contract'; readonly contracts: number; readonly minCount: number; readonly maxCount: number }
   | { readonly kind: 'object'; readonly objectId: WorldObjectId; readonly name: string; readonly verb: string; readonly count: number; readonly onlyDuring: QuestId | null; readonly once: boolean; readonly locations: readonly SourceLocation[] }
   | { readonly kind: 'npc'; readonly npcId: NpcId; readonly name: string; readonly count: number; readonly locations: readonly SourceLocation[] }
   | { readonly kind: 'starter'; readonly count: number };
 
 export type ItemSourceKind = ItemSource['kind'];
 
-export const ITEM_SOURCE_KINDS: readonly ItemSourceKind[] = ['gather', 'recipe', 'drop', 'containment', 'shop', 'object', 'npc', 'quest', 'contract', 'sell', 'starter'];
+export const ITEM_SOURCE_KINDS: readonly ItemSourceKind[] = ['gather', 'recipe', 'drop', 'shop', 'object', 'npc', 'quest', 'sell', 'starter'];
 
 export function placementLocations(content: GameContent, positionsIn: (level: ResolvedLevel) => readonly TilePoint[]): SourceLocation[] {
   const locations: SourceLocation[] = [];
@@ -108,9 +104,6 @@ export function itemSources(content: GameContent): ReadonlyMap<ItemId, readonly 
     for (const entry of creature.loot) {
       add(entry.itemId, { kind: 'drop', creatureId: creature.id, name: creature.name, level: creature.level, count: entry.count, chance: entry.chance, locations });
     }
-    for (const entry of creature.containment?.loot ?? []) {
-      add(entry.itemId, { kind: 'containment', creatureId: creature.id, name: creature.name, level: containmentLevelFor(creature), count: entry.count, chance: entry.chance, locations });
-    }
   }
 
   for (const object of content.worldObjects.values()) {
@@ -160,6 +153,9 @@ export function itemSources(content: GameContent): ReadonlyMap<ItemId, readonly 
       const counted = new Map<ItemId, number>();
       for (const gift of gifts) counted.set(gift.itemId, Math.max(gift.count, counted.get(gift.itemId) ?? 0));
       for (const [itemId, count] of counted) add(itemId, { kind: 'npc', npcId, name: npc.name, count, locations });
+      if (effects.some((effect) => effect.type === 'grantMasteryMantles')) {
+        for (const item of content.items.values()) if (item.mastery) add(item.id, { kind: 'npc', npcId, name: npc.name, count: 1, locations });
+      }
     }
   }
 
@@ -189,15 +185,6 @@ export function itemSources(content: GameContent): ReadonlyMap<ItemId, readonly 
       grants.set(given.itemId, (grants.get(given.itemId) ?? 0) + given.count);
     }
     for (const [itemId, count] of grants) add(itemId, { kind: 'quest', questId: quest.id, name: quest.name, count, giver: giver?.name ?? null, locations });
-  }
-
-  const contractRewards = new Map<ItemId, number[]>();
-  for (const contract of content.contracts.values()) {
-    const grants = [...givenItems(contract.rewards), ...(contract.commendations > 0 ? [{ itemId: COMMENDATION_ITEM_ID, count: contract.commendations }] : [])];
-    for (const grant of grants) contractRewards.set(grant.itemId, [...(contractRewards.get(grant.itemId) ?? []), grant.count]);
-  }
-  for (const [itemId, counts] of contractRewards) {
-    add(itemId, { kind: 'contract', contracts: counts.length, minCount: Math.min(...counts), maxCount: Math.max(...counts) });
   }
 
   for (const itemId of content.newCharacter.kit.equipment) add(itemId, { kind: 'starter', count: 1 });

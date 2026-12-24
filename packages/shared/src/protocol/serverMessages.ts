@@ -12,7 +12,6 @@ import type { EquipmentState } from '../gear/equipment.ts';
 import type { InventoryState } from '../gear/inventory.ts';
 import type { StorageState } from '../gear/storage.ts';
 import type { MarketAccess, MarketOrder, MarketQuote } from '../economy/market.ts';
-import type { ContractLedger } from '../contracts/contractLedger.ts';
 import type { FriendView } from '../social/friends.ts';
 import type { PartyView } from '../social/party.ts';
 import type { StatId } from '../gear/stats.ts';
@@ -29,7 +28,6 @@ export interface EntityVitals {
 
 export interface EntityFocus {
   readonly targetId: EntityId;
-  readonly studying: boolean;
 }
 
 export interface EntitySnapshot {
@@ -87,9 +85,7 @@ export interface SelfState {
   readonly discoveredStations: readonly TramStationId[];
   readonly openDoors: readonly WorldObjectId[];
   readonly openPassages: readonly WorldObjectId[];
-  readonly studiedCreatures: readonly CreatureId[];
   readonly usedObjects: readonly string[];
-  readonly contracts: ContractLedger;
 }
 
 export interface DialogueView {
@@ -110,7 +106,7 @@ export type ChatChannel = 'local' | 'party' | 'site' | 'whisper' | 'system' | 'q
 
 export type NoticeTone = 'info' | 'success' | 'warning';
 
-export const ENTITY_CUES = ['levelUp', 'heal', 'work', 'studied'] as const;
+export const ENTITY_CUES = ['levelUp', 'heal', 'work'] as const;
 
 export type EntityCue = (typeof ENTITY_CUES)[number];
 
@@ -199,8 +195,6 @@ export type ServerMessage =
   | { readonly type: 'party.invited'; readonly inviterId: CharacterId; readonly inviterName: string }
   | { readonly type: 'party.state'; readonly party: PartyView | null }
   | { readonly type: 'friends.state'; readonly friends: readonly FriendView[] }
-  | { readonly type: 'contracts.opened' }
-  | { readonly type: 'contracts.closed' }
   | { readonly type: 'sandbox.state'; readonly active: boolean; readonly spawns: readonly SandboxSpawn[] }
   | { readonly type: 'notice'; readonly tone: NoticeTone; readonly text: string }
   | { readonly type: 'error'; readonly message: string };

@@ -26,6 +26,5 @@ export function guidanceScene(world: WorldState, level: ResolvedLevel): RouteSce
     creatures,
     depletedInstances: usedObjects.size > 0 ? new Set([...depletedObjects, ...usedObjects]) : depletedObjects,
     ...(world.self?.relay ? { relay:world.self.relay } : {}),
-    studiedCreatures: new Set(world.self?.studiedCreatures ?? []),
   };
 }

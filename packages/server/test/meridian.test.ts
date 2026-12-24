@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findPath, innermostArea, samePoint, walkableTilesNear, type TilePoint, countItem, createDefaultDraft, GAME_CONTENT as content, STUDY_INTERACTION, tramStationFlag, usedObjectsOf } from '@containment/shared';
+import { findPath, innermostArea, samePoint, walkableTilesNear, type TilePoint, countItem, createDefaultDraft, GAME_CONTENT as content, tramStationFlag, usedObjectsOf } from '@containment/shared';
 import { BLOCK_TWELVE_GATE, CENTRAL, EXCHANGE_SQUARE, OUTFALL_LANDING } from '../../shared/src/content/meridian/places.ts';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { createHarness, finishDialogue } from './support/testHarness.ts';
@@ -37,16 +37,12 @@ test('Unit Thirteen runs from the Rinse Row pier through Exchange Square and W1,
     h.talkTo(npc.instanceId);
     finishDialogue(h, text => option !== undefined && text.includes(option));
   };
-  const fight = (id: string, interactionIndex = 0) => {
+  const fight = (id: string) => {
     const instanceId = level.creatures.find(c => c.creatureId === id)!.instanceId;
     const c = gameplay.world.levelOf(player).creatureByInstance(instanceId)!;
     const act = (index: number) => h.send({ type: 'world.interact', targetKind: 'creature', instanceId, interactionIndex: index });
     walkTo(c.position);
-    act(interactionIndex);
-    if (interactionIndex === STUDY_INTERACTION) {
-      h.ticksUntil(() => player.pendingInteraction === null && player.activity === null);
-      return;
-    }
+    act(0);
     if (id === 'well-echo') {
       h.ticksUntil(() => player.heldFireOn === c.entityId);
       act(1);
@@ -121,8 +117,6 @@ test('Unit Thirteen runs from the Rinse Row pier through Exchange Square and W1,
   craft('w1-oven','cooker:smoked-eel');
   check('supper');
   h.send({type:'inventory.use',slotIndex:player.record.inventory.findIndex(i=>i?.itemId==='smoked-eel')});
-  check('watch');
-  use('w1-orders');
   check('descend');
   use('w1-airlock');
   assert.equal(player.levelId,'stillwater',sink.last('notice')?.text);
@@ -139,9 +133,6 @@ test('Unit Thirteen runs from the Rinse Row pier through Exchange Square and W1,
   check('pistol');
   h.equipItem('scrap-coil-pistol');
   fight('echo-decoy');
-  check('study');
-  fight('plated-drone',STUDY_INTERACTION);
-  talk('agent-sol','Here are my notes');
   check('focus');
   h.equipItem('scrap-psi-focus');
   fight('plated-drone');
@@ -155,9 +146,7 @@ test('Unit Thirteen runs from the Rinse Row pier through Exchange Square and W1,
   assert.ok(!used('w1-seal'));
   check('wisp');
   fight('well-echo');
-  const drop = sink.last('world.groundItemAdded')!.item;
-  h.send({type:'world.pickup',groundItemId:drop.id});
-  h.ticksUntil(() => quest().stepId === 'seal');
+  check('seal');
   use('w1-seal');
   assert.ok(used('w1-seal'));
   check('return');

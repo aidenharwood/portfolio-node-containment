@@ -45,7 +45,7 @@ test('unique gear is never crafted and is a rare drop from a creature strong eno
   assert.ok(findContentIssues({ ...FIXTURE_CONTENT, creatures }).some((issue) => issue.startsWith('item warden-badge') && issue.includes('placed creature')));
 
   const weakened = new Map(FIXTURE_CONTENT.creatures);
-  weakened.set(warden.id, { ...warden, level: 2, containment: warden.containment ? { ...warden.containment, requiredLevel: 2 } : undefined });
+  weakened.set(warden.id, { ...warden, level: 2 });
   assert.ok(findContentIssues({ ...FIXTURE_CONTENT, creatures: weakened }).some((issue) => issue.startsWith('item warden-badge') && issue.includes('above the level')));
 });
 

@@ -5,7 +5,6 @@ import { h } from '../ui/dom.ts';
 const TINTS: Readonly<Record<PointOfInterestKind, string>> = {
   tram: MAP_CYAN,
   passage: '#9fb4ff',
-  contracts: '#f686cc',
   shop: '#ffe5a6',
   market: '#7cf29a',
   storage: '#a9bcc6',
@@ -42,11 +41,6 @@ const GLYPHS: Readonly<Record<PointOfInterestKind, Glyph>> = {
     context.fill();
     context.fillRect(-0.33, -0.3, 0.16, 0.6);
     context.fillRect(0.17, -0.3, 0.16, 0.6);
-  },
-  contracts: (context) => {
-    context.fillRect(-0.42, -0.6, 0.84, 1.2);
-    context.globalCompositeOperation = 'destination-out';
-    for (const y of [-0.3, 0, 0.3]) context.fillRect(-0.26, y - 0.05, 0.52, 0.1);
   },
   shop: (context) => {
     context.fillRect(-0.5, -0.2, 1, 0.8);

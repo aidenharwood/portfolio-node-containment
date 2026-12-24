@@ -21,7 +21,6 @@ export type GameEffect =
   | { readonly type: 'openCrafting'; readonly station: CraftingStation }
   | { readonly type: 'openStorage' }
   | { readonly type: 'openMarket'; readonly access?: MarketAccess }
-  | { readonly type: 'openContracts' }
   | { readonly type: 'restoreIntegrity' }
   | { readonly type: 'grantMasteryMantles' }
   | { readonly type: 'openTramMap' }

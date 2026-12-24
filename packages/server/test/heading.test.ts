@@ -6,8 +6,6 @@ import {
   footprintCentre,
   headingBetween,
   maxIntegrityFor,
-  STUDY_INTERACTION,
-  STUDY_REACH,
   type CharacterRecord,
   type Heading,
   type TilePoint,
@@ -16,7 +14,7 @@ import type { Creature } from '../src/world/creature.ts';
 import { createHarness, inRoom, RecordingSink, type Harness } from './support/testHarness.ts';
 
 const inArena = (record: CharacterRecord): CharacterRecord => {
-  const skills = createStartingSkills({ fortitude: experienceForLevel(40), research: experienceForLevel(30) });
+  const skills = createStartingSkills({ fortitude: experienceForLevel(40) });
   return { ...record, location: inRoom('fx-arena', 'landing'), skills, vitals: { integrity: maxIntegrityFor(skills) } };
 };
 
@@ -57,39 +55,11 @@ describe('where a player faces', () => {
     }
   });
 
-  test('studying shares the subject and keeps facing it as it moves', () => {
-    const { harness, warden } = facedWarden();
-    interact(harness, STUDY_INTERACTION);
-    harness.ticksUntil(() => harness.player.focus?.studying === true);
-    assert.deepEqual(focuses(harness).at(-1), { type: 'world.entityFocus', entityId: harness.player.entityId, heading: towards(harness, warden), focus: { targetId: warden.entityId, studying: true } });
-
-    const before = harness.player.heading;
-    sidestep(harness, warden);
-    harness.gameplay.tick();
-    assert.equal(harness.player.focus?.studying, true);
-    assert.deepEqual(harness.player.heading, towards(harness, warden));
-    assert.notDeepEqual(harness.player.heading, before);
-
-    harness.ticksUntil(() => harness.player.activity === null);
-    assert.equal(harness.sink.last('world.entityCue')?.cue, 'studied');
-    assert.equal(focuses(harness).at(-1)?.focus, null);
-    assert.deepEqual(focuses(harness).at(-1)?.heading, towards(harness, warden));
-  });
-
-  test('a subject that leaves reach is followed without being studied', () => {
-    const { harness, warden } = facedWarden();
-    interact(harness, STUDY_INTERACTION);
-    harness.ticksUntil(() => harness.player.focus?.studying === true);
-    harness.player.position = { x: harness.player.position.x, y: warden.position.y + STUDY_REACH + 1 };
-    harness.gameplay.tick();
-    assert.deepEqual(harness.player.focus, { targetId: warden.entityId, studying: false });
-  });
-
   test('fighting keeps facing the target between swings, until the player walks off', () => {
     const { harness, warden } = facedWarden();
     interact(harness, 0);
     harness.fightUntil(() => harness.sink.last('combat.hit')?.attackerId === harness.player.entityId);
-    assert.deepEqual(focuses(harness).at(-1)?.focus, { targetId: warden.entityId, studying: false });
+    assert.deepEqual(focuses(harness).at(-1)?.focus, { targetId: warden.entityId });
     assert.deepEqual(harness.player.heading, towards(harness, warden));
 
     harness.send({ type: 'world.walk', target: inRoom('fx-arena', 'landing').position });
@@ -105,13 +75,20 @@ describe('where a player faces', () => {
     assert.deepEqual(warden.heading, headingBetween(footprintCentre(warden.position, warden.size), harness.player.position, warden.heading));
   });
 
-  test('someone who arrives later is told who a player is studying', () => {
+  test('a target that moves is still faced, and someone who arrives later is told about it', () => {
     const { harness, warden } = facedWarden();
-    interact(harness, STUDY_INTERACTION);
-    harness.ticksUntil(() => harness.player.focus?.studying === true);
+    harness.player.update({ equipment: { primary: 'dart-pistol' } });
+    interact(harness, 0);
+    harness.fightUntil(() => harness.sink.last('combat.hit')?.attackerId === harness.player.entityId);
+    const before = harness.player.heading;
+    sidestep(harness, warden);
+    const after = towards(harness, warden);
+    harness.gameplay.tick();
+    assert.deepEqual(harness.player.heading, after);
+    assert.notDeepEqual(harness.player.heading, before);
     const sink = new RecordingSink();
     harness.gameplay.enterWorld({ ...harness.player.record, id: 'character-2', name: 'Late Arrival', location: inRoom('fx-arena', 'landing') }, sink);
     const seen = sink.last('world.entered')?.entities.find(({ id }) => id === harness.player.entityId);
-    assert.deepEqual(seen?.focus, { targetId: warden.entityId, studying: true });
+    assert.deepEqual(seen?.focus, { targetId: warden.entityId });
   });
 });

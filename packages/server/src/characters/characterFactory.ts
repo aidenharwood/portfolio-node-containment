@@ -3,7 +3,6 @@ import {
   countItem,
   createEmptyInventory,
   createStartingSkills,
-  emptyContractLedger,
   isEquipped,
   maxIntegrityFor,
   normalizeCharacterName,
@@ -62,7 +61,6 @@ export function createCharacterRecord(
     quests: withStartingQuest({}, inventory, equipment, content),
     flags: [],
     friends: [],
-    contracts: emptyContractLedger(),
     location: startingLocation,
     createdAt: Date.now(),
   };

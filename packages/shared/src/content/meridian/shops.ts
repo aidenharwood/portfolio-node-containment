@@ -17,33 +17,7 @@ const sells = (id: string, name: string, greeting: string, listings: readonly Li
 
 const buying = (shop: ShopDefinition, buysCategories: ShopDefinition['buysCategories'] = ['material', 'consumable', 'equipment']): ShopDefinition => ({ ...shop, buysCategories, sellRate: 0.5 });
 
-const CONTRACTS_OFFICE: ShopDefinition = {
-  ...sells('contracts-office', 'Contracts Office', 'Commendations only. Scrip is for people who do not finish their contracts.', [
-    ['noodle-bowl', 1],
-    ['culvert-trace', 1],
-    ['ferro-plating', 2],
-    ['ballistic-cloth', 2],
-    ['grip-tincture', 2],
-    ['reed-tonic', 3],
-    ['heavy-scrap', 2],
-    ['amber-trace', 2],
-    ['plasteel-plating', 4],
-    ['hull-plate', 4],
-    ['duralloy-plating', 6],
-    ['hull-trace', 4],
-    ['tide-polymer', 5],
-    ['red-trace', 6],
-    ['red-mesh', 8],
-    ['sinter-plating', 10],
-    ['vault-trace', 10],
-    ['bloom-silk', 14],
-    ['vault-glass-plating', 18],
-  ]),
-  currency: { itemId: 'directorate-commendation', label: 'commendations' },
-};
-
 export const MERIDIAN_SHOPS: readonly ShopDefinition[] = [
-  CONTRACTS_OFFICE,
   buying(
     sells('rig-lab', 'Bo’s Rig Lab', 'I buy scrap. I sell spares. I draw the line at spare heads.', [
       ['scrap-shock-baton', 30],

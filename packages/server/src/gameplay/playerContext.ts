@@ -16,7 +16,6 @@ import {
   isStationKnown,
   isDoorOpenFor,
   isPassageOpenFor,
-  studiedCreaturesOf,
   usedObjectsOf,
   type WorldObjectId,
 } from '@containment/shared';
@@ -75,9 +74,7 @@ export const selfStateOf = (player: Player, content: GameContent, clock: { reado
     discoveredStations: [...content.tram.stations.keys()].filter((stationId) => isStationKnown(content.tram, stationId, (flag) => player.hasFlag(flag))),
     openDoors: [...openDoorsOf(player, content)],
     openPassages: openPassagesOf(player, content),
-    studiedCreatures: studiedCreaturesOf(player.record.flags),
     usedObjects: usedObjectsOf(player.record.flags),
-    contracts: player.record.contracts,
   };
 };
 

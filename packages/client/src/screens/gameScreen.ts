@@ -1,6 +1,7 @@
 import { portraitPanelLimit, uiScaleCeiling } from '../hud/fitLayout.ts';
 import {
   CLINIC,
+  COMBAT_STYLE_INFO,
   LONG_BLINK,
   GAME_CONTENT,
   salvageSourceOf,
@@ -9,6 +10,8 @@ import {
   objectiveCreatureIds,
   objectiveObjectIds,
   relativeThreat,
+  weaknessOf,
+  type CreatureDefinition,
   type ItemId,
   type NpcQuestMarker,
   type TilePoint,
@@ -23,7 +26,6 @@ import { DialogueBox } from '../hud/dialogueBox.ts';
 import { InteractionBubble, bubbleMeta, type BubbleContent } from '../hud/interactionBubble.ts';
 import { Minimap } from '../hud/minimap.ts';
 import { ClickIndicator, type ClickTone } from '../hud/clickIndicator.ts';
-import { ContractBoardWindow } from '../hud/contractBoardWindow.ts';
 import { ObjectiveTracker } from '../hud/objectiveTracker.ts';
 import { MarketWindow } from '../hud/marketWindow.ts';
 import { InventoryModeSlot } from '../hud/inventoryMode.ts';
@@ -44,13 +46,12 @@ import { SidePanel } from '../hud/sidePanel.ts';
 import { SpeechLayer } from '../hud/speechLayer.ts';
 import { VitalsPanel } from '../hud/vitalsPanel.ts';
 import { BoostBar } from '../hud/boostBar.ts';
-import { createBestiaryTab } from '../hud/tabs/bestiaryTab.ts';
-import { createContractsTab } from '../hud/tabs/contractsTab.ts';
 import { createSocialTab } from '../hud/tabs/socialTab.ts';
 import { createDossierTab } from '../hud/tabs/dossierTab.ts';
 import { createEquipmentTab } from '../hud/tabs/equipmentTab.ts';
 import { createInventoryTab } from '../hud/tabs/inventoryTab.ts';
 import { createQuestsTab } from '../hud/tabs/questsTab.ts';
+import { captureOf } from '../state/capture.ts';
 import { GuidanceRoute } from '../state/guidanceRoute.ts';
 import { GuidanceTracking } from '../state/guidanceTracking.ts';
 import { SocialState } from '../state/socialState.ts';
@@ -75,6 +76,11 @@ const HUD_COLUMN_GAP = 8;
 const CRAMPED_OBJECTIVES_PX = 44;
 const AVATAR_BAND_PX = 200;
 const COMPACT_PORTRAIT_QUERY = '(max-width: 760px) and (min-height: 521px)';
+
+const threatLine = (creature: CreatureDefinition): string => {
+  const weakness = weaknessOf(creature);
+  return weakness ? `Level ${creature.level} · Weak to ${COMBAT_STYLE_INFO[weakness].name.toLowerCase()}` : `Level ${creature.level}`;
+};
 
 const isSalvageNode = (id: string): boolean => {
   const definition = GAME_CONTENT.worldObjects.get(id);
@@ -123,7 +129,6 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
   const skillGuideWindow = new SkillGuideWindow(world, guidanceTracking);
   const questInfo = new QuestInfoWindow(guidanceTracking);
   const market = new MarketWindow(connection, world);
-  const contractBoard = new ContractBoardWindow(connection, world);
   const itemSourcesWindow = new ItemSourcesWindow();
   const crafting = new CraftingWindow(connection, world, (itemId) => itemSourcesWindow.show(itemId));
   const activity = new ActivityBar(connection, world);
@@ -170,6 +175,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     examine,
     markClick: (tile, tone) => markDestination(tile, tone),
     whisper,
+    captureOf: (entity) => captureOf(world.self, entity),
   });
 
   const markDestination = (tile: TilePoint, tone: ClickTone) => {
@@ -199,10 +205,8 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     createEquipmentTab(connection, world, menu, itemExaminer),
     createSkillsTab((skill) => skillGuideWindow.show(skill)),
     createQuestsTab(menu, guidanceTracking, questInfo),
-    createContractsTab(),
     createSocialTab(connection, social, { whisper }),
-    createBestiaryTab(),
-    createDossierTab(connection, world),
+    createDossierTab(connection),
   ]);
   const stopInventoryModes = inventoryModes.onChange((mode) => {
     if (mode) sidePanel.select('inventory');
@@ -241,7 +245,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     setTooltipEquipment(self.equipment);
     party.update(self.characterId);
     objectiveObjects = resourceId ? new Set([resourceId]) : objectiveObjectIds(self.quests, GAME_CONTENT.quests, preferred || null, GAME_CONTENT.worldObjects, GAME_CONTENT.recipes, self.relay);
-    objectiveCreatures = resourceId ? new Set() : objectiveCreatureIds(self.quests, GAME_CONTENT.quests, preferred || null, new Set(self.studiedCreatures));
+    objectiveCreatures = resourceId ? new Set() : objectiveCreatureIds(self.quests, GAME_CONTENT.quests, preferred || null);
     refreshBeacons();
     guidanceRoute.invalidate();
     objectives.update(self);
@@ -298,7 +302,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
       const creature = entity.creatureId ? GAME_CONTENT.creatures.get(entity.creatureId) : undefined;
       return {
         actions,
-        subtitle: creature ? [`Level ${creature.level}`, creature.designation].filter(Boolean).join(' · ') : undefined,
+        subtitle: creature ? threatLine(creature) : undefined,
         threat: creature && world.self ? relativeThreat(world.self.combatLevel, creature.level) : undefined,
         objective: Boolean(entity.creatureId && objectiveCreatures.has(entity.creatureId)),
       };
@@ -511,10 +515,6 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
       market.requestClose();
       return;
     }
-    if (event.key === 'Escape' && contractBoard.isOpen) {
-      contractBoard.requestClose();
-      return;
-    }
     if (event.key === 'Escape' && settings.isOpen) {
       settings.requestClose();
       return;
@@ -557,7 +557,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
       chat.focusInput();
       return;
     }
-    const panelKey = event.ctrlKey || event.altKey || event.metaKey ? null : /^F?([1-8])$/.exec(event.key);
+    const panelKey = event.ctrlKey || event.altKey || event.metaKey ? null : /^F?([1-6])$/.exec(event.key);
     if (panelKey) {
       event.preventDefault();
       sidePanel.toggleByIndex(Number(panelKey[1]) - 1);
@@ -639,7 +639,6 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     itemSourcesWindow.element,
     questInfo.element,
     market.element,
-    contractBoard.element,
     worldMap.element,
     settings.element,
     activity.element,
@@ -770,7 +769,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     element.style.setProperty('--dialogue-height', `${dialogue.element.offsetHeight}px`);
     fitHudColumns();
   });
-  for (const observed of [sidePanel.element, topRight, topLeft, chat.element, chatAbove, party.element, objectives.element, dialogue.element, shop.element, storage.element, market.element, questInfo.element, crafting.element, contractBoard.element, settings.element, skillGuideWindow.element, itemSourcesWindow.element]) panelObserver.observe(observed);
+  for (const observed of [sidePanel.element, topRight, topLeft, chat.element, chatAbove, party.element, objectives.element, dialogue.element, shop.element, storage.element, market.element, questInfo.element, crafting.element, settings.element, skillGuideWindow.element, itemSourcesWindow.element]) panelObserver.observe(observed);
 
   if (app.developer) {
     void import('../dev/devTools.ts').then(({ createDevTools }) => {
@@ -810,7 +809,6 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
       storage.dispose();
       skillGuideWindow.dispose();
       market.dispose();
-      contractBoard.dispose();
       party.dispose();
       social.dispose();
       worldMap.dispose();

@@ -50,7 +50,6 @@ const WATERWORKS_LIFE: readonly CreatureDefinition[] = [
     respawnTicks: 12,
     experience: killExperience(1, 5),
     loot: GALLERY_LOOT,
-    containment: { containmentClass: 'safe', procedures: 'Isolate both feeds. Weaken the echo, catch it alive and seal its resonance in the wet well.', loot: [{ itemId: 'trace-dust', count: 2, chance: 1 }] },
   },
 ];
 
@@ -82,12 +81,6 @@ const CLINIC_LIFE: readonly CreatureDefinition[] = [
     id: 'c4-blink', name: 'Borrowed Blink', model: 'staticVeil', designation: 'C4-008', level: 3, style: 'psionic', range: 2, wander: 2,
     examine: 'A second of lost time, caught between two eyelids. You can still hear someone knocking.',
     loot: [{ itemId: 'trace-dust', count: 1, chance: 0.5 }],
-    containment: {
-      containmentClass: 'safe',
-      requiredLevel: 1,
-      procedures: 'Interrupt its loop. Weaken a Blink, contain it alive and seal the borrowed second at Bed 08.',
-      loot: [{ itemId: 'trace-dust', count: 2, chance: 1 }],
-    },
   }),
 ];
 

@@ -8,7 +8,7 @@ import { KIT_OBJECTS } from './furnishing.ts';
 import { FIXTURE_LAYOUTS, FIXTURE_ARENA, FIXTURE_FIELD, FIXTURE_HUB, FIXTURE_HUB_ANCHORS, FIXTURE_ISLAND, FIXTURE_ISLAND_ANCHORS, FIXTURE_OUTPOST, FIXTURE_OUTPOST_ANCHORS } from './districts.ts';
 import { FIXTURE_ITEMS } from './items.ts';
 import { FIXTURE_ASSEMBLIES, FIXTURE_OBJECTS } from './objects.ts';
-import { FIXTURE_CONTRACTS, FIXTURE_DIALOGUES, FIXTURE_NPCS, FIXTURE_QUESTLINES, FIXTURE_QUESTS, FIXTURE_SHOPS } from './people.ts';
+import { FIXTURE_DIALOGUES, FIXTURE_NPCS, FIXTURE_QUESTLINES, FIXTURE_QUESTS, FIXTURE_SHOPS } from './people.ts';
 import { FIXTURE_RECIPES } from './recipes.ts';
 
 const indexById = <T extends { readonly id: string }>(entries: readonly T[]): ReadonlyMap<string, T> => new Map(entries.map((entry) => [entry.id, entry]));
@@ -73,7 +73,6 @@ export const FIXTURE_CONTENT: GameContent = {
   creatures: indexById(FIXTURE_CREATURES),
   shops: indexById(FIXTURE_SHOPS),
   recipes: indexById(FIXTURE_RECIPES),
-  contracts: indexById(FIXTURE_CONTRACTS),
   newCharacter: {
     startingLocation: placed('fx-hub', FIXTURE_HUB_ANCHORS.start),
     kit: { equipment: [], items: [] },

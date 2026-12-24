@@ -228,11 +228,10 @@ describe('sandbox isolation', () => {
     const saved = server.storedRecords();
     await client.send({ type: 'sandbox.giveItem', itemId: 'scrap-alloy', quantity: 50 });
     await client.send({ type: 'sandbox.setSkills', levels: { fortitude: 200, marksmanship: 120 } });
-    await client.send({ type: 'contracts.claim', cadence: 'daily', contractId: 'none' });
     await client.send({ type: 'market.place', side: 'sell', itemId: 'scrap-alloy', price: 5, quantity: 10 });
     for (let tick = 0; tick < 250; tick++) server.sandbox.tick();
     assert.equal(countItem(client.player.record.inventory, 'scrap-alloy'), 50);
-    assert.equal(server.storedRecords(), saved, 'an autosave, a claim or a market action must not write the copy');
+    assert.equal(server.storedRecords(), saved, 'an autosave or a market action must not write the copy');
 
     await client.send({ type: 'sandbox.leave' });
     assert.equal(client.session.inSandbox, false);

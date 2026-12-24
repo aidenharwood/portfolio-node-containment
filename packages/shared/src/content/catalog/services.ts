@@ -3,12 +3,6 @@ import { DRESSING_THEMES } from '../prefabs/types.ts';
 
 export const LOCKER_SERVICE: readonly ObjectInteraction[] = [{ verb: 'Open', effects: [{ type: 'openStorage' }] }];
 
-export const CONTRACT_SERVICE: readonly ObjectInteraction[] = [
-  { verb: 'Read', effects: [{ type: 'openContracts' }] },
-  { verb: 'Spend commendations', effects: [{ type: 'openShop', shopId: 'contracts-office' }] },
-  { verb: 'Claim mastery', effects: [{ type: 'grantMasteryMantles' }] },
-];
-
 export const EXCHANGE_SERVICE: readonly ObjectInteraction[] = [
   { verb: 'Trade', effects: [{ type: 'openMarket', access: 'trade' }] },
   { verb: 'Collect', effects: [{ type: 'openMarket', access: 'collect' }] },

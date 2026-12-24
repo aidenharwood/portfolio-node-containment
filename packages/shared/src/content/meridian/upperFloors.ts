@@ -45,7 +45,6 @@ const LOW_FLOORS: readonly CreatureDefinition[] = [
     id: 'parcel-wisp', name: 'Undelivered Parcel', model: 'parcelWisp', designation: 'MCP-012', level: 12, style: 'psionic', range: 3, projectile: 'pulse', guard: 'warden', wander: 2,
     examine: 'Return to sender, says the label. The sender’s address keeps changing to yours.',
     loot: [drop('culvert-trace', 0.4), drop('reed-bundle', 0.2), scrip(6)],
-    containment: { containmentClass: 'euclid', requiredLevel: 9, procedures: 'Do not sign for it. Wear it down, close both flaps and seal it alive.', loot: [drop('culvert-trace', 1, 2)] },
   }),
   beast({
     id: 'arrears-frame', name: 'Arrears Frame', model: 'riotFrame', level: 14, guard: 'bulwark', aggressive: true, wander: 1,
@@ -56,7 +55,6 @@ const LOW_FLOORS: readonly CreatureDefinition[] = [
     id: 'lamp-moth', name: 'Lamp Moth', model: 'lampMoth', designation: 'MCP-044', level: 15, style: 'ranged', range: 4, projectile: 'pulse', guard: 'warden',
     examine: 'It drinks light. Every dark sign in the district was somebody’s supper.',
     loot: [drop('reed-bundle', 0.3), drop('culvert-trace', 0.3), drop('brass-fittings', 0.2), scrip(8), drop('moth-wing-cloak', 0.01)],
-    containment: { containmentClass: 'safe', requiredLevel: 13, procedures: 'Dim everything you carry. When it settles on the last light in the room, seal it there.', loot: [drop('culvert-trace', 1, 2), drop('brass-fittings', 0.5)] },
   }),
   beast({
     id: 'night-porter', name: 'Night Porter', model: 'monitor', level: 17, style: 'psionic', range: 3, aggressive: true, wander: 2,
@@ -70,7 +68,6 @@ const HIGH_FLOORS: readonly CreatureDefinition[] = [
     id: 'sim-ghost', name: 'Idle Player', model: 'staticVeil', designation: 'C4-020', level: 20, style: 'psionic', range: 4, projectile: 'pulse', aggressive: true, wander: 2,
     examine: 'Somebody never logged out. The face is a loading screen, and it is nearly done.',
     loot: [drop('amber-trace', 0.35), drop('lab-culture', 0.2), scrip(11)],
-    containment: { containmentClass: 'euclid', requiredLevel: 18, procedures: 'Let it finish its turn. Weaken the signal and seal it before the screen fills.', loot: [drop('amber-trace', 1, 2)] },
   }),
   beast({
     id: 'repo-hound', name: 'Repo Hound', model: 'repoHound', level: 23, guard: 'skirmisher', aggressive: true,
@@ -81,7 +78,6 @@ const HIGH_FLOORS: readonly CreatureDefinition[] = [
     id: 'steam-wraith', name: 'Steam Wraith', model: 'steamWraith', designation: 'W1-025', level: 26, style: 'psionic', range: 4, projectile: 'pulse', guard: 'warden', aggressive: true, wander: 2,
     examine: 'The boiler hand who shut the valve from the inside. The gauge in its chest is still climbing.',
     loot: [drop('amber-trace', 0.35), drop('lab-culture', 0.3), drop('bearing-steel', 0.15), scrip(15), drop('wraith-shroud', 0.008)],
-    containment: { containmentClass: 'euclid', requiredLevel: 23, procedures: 'Open every window. Weaken it as it cools, then seal it below the red line.', loot: [drop('lab-culture', 1, 2), drop('amber-trace', 1)] },
   }),
   { ...beast({
     id: 'rebar-brute', name: 'Rebar Brute', model: 'rebarBrute', level: 29, guard: 'bulwark', aggressive: true, wander: 1,
@@ -92,7 +88,6 @@ const HIGH_FLOORS: readonly CreatureDefinition[] = [
     id: 'hollow-tenant', name: 'Thirteenth Tenant', model: 'hollowTenant', designation: 'B12-013', level: 32, style: 'psionic', range: 4, projectile: 'pulse', aggressive: true, wander: 2,
     examine: 'It has a key to every flat in the city. It is only waiting for the one with your name on it.',
     loot: [drop('hull-trace', 0.35), drop('tide-weed', 0.25), drop('amber-trace', 0.3), scrip(20), drop('tenants-coat', 0.008)],
-    containment: { containmentClass: 'keter', requiredLevel: 29, procedures: 'Do not give it your name. Do not tell it that is not its name. Weaken it, and seal the hood before the coat.', loot: [drop('hull-trace', 1, 2), drop('tide-weed', 1)] },
   }),
   beast({
     id: 'bailiff', name: 'Bailiff', model: 'bailiff', level: 35, guard: 'bulwark', aggressive: true, wander: 1,
@@ -103,7 +98,6 @@ const HIGH_FLOORS: readonly CreatureDefinition[] = [
     id: 'redacted-clerk', name: 'Redacted Clerk', model: 'redaction', designation: 'MCP-038', level: 38, style: 'psionic', range: 4, projectile: 'pulse', guard: 'warden', aggressive: true, wander: 1,
     examine: 'A personnel file with everything struck out except the eyes. It is reading you in return.',
     loot: [drop('hull-trace', 0.4), drop('hull-rivets', 0.25), drop('red-trace', 0.08), scrip(26)],
-    containment: { containmentClass: 'euclid', requiredLevel: 35, procedures: 'Strike out your own name first. Weaken it and file it, face down.', loot: [drop('hull-trace', 1, 2), drop('red-trace', 0.4)] },
   }),
   beast({
     id: 'breaker-frame', name: 'Breaker Frame', model: 'riotFrame', level: 42, guard: 'bulwark', aggressive: true, wander: 1,
@@ -114,7 +108,6 @@ const HIGH_FLOORS: readonly CreatureDefinition[] = [
     id: 'carrier-wave', name: 'Carrier Wave', model: 'staticVeil', designation: 'MCP-046', level: 46, style: 'psionic', range: 5, projectile: 'pulse', aggressive: true, wander: 2,
     examine: 'Every call this relay ever carried, arriving at once. One of the voices is yours, and it is asking for help.',
     loot: [drop('red-trace', 0.4), drop('red-moss', 0.25), drop('cell-mesh', 0.2), drop('vault-trace', 0.05), scrip(34)],
-    containment: { containmentClass: 'keter', requiredLevel: 43, procedures: 'Answer none of them. Weaken the carrier and seal it between two words.', loot: [drop('red-trace', 1, 2), drop('red-moss', 1)] },
   }),
 ];
 

@@ -13,7 +13,6 @@ export interface Beast {
   readonly aggressive?: boolean;
   readonly wander?: number;
   readonly loot: CreatureDefinition['loot'];
-  readonly containment?: CreatureDefinition['containment'];
   readonly designation?: string;
   readonly integrity?: number;
   readonly accuracy?: number;
@@ -60,5 +59,4 @@ export const beast = (spec: Beast, style = spec.style ?? 'melee', threat = threa
   respawnTicks: 30 + spec.level * 3,
   experience: killExperience(spec.level, integrity),
   loot: spec.loot,
-  ...(spec.containment ? { containment: spec.containment } : {}),
 });

@@ -1,5 +1,4 @@
 import type { CharacterAppearance } from '../../../src/character/appearance.ts';
-import type { ContractDefinition } from '../../../src/contracts/contract.ts';
 import type { DialogueDefinition } from '../../../src/dialogue/dialogue.ts';
 import type { ShopDefinition } from '../../../src/economy/shop.ts';
 import type { QuestDefinition } from '../../../src/quests/questDefinition.ts';
@@ -50,15 +49,6 @@ export const FIXTURE_SHOPS: readonly ShopDefinition[] = [
     ],
     buysCategories: ['material', 'consumable', 'equipment'],
     sellRate: 0.5,
-  },
-  {
-    id: 'contracts-office',
-    name: 'Contracts Office',
-    greeting: 'Commendations only.',
-    listings: [{ itemId: 'medgel', price: 2 }],
-    buysCategories: [],
-    sellRate: 0,
-    currency: { itemId: 'directorate-commendation', label: 'commendations' },
   },
 ];
 
@@ -150,30 +140,4 @@ export const FIXTURE_QUESTS: readonly QuestDefinition[] = [
 export const FIXTURE_QUESTLINES: readonly QuestlineDefinition[] = [
   { id: 'test-line', name: 'Test Line', kind: 'main', summary: 'Test quests.', questIds: ['vault-run'] },
   { id: 'test-side', name: 'Test Side', kind: 'side', summary: 'Test side quests.', questIds: ['survey'] },
-];
-
-const contract = (cadence: 'daily' | 'weekly', id: string, objective: ContractDefinition['objective']): ContractDefinition => ({
-  id: `${cadence}:${id}`,
-  name: id,
-  brief: `Test contract ${id}.`,
-  cadence,
-  tier: 1,
-  requires: [],
-  objective,
-  commendations: cadence === 'daily' ? 3 : 12,
-  rewards: [
-    { type: 'giveItem', itemId: 'meridian-scrip', count: cadence === 'daily' ? 45 : 220 },
-    { type: 'giveItem', itemId: 'directorate-commendation', count: cadence === 'daily' ? 3 : 12 },
-  ],
-  rewardSummary: cadence === 'daily' ? '45 scrip' : '220 scrip',
-});
-
-export const FIXTURE_CONTRACTS: readonly ContractDefinition[] = [
-  contract('daily', 'mites', { type: 'defeat', count: 3, creatureIds: ['gloam-mite'] }),
-  contract('daily', 'scrap', { type: 'gather', count: 5, itemIds: ['scrap-alloy'] }),
-  contract('daily', 'plates', { type: 'craft', count: 2, itemIds: ['alloy-plate'] }),
-  contract('daily', 'drones', { type: 'defeat', count: 2, creatureIds: ['training-drone'] }),
-  contract('weekly', 'warden', { type: 'contain', count: 1, creatureIds: ['hollow-warden'] }),
-  contract('weekly', 'gel', { type: 'craft', count: 5, itemIds: ['medgel'] }),
-  contract('weekly', 'cull', { type: 'defeat', count: 20, creatureIds: ['gloam-mite'] }),
 ];
