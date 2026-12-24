@@ -119,6 +119,8 @@ Every other direction in the quest journals was checked against the map and was 
 - **Two Entries is written** (`quests/twoEntries.ts`), a main quest at level 10 between *Above the Weld* and *Going Down*. It starts and ends with Noll in the Registry, and uses five of the nine clues in F2: Noll, the register, Ivo, Jo and Vale. The words on the slip in the sample case turn up again inside the parcel. MCorp reports you to yourself, has Vale sign a paper and charges you a fee. The parcel can be contained or broken, and you choose which of your two entries is struck out. Noll, Fenn, Ren and Ivo talk differently afterwards. This closes F2, most of F5, and the hole in the middle of F1.
 - **Scenery no longer takes clicks.** The city guide in F2 is one of the pieces that can now only be looked at.
 
+- **Contracts are gone** (2026-12-24). They were the only thing that sent anyone to the Landlord or most of the floors in F7, so F1 and F7 matter more now. See the [audit of what is boring or overwhelming](2026-12-24-boring-or-overwhelming-audit.md).
+
 `NEW_MERIDIAN.md` still plans A5 Records in Crown Heights around reconciling two versions of a resident, which is now what *Two Entries* does. It needs an idea of its own before it is built.
 
 ## What to do next, in order
