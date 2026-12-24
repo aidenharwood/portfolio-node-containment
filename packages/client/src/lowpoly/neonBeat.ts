@@ -84,3 +84,5 @@ export const NEON_LEVEL_GLSL = `float neonLevel( float beat, float time, float m
 	float reached = fract( time * ${RATE.fill} + seed ) * ${real(FILL_SPAN)};
 	return reached >= code - ${real(FILL)} && reached < ${FILL_HOLD} ? 1.0 : ${UNLIT};
 }`;
+
+export { CHASE, FILL, FILL_HOLD, FILL_SPAN, QUICK, RATE, SLOW, STEPS, THREE };

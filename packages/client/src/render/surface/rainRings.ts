@@ -56,3 +56,5 @@ vec3 fieldRainTilt( vec2 at, float amount, float grain ) {
 	vec2 slope = fieldRainSlope( at, min( amount, 1.0 ), grain );
 	return mat3( viewMatrix ) * vec3( slope.x, 0.0, slope.y );
 }`;
+
+export { COARSE, FADE as RING_FADE, FINE, RING, TILT as RING_TILT };

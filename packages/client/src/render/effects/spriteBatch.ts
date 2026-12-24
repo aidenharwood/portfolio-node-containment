@@ -1,4 +1,5 @@
 import { AddEquation, CustomBlending, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Float32BufferAttribute, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, type Color, type Vector3 } from 'three';
+import { describe } from '../gpu/materialSpecs.ts';
 import { FIELD_GLOW_VERTEX, fieldGlowUniforms } from '../surface/fieldLights.ts';
 
 export const SPRITE_SHAPE = { soft: 0, spark: 1, smoke: 2, flare: 3, wave: 4, drop: 5 } as const;
@@ -136,7 +137,7 @@ export class SpriteBatch {
       blendSrc: OneFactor,
       blendDst: OneMinusSrcAlphaFactor,
     });
-    this.mesh = new Mesh(geometry, material);
+    this.mesh = new Mesh(geometry, describe(material, { kind: 'sprite' }));
     this.mesh.name = 'effect-sprites';
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 4;
@@ -184,3 +185,5 @@ export class SpriteBatch {
     this.mesh.material.dispose();
   }
 }
+
+export { FLOOR_FADE, SMOKE_CATCH };

@@ -1,4 +1,5 @@
 import { Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Material } from 'three';
+import { describe } from '../gpu/materialSpecs.ts';
 import { receiveGlowAir } from '../sky/air.ts';
 import { receiveFieldLights } from './fieldLights.ts';
 import { receiveNeon } from './neon.ts';
@@ -20,7 +21,7 @@ function thinFog(material: MeshBasicMaterial, chromaGain = false): MeshBasicMate
     if (chromaGain) shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', CHROMA_GAIN_FRAGMENT);
   };
   material.customProgramCacheKey = () => `air-glow-neon${chromaGain ? `-chroma-${EMISSIVE_CHROMA_GAIN}` : ''}`;
-  return material;
+  return describe(material, { kind: 'glow', chroma: chromaGain ? EMISSIVE_CHROMA_GAIN / EMISSIVE_GAIN : 0 });
 }
 
 export const SURFACE_MATERIALS = {
@@ -67,3 +68,5 @@ export function setFaded(group: Group, faded: boolean): void {
     child.castShadow = layer === 'solid' && !faded;
   });
 }
+
+export { EMISSIVE_CHROMA_GAIN, EMISSIVE_GAIN };

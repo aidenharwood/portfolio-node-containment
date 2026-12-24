@@ -18,7 +18,7 @@ export class JointSkeleton extends Skeleton {
   }
 
   place(matrices: readonly Matrix4[]): void {
-    writeMatrices(matrices, this.boneMatrices);
+    writeMatrices(matrices, this.boneMatrices as Float32Array);
     this.moved = true;
   }
 

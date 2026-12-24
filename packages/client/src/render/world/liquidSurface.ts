@@ -1,5 +1,6 @@
 import { BufferGeometry, Color, CustomBlending, DoubleSide, Float32BufferAttribute, Mesh, MeshStandardMaterial, OneFactor, ShaderMaterial, ZeroFactor } from 'three';
 import type { TileKindId, TileLayout, TileRect } from '@containment/shared';
+import { describe } from '../gpu/materialSpecs.ts';
 import { AIR_PARS, airUniforms } from '../sky/air.ts';
 import { fieldWaterUniforms, receiveFieldLights } from '../surface/fieldLights.ts';
 import { WATER_MIRROR } from '../surface/hdSurface.ts';
@@ -129,6 +130,7 @@ const FRAGMENT_NORMAL = `
 
 const FRAGMENT_SPECULAR_CLAMP = `
   #include <lights_fragment_end>
+  reflectedLight.indirectSpecular = vec3(0.0);
   reflectedLight.directSpecular = min(reflectedLight.directSpecular * mix(0.45, 0.3, fieldHd), vec3(mix(0.5, ${HD_WATER.glint.toFixed(2)}, fieldHd)));
 `;
 
@@ -236,11 +238,11 @@ ${FRAGMENT_DECLARATIONS}`)
       .replace('#include <opaque_fragment>', FRAGMENT_HORIZON);
   };
   material.customProgramCacheKey = () => `${fieldKey()}:liquid-depth-rings-waves`;
-  return material;
+  return describe(material, { kind: 'liquid', palette, time });
 }
 
 export function liquidMirrorMaterial(time = { value: 0 }): ShaderMaterial {
-  return new ShaderMaterial({
+  const mark = new ShaderMaterial({
     uniforms: { ...fieldWaterUniforms, ...airUniforms, time },
     vertexShader: `uniform float time;
 uniform float fieldMirrorMask;
@@ -269,6 +271,7 @@ void main() {
     blendSrcAlpha: OneFactor,
     blendDstAlpha: ZeroFactor,
   });
+  return describe(mark, { kind: 'liquidMark' });
 }
 
 export class LiquidSurface {
@@ -380,3 +383,5 @@ export class LiquidSurface {
     for (const material of this.materials) material.dispose();
   }
 }
+
+export { DEEP_AT, FACET, HD_WATER, MIST_VEIL, SWELL };

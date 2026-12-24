@@ -395,7 +395,7 @@ export class PreviewView {
     this.sceneLook.aimKeyLight(target, viewDistance);
     this.sceneLook.matchBloomToDistance(viewDistance);
     this.sceneLook.updateLights(this.level.lights, delta, time, target);
-    const settled = this.settle?.check({ view: this.viewKey(), pendingChunks: this.level.pendingChunks }) ?? false;
+    const settled = this.sceneLook.shadersReady && this.settle?.check({ view: this.viewKey(), pendingChunks: this.level.pendingChunks }) === true;
     if (!this.settle || settled || this.settle.moved || now >= this.redrawDue) {
       this.sceneLook.render(this.camera, delta);
       this.redrawDue = now + SETTLE_REDRAW_MS;

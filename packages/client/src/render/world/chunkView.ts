@@ -4,6 +4,7 @@ import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, RingG
 import type { DrawnZone } from '../../state/worldState.ts';
 import { hex } from '../surface/tint.ts';
 import type { MeshLayers } from '../surface/meshLayers.ts';
+import { extendField } from '../gpu/materialSpecs.ts';
 import { receiveFieldLights } from '../surface/fieldLights.ts';
 import { layeredObject } from '../surface/materials.ts';
 import { FadeBatch, type BatchParts } from './fadeBatch.ts';
@@ -97,7 +98,7 @@ function fadeScatterWithDistance(material: MeshLambertMaterial): MeshLambertMate
     shader.fragmentShader = shader.fragmentShader.replace('#include <clipping_planes_fragment>', `if ( smoothstep( ${SCATTER_FADE.from.toFixed(1)}, ${SCATTER_FADE.to.toFixed(1)}, distance( vFieldWorld, cameraPosition ) ) > fieldHash( floor( gl_FragCoord.xy ) ) ) discard;\n#include <clipping_planes_fragment>`);
   };
   material.customProgramCacheKey = () => `${fieldKey()}:scatter-fade-${SCATTER_FADE.from}-${SCATTER_FADE.to}`;
-  return material;
+  return extendField(material, { scatterFade: SCATTER_FADE });
 }
 const GLOW_INTENSITY = 0.45;
 const GLOW_MIN_RADIUS = 1.6;

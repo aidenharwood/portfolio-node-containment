@@ -1,4 +1,5 @@
 import { Color, DataTexture, MathUtils, NearestFilter, RGBAFormat, ShaderChunk, UnsignedByteType, Vector2, Vector3, Vector4, type Material, type Matrix4, type Texture } from 'three';
+import { describe } from '../gpu/materialSpecs.ts';
 import { receiveAir } from '../sky/air.ts';
 import { STEP_HEIGHT } from '../world/worldScale.ts';
 import { HOLD_LEVELS, LIQUID_HOLD, PUDDLE_FIELD, puddleMap } from './puddles.ts';
@@ -85,7 +86,7 @@ gridTexture.minFilter = NearestFilter;
 gridTexture.generateMipmaps = false;
 gridTexture.needsUpdate = true;
 
-const uniforms = {
+export const fieldUniforms = {
   fieldLightPositions: { value: Array.from({ length: FIELD_LIGHT_LIMIT }, () => new Vector4()) },
   fieldLightColors: { value: Array.from({ length: FIELD_LIGHT_LIMIT }, () => new Vector3()) },
   fieldLightGrid: { value: gridTexture },
@@ -102,6 +103,10 @@ const uniforms = {
   fieldMirrorMask: { value: 0 },
   fieldAmbientGlow: { value: new Color(0.2, 0.2, 0.2) },
 };
+
+const uniforms = fieldUniforms;
+
+export const fieldSkylight = { sky: { value: new Color() }, ground: { value: new Color() } };
 
 export const fieldGlowUniforms = {
   fieldLightPositions: uniforms.fieldLightPositions,
@@ -476,8 +481,15 @@ ${UNBROKEN_FRAGMENT}`,
       );
     receiveAir(shader);
   };
+  describe(material, { kind: 'field', actorFill, surface });
   material.customProgramCacheKey = () => `field-light-point-${FIELD_LIGHT_LIMIT}-${GRID_CELLS}-lit-${LIT_KNEE}-${LIT_CEILING}-atmosphere-${SKY_MASK_TEXELS}-facing-${FACING_SHADE}-${KEY_FACING.x.toFixed(3)}-${KEY_FACING.y.toFixed(3)}-actor-${actorFill}-volfog${FOG_STEPS}-${FOG_CEILING}-${FOG_THICKNESS}-${FOG_FALLOFF}-${FOG_JITTER}-puddles-${surface}-streak-${STREAK_ACROSS}-${STREAK_ALONG}-${STREAK_WEIGHT}-air-scatter-${MIST_SCATTER}-hd-sound-rings-rim-masked-level`;
   return material;
 }
+
+export {
+  BRINK, CELL_TEXELS, DAMP_DARKEN, DAMP_STREAK, DRY_STREAK, FACING_SHADE, FOG_CEILING, FOG_DETAIL, FOG_FALLOFF, FOG_JITTER, FOG_OPACITY, FOG_REACH, FOG_SCALE_XZ, FOG_SCALE_Y, FOG_STEPS, FOG_THICKNESS, FOG_WIND_X, FOG_WIND_Z,
+  GRID_CELL, GRID_CELLS, HD_STREAK_GAIN, HORIZON_SHEEN, KEY_FACING, LEVEL, LIT_CEILING, LIT_KNEE, MENISCUS, MIRROR_STREAK_WEIGHT, MIST_SCATTER, POOL_DEEP, POOL_GLOSS, PUDDLE_DARKEN, PUDDLE_RISE, PUDDLE_SKY, PUDDLE_STREAK, RIM, RIM_GLINT,
+  SHADOW_RIM, SKY_MASK_FADE, SKY_MASK_TEXELS, SOAK_INDIRECT, STREAK_ACROSS, STREAK_ALONG, STREAK_LIMIT, STREAK_WEIGHT, UNBROKEN_SHADE, WET_DARKEN,
+};
 
 export const fieldLightFade = (distance: number, edge: number): number => 1 - MathUtils.smoothstep(distance, edge * 0.8, edge);

@@ -45,3 +45,5 @@ vec3 waterWaves( vec2 at, float time, float footprint, int from, int to ) {
 	}
 	return vec3( slope, height ) * gust;
 }`;
+
+export { BREEZE, DRAG, FADE as WAVE_FADE, FIRST, STEP, TURN };

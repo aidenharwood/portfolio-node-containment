@@ -1,4 +1,5 @@
 import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector2, Vector3 } from 'three';
+import { describe } from '../gpu/materialSpecs.ts';
 import { KEY_LIGHT_OFFSET } from '../surface/fieldLights.ts';
 import type { SkyLook } from './skyLook.ts';
 import { SCENE_OF_DISPLAY } from './toneCurve.ts';
@@ -98,6 +99,7 @@ export class SkyDome {
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
     });
+    describe(this.material, { kind: 'sky' });
     this.mesh = new Mesh(new SphereGeometry(1, SEGMENTS.width, SEGMENTS.height), this.material);
     this.mesh.name = 'skyDome';
     this.mesh.frustumCulled = false;
@@ -127,3 +129,5 @@ export class SkyDome {
     this.material.dispose();
   }
 }
+
+export { SUN, SUN_FLAT };

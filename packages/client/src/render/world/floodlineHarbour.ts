@@ -1,6 +1,7 @@
 import type { TileLayout } from '@containment/shared';
 import { HARBOUR_LAUNCHES, PIECE, SHORE_BAY, SHORE_TOWERS, type SHORE_YARDS } from '../../lowpoly/wallSet.ts';
 import { Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, type Object3D } from 'three';
+import { describe } from '../gpu/materialSpecs.ts';
 import { receiveAir } from '../sky/air.ts';
 import { layeredObject, SURFACE_MATERIALS } from '../surface/materials.ts';
 import { BatchSheet, type Turn } from './batchSheet.ts';
@@ -20,7 +21,7 @@ const QUARTER = Math.PI / 2;
 function hazy(material: MeshLambertMaterial, share: number): MeshLambertMaterial {
   material.onBeforeCompile = (shader) => receiveAir(shader, share);
   material.customProgramCacheKey = () => `harbour-air-${share}`;
-  return material;
+  return describe(material, { kind: 'hazy', share });
 }
 
 export const SHORE_MATERIALS = { solid: hazy(new MeshLambertMaterial({ vertexColors: true }), SHORE_HAZE), emissive: SURFACE_MATERIALS.emissive } as const;

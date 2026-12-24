@@ -46,3 +46,5 @@ export const SCENE_OF_DISPLAY = `vec3 sceneOfDisplay( vec3 display, float exposu
 	vec3 v = ( - b - sqrt( b * b - 4.0 * a * k ) ) / ( 2.0 * a );
 	return max( ${glslMatrix(INPUT_INVERSE)} * v, 0.0 ) * ( ${ACES_SCALE.toFixed(2)} / exposure );
 }`;
+
+export { ACES_SCALE, DISPLAY_CEILING, INPUT_INVERSE, OUTPUT_INVERSE };

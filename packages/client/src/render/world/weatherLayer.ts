@@ -24,6 +24,8 @@ import {
   type Object3D,
   type Texture,
 } from 'three';
+import { drawsWithNodes } from '../gpu/choice.ts';
+import { describe } from '../gpu/materialSpecs.ts';
 import { FIELD_GLOW_VERTEX, fieldGlowUniforms } from '../surface/fieldLights.ts';
 import { DRY_LANDING, type Landing } from '../surface/puddles.ts';
 import { wetnessOf, type BlendedAmbience } from './ambienceBlend.ts';
@@ -288,7 +290,7 @@ class Splashes {
       side: DoubleSide,
       forceSinglePass: true,
     });
-    this.object = new Mesh(geometry, material);
+    this.object = new Mesh(geometry, describe(material, { kind: 'splash' }));
     this.object.frustumCulled = false;
     this.object.renderOrder = 3;
   }
@@ -351,7 +353,7 @@ class Precipitation implements WeatherSystem {
       blendSrc: OneFactor,
       blendDst: OneMinusSrcAlphaFactor,
     });
-    this.object = new Mesh(geometry, this.material);
+    this.object = new Mesh(geometry, describe(this.material, { kind: 'streak' }));
     this.object.frustumCulled = false;
     this.object.renderOrder = 3;
     this.splashes = new Splashes(Math.max(1, Math.floor(style.count * SPLASHES_PER_DROP)), style.color, style.splash, this.pixelSpan);
@@ -443,8 +445,36 @@ interface MoteStyle {
   readonly emitters?: Emitters;
 }
 
+interface MoteCloud {
+  readonly object: Mesh | Points;
+  readonly positions: BufferAttribute;
+  readonly colors: BufferAttribute;
+  show(count: number): void;
+}
+
+function pointCloud(positions: Float32Array, colors: Float32Array, material: PointsMaterial): MoteCloud {
+  const geometry = new BufferGeometry();
+  const at = new BufferAttribute(positions, 3).setUsage(DynamicDrawUsage);
+  const tint = new BufferAttribute(colors, 3).setUsage(DynamicDrawUsage);
+  geometry.setAttribute('position', at);
+  geometry.setAttribute('color', tint);
+  return { object: new Points(geometry, material), positions: at, colors: tint, show: (count) => geometry.setDrawRange(0, count) };
+}
+
+function quadCloud(positions: Float32Array, colors: Float32Array, material: PointsMaterial): MoteCloud {
+  const geometry = new InstancedBufferGeometry();
+  const at = new InstancedBufferAttribute(positions, 3).setUsage(DynamicDrawUsage);
+  const tint = new InstancedBufferAttribute(colors, 3).setUsage(DynamicDrawUsage);
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3));
+  geometry.setIndex([0, 1, 2, 0, 2, 3]);
+  geometry.setAttribute('moteAt', at);
+  geometry.setAttribute('moteColor', tint);
+  return { object: new Mesh(geometry, describe(material, { kind: 'mote' })), positions: at, colors: tint, show: (count) => void (geometry.instanceCount = count) };
+}
+
 class Motes implements WeatherSystem {
-  readonly object: Points;
+  readonly object: Mesh | Points;
+  private readonly cloud: MoteCloud;
   private readonly style: MoteStyle;
   private readonly sky: SkyTest;
   private readonly positions: Float32Array;
@@ -470,9 +500,6 @@ class Motes implements WeatherSystem {
       this.baseColors.set([this.scratch.r, this.scratch.g, this.scratch.b], index * 3);
     }
     this.colors.set(this.baseColors);
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(this.positions, 3).setUsage(DynamicDrawUsage));
-    geometry.setAttribute('color', new BufferAttribute(this.colors, 3).setUsage(DynamicDrawUsage));
     const additive = style.blending === AdditiveBlending;
     this.material = new PointsMaterial({
       size: style.size,
@@ -486,7 +513,8 @@ class Motes implements WeatherSystem {
       fog: !additive,
     });
     if (style.glow) this.material.color.setScalar(style.glow);
-    this.object = new Points(geometry, this.material);
+    this.cloud = (drawsWithNodes() ? quadCloud : pointCloud)(this.positions, this.colors, this.material);
+    this.object = this.cloud.object;
     this.object.frustumCulled = false;
   }
 
@@ -569,9 +597,9 @@ class Motes implements WeatherSystem {
       }
     }
     this.seeded = true;
-    this.object.geometry.setDrawRange(0, count);
-    this.object.geometry.attributes.position!.needsUpdate = true;
-    if (twinkle) this.object.geometry.attributes.color!.needsUpdate = true;
+    this.cloud.show(count);
+    this.cloud.positions.needsUpdate = true;
+    if (twinkle) this.cloud.colors.needsUpdate = true;
   }
 }
 
@@ -670,3 +698,5 @@ export class WeatherLayer {
     this.flash = lightningAt(this.sinceFlash) * rain;
   }
 }
+
+export { LAMP_CATCH, RING_CATCH, SPLASH_DROPLETS };

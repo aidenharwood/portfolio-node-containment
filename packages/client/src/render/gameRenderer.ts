@@ -432,7 +432,7 @@ export class GameRenderer {
       density: this.weatherDensity,
       sources: lights,
       fov: this.cameraRig.camera.fov,
-      viewportHeight: this.look.renderer.domElement.height,
+      viewportHeight: this.look.canvasHeight,
       ground: focus.y - FOCUS_HEIGHT,
     });
     this.look.flash = this.weather.flash;

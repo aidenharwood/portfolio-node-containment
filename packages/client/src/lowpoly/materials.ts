@@ -1,4 +1,5 @@
 import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, MeshBasicMaterial, MeshLambertMaterial, RepeatWrapping, RGBAFormat, SRGBColorSpace, UnsignedByteType, Vector4, type Material } from 'three';
+import { copySpec, extendField } from '../render/gpu/materialSpecs.ts';
 import { receiveFieldLights } from '../render/surface/fieldLights.ts';
 import { ACTOR_FILL, SURFACE_MATERIALS } from '../render/surface/materials.ts';
 import type { TextureImage } from '../cache/records.ts';
@@ -151,6 +152,7 @@ function sampleLibrary<T extends MeshLambertMaterial>(material: T, library: Text
     ...(ground ? { lowpolyGround: { value: ground }, lowpolyRepeats: { value: new Vector4(repeatOf(ground.x), repeatOf(ground.y), repeatOf(ground.z), repeatOf(ground.w)) } } : {}),
   };
   const splat = ground !== null;
+  extendField(material, { library, ...(uniforms.lowpolyRepeats && ground ? { ground: { layers: ground, repeats: uniforms.lowpolyRepeats.value } } : {}) });
   material.onBeforeCompile = (shader, renderer) => {
     fieldCompile.call(material, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
@@ -171,7 +173,7 @@ export function dimmedGlow(source: MeshBasicMaterial, share: number): MeshBasicM
   material.color.multiplyScalar(share);
   material.onBeforeCompile = source.onBeforeCompile;
   material.customProgramCacheKey = source.customProgramCacheKey;
-  return material;
+  return copySpec(source, material);
 }
 
 export interface LowpolyMaterials {
@@ -197,3 +199,5 @@ export function createLowpolyMaterials(library: TextureLibrary): LowpolyMaterial
     terrain: (groundLayers) => sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true })), library, new Vector4(groundLayers[0] ?? -1, groundLayers[1] ?? -1, groundLayers[2] ?? -1, groundLayers[3] ?? -1)),
   };
 }
+
+export { CAVITY_SHADE, RELIEF_DEPTH, RELIEF_FADE, RELIEF_SPREAD, RELIEF_TEXELS, SPLAT_HEIGHT, SPLAT_SOFTNESS };

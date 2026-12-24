@@ -1,3 +1,4 @@
+import { describe } from '../gpu/materialSpecs.ts';
 import { AdditiveBlending, Color, ConeGeometry, DoubleSide, Mesh, ShaderMaterial, type Vector3 } from 'three';
 
 const BEAM_BASE = 0.05;
@@ -37,7 +38,7 @@ const materials = new Map<number, ShaderMaterial>();
 function beamMaterial(color: number): ShaderMaterial {
   const existing = materials.get(color);
   if (existing) return existing;
-  const material = new ShaderMaterial({
+  const material = describe(new ShaderMaterial({
     uniforms: { beamColor: { value: new Color(color) }, beamOpacity: opacity },
     vertexShader: BEAM_VERTEX,
     fragmentShader: BEAM_FRAGMENT,
@@ -45,7 +46,7 @@ function beamMaterial(color: number): ShaderMaterial {
     depthWrite: false,
     blending: AdditiveBlending,
     side: DoubleSide,
-  });
+  }), { kind: 'beam' });
   materials.set(color, material);
   return material;
 }

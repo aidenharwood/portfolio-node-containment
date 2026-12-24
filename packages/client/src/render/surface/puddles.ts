@@ -208,3 +208,5 @@ vec2 fieldPoolSlope( vec2 xz ) {
 		textureLod( fieldPuddleMap, at + vec2( reach, 0.0 ), 0.0 ).r - textureLod( fieldPuddleMap, at - vec2( reach, 0.0 ), 0.0 ).r,
 		textureLod( fieldPuddleMap, at + vec2( 0.0, reach ), 0.0 ).r - textureLod( fieldPuddleMap, at - vec2( 0.0, reach ), 0.0 ).r ) * ${(TEXELS_PER_TILE / 1.5).toFixed(3)};
 }`;
+
+export { AREA_SCALE, AREA_SHIFT, AREA_SPREAD, DAMP_MARGIN, DRAINED, GUTTER, LIGHT_RAIN, TEXELS_PER_TILE };

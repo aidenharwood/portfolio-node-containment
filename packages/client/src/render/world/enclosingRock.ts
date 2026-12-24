@@ -1,6 +1,7 @@
 import { TILE_KINDS, type ResolvedLevel } from '@containment/shared';
 import { WALL_TOP } from '../../lowpoly/wallSet.ts';
 import { BufferAttribute, BufferGeometry, Color, Mesh, MeshLambertMaterial, Vector3 } from 'three';
+import { extendField } from '../gpu/materialSpecs.ts';
 import { receiveFieldLights } from '../surface/fieldLights.ts';
 import { darken, mix, noise3 } from '../surface/tint.ts';
 import { LAND } from './landPalette.ts';
@@ -49,7 +50,7 @@ function createRockMaterial(): MeshLambertMaterial {
       .replace('#include <clipping_planes_fragment>', CUT_FRAGMENT);
   };
   material.customProgramCacheKey = () => `${key}-rock-cut-${CUT_RADIUS}-${CUT_NEAR}-${CUT_REACH}`;
-  return material;
+  return extendField(material, { cut: { from: cutUniforms.rockCutFrom, to: cutUniforms.rockCutTo, near: CUT_NEAR, reach: CUT_REACH, radius: CUT_RADIUS } });
 }
 
 export const ROCK_MATERIAL = createRockMaterial();

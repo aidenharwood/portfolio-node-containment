@@ -77,3 +77,5 @@ export function receiveAir(shader: AirShader, share = 1): void {
 }
 
 export const receiveGlowAir = (shader: AirShader): void => receiveAir(shader, GLOW_SHARE);
+
+export { WINDOW_FROM, WINDOW_LENGTH };
