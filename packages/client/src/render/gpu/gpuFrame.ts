@@ -6,6 +6,7 @@ import { createFrameLook, type FrameLook, type FramePipeline } from '../framePip
 import { MIRROR_SCALE, pixelsPerUnitAt } from '../hdPass.ts';
 import { SHADOW_RIM } from '../surface/fieldLights.ts';
 import { uploadFieldTextures } from './fieldNodes.ts';
+import { preparePropPool, SHADOW_ONLY_LAYER } from './gpuPropPool.ts';
 import { drawDescribedMaterials } from './materialLibrary.ts';
 import type { Float, Vec3, Vec4 } from './nodes.ts';
 import { createBrightPass, createHdNodes, finishedNode, gradedNode } from './screenNodes.ts';
@@ -102,6 +103,7 @@ export class GpuFrame implements FramePipeline {
   private grading: { readonly glowing: NodeMaterial; readonly plain: NodeMaterial };
   private readonly finish: NodeMaterial;
   private started = false;
+  private light: DirectionalLight | null = null;
   private warming = 0;
 
   constructor(canvas: HTMLCanvasElement, scene: Scene, camera: Camera, exposure: number, throughWebgl: boolean) {
@@ -166,7 +168,9 @@ export class GpuFrame implements FramePipeline {
   }
 
   prepareLight(light: DirectionalLight): void {
+    this.light = light;
     light.shadow.filterNode = rimmedShadow as unknown as typeof light.shadow.filterNode;
+    light.shadow.camera.layers.enable(SHADOW_ONLY_LAYER);
   }
 
   resetShadow(): void {}
@@ -184,6 +188,7 @@ export class GpuFrame implements FramePipeline {
   render(): void {
     if (!this.started) return;
     uploadFieldTextures(this.renderer);
+    preparePropPool(this.renderer, this.scene, this.camera, this.light);
     this.renderer.setRenderTarget(this.sceneTarget);
     this.renderer.render(this.scene, this.camera);
     this.hdStage?.render(this.camera, this.draw);

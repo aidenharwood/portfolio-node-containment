@@ -6,7 +6,9 @@ import { drawDescribedMaterials } from './materialLibrary.ts';
 
 let shared: WebGPURenderer | null = null;
 
-export async function openPreviews(throughWebgl: boolean): Promise<void> {
+const FIRST_INSTANCE = 'indirect-first-instance';
+
+export async function openPreviews(throughWebgl: boolean): Promise<boolean> {
   const renderer = new WebGPURenderer({ antialias: true, alpha: true, forceWebGL: throughWebgl });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
@@ -14,6 +16,7 @@ export async function openPreviews(throughWebgl: boolean): Promise<void> {
   drawDescribedMaterials(renderer);
   await renderer.init();
   shared = renderer;
+  return 'isWebGPUBackend' in renderer.backend && renderer.hasFeature(FIRST_INSTANCE);
 }
 
 export class GpuPreview implements PreviewRenderer {

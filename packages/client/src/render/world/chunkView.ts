@@ -15,6 +15,7 @@ import { decalsForLevel } from './floorDecals.ts';
 import { BEAM_GEOMETRY, createLightBeam } from './lightBeams.ts';
 import { DecorMerger, OBJECT_FACING_YAW, objectGround, objectModelOrigin, occupiedTiles, scatterMeshes, type ChunkObjects, type IndexedPlacement } from './chunkObjects.ts';
 import { worldMaterials } from './objectMaterials.ts';
+import { paintOf, type PropPool } from './propPool.ts';
 import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectFacts } from './objectMeshes.ts';
 import { freezeMatrices } from './frozenMatrices.ts';
 import { releaseArraysOnUpload } from './releasedArrays.ts';
@@ -73,6 +74,8 @@ export interface ObjectView {
   readonly ground: number;
   readonly animated: readonly { readonly shape: Object3D; readonly part: Part }[];
   readonly seed: number;
+  readonly prop: number | null;
+  readonly paint: BufferGeometry | null;
 }
 
 export type { IndexedPlacement } from './chunkObjects.ts';
@@ -157,8 +160,10 @@ export class ChunkView {
   private readonly objectBeams = new Map<InstanceId, Mesh>();
   private readonly footprints: Footprint[] = [];
   private readonly layout: DrawnZone['layout'];
+  private readonly pool: PropPool | null;
 
-  constructor(zone: DrawnZone, region: TileRect, contents: ChunkContents, ringMaterial: Material, options: { readonly separateObjects?: boolean; readonly content?: GameContent; readonly requestStructure?: (region: TileRect) => StructureJob; readonly requestObjects?: (region: TileRect) => ObjectsJob; readonly releaseArrays?: boolean } = {}) {
+  constructor(zone: DrawnZone, region: TileRect, contents: ChunkContents, ringMaterial: Material, options: { readonly separateObjects?: boolean; readonly content?: GameContent; readonly requestStructure?: (region: TileRect) => StructureJob; readonly requestObjects?: (region: TileRect) => ObjectsJob; readonly releaseArrays?: boolean; readonly pool?: PropPool | null } = {}) {
+    this.pool = options.pool ?? null;
     this.content = options.content ?? GAME_CONTENT;
     this.layout = zone.layout;
     this.ringMaterial = ringMaterial;
@@ -240,6 +245,11 @@ export class ChunkView {
   }
 
   dispose(): void {
+    for (const { prop, objectiveRing } of this.objects) {
+      if (prop === null) continue;
+      this.pool?.remove(prop);
+      objectiveRing.removeFromParent();
+    }
     this.root.removeFromParent();
     this.root.traverse((child) => {
       if (child instanceof Mesh && !SHARED_GEOMETRY.has(child.geometry) && !OBJECT_LIBRARY.shares(child.geometry)) child.geometry.dispose();
@@ -357,6 +367,7 @@ export class ChunkView {
     this.objects.splice(at, 1);
     view.group.removeFromParent();
     view.objectiveRing.removeFromParent();
+    if (view.prop !== null) this.pool?.remove(view.prop);
     for (const light of this.objectLights.get(instanceId) ?? []) {
       const lightAt = this.lights.indexOf(light);
       if (lightAt >= 0) this.lights.splice(lightAt, 1);
@@ -392,8 +403,9 @@ export class ChunkView {
     group.position.set(origin.x, ground, origin.z);
     group.scale.setScalar(scale);
     group.rotation.y = OBJECT_FACING_YAW[placement.facing ?? 'south'];
-    group.add(layeredObject(parts.base, { materials: worldMaterials().objects }));
-    const animated = moving.map((part, index) => {
+    const { pool } = this;
+    if (!pool) group.add(layeredObject(parts.base, { materials: worldMaterials().objects }));
+    const animated = (pool ? [] : moving).map((part, index) => {
       const shape = layeredObject(parts.animated[index]!, { castShadow: false, materials: worldMaterials().objects });
       group.add(shape);
       return { shape, part };
@@ -407,8 +419,12 @@ export class ChunkView {
     objectiveRing.position.set(origin.x, ground + 0.02, origin.z);
     objectiveRing.visible = false;
 
-    this.root.add(group, objectiveRing);
-    this.objects.push({ instanceId: placement.instanceId, placement, definition, group, objectiveRing, height, ground, animated, seed });
+    if (pool) {
+      freezeMatrices(group);
+      group.updateMatrixWorld(true);
+    } else this.root.add(group, objectiveRing);
+    const prop = pool?.add(group.matrix, [{ meshes: parts.base, part: null }, ...moving.map((part, index) => ({ meshes: parts.animated[index]!, part }))], seed) ?? null;
+    this.objects.push({ instanceId: placement.instanceId, placement, definition, group, objectiveRing, height, ground, animated, seed, prop, paint: paintOf(parts.base) });
   }
 
   private pickProxy(definition: WorldObjectDefinition, height: number, scale: number): Mesh {

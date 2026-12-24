@@ -53,6 +53,8 @@ function healed(shown: Vec4): Vec4 {
 function adopt<T extends NodeMaterial>(node: T, material: Material): T {
   const { side, transparent, opacity, depthWrite, depthTest, vertexColors, premultipliedAlpha, blending } = material;
   Object.assign(node, { side, transparent, opacity, depthWrite, depthTest, vertexColors, premultipliedAlpha, blending });
+  const { positionNode } = material as Material & { readonly positionNode?: Node };
+  if (positionNode) node.positionNode = positionNode;
   return node;
 }
 
@@ -284,7 +286,8 @@ const neonLevel = Fn(([beat, time, moves]: [Float, Float, Float]) => {
 function neonHere(builder: NodeBuilder): Float {
   if (!carries(builder, NEON_ATTRIBUTE)) return float(1);
   const beat = attribute<'float'>(NEON_ATTRIBUTE, 'float');
-  const place = modelWorldMatrix.mul(vec4(0, 0, 0, 1));
+  const { originNode } = (builder as unknown as { readonly material: { readonly originNode?: Vec3 } }).material;
+  const place = originNode ?? modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz;
   const own = place.x.mul(31).add(place.z.mul(17)).div(97).fract().mul(0.94).add(0.02);
   const seed = beat.fract().greaterThan(0.001).select(float(0), own);
   return neonLevel(beat.add(seed), field.neonTime, field.neonMoves).toVarying('vNeonLevel') as unknown as Float;

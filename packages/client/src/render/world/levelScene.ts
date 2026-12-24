@@ -22,6 +22,8 @@ import type { DrawnZone } from '../../state/worldState.ts';
 import { chunkSignature, objectChanges, type ChunkSignature } from './chunkSignature.ts';
 import { planWallLighting, type FillLight, type SconceSpot, type WallLighting } from './wallLights.ts';
 import { FloodlineHarbour } from './floodlineHarbour.ts';
+import { createPropPool } from '../gpu/backend.ts';
+import { PROP_DEPLETED, PROP_HIDDEN, PROP_USED } from './propPool.ts';
 import { freezeMatrices } from './frozenMatrices.ts';
 import { buildChunkPlaceholder } from './chunkPlaceholder.ts';
 import { ownedLayoutOf } from './chunkStructure.ts';
@@ -143,12 +145,14 @@ export class LevelScene {
   private mesher: ChunkMesherPool | null;
   private streamed: StreamReach = DEFAULT_REACH;
   private readonly harbour?: FloodlineHarbour;
+  private readonly pool = createPropPool();
   private placed: readonly ObjectPlacement[] = [];
   private placedView: ChunkView | null = null;
   private readonly ringMaterial = new MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.8, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
 
   constructor(zone: DrawnZone, options: { readonly editable?: boolean; readonly content?: GameContent; readonly workers?: boolean; readonly releaseArrays?: boolean } = {}) {
     this.root.matrixAutoUpdate = false;
+    if (this.pool) this.root.add(this.pool.root);
     this.zone = zone;
     this.content = options.content;
     if (zone.definition.id === 'floodline') {
@@ -195,7 +199,7 @@ export class LevelScene {
   }
 
   private createPlacedView(): ChunkView {
-    const view = new ChunkView(this.zone, NO_REGION, NO_CONTENTS, this.ringMaterial, { separateObjects: true, ...(this.content ? { content: this.content } : {}) });
+    const view = new ChunkView(this.zone, NO_REGION, NO_CONTENTS, this.ringMaterial, { separateObjects: true, pool: this.pool, ...(this.content ? { content: this.content } : {}) });
     view.build(Infinity);
     this.root.add(view.root);
     this.placedView = view;
@@ -572,9 +576,14 @@ export class LevelScene {
       const targetHeight = baseScale * (depleted ? DEPLETED_HEIGHT : 1);
       if (view.group.scale.y !== targetHeight) {
         view.group.scale.y = eased(view.group.scale.y, targetHeight, 0.12);
-        view.group.updateMatrix();
+        this.moved(view);
       }
+      if (view.prop !== null) this.pool?.setState(view.prop, (view.group.visible ? 0 : PROP_HIDDEN) | (depleted ? PROP_DEPLETED : 0) | (used ? PROP_USED : 0), time);
       const isObjective = !depleted && !used && objectiveObjectIds.has(view.definition.id) && !(view.definition.countsAs && assemblyInstanceOf(view.instanceId));
+      if (view.prop !== null && isObjective !== view.objectiveRing.visible) {
+        if (isObjective) this.root.add(view.objectiveRing);
+        else view.objectiveRing.removeFromParent();
+      }
       view.objectiveRing.visible = isObjective;
       if (isObjective) {
         const pulse = 1 + Math.sin(time * 3 + view.seed) * 0.08;
@@ -584,6 +593,7 @@ export class LevelScene {
     }
     for (const view of this.readyViews()) view.update(time);
     for (const view of this.retiring.values()) view.update(time);
+    this.pool?.tick(time);
     this.ringMaterial.opacity = 0.55 + Math.sin(time * 3) * 0.3;
   }
 
@@ -591,7 +601,14 @@ export class LevelScene {
     const target = nearDoors.has(doorGroupOf(view)) && doors.open.has(doorKeyOf(view.definition)) ? view.ground - view.height - 0.05 : view.ground;
     if (view.group.position.y === target) return;
     view.group.position.y = eased(view.group.position.y, target, 0.14);
-    view.group.updateMatrix();
+    this.moved(view);
+  }
+
+  private moved({ group, prop }: ObjectView): void {
+    group.updateMatrix();
+    if (prop === null) return;
+    group.updateMatrixWorld(true);
+    this.pool?.place(prop, group.matrix);
   }
 
   showRoofs(on: boolean): void {
@@ -667,6 +684,7 @@ export class LevelScene {
     this.chunks.clear();
     this.objects.clear();
     this.harbour?.dispose();
+    this.pool?.dispose();
     this.ringMaterial.dispose();
   }
 
@@ -685,7 +703,7 @@ export class LevelScene {
     const levelId = this.zone.definition.id;
     const requestStructure = mesher ? (area: typeof region) => mesher.request(levelId, area, () => this.priorityOf(coord)) : undefined;
     const requestObjects = mesher ? (area: typeof region) => mesher.requestObjects(levelId, area, () => this.priorityOf(coord)) : undefined;
-    const view = new ChunkView(this.zone, region, contents, this.ringMaterial, { separateObjects: this.editable, releaseArrays: this.releaseArrays, ...(this.content ? { content: this.content } : {}), ...(requestStructure ? { requestStructure } : {}), ...(requestObjects ? { requestObjects } : {}) });
+    const view = new ChunkView(this.zone, region, contents, this.ringMaterial, { separateObjects: this.editable, releaseArrays: this.releaseArrays, pool: this.pool, ...(this.content ? { content: this.content } : {}), ...(requestStructure ? { requestStructure } : {}), ...(requestObjects ? { requestObjects } : {}) });
     this.chunks.set(key, { coord, view });
     if (this.editable) this.signatures.set(key, chunkSignature(this.zone, coord, this.lighting));
     return view;

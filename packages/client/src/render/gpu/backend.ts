@@ -1,12 +1,14 @@
 import type { Camera, Scene } from 'three';
 import type { FramePipeline } from '../framePipeline.ts';
+import type { PropPool } from '../world/propPool.ts';
 import { WebglPreview, type PreviewRenderer } from '../previewRenderer.ts';
 import { WebglFrame } from '../webglFrame.ts';
 import { askedBackend, backendFor, chosenBackend, chooseBackend, drawsWithNodes } from './choice.ts';
 
-type GpuModules = typeof import('./gpuFrame.ts') & typeof import('./gpuPreview.ts');
+type GpuModules = typeof import('./gpuFrame.ts') & typeof import('./gpuPreview.ts') & typeof import('./gpuPropPool.ts');
 
 let gpu: GpuModules | null = null;
+let pools = false;
 
 async function hasAdapter(): Promise<boolean> {
   try {
@@ -23,12 +25,14 @@ export async function prepareRenderer(): Promise<void> {
   const asked = askedBackend(location.search);
   chooseBackend(backendFor(asked, asked === 'webgpu' && (await hasAdapter())));
   if (!drawsWithNodes()) return;
-  const [frames, previews] = await Promise.all([import('./gpuFrame.ts'), import('./gpuPreview.ts')]);
-  await previews.openPreviews(throughWebgl());
-  gpu = { ...frames, ...previews };
+  const [frames, previews, props] = await Promise.all([import('./gpuFrame.ts'), import('./gpuPreview.ts'), import('./gpuPropPool.ts')]);
+  pools = await previews.openPreviews(throughWebgl());
+  gpu = { ...frames, ...previews, ...props };
 }
 
 export const createFrame = (canvas: HTMLCanvasElement, scene: Scene, camera: Camera, exposure: number): FramePipeline =>
   gpu ? new gpu.GpuFrame(canvas, scene, camera, exposure, throughWebgl()) : new WebglFrame(canvas, scene, camera, exposure);
 
 export const createPreview = (exposure: number): PreviewRenderer => (gpu ? new gpu.GpuPreview(exposure) : new WebglPreview(exposure));
+
+export const createPropPool = (): PropPool | null => (gpu && pools ? new gpu.PropSet() : null);

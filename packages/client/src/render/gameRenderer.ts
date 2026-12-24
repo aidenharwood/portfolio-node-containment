@@ -3,7 +3,7 @@ import {
   FLOODLINE, GAME_CONTENT, sharesStack, storeyIndexOf, streetLevelOf, WEAPON_KIND_INFO,
   type EntityCue, type EntityId, type HazardKind, type Heading, type ItemId, type NpcQuestMarker, type ResolvedLevel, type TileKindId, type TilePoint, type WorldObjectDefinition,
 } from '@containment/shared';
-import { Color, CylinderGeometry, Group, MathUtils, Plane, Raycaster, Scene, Vector2, Vector3, MeshBasicMaterial, Mesh, OctahedronGeometry, type Object3D } from 'three';
+import { Color, CylinderGeometry, Group, MathUtils, Plane, Raycaster, Scene, Vector2, Vector3, MeshBasicMaterial, Mesh, OctahedronGeometry, type BufferGeometry, type Object3D } from 'three';
 import type { ActiveZone, ClientEntity, CombatHitEvent, DrawnZone, WorldEffectEvent, WorldState } from '../state/worldState.ts';
 import { CameraRig } from './cameraRig.ts';
 import { CharacterRig } from './actors/characterRig.ts';
@@ -855,14 +855,14 @@ export class GameRenderer {
   private objectPalette(instanceId: string): number[] | null {
     const view = this.zone?.objects.get(instanceId);
     let palette: number[] | null = null;
-    view?.group.traverse((child) => {
-      if (palette || !(child instanceof Mesh)) return;
-      const colors = child.geometry.getAttribute('color');
-      if (!colors) return;
+    const sample = (geometry: BufferGeometry): void => {
+      const colors = geometry.getAttribute('color');
+      if (palette || !colors) return;
       const stride = Math.max(1, Math.floor(colors.count / PALETTE_SAMPLES));
       palette = [];
       for (let index = 0; index < colors.count && palette.length < PALETTE_SAMPLES; index += stride) palette.push(this.sampleColor.setRGB(colors.getX(index), colors.getY(index), colors.getZ(index)).getHex());
-    });
+    };
+    if (view?.paint) sample(view.paint);
     return palette;
   }
 
