@@ -12,8 +12,10 @@ import {
   MARKET_ORDER_LIMIT,
   marketQuotes,
   matchOrder,
+  openSlot,
   placeOrder,
   withCurrentItem,
+  withSlots,
   type MarketOrder,
   type MarketOrderRequest,
 } from '../src/index.ts';
@@ -24,7 +26,7 @@ let sequence = 0;
 
 function order(ownerId: string, request: MarketOrderRequest): MarketOrder {
   sequence++;
-  return { id: `order-${sequence}`, ownerId, sequence, filled: 0, open: true, uncollectedItems: 0, uncollectedScrip: 0, ...request };
+  return { id: `order-${sequence}`, ownerId, traded: 0, sequence, filled: 0, open: true, uncollectedItems: 0, uncollectedScrip: 0, ...request, slot: request.slot ?? 0 };
 }
 
 describe('market orders', () => {
@@ -48,7 +50,7 @@ describe('market orders', () => {
     assert.equal(countItem(sell.value.inventory, 'scrap-alloy'), 0);
     assert.equal(placeOrder(pack, items, [], { side: 'sell', itemId: 'scrap-alloy', price: 3, quantity: 6 }, { id: 'd', ownerId: 'p', sequence: 4 }).ok, false);
 
-    const full = Array.from({ length: MARKET_ORDER_LIMIT }, () => order('p', { side: 'buy', itemId: 'scrap-alloy', price: 1, quantity: 1 }));
+    const full = Array.from({ length: MARKET_ORDER_LIMIT }, (_, slot) => order('p', { side: 'buy', itemId: 'scrap-alloy', price: 1, quantity: 1, slot }));
     assert.equal(placeOrder(wallet, items, full, { side: 'buy', itemId: 'scrap-alloy', price: 1, quantity: 1 }, { id: 'e', ownerId: 'p', sequence: 5 }).ok, false);
   });
 
@@ -69,6 +71,7 @@ describe('market orders', () => {
     assert.equal(taker.open, false);
     assert.equal(taker.uncollectedItems, 8);
     assert.equal(taker.uncollectedScrip, 5 * 6 + 3 * 1);
+    assert.equal(taker.traded, 5 * 4 + 3 * 9, 'the running total is what changed hands, not what was offered');
     const priceyAfter = match.changed.find((changed) => changed.id === pricey.id)!;
     assert.equal(priceyAfter.filled, 3);
     assert.equal(priceyAfter.open, true);
@@ -87,6 +90,27 @@ describe('market orders', () => {
     assert.equal(taker.open, true);
     assert.equal(taker.filled, 2);
     assert.equal(taker.uncollectedScrip, 16);
+  });
+
+  test('an offer goes in the slot it was made from, or the first free one', () => {
+    const wallet = addItem(createEmptyInventory(), items, CURRENCY_ITEM_ID, 100).inventory;
+    const own = [order('p', { side: 'buy', itemId: 'scrap-alloy', price: 1, quantity: 1, slot: 0 }), order('p', { side: 'buy', itemId: 'scrap-alloy', price: 1, quantity: 1, slot: 2 })];
+    const placed = (slot?: number) => placeOrder(wallet, items, own, { side: 'buy', itemId: 'scrap-alloy', price: 1, quantity: 1, slot }, { id: 'x', ownerId: 'p', sequence: 9 });
+    for (const [wanted, given] of [[5, 5], [2, 1], [undefined, 1], [99, 1]] as const) {
+      const result = placed(wanted);
+      assert.ok(result.ok);
+      assert.equal(result.value.order.slot, given);
+    }
+    assert.equal(openSlot(Array.from({ length: MARKET_ORDER_LIMIT }, (_, slot) => ({ slot }))), undefined);
+  });
+
+  test('offers saved before there were slots are given one each, oldest first, around those that have one', () => {
+    const { slot: _late, ...late } = order('p', { side: 'buy', itemId: 'scrap-alloy', price: 2, quantity: 1 });
+    const { slot: _early, ...early } = { ...order('p', { side: 'buy', itemId: 'scrap-alloy', price: 1, quantity: 1 }), sequence: -5 };
+    const kept = order('p', { side: 'buy', itemId: 'scrap-alloy', price: 3, quantity: 1, slot: 0 });
+    const { slot: _other, ...other } = order('q', { side: 'buy', itemId: 'scrap-alloy', price: 4, quantity: 1 });
+    const slots = new Map(withSlots([late, early, { ...kept, slot: 0 }, other]).map(({ price, slot }) => [price, slot]));
+    assert.deepEqual([slots.get(3), slots.get(1), slots.get(2), slots.get(4)], [0, 1, 2, 0]);
   });
 
   test('cancelling returns the unfilled escrow for collection', () => {

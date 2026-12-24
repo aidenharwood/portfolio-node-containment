@@ -1064,10 +1064,6 @@ body {
     border-top: none;
   }
 
-  .market-window .shop-greeting {
-    display: none;
-  }
-
   .crafting-window,
   .market-window,
   .settings-window {
@@ -1149,7 +1145,7 @@ body {
   }
 
   .chat-input,
-  .market-quote {
+  .market-results > button {
     min-height: var(--hud-control);
   }
 

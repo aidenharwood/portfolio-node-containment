@@ -8,6 +8,7 @@ import {
   mergeStacks,
   placeOrder,
   withCurrentItem,
+  withSlots,
   type CharacterId,
   type GameContent,
   type MarketAccess,
@@ -46,10 +47,11 @@ export class MarketController {
     this.host = host;
     this.store = store;
     this.onlinePlayer = onlinePlayer;
-    for (const stored of store.load()) {
-      const order = withCurrentItem(stored, content.renamedItems);
+    const saved = store.load();
+    for (const slotted of withSlots(saved)) {
+      const order = withCurrentItem(slotted, content.renamedItems);
       this.orders.set(order.id, order);
-      if (order !== stored) store.save(order);
+      if (!saved.includes(order)) store.save(order);
     }
     this.nextSequence = Math.max(0, ...[...this.orders.values()].map((order) => order.sequence)) + 1;
   }
@@ -74,7 +76,7 @@ export class MarketController {
   }
 
   ordersOf(characterId: CharacterId): MarketOrder[] {
-    return [...this.orders.values()].filter((order) => order.ownerId === characterId).sort((left, right) => left.sequence - right.sequence);
+    return [...this.orders.values()].filter((order) => order.ownerId === characterId).sort((left, right) => left.slot - right.slot);
   }
 
   removeOwner(characterId: CharacterId): void {
@@ -104,7 +106,7 @@ export class MarketController {
     player.send({
       type: 'chat.message',
       channel: 'system',
-      text: `Posted a ${request.side} order for ${request.quantity} × ${item} at ${request.price.toLocaleString()} scrip each${filledNow > 0 ? `. ${filledNow} filled straight away.` : '.'}`,
+      text: `Offered to ${request.side} ${request.quantity} × ${item} at ${request.price.toLocaleString()} scrip each${filledNow > 0 ? `. ${filledNow} traded straight away.` : '.'}`,
     });
     this.announceFills(player, match.fills);
     this.broadcastState();
@@ -188,7 +190,7 @@ export class MarketController {
         if (!owner) continue;
         notified.add(order.ownerId);
         const item = this.content.items.get(order.itemId)?.name ?? order.itemId;
-        this.host.notify(owner, 'info', `Your ${order.side} order for ${item} has traded. Collect at an exchange.`);
+        this.host.notify(owner, 'info', `Your offer to ${order.side} ${item} has traded: ${order.filled.toLocaleString()} of ${order.quantity.toLocaleString()}. Collect at the exchange.`);
       }
     }
   }

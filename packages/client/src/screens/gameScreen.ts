@@ -128,7 +128,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
   const storage = new StorageWindow(connection, world, menu, inventoryModes);
   const skillGuideWindow = new SkillGuideWindow(world, guidanceTracking);
   const questInfo = new QuestInfoWindow(guidanceTracking);
-  const market = new MarketWindow(connection, world);
+  const market = new MarketWindow(connection, world, inventoryModes);
   const itemSourcesWindow = new ItemSourcesWindow();
   const crafting = new CraftingWindow(connection, world, (itemId) => itemSourcesWindow.show(itemId));
   const activity = new ActivityBar(connection, world);
@@ -512,7 +512,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
       return;
     }
     if (event.key === 'Escape' && market.isOpen) {
-      market.requestClose();
+      market.back();
       return;
     }
     if (event.key === 'Escape' && settings.isOpen) {
