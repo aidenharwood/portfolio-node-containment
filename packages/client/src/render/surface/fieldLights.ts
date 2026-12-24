@@ -294,10 +294,29 @@ const LYING_SHINE = `if ( fieldWetness > 0.0 && vFieldNormal.y > 0.9 ) {
 }`;
 
 const WATER_LIES: Readonly<Record<FieldSurface, string>> = { ground: LYING_WATER, mirror: OPEN_WATER };
+const PANE = { sharpness: 140, glint: 0.3, limit: 1.6, least: 0.01, most: 0.24, power: 4, scatter: 0.06, brightest: 0.4, sky: 1.5, sweep: 0.21, swing: 0.6, wide: 0.2, gap: 0.27, thin: 0.31, band: 0.06 } as const;
 const GLOSS: Readonly<Record<FieldSurface, string>> = { ground: `fieldLobe += fieldPuddle * ${POOL_GLOSS.share.toFixed(3)} * exp( - ${POOL_GLOSS.across.toFixed(1)} * fieldAcrossOffset * fieldAcrossOffset - ${POOL_GLOSS.along.toFixed(1)} * fieldAlongOffset * fieldAlongOffset );`, mirror: '' };
 const WET_SHINE: Readonly<Record<FieldSurface, string>> = { ground: LYING_SHINE, mirror: '' };
 
-export function receiveFieldLights<T extends Material>(material: T, actorFill = 0, surface: FieldSurface = 'ground'): T {
+const PANE_GLINTS = `fieldPane += fieldIncident.color * pow( saturate( dot( geometryNormal, normalize( fieldIncident.direction + geometryViewDir ) ) ), ${PANE.sharpness.toFixed(1)} );`;
+
+const PANE_SHINE = `float paneSheen = ${PANE.least.toFixed(3)} + ${PANE.most.toFixed(3)} * pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), ${PANE.power.toFixed(1)} );
+vec3 paneSky = min( fieldScatter * ${PANE.scatter.toFixed(3)}, vec3( ${PANE.brightest.toFixed(2)} ) );
+#ifdef USE_FOG
+	paneSky += fogColor * ${PANE.sky.toFixed(2)};
+#endif
+float paneSweep = dot( vFieldWorld, vec3( ${PANE.sweep.toFixed(3)} ) ) + reflect( - geometryViewDir, geometryNormal ).y * ${PANE.swing.toFixed(2)};
+float paneSoft = max( fwidth( paneSweep ), 0.02 );
+float paneTurn = fract( paneSweep );
+float paneBand = smoothstep( 0.0, paneSoft, paneTurn ) - smoothstep( ${PANE.wide.toFixed(2)}, ${PANE.wide.toFixed(2)} + paneSoft, paneTurn ) + smoothstep( ${PANE.gap.toFixed(2)}, ${PANE.gap.toFixed(2)} + paneSoft, paneTurn ) - smoothstep( ${PANE.thin.toFixed(2)}, ${PANE.thin.toFixed(2)} + paneSoft, paneTurn );
+paneSheen = min( paneSheen + max( paneBand, 0.0 ) * ${PANE.band.toFixed(3)}, 0.9 );
+float paneCover = 1.0 - ( 1.0 - diffuseColor.a ) * ( 1.0 - paneSheen );
+float paneKept = diffuseColor.a * ( 1.0 - paneSheen ) / max( paneCover, 1e-3 );
+reflectedLight.indirectDiffuse *= paneKept;
+reflectedLight.directDiffuse = reflectedLight.directDiffuse * paneKept + ( paneSky * paneSheen + min( fieldPane, vec3( ${PANE.limit.toFixed(1)} ) ) * ${PANE.glint.toFixed(3)} ) / max( paneCover, 1e-3 );
+diffuseColor.a = paneCover;`;
+
+export function receiveFieldLights<T extends Material>(material: T, actorFill = 0, surface: FieldSurface = 'ground', pane = false): T {
   const wetGate = surface === 'ground' ? 'fieldWetness > 0.0 && vFieldNormal.y > 0.9' : 'false';
   const streakGate = surface === 'mirror' ? 'vFieldNormal.y > 0.9' : wetGate;
   const mirror = surface === 'mirror' ? `reflectedLight.directDiffuse += min( fieldStreak, vec3( ${STREAK_LIMIT.toFixed(1)} ) ) * ${MIRROR_STREAK_WEIGHT.toFixed(3)} * mix( 1.0, ${HD_STREAK_GAIN.toFixed(2)}, fieldHd );` : '';
@@ -400,6 +419,7 @@ ${detailed ? HD_SURFACE_DECLARATIONS : ''}`,
 vec3 fieldScatter = vec3( 0.0 );
 vec3 fieldSheen = vec3( 0.0 );
 vec3 fieldStreak = vec3( 0.0 );
+${pane ? 'vec3 fieldPane = vec3( 0.0 );' : ''}
 vec4 fieldGroundHere = fieldGround( vFieldWorld.xz );
 float fieldGrainSpan = length( fwidth( vFieldWorld.xz ) );
 ${WATER_LIES[surface]}
@@ -429,6 +449,7 @@ if ( fieldLightGridEnabled == 1 && fieldCell.x >= 0 && fieldCell.y >= 0 && field
 			fieldIncident.color = fieldLightColors[ fieldIndex ] * ( fieldFalloff * fieldFalloff );
 			fieldIncident.visible = true;
 			fieldScatter += fieldIncident.color;
+			${pane ? PANE_GLINTS : ''}
 			if ( ${wetGate} ) fieldSheen += fieldIncident.color * pow( max( dot( fieldWetNormal, normalize( fieldIncident.direction + geometryViewDir ) ), 0.0 ), 36.0 );
 			float fieldHeight = dot( fieldVector, fieldWetNormal );
 			if ( ${streakGate} && fieldHeight > 0.0 ) {
@@ -454,7 +475,8 @@ ${mirror}
 ${detailed ? HD_SURFACE_SHINE : ''}
 float litScale = fieldShoulder( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse );
 reflectedLight.directDiffuse *= litScale;
-reflectedLight.indirectDiffuse *= litScale;`,
+reflectedLight.indirectDiffuse *= litScale;
+${pane ? PANE_SHINE : ''}`,
       )
       .replace(
         '#include <fog_fragment>',
@@ -481,14 +503,14 @@ ${UNBROKEN_FRAGMENT}`,
       );
     receiveAir(shader);
   };
-  describe(material, { kind: 'field', actorFill, surface });
-  material.customProgramCacheKey = () => `field-light-point-${FIELD_LIGHT_LIMIT}-${GRID_CELLS}-lit-${LIT_KNEE}-${LIT_CEILING}-atmosphere-${SKY_MASK_TEXELS}-facing-${FACING_SHADE}-${KEY_FACING.x.toFixed(3)}-${KEY_FACING.y.toFixed(3)}-actor-${actorFill}-volfog${FOG_STEPS}-${FOG_CEILING}-${FOG_THICKNESS}-${FOG_FALLOFF}-${FOG_JITTER}-puddles-${surface}-streak-${STREAK_ACROSS}-${STREAK_ALONG}-${STREAK_WEIGHT}-air-scatter-${MIST_SCATTER}-hd-sound-rings-rim-masked-level`;
+  describe(material, { kind: 'field', actorFill, surface, ...(pane ? { pane } : {}) });
+  material.customProgramCacheKey = () => `field-light-point-${FIELD_LIGHT_LIMIT}-${GRID_CELLS}-lit-${LIT_KNEE}-${LIT_CEILING}-atmosphere-${SKY_MASK_TEXELS}-facing-${FACING_SHADE}-${KEY_FACING.x.toFixed(3)}-${KEY_FACING.y.toFixed(3)}-actor-${actorFill}-volfog${FOG_STEPS}-${FOG_CEILING}-${FOG_THICKNESS}-${FOG_FALLOFF}-${FOG_JITTER}-puddles-${surface}-streak-${STREAK_ACROSS}-${STREAK_ALONG}-${STREAK_WEIGHT}-air-scatter-${MIST_SCATTER}-hd-sound-rings-rim-masked-level${pane ? '-pane' : ''}`;
   return material;
 }
 
 export {
   BRINK, CELL_TEXELS, DAMP_DARKEN, DAMP_STREAK, DRY_STREAK, FACING_SHADE, FOG_CEILING, FOG_DETAIL, FOG_FALLOFF, FOG_JITTER, FOG_OPACITY, FOG_REACH, FOG_SCALE_XZ, FOG_SCALE_Y, FOG_STEPS, FOG_THICKNESS, FOG_WIND_X, FOG_WIND_Z,
-  GRID_CELL, GRID_CELLS, HD_STREAK_GAIN, HORIZON_SHEEN, KEY_FACING, LEVEL, LIT_CEILING, LIT_KNEE, MENISCUS, MIRROR_STREAK_WEIGHT, MIST_SCATTER, POOL_DEEP, POOL_GLOSS, PUDDLE_DARKEN, PUDDLE_RISE, PUDDLE_SKY, PUDDLE_STREAK, RIM, RIM_GLINT,
+  GRID_CELL, GRID_CELLS, HD_STREAK_GAIN, HORIZON_SHEEN, KEY_FACING, LEVEL, LIT_CEILING, LIT_KNEE, MENISCUS, MIRROR_STREAK_WEIGHT, MIST_SCATTER, PANE, POOL_DEEP, POOL_GLOSS, PUDDLE_DARKEN, PUDDLE_RISE, PUDDLE_SKY, PUDDLE_STREAK, RIM, RIM_GLINT,
   SHADOW_RIM, SKY_MASK_FADE, SKY_MASK_TEXELS, SOAK_INDIRECT, STREAK_ACROSS, STREAK_ALONG, STREAK_LIMIT, STREAK_WEIGHT, UNBROKEN_SHADE, WET_DARKEN,
 };
 

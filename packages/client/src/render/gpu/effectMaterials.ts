@@ -8,7 +8,7 @@ import { ACES_SCALE, DISPLAY_CEILING, INPUT_INVERSE, OUTPUT_INVERSE } from '../s
 import { SUN, SUN_FLAT } from '../sky/skyDome.ts';
 import { WATER_MIRROR } from '../surface/hdSurface.ts';
 import { MIST_VEIL } from '../world/liquidSurface.ts';
-import { LAMP_CATCH, RING_CATCH, SPLASH_DROPLETS } from '../world/weatherLayer.ts';
+import { BEAD_FALLOFF, BEAD_PIXELS, LAMP_CATCH, RING_CATCH, SPLASH_DROPLETS } from '../world/weatherLayer.ts';
 import { field, givenColor, givenFloat, givenVec2, givenVec3, glowAt, ownFloat } from './fieldNodes.ts';
 import { adopt, alwaysFresh } from './fieldMaterials.ts';
 import { airAmounts, hash2, noise2 } from './noise.ts';
@@ -179,7 +179,7 @@ export function streakMaterial(material: Material): NodeMaterial {
   const alpha = opacity.mul(mix(float(1.25), 0.6, own)).mul(width).div(thick).mul(light.dot(vec3(0.7)).min(1.6).add(1));
   const streak = spread<Vec4>(vec4(givenColor('color').add(light), alpha));
   const across = spread<Vec2>(vec2(positionGeometry.x.mul(2), positionGeometry.y));
-  const shown = streak.a.mul(across.x.mul(across.x).mul(0.7).oneMinus()).mul(across.y.smoothstep(0, 0.12)).mul(across.y.oneMinus()).mul(1.7).toVar();
+  const shown = streak.a.mul(across.x.mul(across.x).min(1).mul(0.7).oneMinus()).mul(across.y.smoothstep(0, 0.12)).mul(across.y.oneMinus().max(0)).mul(1.7).toVar();
   const placed = mix(low, high, positionGeometry.y).add(side.mul(thick).mul(positionGeometry.x));
   return drawn(material, cameraProjectionMatrix.mul(vec4(placed, 1)), vec4(streak.rgb.mul(shown), shown.mul(0.55)));
 }
@@ -236,9 +236,8 @@ export function splashMaterial(material: Material): NodeMaterial {
         const off = at.sub(drop).toVar();
         off.subAssign(travel.mul(off.dot(travel).clamp(-0.05, 0.05)));
         const bead = splashRoll(own.add(2.1)).mul(0.04).add(0.035).toVar();
-        const wide = bead.max(pixel.mul(0.8)).toVar();
-        const landed = drop.y.greaterThanEqual(0).select(float(1), float(0));
-        shown.addAssign(off.length().smoothstep(wide.mul(0.4), wide).oneMinus().mul(landed).mul(bead).mul(bead).div(wide.mul(wide)));
+        const wide = bead.max(pixel.mul(BEAD_PIXELS)).toVar();
+        shown.addAssign(exp(off.dot(off).mul(-BEAD_FALLOFF).div(wide.mul(wide))).mul(drop.y.smoothstep(0, wide)).mul(bead).div(wide));
       });
       shown.assign(shown.min(1).mul(quick.mul(quick).oneMinus()).mul(0.75));
     });

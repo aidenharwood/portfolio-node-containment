@@ -3,7 +3,7 @@ import {
   cameraPosition, cameraViewMatrix, cameraWorldMatrix, dFdx, dFdy, diffuseColor, float, If, mix, normalViewGeometry, normalWorldGeometry, positionView, positionViewDirection, positionWorld, vec2, vec3, vec4,
 } from 'three/tsl';
 import {
-  BRINK, DAMP_DARKEN, DAMP_STREAK, DRY_STREAK, FACING_SHADE, HD_STREAK_GAIN, HORIZON_SHEEN, KEY_FACING, LEVEL, MENISCUS, MIRROR_STREAK_WEIGHT, POOL_DEEP, POOL_GLOSS, PUDDLE_DARKEN, PUDDLE_RISE, PUDDLE_SKY, PUDDLE_STREAK, RIM, RIM_GLINT, SOAK_INDIRECT, STREAK_ACROSS,
+  BRINK, DAMP_DARKEN, DAMP_STREAK, DRY_STREAK, FACING_SHADE, HD_STREAK_GAIN, HORIZON_SHEEN, KEY_FACING, LEVEL, MENISCUS, MIRROR_STREAK_WEIGHT, PANE, POOL_DEEP, POOL_GLOSS, PUDDLE_DARKEN, PUDDLE_RISE, PUDDLE_SKY, PUDDLE_STREAK, RIM, RIM_GLINT, SOAK_INDIRECT, STREAK_ACROSS,
   STREAK_ALONG, STREAK_LIMIT, STREAK_WEIGHT, WET_DARKEN, type FieldSurface,
 } from '../surface/fieldLights.ts';
 import { HD_WATER } from '../world/liquidSurface.ts';
@@ -162,12 +162,31 @@ function settle(lit: Reflected): void {
   lit.indirectDiffuse.mulAssign(scale);
 }
 
+function shinePane(lit: Reflected, state: SurfaceState, glints: Vec3, hasAir: boolean): void {
+  const eye = positionViewDirection;
+  const sheen = state.normal.dot(eye).clamp().oneMinus().pow(PANE.power).mul(PANE.most).add(PANE.least).toVar();
+  const sky = state.scatter.mul(PANE.scatter).min(PANE.brightest).add(hasAir ? air.haze.mul(PANE.sky) : vec3(0));
+  const sweep = positionWorld.dot(vec3(PANE.sweep)).add(eye.negate().reflect(state.normal).y.mul(PANE.swing)).toVar();
+  const soft = sweep.fwidth().max(0.02).toVar();
+  const turn = sweep.fract().toVar();
+  const past = (edge: number): Float => turn.smoothstep(edge, soft.add(edge));
+  const band = past(0).sub(past(PANE.wide)).add(past(PANE.gap)).sub(past(PANE.thin)).max(0);
+  sheen.assign(sheen.add(band.mul(PANE.band)).min(0.9));
+  const cover = diffuseColor.a.oneMinus().mul(sheen.oneMinus()).oneMinus().toVar();
+  const kept = diffuseColor.a.mul(sheen.oneMinus()).div(cover.max(1e-3)).toVar();
+  lit.indirectDiffuse.mulAssign(kept);
+  lit.directDiffuse.assign(lit.directDiffuse.mul(kept).add(sky.mul(sheen).add(glints.min(PANE.limit).mul(PANE.glint)).div(cover.max(1e-3))));
+  diffuseColor.a.assign(cover);
+}
+
 export class GroundLighting extends LightingModel {
   private readonly state: SurfaceState;
   private readonly actorFill: number;
+  private readonly pane: boolean;
 
-  constructor(state: SurfaceState, actorFill: number) {
+  constructor(state: SurfaceState, actorFill: number, pane = false) {
     super();
+    this.pane = pane;
     this.state = state;
     this.actorFill = actorFill;
   }
@@ -186,13 +205,18 @@ export class GroundLighting extends LightingModel {
     const lit = contextOf(builder).reflectedLight;
     const { state } = this;
     const lying = lyingWater(state);
-    const caught = catchLights('ground', state, lying, (toward, color) => this.shed(lit, toward, color));
+    const glints = vec3(0).toVar();
+    const caught = catchLights('ground', state, lying, (toward, color) => {
+      this.shed(lit, toward, color);
+      if (this.pane) glints.addAssign(color.mul(state.normal.dot(toward.add(positionViewDirection).normalize()).clamp().pow(PANE.sharpness)));
+    });
     shadeByFacing(lit);
     if (this.actorFill > 0) fillActor(lit, state, this.actorFill);
     wetGround(lit, state, lying, caught);
     const reflectedUp = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz.dot(positionViewDirection.negate().reflect(state.normal));
     shineSurface(state, lit.directSpecular, lit.directDiffuse, normalWorldGeometry.y, reflectedUp, lying.ground.x, lying.damp, lying.puddle);
     settle(lit);
+    if (this.pane) shinePane(lit, state, glints, (builder as unknown as { readonly fogNode: unknown }).fogNode !== null);
   }
 
   private shed(lit: Reflected, toward: Vec3, color: Vec3): void {

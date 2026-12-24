@@ -35,6 +35,7 @@ const VERTEX_DISPLACEMENT = `
 
 const FACET = 0.62;
 const SWELL = 0.034;
+const FACET_TAPS = [[-0.125, -0.375], [0.375, -0.125], [0.125, 0.375], [-0.375, 0.125]] as const;
 
 const FRAGMENT_DECLARATIONS = `
   uniform float time;
@@ -75,6 +76,10 @@ const FRAGMENT_DECLARATIONS = `
     return vec3(vec2(rise.x, rise.x * 0.5 + rise.y) * ${(SWELL / FACET).toFixed(4)}, (east + north + last) / 3.0);
   }
 
+  vec3 facetsAt(vec2 p, vec2 across, vec2 up) {
+    return (${FACET_TAPS.map(([x, y]) => `facetAt(p + across * ${x.toFixed(3)} + up * ${y.toFixed(3)})`).join(' + ')}) / ${FACET_TAPS.length.toFixed(1)};
+  }
+
   ${WATER_WAVES}
 
   float ring(float edge, float at, float reach) {
@@ -92,7 +97,9 @@ const FRAGMENT_ROUGHNESS = `
 
 const FRAGMENT_SURFACE = `
   #include <color_fragment>
-  float footprint = max(length(dFdx(vWorld)), length(dFdy(vWorld)));
+  vec2 worldAcross = dFdx(vWorld);
+  vec2 worldUp = dFdy(vWorld);
+  float footprint = max(length(worldAcross), length(worldUp));
   float deepness = smoothstep(0.0, DEEP_AT, vDepth);
   vec3 facet = vec3(0.0);
   vec3 waves = vec3(0.0);
@@ -112,7 +119,7 @@ const FRAGMENT_SURFACE = `
     diffuseColor.rgb = mix(body, foamColor * 0.6, foam * 0.4);
     diffuseColor.a = clamp(mix(${HD_WATER.clear.toFixed(2)}, 0.97, murk) + foam * 0.3, 0.0, 1.0);
   } else {
-    facet = facetAt(vWorld) * (1.0 - smoothstep(0.25, 0.9, footprint / ${FACET.toFixed(2)}));
+    facet = facetsAt(vWorld, worldAcross, worldUp) * (1.0 - smoothstep(0.25, 0.9, footprint / ${FACET.toFixed(2)}));
     float edge = vDepth * (0.75 + 0.5 * noise(vWorld * 1.3 + 17.0));
     float wash = 0.5 + 0.5 * sin(time * 0.8 + noise(vWorld * 0.35) * 9.0);
     foam = max(ring(edge, 0.0, 0.055), ring(edge, 0.16 + 0.1 * wash, 0.018) * (1.0 - 0.7 * wash)) * (1.0 - smoothstep(0.05, 0.2, footprint));
@@ -237,7 +244,7 @@ ${FRAGMENT_DECLARATIONS}`)
       .replace('#include <lights_fragment_end>', FRAGMENT_SPECULAR_CLAMP)
       .replace('#include <opaque_fragment>', FRAGMENT_HORIZON);
   };
-  material.customProgramCacheKey = () => `${fieldKey()}:liquid-depth-rings-waves`;
+  material.customProgramCacheKey = () => `${fieldKey()}:liquid-depth-rings-waves-facets`;
   return describe(material, { kind: 'liquid', palette, time });
 }
 
@@ -384,4 +391,4 @@ export class LiquidSurface {
   }
 }
 
-export { DEEP_AT, FACET, HD_WATER, MIST_VEIL, SWELL };
+export { DEEP_AT, FACET, FACET_TAPS, HD_WATER, MIST_VEIL, SWELL };

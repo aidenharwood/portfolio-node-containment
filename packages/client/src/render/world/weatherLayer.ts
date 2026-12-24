@@ -135,6 +135,8 @@ const SPLASH_SIZE = { ground: [0.09, 0.24], puddle: [0.14, 0.62], water: [0.2, 0
 const SPLASH_RINGS = { ground: 0, puddle: 0.9, water: 0.4 } as const;
 const SPLASH_LIFT = { ground: 0.035, puddle: 0.03, water: -0.09 } as const;
 const SPLASH_DROPLETS = 5;
+const BEAD_PIXELS = 1.25;
+const BEAD_FALLOFF = 2.4;
 const RING_CATCH = 0.7;
 const SPLASHES_PER_DROP = 0.5;
 const LAMP_CATCH = 0.05;
@@ -168,7 +170,7 @@ const STREAK_FRAGMENT = `
 varying vec4 vStreak;
 varying vec2 vAcross;
 void main() {
-  float shown = vStreak.a * ( 1.0 - vAcross.x * vAcross.x * 0.7 ) * smoothstep( 0.0, 0.12, vAcross.y ) * ( 1.0 - vAcross.y ) * 1.7;
+  float shown = vStreak.a * ( 1.0 - min( vAcross.x * vAcross.x, 1.0 ) * 0.7 ) * smoothstep( 0.0, 0.12, vAcross.y ) * max( 1.0 - vAcross.y, 0.0 ) * 1.7;
   gl_FragColor = vec4( vStreak.rgb * shown, shown * 0.55 );
 }`;
 
@@ -249,8 +251,8 @@ void main() {
       vec2 off = at - drop;
       off -= travel * clamp( dot( off, travel ), - 0.05, 0.05 );
       float bead = 0.035 + 0.04 * splashRoll( own + 2.1 );
-      float drawn = max( bead, vPixel * 0.8 );
-      shown += ( 1.0 - smoothstep( drawn * 0.4, drawn, length( off ) ) ) * step( 0.0, drop.y ) * bead * bead / ( drawn * drawn );
+      float drawn = max( bead, vPixel * ${BEAD_PIXELS.toFixed(2)} );
+      shown += exp( - ${BEAD_FALLOFF.toFixed(2)} * dot( off, off ) / ( drawn * drawn ) ) * smoothstep( 0.0, drawn, drop.y ) * bead / drawn;
     }
     shown = min( shown, 1.0 ) * ( 1.0 - quick * quick ) * 0.75;
   }
@@ -699,4 +701,4 @@ export class WeatherLayer {
   }
 }
 
-export { LAMP_CATCH, RING_CATCH, SPLASH_DROPLETS };
+export { BEAD_FALLOFF, BEAD_PIXELS, LAMP_CATCH, RING_CATCH, SPLASH_DROPLETS };

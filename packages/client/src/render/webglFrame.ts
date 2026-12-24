@@ -4,29 +4,52 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { BLOOM_KNEE, BLOOM_PEAK, BLOOM_THRESHOLD, createFrameLook, EDGE_CONTRAST, EDGE_FLOOR, EDGE_SPAN, finishNeeded, HOT_FROM, HOT_TO, type FrameLook, type FramePipeline } from './framePipeline.ts';
+import { BLOOM_KNEE, BLOOM_PEAK, BLOOM_THRESHOLD, createFrameLook, EDGE_CONTRAST, EDGE_DETAIL, EDGE_FLOOR, EDGE_SPANS, finishNeeded, HOT_FROM, HOT_TO, type FrameLook, type FramePipeline } from './framePipeline.ts';
 import { HdPass } from './hdPass.ts';
 import { programsLinked } from './linking.ts';
 import { BROKEN_PIXEL, HEALED_PIXEL, modernise } from './surface/soundPixels.ts';
 
-const SMOOTH_EDGES = `float edgeLuma( vec3 c ) { return dot( c, vec3( 0.299, 0.587, 0.114 ) ); }
+const SMOOTH_EDGES = `float edgeLuma( vec2 uv ) { return dot( texture2D( tDiffuse, uv ).rgb, vec3( 0.299, 0.587, 0.114 ) ); }
+vec2 edgeEnd( vec2 from, vec2 along, float level, float slope ) {
+  vec2 end = vec2( 0.0 );
+  ${EDGE_SPANS.map((span) => `if ( abs( end.y ) < slope ) end = vec2( end.x + ${span.toFixed(1)}, edgeLuma( from + along * ( end.x + ${span.toFixed(1)} ) ) - level );`).join('\n  ')}
+  return end;
+}
 vec3 smoothEdge( vec2 uv, vec3 here ) {
-  vec2 half_ = texel * 0.5;
-  float nw = edgeLuma( texture2D( tDiffuse, uv + vec2( -half_.x, half_.y ) ).rgb );
-  float ne = edgeLuma( texture2D( tDiffuse, uv + half_ ).rgb );
-  float sw = edgeLuma( texture2D( tDiffuse, uv - half_ ).rgb );
-  float se = edgeLuma( texture2D( tDiffuse, uv + vec2( half_.x, -half_.y ) ).rgb );
-  float middle = edgeLuma( texture2D( tDiffuse, uv ).rgb );
-  float low = min( middle, min( min( nw, ne ), min( sw, se ) ) );
-  float high = max( middle, max( max( nw, ne ), max( sw, se ) ) );
-  if ( high - low < max( ${EDGE_FLOOR.toFixed(3)}, high * ${EDGE_CONTRAST.toFixed(3)} ) ) return here;
-  vec2 along = vec2( ( sw + se ) - ( nw + ne ), ( nw + sw ) - ( ne + se ) );
-  float shrink = max( ( nw + ne + sw + se ) * 0.03125, 0.0078125 );
-  along = clamp( along / ( min( abs( along.x ), abs( along.y ) ) + shrink ), - ${EDGE_SPAN.toFixed(1)}, ${EDGE_SPAN.toFixed(1)} ) * texel;
-  vec3 close = 0.5 * ( texture2D( tDiffuse, uv - along / 6.0 ).rgb + texture2D( tDiffuse, uv + along / 6.0 ).rgb );
-  vec3 wide = close * 0.5 + 0.25 * ( texture2D( tDiffuse, uv - along * 0.5 ).rgb + texture2D( tDiffuse, uv + along * 0.5 ).rgb );
-  float found = edgeLuma( wide );
-  return found < low || found > high ? close : wide;
+  vec2 right = vec2( texel.x, 0.0 );
+  vec2 up = vec2( 0.0, texel.y );
+  float middle = edgeLuma( uv );
+  float north = edgeLuma( uv + up );
+  float south = edgeLuma( uv - up );
+  float east = edgeLuma( uv + right );
+  float west = edgeLuma( uv - right );
+  float high = max( middle, max( max( north, south ), max( east, west ) ) );
+  float contrast = high - min( middle, min( min( north, south ), min( east, west ) ) );
+  if ( contrast < max( ${EDGE_FLOOR.toFixed(3)}, high * ${EDGE_CONTRAST.toFixed(3)} ) ) return here;
+  float northEast = edgeLuma( uv + up + right );
+  float northWest = edgeLuma( uv + up - right );
+  float southEast = edgeLuma( uv - up + right );
+  float southWest = edgeLuma( uv - up - right );
+  float lying = 2.0 * abs( north + south - 2.0 * middle ) + abs( northEast + southEast - 2.0 * east ) + abs( northWest + southWest - 2.0 * west );
+  float standing = 2.0 * abs( east + west - 2.0 * middle ) + abs( northEast + northWest - 2.0 * north ) + abs( southEast + southWest - 2.0 * south );
+  bool isLying = lying >= standing;
+  vec2 across = isLying ? up : right;
+  vec2 along = isLying ? right : up;
+  float ahead = isLying ? north : east;
+  float behind = isLying ? south : west;
+  float rise = max( abs( ahead - middle ), abs( behind - middle ) );
+  bool turned = abs( behind - middle ) > abs( ahead - middle );
+  if ( turned ) across = - across;
+  float level = 0.5 * ( middle + ( turned ? behind : ahead ) );
+  vec2 from = uv + across * 0.5;
+  vec2 one = edgeEnd( from, along, level, rise * 0.25 );
+  vec2 other = edgeEnd( from, - along, level, rise * 0.25 );
+  vec2 near = one.x < other.x ? one : other;
+  float shift = near.y * ( middle - level ) >= 0.0 ? 0.0 : 0.5 - near.x / ( one.x + other.x );
+  float around = ( 2.0 * ( north + south + east + west ) + northEast + northWest + southEast + southWest ) / 12.0;
+  float detail = smoothstep( 0.0, 1.0, abs( around - middle ) / contrast );
+  shift = max( shift, detail * detail * ${EDGE_DETAIL.toFixed(2)} );
+  return texture2D( tDiffuse, uv + across * shift ).rgb;
 }`;
 const FINISH_SHADER = {
   uniforms: { tDiffuse: { value: null }, texel: { value: new Vector2(1, 1) }, sharpen: { value: 0.15 }, grade: { value: 1 }, saturation: { value: 1 }, curve: { value: 0 }, toe: { value: 0 }, vignette: { value: 0 }, grain: { value: 1 }, time: { value: 0 }, smoothing: { value: 1 } },

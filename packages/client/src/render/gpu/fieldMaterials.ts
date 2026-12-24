@@ -11,7 +11,7 @@ import { FOG_CEILING, FOG_DETAIL, FOG_JITTER, FOG_OPACITY, FOG_REACH, FOG_STEPS,
 import { ACTOR_MASK } from '../surface/hdSurface.ts';
 import { NEON_ATTRIBUTE } from '../surface/neon.ts';
 import { WAVE_COUNT } from '../surface/waterWaves.ts';
-import { DEEP_AT, FACET, HD_WATER, SWELL } from '../world/liquidSurface.ts';
+import { DEEP_AT, FACET, FACET_TAPS, HD_WATER, SWELL } from '../world/liquidSurface.ts';
 import { GroundLighting, LiquidLighting } from './fieldLighting.ts';
 import { air, field, liveVec3, ownColor, ownFloat } from './fieldNodes.ts';
 import { paintTexture } from './lowpolyTexture.ts';
@@ -93,7 +93,8 @@ class FieldNodeMaterial extends NodeMaterial {
   }
 
   override setupLightingModel(): LightingModel {
-    return new GroundLighting(this.field.state, this.field.spec.actorFill);
+    const { state, spec } = this.field;
+    return new GroundLighting(state, spec.actorFill, spec.pane ?? false);
   }
 
   override setupOutput(builder: NodeBuilder, outputNode: Node): Node {
@@ -169,7 +170,8 @@ class LiquidNodeMaterial extends MeshStandardNodeMaterial {
     const crestGlow = ownFloat((source) => liquid(source, ({ palette }) => palette.crests));
     const at = positionGeometry.xz.toVar();
     const depth = attribute<'float'>('depth', 'float').toVar();
-    const footprint = dFdx(at).length().max(dFdy(at).length()).toVar();
+    const [across, up] = [dFdx(at).toVar(), dFdy(at).toVar()];
+    const footprint = across.length().max(up.length()).toVar();
     const [slope, body, foam] = [vec2(0).toVar(), vec3(0).toVar(), float(0).toVar()];
     beginSurface(state);
     If(field.hd.greaterThan(0), () => {
@@ -190,7 +192,7 @@ class LiquidNodeMaterial extends MeshStandardNodeMaterial {
       const vein = noise2(veined.add(field.time.mul(0.13))).add(noise2(veined.mul(2.3).sub(field.time.mul(0.1))).mul(0.5)).sub(0.75).abs().mul(1.9).oneMinus();
       glow.assign(glowColor.mul(vein.max(0).pow(7)).mul(crestGlow).mul(0.7).add(foamColor.mul(foam).mul(0.05)).add(body.mul(bodyGlow)));
     }).Else(() => {
-      const facet = facetAt(at, time).mul(footprint.div(FACET).smoothstep(0.25, 0.9).oneMinus()).toVar();
+      const facet = FACET_TAPS.map(([x, y]) => facetAt(at.add(across.mul(x)).add(up.mul(y)), time) as unknown as Vec3).reduce((sum, one) => sum.add(one)).div(FACET_TAPS.length).mul(footprint.div(FACET).smoothstep(0.25, 0.9).oneMinus()).toVar();
       slope.assign(facet.xy);
       const deepness = depth.smoothstep(0, DEEP_AT).toVar();
       const edge = depth.mul(noise2(at.mul(1.3).add(17)).mul(0.5).add(0.75)).toVar();

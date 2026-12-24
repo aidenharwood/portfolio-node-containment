@@ -3,11 +3,11 @@ import type { TextureNode } from 'three/webgpu';
 import {
   acesFilmicToneMapping, Break, float, Fn, fract, getScreenPosition, getViewPosition, If, int, ivec2, max, min, mix, screenCoordinate, sRGBTransferOETF, texture, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
-import { BLOOM_KNEE, BLOOM_PEAK, BLOOM_THRESHOLD, EDGE_CONTRAST, EDGE_FLOOR, EDGE_SPAN, HOT_FROM, HOT_TO, type FrameLook } from '../framePipeline.ts';
+import { BLOOM_KNEE, BLOOM_PEAK, BLOOM_THRESHOLD, EDGE_CONTRAST, EDGE_DETAIL, EDGE_FLOOR, EDGE_SPANS, HOT_FROM, HOT_TO, type FrameLook } from '../framePipeline.ts';
 import {
   ACTOR_SHARE, BEVEL_MAX_PIXELS, BEVEL_NOTICE, BEVEL_SHARE, BEVEL_TURN, BLUR_DEPTH_TOLERANCE, EXPOSED, GLOW_FROM, GLOW_TO, MIRROR_BACKFACE, MIRROR_BLUR, MIRROR_BLUR_MAX_PIXELS, MIRROR_BLUR_MIN_PIXELS, MIRROR_BRIGHTEST, MIRROR_DRY_REACH, MIRROR_EDGE, MIRROR_FAR_FADE,
   MIRROR_MAX_PIXELS, MIRROR_MINIMUM, MIRROR_REACH, MIRROR_REFINE, MIRROR_RESPONSE, MIRROR_SMEAR, MIRROR_SMEAR_PIXELS, MIRROR_START_PIXELS, MIRROR_STEPS, MIRROR_THICKNESS, MIRROR_WET, OCCLUSION_BIAS, OCCLUSION_FADE, OCCLUSION_MAX_PIXELS, OCCLUSION_MIN_PIXELS, OCCLUSION_RADIUS,
-  OCCLUSION_SAMPLES, OCCLUSION_STRENGTH, POOLED, RIDGE_GAIN, RIDGE_PIXELS, RIDGE_SILHOUETTE, RIPPLE_REACH, RIPPLE_SHIFT, VALLEY_GAIN, WATER_COVER, WATER_MAX_PIXELS, WATER_REACH, WATER_RESPONSE,
+  OCCLUSION_SAMPLES, OCCLUSION_STRENGTH, POOLED, RIDGE_GAIN, RIDGE_PIXELS, RIDGE_SILHOUETTE, RIPPLE_CALM, RIPPLE_REACH, RIPPLE_SHIFT, RIPPLE_TAPS, VALLEY_GAIN, WATER_COVER, WATER_MAX_PIXELS, WATER_REACH, WATER_RESPONSE,
 } from '../hdPass.ts';
 import { LONG_WAVES, WAVE_COUNT } from '../surface/waterWaves.ts';
 import { CELL } from '../world/worldScale.ts';
@@ -279,12 +279,12 @@ export function createHdNodes(sources: { readonly color: Texture; readonly depth
           const at = worldAt(centre).xz.toVar();
           const slope = rainSlope(at, field.wetness.min(1), footprint.mul(1.4)).mul(water.select(float(1), pooled)).toVar();
           If(water, () => {
-            slope.addAssign(shortWaves(at, field.time, footprint).xy);
+            slope.addAssign(shortWaves(at, field.time, footprint.mul(RIPPLE_CALM)).xy);
           });
           const moved = turnedToView(vec3(slope.x, 0, slope.y)).mul(water.select(float(RIPPLE_REACH.water), float(RIPPLE_REACH.puddle))).toVar();
           const shift = vec2(moved.x, moved.y.negate()).div(footprint).mul(texel).toVar();
           shift.mulAssign(float(RIPPLE_SHIFT).div(shift.length().max(1e-5)).min(1));
-          seen.assign(taken(mirror, here.add(shift.mul(0.45))).add(taken(mirror, here.add(shift))).add(taken(mirror, here.add(shift.mul(1.7)))).div(3));
+          for (const [along, weight] of RIPPLE_TAPS) seen.addAssign(taken(mirror, here.add(shift.mul(along))).mul(weight));
         }).Else(() => {
           seen.assign(taken(mirror, here));
         });
@@ -340,22 +340,46 @@ const grainHash = Fn(([at]: [Vec2]) => at.dot(vec2(12.9898, 78.233)).sin().mul(4
 export function finishedNode(source: Texture, texel: Vec2, look: FrameLook): Vec4 {
   const shown = texture(source);
   const colorAt = (at: Vec2): Vec3 => taken(shown, at).rgb;
-  const luma = (color: Vec3): Float => color.dot(vec3(0.299, 0.587, 0.114));
+  const lumaAt = (at: Vec2): Float => colorAt(at).dot(vec3(0.299, 0.587, 0.114));
+  const endOf = (from: Vec2, along: Vec2, level: Float, slope: Float): Vec2 => {
+    const end = vec2(0).toVar();
+    for (const span of EDGE_SPANS) {
+      If(end.y.abs().lessThan(slope), () => {
+        const gone = end.x.add(span).toVar();
+        end.assign(vec2(gone, lumaAt(from.add(along.mul(gone))).sub(level)));
+      });
+    }
+    return end;
+  };
   const smoothed = (at: Vec2, color: Vec3): void => {
-    const half = texel.mul(0.5);
-    const corner = (x: number, y: number): Float => luma(colorAt(at.add(half.mul(vec2(x, y))))).toVar();
-    const [nw, ne, sw, se] = [corner(-1, -1), corner(1, -1), corner(-1, 1), corner(1, 1)];
-    const middle = luma(colorAt(at)).toVar();
-    const low = middle.min(nw.min(ne)).min(sw.min(se)).toVar();
-    const high = middle.max(nw.max(ne)).max(sw.max(se)).toVar();
-    If(high.sub(low).greaterThanEqual(high.mul(EDGE_CONTRAST).max(EDGE_FLOOR)), () => {
-      const along = vec2(sw.add(se).sub(nw.add(ne)), nw.add(sw).sub(ne.add(se)).negate()).toVar();
-      const shrink = nw.add(ne).add(sw).add(se).mul(0.03125).max(0.0078125);
-      along.assign(along.div(along.x.abs().min(along.y.abs()).add(shrink)).clamp(-EDGE_SPAN, EDGE_SPAN).mul(texel));
-      const close = colorAt(at.sub(along.div(6))).add(colorAt(at.add(along.div(6)))).mul(0.5).toVar();
-      const wide = close.mul(0.5).add(colorAt(at.sub(along.mul(0.5))).add(colorAt(at.add(along.mul(0.5)))).mul(0.25)).toVar();
-      const found = luma(wide).toVar();
-      color.assign(found.lessThan(low).or(found.greaterThan(high)).select(close, wide));
+    const [right, up] = [vec2(texel.x, 0), vec2(0, texel.y.negate())];
+    const middle = lumaAt(at).toVar();
+    const beside = (step: Vec2): Float => lumaAt(at.add(step)).toVar();
+    const [north, south, east, west] = [beside(up), beside(up.negate()), beside(right), beside(right.negate())];
+    const high = middle.max(north.max(south)).max(east.max(west)).toVar();
+    const contrast = high.sub(middle.min(north.min(south)).min(east.min(west))).toVar();
+    If(contrast.greaterThanEqual(high.mul(EDGE_CONTRAST).max(EDGE_FLOOR)), () => {
+      const [northEast, northWest, southEast, southWest] = [beside(up.add(right)), beside(up.sub(right)), beside(right.sub(up)), beside(up.add(right).negate())];
+      const bend = (one: Float, other: Float, centre: Float): Float => one.add(other).sub(centre.mul(2)).abs();
+      const lying = bend(north, south, middle).mul(2).add(bend(northEast, southEast, east)).add(bend(northWest, southWest, west));
+      const standing = bend(east, west, middle).mul(2).add(bend(northEast, northWest, north)).add(bend(southEast, southWest, south));
+      const isLying = lying.greaterThanEqual(standing).toVar();
+      const ahead = isLying.select(north, east).toVar();
+      const behind = isLying.select(south, west).toVar();
+      const rise = ahead.sub(middle).abs().max(behind.sub(middle).abs()).toVar();
+      const turned = behind.sub(middle).abs().greaterThan(ahead.sub(middle).abs()).toVar();
+      const across = isLying.select(up, right).mul(turned.select(float(-1), float(1))).toVar();
+      const along = isLying.select(right, up).toVar();
+      const level = middle.add(turned.select(behind, ahead)).mul(0.5).toVar();
+      const from = at.add(across.mul(0.5)).toVar();
+      const one = endOf(from, along, level, rise.mul(0.25));
+      const other = endOf(from, along.negate(), level, rise.mul(0.25));
+      const near = one.x.lessThan(other.x).select(one, other).toVar();
+      const shift = near.y.mul(middle.sub(level)).greaterThanEqual(0).select(float(0), float(0.5).sub(near.x.div(one.x.add(other.x)))).toVar();
+      const around = north.add(south).add(east).add(west).mul(2).add(northEast).add(northWest).add(southEast).add(southWest).div(12);
+      const detail = around.sub(middle).abs().div(contrast).smoothstep(0, 1).toVar();
+      shift.assign(shift.max(detail.mul(detail).mul(EDGE_DETAIL)));
+      color.assign(colorAt(at.add(across.mul(shift))));
     });
   };
   return Fn(() => {

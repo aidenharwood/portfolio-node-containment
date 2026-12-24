@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Material } from 'three';
+import { buildTextureLibrary, createLowpolyMaterials } from '../src/lowpoly/materials.ts';
 import { ACTOR_MATERIALS, FLASH_MATERIALS } from '../src/render/actors/actorMaterials.ts';
 import { SpriteBatch } from '../src/render/effects/spriteBatch.ts';
 import { askedBackend, backendFor } from '../src/render/gpu/choice.ts';
@@ -39,4 +40,9 @@ test('a spec carries what its GLSL twin was built with', () => {
   assert.ok(rock?.kind === 'field' && rock.cut);
   const water = specOf(liquidMaterial());
   assert.ok(water?.kind === 'liquid' && water.palette === COOLANT_PALETTE);
+  const library = buildTextureLibrary([]);
+  const { glass, fadedGlass } = createLowpolyMaterials(library);
+  const [pane, faded] = [specOf(glass), specOf(fadedGlass)];
+  assert.ok(pane?.kind === 'field' && pane.pane === true && pane.library === library);
+  assert.ok(faded?.kind === 'field' && !faded.pane, 'faded glass stays quiet');
 });

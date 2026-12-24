@@ -191,7 +191,7 @@ export function createLowpolyMaterials(library: TextureLibrary): LowpolyMaterial
   return {
     solid: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true })), library, null),
     actor: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true }), ACTOR_FILL), library, null),
-    glass: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false })), library, null),
+    glass: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false }), 0, 'ground', true), library, null),
     fadedSolid: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.16, depthWrite: false })), library, null),
     fadedGlass: sampleLibrary(receiveFieldLights(new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.25, depthWrite: false })), library, null),
     glow: SURFACE_MATERIALS.emissive,

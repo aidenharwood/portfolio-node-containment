@@ -55,6 +55,8 @@ const WATER_COVER = 0.75;
 const POOLED = { from: 0.5, to: 0.75 } as const;
 const RIPPLE_REACH = { water: 1.5, puddle: 0.55 } as const;
 const RIPPLE_SHIFT = 0.05;
+const RIPPLE_CALM = 2.4;
+const RIPPLE_TAPS = [[0.2, 0.15], [0.6, 0.22], [1, 0.26], [1.4, 0.22], [1.8, 0.15]] as const;
 
 const VIEW_RECONSTRUCTION = `uniform sampler2D tDepth;
 uniform mat4 projectionInverse;
@@ -296,7 +298,7 @@ ${HEALED_PIXEL}
 vec2 rippleShift( vec3 centre, float footprint, bool water, float pooled ) {
 	vec2 at = worldAt( centre ).xz;
 	vec2 slope = fieldRainSlope( at, min( fieldWetness, 1.0 ), footprint * 1.4 ) * ( water ? 1.0 : pooled );
-	if ( water ) slope += waterWaves( at, fieldTime, footprint, ${LONG_WAVES}, ${WAVE_COUNT} ).xy;
+	if ( water ) slope += waterWaves( at, fieldTime, footprint * ${RIPPLE_CALM.toFixed(2)}, ${LONG_WAVES}, ${WAVE_COUNT} ).xy;
 	vec3 moved = turnedToView( vec3( slope.x, 0.0, slope.y ) ) * ( water ? ${RIPPLE_REACH.water.toFixed(2)} : ${RIPPLE_REACH.puddle.toFixed(2)} );
 	vec2 shift = moved.xy / footprint * texel;
 	return shift * min( 1.0, ${RIPPLE_SHIFT.toFixed(3)} / max( length( shift ), 1e-5 ) );
@@ -368,7 +370,7 @@ void main() {
 		vec4 seen = vec4( 0.0 );
 		if ( water || pooled > 0.0 ) {
 			vec2 shift = rippleShift( centre, footprint, water, pooled );
-			seen = ( texture2D( tMirror, vUv + shift * 0.45 ) + texture2D( tMirror, vUv + shift ) + texture2D( tMirror, vUv + shift * 1.7 ) ) / 3.0;
+			seen = ${RIPPLE_TAPS.map(([along, weight]) => `texture2D( tMirror, vUv + shift * ${along.toFixed(2)} ) * ${weight.toFixed(2)}`).join(' + ')};
 		} else seen = texture2D( tMirror, vUv );
 		if ( water ) {
 			response = ${WATER_RESPONSE.least.toFixed(2)} + ${(1 - WATER_RESPONSE.least).toFixed(2)} * pow( facing, ${WATER_RESPONSE.power.toFixed(1)} );
@@ -471,4 +473,4 @@ export class HdPass extends Pass {
   }
 }
 
-export { ACTOR_SHARE, BEVEL_MAX_PIXELS, BEVEL_NOTICE, BEVEL_SHARE, BEVEL_TURN, BLUR_DEPTH_TOLERANCE, EXPOSED, GLOW_FROM, GLOW_TO, MIRROR_BACKFACE, MIRROR_BLUR, MIRROR_BLUR_MAX_PIXELS, MIRROR_BLUR_MIN_PIXELS, MIRROR_BRIGHTEST, MIRROR_EDGE, MIRROR_FAR_FADE, MIRROR_MAX_PIXELS, MIRROR_MINIMUM, MIRROR_REFINE, MIRROR_RESPONSE, MIRROR_SCALE, MIRROR_SMEAR, MIRROR_SMEAR_PIXELS, MIRROR_START_PIXELS, MIRROR_STEPS, MIRROR_THICKNESS, MIRROR_WET, OCCLUSION_BIAS, OCCLUSION_FADE, OCCLUSION_MAX_PIXELS, OCCLUSION_MIN_PIXELS, OCCLUSION_RADIUS, OCCLUSION_SAMPLES, OCCLUSION_STRENGTH, POOLED, RIDGE_GAIN, RIDGE_PIXELS, RIDGE_SILHOUETTE, RIPPLE_REACH, RIPPLE_SHIFT, VALLEY_GAIN, WATER_COVER, WATER_MAX_PIXELS, WATER_RESPONSE };
+export { ACTOR_SHARE, BEVEL_MAX_PIXELS, BEVEL_NOTICE, BEVEL_SHARE, BEVEL_TURN, BLUR_DEPTH_TOLERANCE, EXPOSED, GLOW_FROM, GLOW_TO, MIRROR_BACKFACE, MIRROR_BLUR, MIRROR_BLUR_MAX_PIXELS, MIRROR_BLUR_MIN_PIXELS, MIRROR_BRIGHTEST, MIRROR_EDGE, MIRROR_FAR_FADE, MIRROR_MAX_PIXELS, MIRROR_MINIMUM, MIRROR_REFINE, MIRROR_RESPONSE, MIRROR_SCALE, MIRROR_SMEAR, MIRROR_SMEAR_PIXELS, MIRROR_START_PIXELS, MIRROR_STEPS, MIRROR_THICKNESS, MIRROR_WET, OCCLUSION_BIAS, OCCLUSION_FADE, OCCLUSION_MAX_PIXELS, OCCLUSION_MIN_PIXELS, OCCLUSION_RADIUS, OCCLUSION_SAMPLES, OCCLUSION_STRENGTH, POOLED, RIDGE_GAIN, RIDGE_PIXELS, RIDGE_SILHOUETTE, RIPPLE_CALM, RIPPLE_REACH, RIPPLE_SHIFT, RIPPLE_TAPS, VALLEY_GAIN, WATER_COVER, WATER_MAX_PIXELS, WATER_RESPONSE };

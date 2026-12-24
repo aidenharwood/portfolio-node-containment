@@ -16,6 +16,8 @@ const SMOOTH = 0.36;
 const DIELECTRIC = 0.04;
 const METAL_TINT = 0.12;
 const SHEEN = 0.35;
+const TURN_SHARE = 0.5;
+const TURN_LIMIT = 0.18;
 const SHINE_LIMIT = 0.9;
 const FLOOR_MIRROR = 0.1;
 const COLOURED_FLOOR_MIRROR = 0.35;
@@ -114,7 +116,15 @@ export const HD_LAMBERT_DIRECT = `void RE_Direct_FieldLambert( const in Incident
 #undef RE_Direct
 #define RE_Direct RE_Direct_FieldLambert`;
 
-const FINISH_ONLY = 'if ( fieldHd > 0.0 ) fieldFinish( diffuseColor.rgb );';
+const CALMED_SHINE = `if ( fieldHd > 0.0 ) {
+	vec3 fieldTurnAcross = dFdx( normal );
+	vec3 fieldTurnUp = dFdy( normal );
+	float fieldTurn = min( ${TURN_SHARE.toFixed(2)} * ( dot( fieldTurnAcross, fieldTurnAcross ) + dot( fieldTurnUp, fieldTurnUp ) ), ${TURN_LIMIT.toFixed(2)} );
+	fieldShininess = 2.0 / min( 2.0 / ( fieldShininess + 2.0 ) + fieldTurn, 1.0 ) - 2.0;
+}`;
+
+const FINISH_ONLY = `if ( fieldHd > 0.0 ) fieldFinish( diffuseColor.rgb );
+${CALMED_SHINE}`;
 
 const GRAINED_FINISH = `if ( fieldHd > 0.0 ) {
 	fieldFinish( diffuseColor.rgb );
@@ -132,7 +142,8 @@ const GRAINED_FINISH = `if ( fieldHd > 0.0 ) {
 		normal = fieldRelief( fieldSurfaceAcross, fieldSurfaceUp, normal, fieldGrainRise * ${GRAIN_RELIEF.toFixed(4)}, faceDirection );
 		diffuseColor.rgb *= 1.0 + fieldGrainHere * ${GRAIN_TINT.toFixed(3)};
 	}
-}`;
+}
+${CALMED_SHINE}`;
 
 export const hdSurfaceDetail = (grained: boolean): string => (grained ? GRAINED_FINISH : FINISH_ONLY);
 
@@ -168,5 +179,5 @@ if ( fieldHd > 0.0 && fieldMirrorMask > 0.0 ) {
 #endif`;
 
 export {
-  CAVITY, COLOURED_FLOOR_MIRROR, DIELECTRIC, FLAT, FLOOR_MIRROR, GLOSS_DARK, GLOSS_GRAIN, GLOSS_LIGHT, GLOSS_MIRROR, GRAIN_FADE, GRAIN_FREQUENCY, GRAIN_OCTAVE, GRAIN_OCTAVE_WEIGHT, GRAIN_RELIEF, GRAIN_TINT, METAL_TINT, ROUGH, SHEEN, SHINE_LIMIT, SMOOTH, SOAK_SHARE, STEEPEST, WET_MIRROR,
+  CAVITY, COLOURED_FLOOR_MIRROR, DIELECTRIC, FLAT, FLOOR_MIRROR, GLOSS_DARK, GLOSS_GRAIN, GLOSS_LIGHT, GLOSS_MIRROR, GRAIN_FADE, GRAIN_FREQUENCY, GRAIN_OCTAVE, GRAIN_OCTAVE_WEIGHT, GRAIN_RELIEF, GRAIN_TINT, METAL_TINT, ROUGH, SHEEN, SHINE_LIMIT, SMOOTH, SOAK_SHARE, STEEPEST, TURN_LIMIT, TURN_SHARE, WET_MIRROR,
 };

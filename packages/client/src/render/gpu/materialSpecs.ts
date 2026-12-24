@@ -11,6 +11,7 @@ export interface FieldSpec {
   readonly kind: 'field';
   readonly actorFill: number;
   readonly surface: FieldSurface;
+  readonly pane?: boolean;
   readonly library?: TextureLibrary;
   readonly ground?: { readonly layers: Vector4; readonly repeats: Vector4 };
   readonly scatterFade?: { readonly from: number; readonly to: number };

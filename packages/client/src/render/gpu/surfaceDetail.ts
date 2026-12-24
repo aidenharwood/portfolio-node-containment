@@ -1,7 +1,7 @@
 import { dFdx, dFdy, diffuseColor, faceDirection, float, Fn, If, mix, normalViewGeometry, positionGeometry, positionView, positionViewDirection, property, vec2, vec3, vec4 } from 'three/tsl';
 import {
   CAVITY, DIELECTRIC, FLAT, FLOOR_MIRROR, COLOURED_FLOOR_MIRROR, GLOSS_DARK, GLOSS_GRAIN, GLOSS_LIGHT, GLOSS_MIRROR, GRAIN_FADE, GRAIN_FREQUENCY, GRAIN_OCTAVE, GRAIN_OCTAVE_WEIGHT, GRAIN_RELIEF, GRAIN_TINT, METAL_TINT, MIRROR_LIMIT, ROUGH, SHEEN, SHINE_LIMIT, SMOOTH,
-  SOAK_SHARE, STEEPEST, WET_MIRROR,
+  SOAK_SHARE, STEEPEST, TURN_LIMIT, TURN_SHARE, WET_MIRROR,
 } from '../surface/hdSurface.ts';
 import { CAVITY_SHADE, RELIEF_DEPTH } from '../../lowpoly/materials.ts';
 import { field } from './fieldNodes.ts';
@@ -88,12 +88,21 @@ function finishSurface(state: SurfaceState): void {
   state.specular.assign(mix(vec3(DIELECTRIC), albedo, state.gloss.mul(METAL_TINT)));
 }
 
+function calmShine(state: SurfaceState): void {
+  const [across, up] = [dFdx(state.normal).toVar(), dFdy(state.normal).toVar()];
+  If(field.hd.greaterThan(0), () => {
+    const turn = across.dot(across).add(up.dot(up)).mul(TURN_SHARE).min(TURN_LIMIT);
+    state.shininess.assign(float(2).div(float(2).div(state.shininess.add(2)).add(turn).min(1)).sub(2));
+  });
+}
+
 const grainAt = Fn(([at, keep]: [Vec3, Vec2]) =>
   noise3(at).sub(0.5).mul(keep.x).add(noise3(at.mul(GRAIN_OCTAVE).add(vec3(17, 31, 7))).sub(0.5).mul(keep.y).mul(GRAIN_OCTAVE_WEIGHT)), { at: 'vec3', keep: 'vec2', return: 'float' });
 
 export function detailSurface(state: SurfaceState, grained: boolean): void {
   if (!grained) {
     If(field.hd.greaterThan(0), () => finishSurface(state));
+    calmShine(state);
     return;
   }
   const at = positionGeometry.mul(GRAIN_FREQUENCY).toVar();
@@ -113,6 +122,7 @@ export function detailSurface(state: SurfaceState, grained: boolean): void {
       tintSurface(here.mul(GRAIN_TINT).add(1));
     });
   });
+  calmShine(state);
 }
 
 const blinnPhong = Fn(([toward, eye, normal, specular, shininess]: [Vec3, Vec3, Vec3, Vec3, Float]) => {

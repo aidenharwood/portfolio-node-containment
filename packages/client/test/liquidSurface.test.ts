@@ -39,7 +39,7 @@ test('one water program draws faceted water, and waves only in HD mode', () => {
   liquidMaterial().onBeforeCompile(shader as never, undefined as never);
   const [realistic, faceted] = shader.fragmentShader.split('waves = waterWaves(vWorld').slice(-2) as [string, string];
   assert.ok(realistic.trimEnd().endsWith('if (fieldHd > 0.0) {'));
-  assert.ok(faceted.includes('facet = facetAt(vWorld)'));
+  assert.ok(faceted.includes('facet = facetsAt(vWorld, worldAcross, worldUp)'));
 });
 
 test('the reflection mark of water leaves its colour alone and lays its depth over the bed', () => {
