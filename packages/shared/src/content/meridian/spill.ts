@@ -33,12 +33,12 @@ export const SPILL_RECIPES: readonly RecipeDefinition[] = [
   ...[STEADY_PIN, QUIET_LOOP].map((item): RecipeDefinition => ({
     id: `fabricator:${item.id}`, station: 'fabricator', skill: 'engineering', level: 4,
     inputs: [{ itemId: 'scrap-plating', count: 1 }, { itemId: 'copper-wire', count: 2 }, { itemId: 'trace-dust', count: 1 }],
-    output: { itemId: item.id, count: 1 }, ticks: 5, experience: 0.9,
+    output: { itemId: item.id, count: 1 }, ticks: 5, experience: 40,
   })),
   {
     id: 'synthesiser:wake-strip', station: 'synthesiser', skill: 'biochemistry', level: 6,
     inputs: [{ itemId: 'rag-bundle', count: 1 }, { itemId: 'hand-leaf-cutting', count: 1 }, { itemId: 'trace-dust', count: 2 }],
-    output: { itemId: WAKE_STRIP.id, count: 1 }, ticks: 5, experience: 1.2,
+    output: { itemId: WAKE_STRIP.id, count: 1 }, ticks: 5, experience: 22,
   },
 ];
 

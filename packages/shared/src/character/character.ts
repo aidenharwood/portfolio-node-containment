@@ -21,6 +21,7 @@ export interface CharacterRecord {
   readonly pronouns: PronounSetId;
   readonly appearance: CharacterAppearance;
   readonly skills: SkillExperience;
+  readonly skillCurve: number;
   readonly vitals: CharacterVitals;
   readonly inventory: InventoryState;
   readonly storage: StorageState;

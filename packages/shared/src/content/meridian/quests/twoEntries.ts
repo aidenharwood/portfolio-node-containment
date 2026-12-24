@@ -21,7 +21,7 @@ export const SECOND_COAT = gear({
 export const SECOND_COAT_RECIPE: RecipeDefinition = {
   id: `fabricator:${SECOND_COAT.id}`, station: 'fabricator', skill: 'engineering', level: 8,
   inputs: [{ itemId: 'rag-bundle', count: 6 }, { itemId: 'scrap-plating', count: 2 }, { itemId: 'trace-dust', count: 2 }],
-  output: { itemId: SECOND_COAT.id, count: 1 }, ticks: 6, experience: 3,
+  output: { itemId: SECOND_COAT.id, count: 1 }, ticks: 6, experience: 70,
 };
 
 export const ENTRIES_QUEST: QuestDefinition = {

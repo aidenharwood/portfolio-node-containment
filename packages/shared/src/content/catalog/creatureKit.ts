@@ -1,4 +1,4 @@
-import { experienceStepAt, roundExperience } from '../../character/skills.ts';
+import { experienceStepAt } from '../../character/skills.ts';
 import { STYLE_EXPERIENCE_PER_DAMAGE } from '../../combat/combatMath.ts';
 import type { CreatureDefinition } from '../../combat/creatures.ts';
 import type { GearMotif } from '../../gear/items.ts';
@@ -22,9 +22,9 @@ export interface Beast {
   readonly guard?: GearMotif;
 }
 
-export const KILLS_PER_LEVEL = 35;
+export const KILLS_PER_LEVEL = 1.6;
 
-const MIN_KILL_EXPERIENCE = 0.1;
+const MIN_KILL_EXPERIENCE = 1;
 
 const THREAT_LEVEL = 28;
 
@@ -39,7 +39,7 @@ const threatLevels = (level: number): number => Math.max(0, level - THREAT_LEVEL
 export const standardIntegrity = (level: number): number => level * 3 + 4 + THREAT_INTEGRITY_PER_LEVEL * threatLevels(level);
 
 export const killExperience = (level: number, integrity = standardIntegrity(level)): number =>
-  Math.max(MIN_KILL_EXPERIENCE, roundExperience((experienceStepAt(level) / KILLS_PER_LEVEL / standardIntegrity(level) - STYLE_EXPERIENCE_PER_DAMAGE) * integrity));
+  Math.max(MIN_KILL_EXPERIENCE, Math.round((experienceStepAt(level) / KILLS_PER_LEVEL / standardIntegrity(level) - STYLE_EXPERIENCE_PER_DAMAGE) * integrity));
 
 export const beast = (spec: Beast, style = spec.style ?? 'melee', threat = threatLevels(spec.level), integrity = spec.integrity ?? standardIntegrity(spec.level)): CreatureDefinition => ({
   id: spec.id,

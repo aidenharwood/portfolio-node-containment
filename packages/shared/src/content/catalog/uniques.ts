@@ -20,5 +20,5 @@ export const FIELD_GEAR: readonly ItemDefinition[] = [
 ];
 
 export const FIELD_GEAR_RECIPES: readonly RecipeDefinition[] = [
-  { id: 'fabricator:survey-loupe', station: 'fabricator', skill: 'engineering', level: 12, inputs: [{ itemId: 'silt-iron', count: 2 }, { itemId: 'culvert-trace', count: 3 }], output: { itemId: 'survey-loupe', count: 1 }, experience: 3.6, ticks: 6 },
+  { id: 'fabricator:survey-loupe', station: 'fabricator', skill: 'engineering', level: 12, inputs: [{ itemId: 'silt-iron', count: 2 }, { itemId: 'culvert-trace', count: 3 }], output: { itemId: 'survey-loupe', count: 1 }, experience: 65, ticks: 6 },
 ];

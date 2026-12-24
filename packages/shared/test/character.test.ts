@@ -5,7 +5,13 @@ import {
   characterNameError,
   createDefaultDraft,
   experienceForLevel,
+  experienceStepAt,
+  fromRetiredCurve,
   levelForExperience,
+  levelProgress,
+  retiredExperienceForLevel,
+  SKILL_CURVE,
+  skillsOnCurrentCurve,
   SKILL_LEVEL_CAP,
 } from '../src/index.ts';
 
@@ -46,5 +52,34 @@ describe('skill curve', () => {
     for (let level = 2; level <= SKILL_LEVEL_CAP; level++) {
       assert.ok(experienceForLevel(level) > experienceForLevel(level - 1));
     }
+  });
+
+  test('starts at nothing, stops at the cap and asks more for every level', () => {
+    assert.equal(experienceForLevel(1), 0);
+    assert.equal(experienceForLevel(SKILL_LEVEL_CAP + 1), experienceForLevel(SKILL_LEVEL_CAP));
+    for (let level = 2; level < SKILL_LEVEL_CAP; level++) assert.ok(experienceStepAt(level) > experienceStepAt(level - 1), `level ${level}`);
+  });
+
+  test('is back-loaded: half of all experience lies in the last quarter of the levels', () => {
+    assert.ok(experienceForLevel(SKILL_LEVEL_CAP * 0.75) < experienceForLevel(SKILL_LEVEL_CAP) / 2);
+  });
+});
+
+describe('experience saved on the retired curve', () => {
+  test('keeps every level and the way to the next one', () => {
+    for (let level = 1; level < SKILL_LEVEL_CAP; level++) {
+      const floor = retiredExperienceForLevel(level);
+      const step = retiredExperienceForLevel(level + 1) - floor;
+      assert.equal(fromRetiredCurve(floor), experienceForLevel(level));
+      assert.equal(levelForExperience(fromRetiredCurve(floor + step - 0.1)), level);
+      assert.ok(Math.abs(levelProgress(fromRetiredCurve(floor + step / 2)) - 0.5) < 0.01, `level ${level}`);
+    }
+    assert.equal(fromRetiredCurve(retiredExperienceForLevel(SKILL_LEVEL_CAP) + 5000), experienceForLevel(SKILL_LEVEL_CAP));
+  });
+
+  test('is converted once', () => {
+    const converted = skillsOnCurrentCurve({ salvage: retiredExperienceForLevel(40) }, undefined);
+    assert.equal(levelForExperience(converted.salvage), 40);
+    assert.equal(skillsOnCurrentCurve(converted, SKILL_CURVE), converted);
   });
 });

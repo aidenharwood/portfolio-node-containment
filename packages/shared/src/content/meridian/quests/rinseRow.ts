@@ -17,7 +17,7 @@ export const NIGHT_PATCH: ItemDefinition = {
 export const NIGHT_PATCH_RECIPE: RecipeDefinition = {
   id: 'synthesiser:night-patch', station: 'synthesiser', skill: 'biochemistry', level: 5,
   inputs: [{itemId:'rag-bundle',count:1}, {itemId:'trace-dust',count:1}, {itemId:'allotment-greens',count:1}],
-  output: {itemId:NIGHT_PATCH.id,count:1}, experience:1.1, ticks:4,
+  output: {itemId:NIGHT_PATCH.id,count:1}, experience:12, ticks:4,
 };
 
 const reply = 'rinse-row:shift-call';

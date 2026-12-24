@@ -3,7 +3,7 @@ import type { GameEffect } from '../../rules/effects.ts';
 
 export const QUEST_PAY_ROUNDING = 10;
 
-export const QUEST_PAY_SHARE = 0.18;
+export const QUEST_PAY_SHARE = 1;
 
 export const levelStepAt = experienceStepAt;
 

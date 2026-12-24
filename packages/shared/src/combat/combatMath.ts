@@ -33,8 +33,8 @@ const MAX_HIT_CHANCE = 0.95;
 const RATING_FLOOR = 8;
 const DEFENCE_WEIGHT = 0.9;
 const RATING_PER_MAX_HIT = 4;
-export const STYLE_EXPERIENCE_PER_DAMAGE = 0.1;
-const FORTITUDE_EXPERIENCE_PER_DAMAGE = 0.05;
+export const STYLE_EXPERIENCE_PER_DAMAGE = 1;
+const FORTITUDE_EXPERIENCE_PER_DAMAGE = 0.5;
 
 export function weaponOf(equipment: EquipmentState, items: ItemCatalog): WeaponProfile {
   const primary = equipment.primary ? items.get(equipment.primary) : undefined;
@@ -151,22 +151,12 @@ function isWithinReach(
   return inLine && dx + dy <= reach && hasLineOfSight(from, to);
 }
 
-const paidTenths = (amount: number): number => Math.floor(amount * 10 + 1e-6) / 10;
-
-const owedFortitude = (damage: number, fortitudeCarry: number): number => damage * FORTITUDE_EXPERIENCE_PER_DAMAGE + fortitudeCarry;
-
-export function combatExperience(style: CombatStyle, damage: number, fortitudeCarry = 0): ExperienceAward[] {
+export function combatExperience(style: CombatStyle, damage: number): ExperienceAward[] {
   if (damage <= 0) return [];
   return [
     { skill: COMBAT_STYLE_INFO[style].skill, amount: roundExperience(damage * STYLE_EXPERIENCE_PER_DAMAGE) },
-    { skill: 'fortitude', amount: paidTenths(owedFortitude(damage, fortitudeCarry)) },
+    { skill: 'fortitude', amount: roundExperience(damage * FORTITUDE_EXPERIENCE_PER_DAMAGE) },
   ];
-}
-
-export function fortitudeCarryAfter(damage: number, fortitudeCarry = 0): number {
-  if (damage <= 0) return fortitudeCarry;
-  const owed = owedFortitude(damage, fortitudeCarry);
-  return Math.max(0, Math.round((owed - paidTenths(owed)) * 1000) / 1000);
 }
 
 export function defeatExperience(style: CombatStyle, experience: number): ExperienceAward[] {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { countItem, createDefaultDraft, GAME_CONTENT } from '@containment/shared';
+import { countItem, createDefaultDraft, experienceForLevel, GAME_CONTENT, levelForExperience, retiredExperienceForLevel, SKILL_CURVE } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { restoreLocation } from '../src/characters/storedLocation.ts';
 import { CharacterRepository } from '../src/characters/characterRepository.ts';
@@ -120,6 +120,30 @@ test('an operative saved in a place that is gone wakes at arrival, and what the 
     const later = new CharacterRepository(db, { ...GAME_CONTENT, items }).findOwned('old', 'tide')!;
     assert.deepEqual(later.setAside, [{ itemId: 'harbour-hat', quantity: 1 }]);
     assert.equal(later.storage.find(({ itemId }) => itemId === 'harbour-token')?.quantity, 7);
+  } finally {
+    db.close();
+  }
+});
+
+test('an operative saved on the retired skill curve keeps every level, and later saves are left alone', () => {
+  const db = openDatabase(':memory:');
+  try {
+    db.exec("INSERT INTO accounts VALUES ('old','returning','x',0)");
+    const roster = new CharacterRepository(db, GAME_CONTENT);
+    const record = createCharacterRecord({ ...createDefaultDraft(), name: 'Long Shift' }, { id: 'shift', accountId: 'old' }, GAME_CONTENT);
+    roster.insert(record);
+    const earned = { ...record.skills, closeQuarters: retiredExperienceForLevel(50), salvage: retiredExperienceForLevel(12) + 40, research: retiredExperienceForLevel(30) };
+    db.prepare("UPDATE breakwater_characters SET record = json_remove(json_set(record, '$.skills', json(?)), '$.skillCurve') WHERE id = 'shift'").run(JSON.stringify(earned));
+
+    const first = roster.findOwned('old', 'shift')!;
+    const levels = (skills: typeof first.skills) => [skills.closeQuarters, skills.salvage, skills.engineering].map(levelForExperience);
+    assert.deepEqual(levels(first.skills), [50, 30, 1]);
+    assert.equal(first.skillCurve, SKILL_CURVE);
+
+    roster.save(first);
+    assert.deepEqual(roster.findOwned('old', 'shift')!.skills, first.skills);
+    roster.save({ ...first, skills: { ...first.skills, closeQuarters: experienceForLevel(51) } });
+    assert.deepEqual(levels(roster.findOwned('old', 'shift')!.skills), [51, 30, 1]);
   } finally {
     db.close();
   }

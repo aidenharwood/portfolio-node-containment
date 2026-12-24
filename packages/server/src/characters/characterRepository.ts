@@ -4,6 +4,8 @@ import {
   normalizeAppearance,
   normalizeSkills,
   settleHoldings,
+  SKILL_CURVE,
+  skillsOnCurrentCurve,
   type AccountId,
   type CharacterId,
   type CharacterRecord,
@@ -42,17 +44,18 @@ function sortHoldings(stored: Holdings, content: GameContent): Pick<CharacterRec
   };
 }
 
-type Saved = Omit<CharacterRecord, 'vitals' | 'storage' | 'location' | 'friends'> &
-  Partial<Pick<CharacterRecord, 'vitals' | 'storage' | 'friends'>> & { readonly location: unknown; readonly wardrobe?: unknown; readonly contracts?: unknown };
+type Saved = Omit<CharacterRecord, 'vitals' | 'storage' | 'location' | 'friends' | 'skillCurve'> &
+  Partial<Pick<CharacterRecord, 'vitals' | 'storage' | 'friends' | 'skillCurve'>> & { readonly location: unknown; readonly wardrobe?: unknown; readonly contracts?: unknown };
 
 function parseRecord(json: string, content: GameContent): CharacterRecord {
   const { wardrobe: _wardrobe, contracts: _contracts, setAside, ...stored } = JSON.parse(json) as Saved;
-  const skills = normalizeSkills(stored.skills);
+  const skills = normalizeSkills(skillsOnCurrentCurve(stored.skills, stored.skillCurve));
   const holdings = sortHoldings({ ...stored, setAside }, content);
   return {
     ...stored,
     ...holdings,
     skills,
+    skillCurve: SKILL_CURVE,
     quests: withStartingQuest(stored.quests ?? {}, holdings.inventory, holdings.equipment, content),
     location: restoreLocation(stored.location, content),
     appearance: normalizeAppearance(stored.appearance),

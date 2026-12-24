@@ -1,4 +1,3 @@
-import { roundExperience } from '../../character/skills.ts';
 import type { CreatureDefinition, LootEntry } from '../../combat/creatures.ts';
 import type { EncounterDefinition } from '../../combat/encounters.ts';
 import { CURRENCY_ITEM_ID } from '../../economy/shop.ts';
@@ -12,7 +11,7 @@ const BOSS_EXPERIENCE_FACTOR = 2.5;
 
 function boss(spec: Beast, toughness: number, respawnTicks: number, encounter: EncounterDefinition): CreatureDefinition {
   const integrity = Math.round(standardIntegrity(spec.level) * toughness);
-  return { ...beast({ ...spec, integrity }), size: 2, experience: roundExperience(killExperience(spec.level, integrity) * BOSS_EXPERIENCE_FACTOR), respawnTicks, encounter };
+  return { ...beast({ ...spec, integrity }), size: 2, experience: Math.round(killExperience(spec.level, integrity) * BOSS_EXPERIENCE_FACTOR), respawnTicks, encounter };
 }
 
 const LOW_FLOORS: readonly CreatureDefinition[] = [

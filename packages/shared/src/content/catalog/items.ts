@@ -5,7 +5,7 @@ import type { ConsumableKind, GearForm, GearMotif, ItemDefinition, ItemIconShape
 import type { EquipmentSlot } from '../../gear/slots.ts';
 import type { StatBlock, StatId } from '../../gear/stats.ts';
 import { boostTicksForMinutes } from '../../character/boosts.ts';
-import { experienceForLevel, roundExperience } from '../../character/skills.ts';
+import { experienceStepAt } from '../../character/skills.ts';
 import { gear } from '../gearItem.ts';
 
 const material = (id: string, name: string, examine: string, icon: ItemIconShape, colors: readonly [string, string], value: number): ItemDefinition => ({
@@ -144,7 +144,7 @@ export const MATERIAL_LADDER: readonly Material[] = [
     origin: 'Bolted together from whatever the heaps gave up.',
     clothOrigin: 'Stitched from rags and cable ties the heaps gave up.',
     value: 12,
-    experience: 0.5,
+    experience: 3,
   },
   {
     key: 'ferro',
@@ -163,7 +163,7 @@ export const MATERIAL_LADDER: readonly Material[] = [
     origin: 'Laminated canal iron. Heavy, honest and slightly damp.',
     clothOrigin: 'Ballistic cloth, resin-set against the canal damp. It mostly works.',
     value: 60,
-    experience: 1.6,
+    experience: 18,
   },
   {
     key: 'plasteel',
@@ -182,7 +182,7 @@ export const MATERIAL_LADDER: readonly Material[] = [
     origin: 'Scrap Row plasteel, pressed hot on a servo press.',
     clothOrigin: 'Woven from lab culture. It is warmer than it should be.',
     value: 140,
-    experience: 3.5,
+    experience: 36,
   },
   {
     key: 'duralloy',
@@ -201,7 +201,7 @@ export const MATERIAL_LADDER: readonly Material[] = [
     origin: 'Cut from barges that never left the outfall.',
     clothOrigin: 'Tide polymer, cured on the drying rails at Rinse Row.',
     value: 260,
-    experience: 5.8,
+    experience: 46,
   },
   {
     key: 'sinter',
@@ -220,7 +220,7 @@ export const MATERIAL_LADDER: readonly Material[] = [
     origin: 'MCorp issue, once. The serial numbers are filed off.',
     clothOrigin: 'Red mesh out of a quarantine ward. It hums near the beds.',
     value: 460,
-    experience: 8,
+    experience: 62,
   },
   {
     key: 'vault-glass',
@@ -239,7 +239,7 @@ export const MATERIAL_LADDER: readonly Material[] = [
     origin: 'Not made so much as persuaded. It hums when you are alone.',
     clothOrigin: 'Bloom silk. It turns to face you when you take it off.',
     value: 800,
-    experience: 10.5,
+    experience: 82,
   },
 ];
 
@@ -362,7 +362,7 @@ const recipe = (station: CraftingStation, skill: SkillId, output: string, level:
   level,
   inputs: Object.entries(inputs).map(([itemId, amount]) => ({ itemId, count: amount })),
   output: { itemId: output, count },
-  experience: Math.min(roundExperience(experience), Math.floor((experienceForLevel(level + 1) - experienceForLevel(level)) / 2)),
+  experience: Math.min(experience, experienceStepAt(level)),
   ticks: level < 10 ? 4 : 6,
 });
 
@@ -477,11 +477,11 @@ interface KitLine {
 }
 
 export const KIT_TIERS: readonly KitTier[] = [
-  { numeral: 'I', level: 8, fittings: { 'copper-wire': 1 }, overdrive: 'scrap-plating', optics: 'rag-bundle', tuning: 'trace-dust', boost: 2, experience: 1.2, value: 12, note: 'Held together with copper wire and optimism.' },
-  { numeral: 'II', level: 20, fittings: { 'induction-coil': 1 }, overdrive: 'ferro-plating', optics: 'ballistic-cloth', tuning: 'culvert-trace', boost: 3, experience: 6, value: 30, note: 'Wound round an induction coil, with a ferro clamp that will outlive you.' },
-  { numeral: 'III', level: 30, fittings: { servo: 1 }, overdrive: 'plasteel-plating', optics: 'synth-weave', tuning: 'amber-trace', boost: 4, experience: 10, value: 60, note: 'Driven by a rebuilt sluice-motor servo, still green at the edges. It holds true.' },
-  { numeral: 'IV', level: 40, fittings: { 'gyro-stabiliser': 1 }, overdrive: 'duralloy-plating', optics: 'tide-polymer', tuning: 'hull-trace', boost: 5, experience: 14, value: 100, note: 'Seated on a gyro stabiliser ground from crusher steel. It never wobbles.' },
-  { numeral: 'V', level: 45, fittings: { 'cell-mesh': 1, 'hull-rivets': 1 }, overdrive: 'sinter-plating', optics: 'red-mesh', tuning: 'red-trace', boost: 8, experience: 16, value: 150, note: 'Wrapped in cell mesh and pinned with hull rivets, each of which held back the sea once. Nobody signed it out.' },
+  { numeral: 'I', level: 8, fittings: { 'copper-wire': 1 }, overdrive: 'scrap-plating', optics: 'rag-bundle', tuning: 'trace-dust', boost: 2, experience: 20, value: 12, note: 'Held together with copper wire and optimism.' },
+  { numeral: 'II', level: 20, fittings: { 'induction-coil': 1 }, overdrive: 'ferro-plating', optics: 'ballistic-cloth', tuning: 'culvert-trace', boost: 3, experience: 42, value: 30, note: 'Wound round an induction coil, with a ferro clamp that will outlive you.' },
+  { numeral: 'III', level: 30, fittings: { servo: 1 }, overdrive: 'plasteel-plating', optics: 'synth-weave', tuning: 'amber-trace', boost: 4, experience: 50, value: 60, note: 'Driven by a rebuilt sluice-motor servo, still green at the edges. It holds true.' },
+  { numeral: 'IV', level: 40, fittings: { 'gyro-stabiliser': 1 }, overdrive: 'duralloy-plating', optics: 'tide-polymer', tuning: 'hull-trace', boost: 5, experience: 55, value: 100, note: 'Seated on a gyro stabiliser ground from crusher steel. It never wobbles.' },
+  { numeral: 'V', level: 45, fittings: { 'cell-mesh': 1, 'hull-rivets': 1 }, overdrive: 'sinter-plating', optics: 'red-mesh', tuning: 'red-trace', boost: 8, experience: 110, value: 150, note: 'Wrapped in cell mesh and pinned with hull rivets, each of which held back the sea once. Nobody signed it out.' },
 ];
 
 const KIT_LINES: readonly KitLine[] = [
@@ -545,35 +545,35 @@ function retiredLadderIds(tier: Material): [string, string][] {
 export const RENAMED_ITEMS: ReadonlyMap<string, string> = new Map([...RETIRED_COMPONENTS, ...MATERIAL_LADDER.flatMap(retiredLadderIds)].filter(([from, to]) => from !== to));
 
 export const WORKSHOP_RECIPES: readonly RecipeDefinition[] = [
-  recipe('refinery', 'refining', 'scrap-plating', 1, { 'scrap-metal': 2 }, 0.9),
-  recipe('refinery', 'refining', 'ferro-plating', 10, { 'silt-iron': 2 }, 1.4),
-  recipe('refinery', 'refining', 'ballistic-cloth', 10, { 'reed-bundle': 2 }, 1.4),
-  recipe('cooker', 'biochemistry', 'smoked-eel', 1, { 'basin-eel': 1 }, 0.9),
-  recipe('synthesiser', 'biochemistry', 'greens-poultice', 1, { 'allotment-greens': 2, 'trace-dust': 1 }, 0.9),
-  recipe('cooker', 'biochemistry', 'noodle-bowl', 5, { 'basin-eel': 1, 'allotment-greens': 1, 'day-old-loaf': 1 }, 1.1),
-  recipe('synthesiser', 'biochemistry', 'grip-tincture', 8, { 'hand-leaf-cutting': 1, 'trace-dust': 1 }, 1.3),
-  recipe('synthesiser', 'biochemistry', 'reed-tonic', 12, { 'reed-bundle': 2, 'culvert-trace': 1 }, 2.3),
-  recipe('cooker', 'biochemistry', 'eel-pie', 14, { 'basin-eel': 2, 'day-old-loaf': 1 }, 2),
-  recipe('synthesiser', 'biochemistry', 'amber-tincture', 20, { 'lab-culture': 2, 'amber-trace': 1 }, 4.5),
-  recipe('refinery', 'refining', 'induction-coil', 15, { 'copper-wire': 3 }, 2.8),
-  recipe('refinery', 'refining', 'plasteel-plating', 20, { 'ferro-plating': 1, 'heavy-scrap': 2 }, 6.2),
-  recipe('refinery', 'refining', 'synth-weave', 20, { 'lab-culture': 2 }, 3.2),
-  recipe('synthesiser', 'biochemistry', 'culture-salve', 22, { 'lab-culture': 2, 'amber-trace': 1 }, 4.9),
-  recipe('cooker', 'biochemistry', 'culture-cutlet', 24, { 'lab-culture': 2, 'day-old-loaf': 1 }, 4),
-  recipe('refinery', 'refining', 'servo', 25, { 'brass-fittings': 2 }, 3.6),
-  recipe('refinery', 'refining', 'duralloy-plating', 30, { 'hull-plate': 2 }, 5.2),
-  recipe('refinery', 'refining', 'tide-polymer', 30, { 'tide-weed': 2 }, 5.2),
-  recipe('cooker', 'biochemistry', 'tide-broth', 32, { 'tide-weed': 2, 'basin-eel': 1 }, 6.9),
-  recipe('refinery', 'refining', 'gyro-stabiliser', 35, { 'bearing-steel': 2 }, 5.8),
-  recipe('refinery', 'refining', 'sinter-plating', 40, { 'directorate-salvage': 2 }, 7.3),
-  recipe('refinery', 'refining', 'red-mesh', 40, { 'red-moss': 2 }, 7.3),
-  recipe('synthesiser', 'biochemistry', 'tide-tincture', 32, { 'tide-weed': 2, 'hull-trace': 1 }, 7.8),
-  recipe('cooker', 'biochemistry', 'moss-pasty', 44, { 'red-moss': 2, 'day-old-loaf': 1 }, 8.2),
-  recipe('synthesiser', 'biochemistry', 'red-salve', 42, { 'red-moss': 2, 'red-trace': 1 }, 11),
-  recipe('refinery', 'refining', 'vault-glass-plating', 50, { 'vault-residue': 2 }, 9.7),
-  recipe('refinery', 'refining', 'bloom-silk', 50, { 'vault-bloom': 2 }, 9.7),
-  recipe('cooker', 'biochemistry', 'bloom-chowder', 54, { 'vault-bloom': 2, 'basin-eel': 1 }, 12.9),
-  recipe('synthesiser', 'biochemistry', 'bloom-elixir', 52, { 'vault-bloom': 2, 'vault-trace': 1 }, 14.6),
+  recipe('refinery', 'refining', 'scrap-plating', 1, { 'scrap-metal': 2 }, 16),
+  recipe('refinery', 'refining', 'ferro-plating', 10, { 'silt-iron': 2 }, 28),
+  recipe('refinery', 'refining', 'ballistic-cloth', 10, { 'reed-bundle': 2 }, 28),
+  recipe('cooker', 'biochemistry', 'smoked-eel', 1, { 'basin-eel': 1 }, 6),
+  recipe('synthesiser', 'biochemistry', 'greens-poultice', 1, { 'allotment-greens': 2, 'trace-dust': 1 }, 8),
+  recipe('cooker', 'biochemistry', 'noodle-bowl', 5, { 'basin-eel': 1, 'allotment-greens': 1, 'day-old-loaf': 1 }, 8),
+  recipe('synthesiser', 'biochemistry', 'grip-tincture', 8, { 'hand-leaf-cutting': 1, 'trace-dust': 1 }, 15),
+  recipe('synthesiser', 'biochemistry', 'reed-tonic', 12, { 'reed-bundle': 2, 'culvert-trace': 1 }, 18),
+  recipe('cooker', 'biochemistry', 'eel-pie', 14, { 'basin-eel': 2, 'day-old-loaf': 1 }, 18),
+  recipe('synthesiser', 'biochemistry', 'amber-tincture', 20, { 'lab-culture': 2, 'amber-trace': 1 }, 30),
+  recipe('refinery', 'refining', 'induction-coil', 15, { 'copper-wire': 3 }, 45),
+  recipe('refinery', 'refining', 'plasteel-plating', 20, { 'ferro-plating': 1, 'heavy-scrap': 2 }, 65),
+  recipe('refinery', 'refining', 'synth-weave', 20, { 'lab-culture': 2 }, 48),
+  recipe('synthesiser', 'biochemistry', 'culture-salve', 22, { 'lab-culture': 2, 'amber-trace': 1 }, 34),
+  recipe('cooker', 'biochemistry', 'culture-cutlet', 24, { 'lab-culture': 2, 'day-old-loaf': 1 }, 20),
+  recipe('refinery', 'refining', 'servo', 25, { 'brass-fittings': 2 }, 49),
+  recipe('refinery', 'refining', 'duralloy-plating', 30, { 'hull-plate': 2 }, 66),
+  recipe('refinery', 'refining', 'tide-polymer', 30, { 'tide-weed': 2 }, 66),
+  recipe('cooker', 'biochemistry', 'tide-broth', 32, { 'tide-weed': 2, 'basin-eel': 1 }, 30),
+  recipe('refinery', 'refining', 'gyro-stabiliser', 35, { 'bearing-steel': 2 }, 70),
+  recipe('refinery', 'refining', 'sinter-plating', 40, { 'directorate-salvage': 2 }, 85),
+  recipe('refinery', 'refining', 'red-mesh', 40, { 'red-moss': 2 }, 85),
+  recipe('synthesiser', 'biochemistry', 'tide-tincture', 32, { 'tide-weed': 2, 'hull-trace': 1 }, 46),
+  recipe('cooker', 'biochemistry', 'moss-pasty', 44, { 'red-moss': 2, 'day-old-loaf': 1 }, 36),
+  recipe('synthesiser', 'biochemistry', 'red-salve', 42, { 'red-moss': 2, 'red-trace': 1 }, 64),
+  recipe('refinery', 'refining', 'vault-glass-plating', 50, { 'vault-residue': 2 }, 115),
+  recipe('refinery', 'refining', 'bloom-silk', 50, { 'vault-bloom': 2 }, 115),
+  recipe('cooker', 'biochemistry', 'bloom-chowder', 54, { 'vault-bloom': 2, 'basin-eel': 1 }, 54),
+  recipe('synthesiser', 'biochemistry', 'bloom-elixir', 52, { 'vault-bloom': 2, 'vault-trace': 1 }, 85),
   ...KIT_RECIPES,
   ...LADDERS.flatMap((ladder) => ladder.recipes),
 ];

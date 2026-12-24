@@ -8,6 +8,7 @@ export * from './character/characterDraft.ts';
 export * from './character/derivedStats.ts';
 export * from './character/pronouns.ts';
 export * from './character/skills.ts';
+export * from './character/retiredSkillCurve.ts';
 export * from './character/startingKit.ts';
 
 export * from './combat/combatMath.ts';

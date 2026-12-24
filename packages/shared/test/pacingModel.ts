@@ -8,6 +8,7 @@ import { COMBAT_STYLE_INFO, WEAPON_KIND_INFO, type WeaponKind } from '../src/com
 import { equipmentStats, type EquipmentState } from '../src/gear/equipment.ts';
 import { depletionChance, gatherChance, type GatheringSource } from '../src/crafting/gathering.ts';
 import { skillGuide } from '../src/crafting/skillGuide.ts';
+import type { RecipeDefinition } from '../src/crafting/recipes.ts';
 import { gatheringSourcesOf } from '../src/content/craftingIntegrity.ts';
 import { ladderArmourId, ladderWeaponId, MATERIAL_LADDER } from '../src/content/catalog/items.ts';
 import { GAME_CONTENT } from '../src/index.ts';
@@ -20,10 +21,10 @@ export const hoursOf = (ticks: number): number => (ticks * TICK_SECONDS) / 3600;
 export const levelStep = (level: number): number => experienceForLevel(level + 1) - experienceForLevel(level);
 
 const FIGHT_OVERHEAD_TICKS = 20;
-const FIGHT_PRACTICAL = 1.5;
+const FIGHT_PRACTICAL = 1.7;
 const GATHER_WALK_TICKS = 20;
-const GATHER_PRACTICAL = 2;
-const CRAFT_PRACTICAL = 2;
+const GATHER_PRACTICAL = 1.4;
+const CRAFT_PRACTICAL = 1.4;
 const SAFE_LOSS = 0.5;
 
 export type Style = keyof typeof COMBAT_STYLE_INFO;
@@ -34,7 +35,7 @@ const LINE_WEAPONS: Readonly<Record<Style, readonly WeaponKind[]>> = { melee: ['
 
 const rungAt = (level: number) => MATERIAL_LADDER.filter((rung) => rung.level <= level).at(-1)!;
 
-function lineGear(style: Style, level: number): EquipmentState {
+export function lineGear(style: Style, level: number): EquipmentState {
   const rung = rungAt(level);
   const perTick = (kind: WeaponKind): number => {
     const weapon = GAME_CONTENT.items.get(ladderWeaponId(rung, kind))?.equipment;
@@ -122,27 +123,44 @@ export interface Method {
 export const gatherMethods = (skill: SkillId): Method[] =>
   placedGatherSources(skill).map((source) => ({ name: source.itemId, level: source.level, perTick: (level: number) => source.experience / gatherTicks(source, level) }));
 
-const supplyMemo = new Map<string, number>();
+export interface Supply {
+  readonly ticks: number;
+  readonly experience: Readonly<Partial<Record<SkillId, number>>>;
+}
 
-export function supplyTicks(itemId: string, seen = new Set<string>()): number {
+const NO_SUPPLY: Supply = { ticks: Infinity, experience: {} };
+
+const together = (supplies: readonly Supply[]): Supply => ({
+  ticks: supplies.reduce((sum, supply) => sum + supply.ticks, 0),
+  experience: Object.fromEntries(SKILL_IDS.map((skill) => [skill, supplies.reduce((sum, supply) => sum + (supply.experience[skill] ?? 0), 0)])),
+});
+
+const times = (supply: Supply, count: number): Supply => ({
+  ticks: supply.ticks * count,
+  experience: Object.fromEntries(SKILL_IDS.map((skill) => [skill, (supply.experience[skill] ?? 0) * count])),
+});
+
+const crafted = (recipe: RecipeDefinition, seen: ReadonlySet<string>): Supply =>
+  together([{ ticks: recipe.ticks * CRAFT_PRACTICAL, experience: { [recipe.skill]: recipe.experience } }, ...recipe.inputs.map((input) => times(supplyOf(input.itemId, seen), input.count))]);
+
+const supplyMemo = new Map<string, Supply>();
+
+export function supplyOf(itemId: string, seen: ReadonlySet<string> = new Set()): Supply {
   const known = supplyMemo.get(itemId);
-  if (known !== undefined) return known;
-  if (seen.has(itemId)) return Infinity;
+  if (known) return known;
+  if (seen.has(itemId)) return NO_SUPPLY;
   const next = new Set([...seen, itemId]);
-  const options: number[] = [];
-  for (const source of placedGatherSources()) if (source.itemId === itemId) options.push(gatherTicks(source, source.level + 10));
-  for (const recipe of GAME_CONTENT.recipes.values()) {
-    if (recipe.output.itemId !== itemId) continue;
-    options.push((recipe.ticks * CRAFT_PRACTICAL + recipe.inputs.reduce((sum, input) => sum + input.count * supplyTicks(input.itemId, next), 0)) / recipe.output.count);
-  }
-  if (options.length === 0) for (const shop of GAME_CONTENT.shops.values()) if (!shop.currency && shop.listings.some((listing) => listing.itemId === itemId)) options.push(1);
+  const options: Supply[] = [];
+  for (const source of placedGatherSources()) if (source.itemId === itemId) options.push({ ticks: gatherTicks(source, source.level + 10), experience: { [source.skill]: source.experience } });
+  for (const recipe of GAME_CONTENT.recipes.values()) if (recipe.output.itemId === itemId) options.push(times(crafted(recipe, next), 1 / recipe.output.count));
+  if (options.length === 0) for (const shop of GAME_CONTENT.shops.values()) if (!shop.currency && shop.listings.some((listing) => listing.itemId === itemId)) options.push({ ticks: 1, experience: {} });
   if (options.length === 0) {
     for (const creature of farmable()) {
       const entry = creature.loot.find((loot) => loot.itemId === itemId);
-      if (entry) options.push(fightAt('melee', creature.level + 5, creature).ticks / (entry.chance * entry.count));
+      if (entry) options.push({ ticks: fightAt('melee', creature.level + 5, creature).ticks / (entry.chance * entry.count), experience: {} });
     }
   }
-  const best = options.length ? Math.min(...options) : Infinity;
+  const best = options.reduce((quickest, option) => (option.ticks < quickest.ticks ? option : quickest), NO_SUPPLY);
   if (seen.size === 0) supplyMemo.set(itemId, best);
   return best;
 }
@@ -151,10 +169,10 @@ export const recipeMethods = (skill: SkillId): Method[] =>
   [...GAME_CONTENT.recipes.values()]
     .filter((recipe) => recipe.skill === skill && GAME_CONTENT.items.get(recipe.output.itemId)?.category !== 'quest')
     .map((recipe): Method => {
-      const ticks = recipe.ticks * CRAFT_PRACTICAL + recipe.inputs.reduce((sum, input) => sum + input.count * supplyTicks(input.itemId), 0);
-      return { name: recipe.id, level: recipe.level, perTick: () => recipe.experience / ticks };
+      const { ticks, experience } = crafted(recipe, new Set());
+      return { name: recipe.id, level: recipe.level, perTick: () => (experience[skill] ?? 0) / ticks };
     })
-    .filter((method) => Number.isFinite(method.perTick(method.level)));
+    .filter((method) => Number.isFinite(1 / method.perTick(method.level)));
 
 export const methodsFor = (skill: SkillId): Method[] => [...gatherMethods(skill), ...recipeMethods(skill)];
 

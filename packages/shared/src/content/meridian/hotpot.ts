@@ -13,5 +13,5 @@ export const HOTPOT: ItemDefinition = {
 export const HOTPOT_RECIPE: RecipeDefinition = {
   id: 'cooker:' + special, station: 'cooker', skill: 'biochemistry', level: 9,
   inputs: [{ itemId: 'smoked-eel', count: 1 }, { itemId: 'allotment-greens', count: 1 }],
-  output: { itemId: special, count: 1 }, experience: 1.3, ticks: 4,
+  output: { itemId: special, count: 1 }, experience: 14, ticks: 4,
 };
