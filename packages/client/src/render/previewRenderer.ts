@@ -11,6 +11,16 @@ export interface PreviewRenderer {
   readonly ready: boolean;
   warm(scene: Scene, camera: Camera): void;
   draw(scene: Scene, camera: Camera, size: PreviewSize): void;
+  drawOnto(canvas: HTMLCanvasElement, scene: Scene, camera: Camera): void;
+  forget(canvas: HTMLCanvasElement): void;
+}
+
+export function copyOnto(canvas: HTMLCanvasElement, preview: PreviewRenderer): void {
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  const { width, height } = canvas;
+  context.clearRect(0, 0, width, height);
+  context.drawImage(preview.canvas, 0, 0, width, height, 0, 0, width, height);
 }
 
 export class WebglPreview implements PreviewRenderer {
@@ -47,4 +57,11 @@ export class WebglPreview implements PreviewRenderer {
     this.renderer.clear();
     this.renderer.render(scene, camera);
   }
+
+  drawOnto(canvas: HTMLCanvasElement, scene: Scene, camera: Camera): void {
+    this.draw(scene, camera, canvas);
+    copyOnto(canvas, this);
+  }
+
+  forget(): void {}
 }

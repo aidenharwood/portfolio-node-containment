@@ -1,6 +1,6 @@
 import { CHUNK_SIZE, GAME_CONTENT, type ChunkCoord, type Facing, type GameContent, type InstanceId, type ObjectPlacement, type TilePoint, type TileRect, type WorldObjectDefinition } from '@containment/shared';
 import { LAMP_HEIGHT, PIECE } from '../../lowpoly/wallSet.ts';
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, RingGeometry, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
+import { BoxGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, RingGeometry, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
 import type { DrawnZone } from '../../state/worldState.ts';
 import { hex } from '../surface/tint.ts';
 import type { MeshLayers } from '../surface/meshLayers.ts';
@@ -15,7 +15,7 @@ import { decalsForLevel } from './floorDecals.ts';
 import { BEAM_GEOMETRY, createLightBeam } from './lightBeams.ts';
 import { DecorMerger, OBJECT_FACING_YAW, objectGround, objectModelOrigin, occupiedTiles, scatterMeshes, type ChunkObjects, type IndexedPlacement } from './chunkObjects.ts';
 import { worldMaterials } from './objectMaterials.ts';
-import { paintOf, type PropPool } from './propPool.ts';
+import { paintOf, type Casting, type PoolLayers, type PropPool } from './propPool.ts';
 import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectFacts } from './objectMeshes.ts';
 import { freezeMatrices } from './frozenMatrices.ts';
 import { releaseArraysOnUpload } from './releasedArrays.ts';
@@ -161,6 +161,7 @@ export class ChunkView {
   private readonly footprints: Footprint[] = [];
   private readonly layout: DrawnZone['layout'];
   private readonly pool: PropPool | null;
+  private readonly still: number[] = [];
 
   constructor(zone: DrawnZone, region: TileRect, contents: ChunkContents, ringMaterial: Material, options: { readonly separateObjects?: boolean; readonly content?: GameContent; readonly requestStructure?: (region: TileRect) => StructureJob; readonly requestObjects?: (region: TileRect) => ObjectsJob; readonly releaseArrays?: boolean; readonly pool?: PropPool | null } = {}) {
     this.pool = options.pool ?? null;
@@ -245,6 +246,8 @@ export class ChunkView {
   }
 
   dispose(): void {
+    for (const prop of this.still) this.pool?.remove(prop);
+    for (const batch of this.batches) batch.withdraw();
     for (const { prop, objectiveRing } of this.objects) {
       if (prop === null) continue;
       this.pool?.remove(prop);
@@ -321,6 +324,11 @@ export class ChunkView {
   private addFloors(): void {
     const structure = this.structure;
     if (!structure) return;
+    if (this.pool) {
+      const { solid, emissive, glass } = structure.floor;
+      this.stand({ ground: solid, solid: null, emissive, glass }, 'seen');
+      return;
+    }
     const floor = layeredObject(structure.floor, { castShadow: false, materials: worldMaterials().ground });
     floor.name = 'floor';
     this.root.add(floor);
@@ -328,11 +336,11 @@ export class ChunkView {
 
   private addWallBand(band: number): void {
     const buildings = this.structure?.buildings[band];
-    if (buildings && buildings.parts.count > 0) this.addBatch('buildings', buildings.tiles, new FadeBatch(buildings.parts, worldMaterials().walls), this.walls);
+    if (buildings && buildings.parts.count > 0) this.addBatch('buildings', buildings.tiles, new FadeBatch(buildings.parts, worldMaterials().walls, this.pool), this.walls);
   }
 
   private addPieces(name: string, parts: BatchParts): FadeBatch {
-    const batch = new FadeBatch(parts, worldMaterials().walls);
+    const batch = new FadeBatch(parts, worldMaterials().walls, this.pool);
     batch.root.name = name;
     this.root.add(batch.root);
     this.batches.push(batch);
@@ -423,7 +431,7 @@ export class ChunkView {
       freezeMatrices(group);
       group.updateMatrixWorld(true);
     } else this.root.add(group, objectiveRing);
-    const prop = pool?.add(group.matrix, [{ meshes: parts.base, part: null }, ...moving.map((part, index) => ({ meshes: parts.animated[index]!, part }))], seed) ?? null;
+    const prop = pool?.add(group.matrix, [{ meshes: parts.base, part: null, casting: 'both' }, ...moving.map((part, index) => ({ meshes: parts.animated[index]!, part, casting: 'seen' as const }))], seed) ?? null;
     this.objects.push({ instanceId: placement.instanceId, placement, definition, group, objectiveRing, height, ground, animated, seed, prop, paint: paintOf(parts.base) });
   }
 
@@ -466,13 +474,26 @@ export class ChunkView {
   private buildDecor(band: number): void {
     const merged = this.received ? this.received.decor.find((entry) => entry.band === band)?.meshes : this.decor.take(band);
     if (!merged) return;
+    if (this.pool) {
+      this.stand(merged, 'both');
+      return;
+    }
     const decor = layeredObject(merged, { materials: worldMaterials().objects });
     decor.name = 'decor';
     this.root.add(decor);
   }
 
+  private stand(meshes: PoolLayers, casting: Casting): void {
+    this.still.push(this.pool!.add(new Matrix4(), [{ meshes, part: null, casting, owned: true }], 0));
+  }
+
+  show(): void {
+    for (const prop of this.still) this.pool?.setState(prop, 0, 0);
+    for (const batch of this.batches) batch.show();
+  }
+
   private buildFixtures(): void {
-    if (this.fixtureTiles.length > 0) this.addBatch('wallFixtures', this.fixtureTiles, new FadeBatch(this.fixtureSheet.parts(), worldMaterials().walls), this.fixtures);
+    if (this.fixtureTiles.length > 0) this.addBatch('wallFixtures', this.fixtureTiles, new FadeBatch(this.fixtureSheet.parts(), worldMaterials().walls, this.pool), this.fixtures);
   }
 
   private addSconce(spot: SconceSpot): void {

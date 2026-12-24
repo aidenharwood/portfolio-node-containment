@@ -8,7 +8,7 @@ import { recolour } from '../lowpoly/model.ts';
 import { PIECE } from '../lowpoly/wallSet.ts';
 import { createPreview } from './gpu/backend.ts';
 import { plainModel } from './plainModel.ts';
-import type { PreviewRenderer } from './previewRenderer.ts';
+import { copyOnto, type PreviewRenderer } from './previewRenderer.ts';
 
 export interface PortraitSubject {
   readonly canvas: HTMLCanvasElement;
@@ -59,6 +59,7 @@ class PortraitStudio {
 
   unregister(subject: PortraitSubject): void {
     this.subjects.delete(subject);
+    this.preview?.forget(subject.canvas);
   }
 
   headShot(canvas: HTMLCanvasElement, shot: HeadShot): void {
@@ -88,7 +89,7 @@ class PortraitStudio {
       this.camera.lookAt(0, height * 0.5, 0);
       this.pedestal.visible = subject.pedestal;
       this.pedestal.rotation.y = subject.yaw();
-      this.photograph(subject.canvas, subject.rig, subject.yaw());
+      this.photograph(subject.canvas, subject.rig, subject.yaw(), true);
     }
     this.takeHeadShots();
     if (this.subjects.size > 0 || this.headShots.size > 0) this.wake();
@@ -107,7 +108,7 @@ class PortraitStudio {
       const height = sitter.height;
       this.camera.position.set(0, height * (HEAD_SHOT.aim + HEAD_SHOT.rise), height * HEAD_SHOT.distance);
       this.camera.lookAt(0, height * HEAD_SHOT.aim, 0);
-      this.photograph(canvas, sitter, HEAD_SHOT.yaw);
+      this.photograph(canvas, sitter, HEAD_SHOT.yaw, false);
     }
   }
 
@@ -122,18 +123,18 @@ class PortraitStudio {
     return preview.ready;
   }
 
-  private photograph(canvas: HTMLCanvasElement, rig: CharacterRig, yaw: number): void {
-    const context = canvas.getContext('2d');
-    if (!context) return;
+  private photograph(canvas: HTMLCanvasElement, rig: CharacterRig, yaw: number, live: boolean): void {
     const preview = this.ensurePreview();
     this.stage.add(rig.root);
     rig.root.rotation.y = yaw;
     this.camera.aspect = canvas.width / canvas.height;
     this.camera.updateProjectionMatrix();
-    preview.draw(this.scene, this.camera, canvas);
+    if (live) preview.drawOnto(canvas, this.scene, this.camera);
+    else {
+      preview.draw(this.scene, this.camera, canvas);
+      copyOnto(canvas, preview);
+    }
     this.stage.remove(rig.root);
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(preview.canvas, 0, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
   }
 }
 

@@ -1,6 +1,6 @@
-import { ACESFilmicToneMapping, SRGBColorSpace, type Camera, type Scene } from 'three';
+import { ACESFilmicToneMapping, SRGBColorSpace, Vector2, type Camera, type Scene } from 'three';
 import { CanvasTarget, WebGPURenderer } from 'three/webgpu';
-import type { PreviewRenderer, PreviewSize } from '../previewRenderer.ts';
+import { copyOnto, type PreviewRenderer, type PreviewSize } from '../previewRenderer.ts';
 import { uploadFieldTextures } from './fieldNodes.ts';
 import { drawDescribedMaterials } from './materialLibrary.ts';
 
@@ -24,6 +24,8 @@ export class GpuPreview implements PreviewRenderer {
   private readonly renderer: WebGPURenderer;
   private readonly target: CanvasTarget;
   private readonly exposure: number;
+  private readonly size = new Vector2();
+  private readonly live = new Map<HTMLCanvasElement, CanvasTarget>();
   private warming = 0;
 
   constructor(exposure: number) {
@@ -48,9 +50,32 @@ export class GpuPreview implements PreviewRenderer {
   }
 
   draw(scene: Scene, camera: Camera, { width, height }: PreviewSize): void {
-    const { canvas, renderer, target } = this;
+    const { canvas, target } = this;
     if (canvas.width < width || canvas.height < height) target.setSize(Math.max(canvas.width, width), Math.max(canvas.height, height), false);
     target.setViewport(0, 0, width, height);
+    this.render(target, scene, camera);
+  }
+
+  drawOnto(canvas: HTMLCanvasElement, scene: Scene, camera: Camera): void {
+    if (!('isWebGPUBackend' in this.renderer.backend)) {
+      this.draw(scene, camera, canvas);
+      copyOnto(canvas, this);
+      return;
+    }
+    let target = this.live.get(canvas);
+    if (!target) this.live.set(canvas, (target = new CanvasTarget(canvas)));
+    const { width, height } = target.getSize(this.size);
+    if (width !== canvas.width || height !== canvas.height) target.setSize(canvas.width, canvas.height, false);
+    this.render(target, scene, camera);
+  }
+
+  forget(canvas: HTMLCanvasElement): void {
+    this.live.get(canvas)?.dispose();
+    this.live.delete(canvas);
+  }
+
+  private render(target: CanvasTarget, scene: Scene, camera: Camera): void {
+    const { renderer } = this;
     renderer.toneMappingExposure = this.exposure;
     renderer.setCanvasTarget(target);
     uploadFieldTextures(renderer);

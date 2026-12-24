@@ -1,39 +1,44 @@
-import { BufferAttribute, BufferGeometry, Frustum, Group, Matrix4, Mesh, Vector4, type Camera, type DirectionalLight, type Material, type Object3D, type Scene } from 'three';
-import { IndirectStorageBufferAttribute, StorageBufferAttribute, type Node, type WebGPURenderer } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, FrontSide, Frustum, Group, Matrix4, Mesh, Sphere, Vector4, type Camera, type DirectionalLight, type Material, type Object3D, type Scene } from 'three';
+import { type ComputeNode, IndirectStorageBufferAttribute, NodeMaterial, StorageBufferAttribute, type Node, type WebGPURenderer } from 'three/webgpu';
 import { atomicAdd, atomicStore, float, Fn, If, instanceIndex, int, Loop, normalLocal, positionLocal, storage, uint, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
 import type { Part } from '../../lowpoly/partMotion.ts';
-import type { SurfaceLayer } from '../surface/materials.ts';
 import { worldMaterials } from '../world/objectMaterials.ts';
 import { PROP_DEPLETED, PROP_HIDDEN, PROP_USED, type PropPool, type PropShape } from '../world/propPool.ts';
+import { GpuColumns, GpuUploads, type ColumnSpec, type Span } from './gpuColumns.ts';
 import { copySpec } from './materialSpecs.ts';
 import type { Bool, Float, Int, Vec3, Vec4 } from './nodes.ts';
 import { MOVE_FLOATS, packMove, playMove, shownCode } from './propMotion.ts';
 
 export const SHADOW_ONLY_LAYER = 1;
-const LAYERS = ['solid', 'emissive', 'glass'] as const satisfies readonly SurfaceLayer[];
-const CHANNELS: Readonly<Record<SurfaceLayer, Readonly<Record<string, number>>>> = {
-  solid: { position: 3, normal: 3, color: 3, lowpolyTexel: 3 },
-  emissive: { position: 3, normal: 3, color: 3, neon: 1 },
-  glass: { position: 3, normal: 3, color: 4, lowpolyTexel: 3 },
-};
+const LAYERS = ['solid', 'emissive', 'glass', 'ground'] as const;
+type PoolLayer = (typeof LAYERS)[number];
 const UNTEXTURED = -1;
+const PLACE = { position: { size: 3 }, normal: { size: 3 } } as const;
+const PAINTED = { color: { size: 3 }, lowpolyTexel: { size: 3, missing: [0, 0, UNTEXTURED] } } as const;
+const COLUMNS: Readonly<Record<PoolLayer, Readonly<Record<string, ColumnSpec>>>> = {
+  solid: { ...PLACE, ...PAINTED },
+  emissive: { ...PLACE, color: { size: 3 }, neon: { size: 1 } },
+  glass: { ...PLACE, ...PAINTED, color: { size: 4, missing: [1, 1, 1, 1] } },
+  ground: { ...PLACE, ...PAINTED, lowpolyWeights: { size: 4 } },
+};
 const ARGS = 5;
 const PROP_VECTORS = 4;
 const SHAPE_VECTORS = 2;
 const WORLD_VECTORS = 4;
 const WORKGROUP = 64;
 const LONG_AGO = -1e6;
-const START = { vertices: 1 << 17, indices: 1 << 18, props: 1024, shapes: 2048, draws: 4096, slots: 1024, moves: 1024 } as const;
+const DEPTH_FIRST = -100;
+const START = { props: 2048, shapes: 4096, draws: 8192, slots: 4096, moves: 4096 } as const;
+const ROOM: Readonly<Record<PoolLayer, readonly [vertices: number, indices: number]>> = { solid: [1 << 19, 1 << 20], emissive: [1 << 17, 1 << 18], glass: [1 << 16, 1 << 17], ground: [1 << 17, 1 << 18] };
+const SEEN_BY = { both: 3, seen: 1, shadow: 2 } as const;
 
 type Capacity = { -readonly [K in keyof typeof START]: number };
 
-interface Slot {
+interface Slot extends Span {
   readonly index: number;
-  readonly layer: SurfaceLayer;
-  readonly firstIndex: number;
-  readonly indexCount: number;
-  readonly baseVertex: number;
+  readonly layer: PoolLayer;
   readonly sphere: Vector4;
+  indexCount: number;
 }
 
 interface Prop {
@@ -53,60 +58,6 @@ const grown = (needed: number, from: number): number => {
 };
 
 const release = (attribute: BufferAttribute | null | undefined): void => (attribute as unknown as { dispose?(): void } | null | undefined)?.dispose?.();
-
-class LayerStore {
-  readonly geometry = new BufferGeometry();
-  private readonly channels: Readonly<Record<string, number>>;
-  private vertices = 0;
-  private indices = 0;
-
-  constructor(layer: SurfaceLayer) {
-    this.channels = CHANNELS[layer];
-    this.reserve(START.vertices, START.indices);
-  }
-
-  append(source: BufferGeometry): Pick<Slot, 'firstIndex' | 'indexCount' | 'baseVertex'> {
-    const count = source.getAttribute('position').count;
-    const order = source.index;
-    const indexCount = order ? order.count : count;
-    const capacity = this.geometry.getAttribute('position').count;
-    if (this.vertices + count > capacity || this.indices + indexCount > this.geometry.index!.count) this.reserve(grown(this.vertices + count, capacity), grown(this.indices + indexCount, this.geometry.index!.count));
-    for (const [name, size] of Object.entries(this.channels)) {
-      const into = this.geometry.getAttribute(name) as BufferAttribute;
-      const from = source.getAttribute(name) as BufferAttribute | undefined;
-      const at = this.vertices * size;
-      if (from && from.itemSize === size) into.array.set(from.array, at);
-      else if (from) for (let vertex = 0; vertex < count; vertex++) for (let channel = 0; channel < size; channel++) into.array[at + vertex * size + channel] = channel < from.itemSize ? from.getComponent(vertex, channel) : 1;
-      else if (name === 'lowpolyTexel') for (let vertex = 0; vertex < count; vertex++) into.array[at + vertex * size + 2] = UNTEXTURED;
-      into.addUpdateRange(at, count * size);
-      into.needsUpdate = true;
-    }
-    const index = this.geometry.index!;
-    for (let at = 0; at < indexCount; at++) index.array[this.indices + at] = order ? order.getX(at) : at;
-    index.addUpdateRange(this.indices, indexCount);
-    index.needsUpdate = true;
-    const placed = { firstIndex: this.indices, indexCount, baseVertex: this.vertices };
-    this.vertices += count;
-    this.indices += indexCount;
-    return placed;
-  }
-
-  private reserve(vertices: number, indices: number): void {
-    const { geometry } = this;
-    const [before, order] = [{ ...geometry.attributes }, geometry.index];
-    for (const [name, size] of Object.entries(this.channels)) {
-      const array = new Float32Array(vertices * size);
-      const old = before[name] as BufferAttribute | undefined;
-      if (old) array.set(old.array);
-      release(old);
-      geometry.setAttribute(name, new BufferAttribute(array, size));
-    }
-    const wider = new Uint32Array(indices);
-    if (order) wider.set(order.array);
-    release(order);
-    geometry.setIndex(new BufferAttribute(wider, 1));
-  }
-}
 
 const vectors = (count: number): StorageBufferAttribute => new StorageBufferAttribute(count, 4);
 
@@ -151,12 +102,15 @@ type Reader = { element(index: Int | number): Vec4 };
 
 class GpuPropPool {
   readonly root = new Group();
-  private readonly stores: Readonly<Record<SurfaceLayer, LayerStore>> = { solid: new LayerStore('solid'), emissive: new LayerStore('emissive'), glass: new LayerStore('glass') };
-  private readonly slots: Slot[] = [];
+  private owner: WebGPURenderer | null = null;
+  private uploads!: GpuUploads;
+  private stores!: Readonly<Record<PoolLayer, GpuColumns>>;
+  private slots: (Slot | null)[] = [];
+  private vacant: number[] = [];
   private readonly slotOf = new Map<BufferGeometry, Slot>();
   private readonly props = new Map<number, Prop>();
   private buffers = new PoolBuffers({ ...START });
-  private kernels: { readonly steps: readonly { readonly node: unknown; readonly count: () => number }[] } | null = null;
+  private kernels: { readonly steps: readonly { readonly node: ComputeNode; readonly count: () => number }[] } | null = null;
   private meshes: Mesh[] = [];
   private readonly planes = Array.from({ length: 12 }, () => new Vector4());
   private readonly counts = { shapes: 0, draws: 0, slots: 0 };
@@ -195,8 +149,34 @@ class GpuPropPool {
     this.touched.add(known);
   }
 
+  reindex(geometry: BufferGeometry): void {
+    const slot = this.slotOf.get(geometry);
+    if (!slot) return;
+    slot.indexCount = this.stores[slot.layer].arrange(geometry, slot);
+    if (this.stale) return;
+    for (const view of [0, 1]) {
+      const at = (view * this.slots.length + slot.index) * ARGS;
+      this.buffers.args.array[at] = slot.indexCount;
+      this.buffers.args.addUpdateRange(at, 1);
+    }
+    this.buffers.args.needsUpdate = true;
+  }
+
   remove(prop: number): void {
-    if (this.props.delete(prop)) this.stale = true;
+    const known = this.props.get(prop);
+    if (!known) return;
+    this.props.delete(prop);
+    for (const { owned, meshes } of known.shapes) if (owned) for (const layer of LAYERS) this.vacate(meshes[layer]);
+    this.stale = true;
+  }
+
+  private vacate(geometry: BufferGeometry | null | undefined): void {
+    const slot = geometry && this.slotOf.get(geometry);
+    if (!slot) return;
+    this.slotOf.delete(geometry);
+    this.stores[slot.layer].free(slot);
+    this.slots[slot.index] = null;
+    this.vacant.push(slot.index);
   }
 
   tick(time: number): void {
@@ -214,11 +194,13 @@ class GpuPropPool {
   }
 
   prepare(renderer: WebGPURenderer, scene: Scene, camera: Camera, light: DirectionalLight | null): void {
+    if (this.owner !== renderer) this.settleIn(renderer);
     if (this.root.parent !== scene) scene.add(this.root);
     for (const set of PropSet.live) this.setShown(set, set.drawnIn(scene));
     if (this.stale) this.lay();
     else if (this.touched.size > 0) for (const prop of this.touched) this.writeProp(prop);
     this.touched.clear();
+    this.uploads.send();
     if (this.counts.draws === 0) return;
     this.view(camera, 0);
     if (light?.castShadow) {
@@ -228,7 +210,26 @@ class GpuPropPool {
       light.shadow.updateMatrices(light);
       this.view(light.shadow.camera, 6);
     }
-    for (const { node, count } of this.kernels!.steps) renderer.compute(node as never, [Math.ceil(count() / WORKGROUP), 1, 1] as never);
+    const { steps } = this.kernels!;
+    for (const { node, count } of steps) node.dispatchSize = [Math.ceil(count() / WORKGROUP), 1, 1];
+    renderer.compute(steps.map(({ node }) => node));
+  }
+
+  private settleIn(renderer: WebGPURenderer): void {
+    if (this.owner) {
+      for (const layer of LAYERS) this.stores[layer].dispose();
+      this.buffers.release();
+      this.buffers = new PoolBuffers(this.buffers.capacity);
+      this.kernels = null;
+    }
+    this.owner = renderer;
+    this.uploads = new GpuUploads(renderer);
+    const columns = (layer: PoolLayer): GpuColumns => new GpuColumns(this.uploads, COLUMNS[layer], ROOM[layer]);
+    this.stores = { solid: columns('solid'), emissive: columns('emissive'), glass: columns('glass'), ground: columns('ground') };
+    this.slotOf.clear();
+    this.slots = [];
+    this.vacant = [];
+    this.stale = true;
   }
 
   private view(camera: Camera, from: number): void {
@@ -237,13 +238,14 @@ class GpuPropPool {
     this.frustum.planes.forEach(({ normal, constant }, index) => this.planes[from + index]!.set(normal.x, normal.y, normal.z, constant));
   }
 
-  private slotFor(layer: SurfaceLayer, geometry: BufferGeometry): Slot {
+  private slotFor(layer: PoolLayer, geometry: BufferGeometry): Slot {
     const known = this.slotOf.get(geometry);
     if (known) return known;
     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
     const { center, radius } = geometry.boundingSphere!;
-    const slot: Slot = { index: this.slots.length, layer, ...this.stores[layer].append(geometry), sphere: new Vector4(center.x, center.y, center.z, radius) };
-    this.slots.push(slot);
+    const placed = this.stores[layer].append(geometry);
+    const slot: Slot = { index: this.vacant.pop() ?? this.slots.length, layer, ...placed, sphere: new Vector4(center.x, center.y, center.z, radius), indexCount: this.stores[layer].arrange(geometry, placed) };
+    this.slots[slot.index] = slot;
     this.slotOf.set(geometry, slot);
     return slot;
   }
@@ -261,17 +263,20 @@ class GpuPropPool {
   }
 
   private lay(): void {
-    const drawn: { readonly shape: number; readonly slot: Slot }[] = [];
+    const drawn: { readonly shape: number; readonly slot: Slot; readonly seenBy: number }[] = [];
     const placed: { readonly prop: Prop; readonly part: Part | null }[] = [];
     for (const prop of this.props.values()) {
-      for (const { meshes, part } of prop.shapes) {
+      for (const { meshes, part, casting } of prop.shapes) {
         const shape = placed.push({ prop, part }) - 1;
-        for (const layer of LAYERS) if (meshes[layer]) drawn.push({ shape, slot: this.slotFor(layer, meshes[layer]) });
+        for (const layer of LAYERS) {
+          const geometry = meshes[layer];
+          if (geometry) drawn.push({ shape, slot: this.slotFor(layer, geometry), seenBy: layer === 'solid' ? SEEN_BY[casting] : SEEN_BY.seen });
+        }
       }
     }
     const moves = placed.reduce((total, { part }) => total + (part?.motion.moves.length ?? 0), 0);
     const { capacity } = this.buffers;
-    const needed: Capacity = { vertices: 0, indices: 0, props: this.props.size, shapes: placed.length, draws: drawn.length, slots: this.slots.length, moves };
+    const needed: Capacity = { props: this.props.size, shapes: placed.length, draws: drawn.length, slots: this.slots.length, moves };
     const roomy = (['props', 'shapes', 'draws', 'slots', 'moves'] as const).every((name) => needed[name] <= capacity[name]);
     if (!roomy) {
       const wider = { ...capacity };
@@ -296,9 +301,11 @@ class GpuPropPool {
     for (const { slot } of drawn) users[slot.index]!++;
     const firsts = new Uint32Array(this.slots.length);
     for (let index = 1; index < firsts.length; index++) firsts[index] = firsts[index - 1]! + users[index - 1]!;
-    drawn.forEach(({ shape, slot }, index) => buffers.draws.array.set([shape, slot.index, firsts[slot.index]!, 0], index * 4));
+    drawn.forEach(({ shape, slot, seenBy }, index) => buffers.draws.array.set([shape, slot.index, firsts[slot.index]!, seenBy], index * 4));
     const slots = this.slots.length;
+    buffers.args.array.fill(0);
     for (const slot of this.slots) {
+      if (!slot) continue;
       buffers.spheres.array.set(slot.sphere.toArray(), slot.index * 4);
       for (const [view, base] of [[0, 0], [1, drawn.length]] as const) buffers.args.array.set([slot.indexCount, 0, slot.firstIndex, slot.baseVertex, base + firsts[slot.index]!], (view * slots + slot.index) * ARGS);
     }
@@ -317,12 +324,12 @@ class GpuPropPool {
 
   private aim(users: Uint32Array): void {
     for (const mesh of this.meshes) {
-      const { layer, view } = mesh.userData as { readonly layer: SurfaceLayer; readonly view: number };
+      const { layer, view } = mesh.userData as { readonly layer: PoolLayer; readonly view: number };
       const store = this.stores[layer].geometry;
       const { geometry } = mesh;
       for (const [name, attribute] of Object.entries(store.attributes)) geometry.setAttribute(name, attribute);
       geometry.setIndex(store.index);
-      const offsets = this.slots.filter((slot) => slot.layer === layer && users[slot.index]! > 0).map((slot) => (view * this.slots.length + slot.index) * ARGS * 4);
+      const offsets = this.slots.flatMap((slot) => (slot?.layer === layer && users[slot.index]! > 0 ? [(view * this.slots.length + slot.index) * ARGS * 4] : []));
       geometry.setIndirect(this.buffers.args, offsets);
       mesh.visible = offsets.length > 0;
     }
@@ -386,7 +393,7 @@ class GpuPropPool {
           const reach = sphere.w.mul(facts.y).negate().toVar();
           for (const view of [0, 1]) {
             const inside = [0, 1, 2, 3, 4, 5].map((plane) => (planes.element(view * 6 + plane) as unknown as Vec4).dot(middle).greaterThanEqual(reach) as unknown as Bool).reduce((all, one) => all.and(one) as unknown as Bool);
-            If(inside, () => {
+            If(inside.and(draw.w.bitAnd(uint(1 << view)).notEqual(uint(0))), () => {
               const entry = draw.y.add(limits.slots.mul(uint(view))).mul(uint(ARGS)).toVar();
               const place = atomicAdd(args.element(entry.add(uint(1))) as never, uint(1)) as unknown as Node<'uint'>;
               (seen.element(draw.z.add(limits.draws.mul(uint(view))).add(place)) as unknown as Node<'uint'>).assign(draw.x);
@@ -427,26 +434,38 @@ class GpuPropPool {
       mesh.removeFromParent();
       (mesh.material as Material).dispose();
     }
-    const { objects } = worldMaterials();
-    const drawnAs = (layer: SurfaceLayer, view: number): Mesh => {
-      const source = objects[layer] as Material;
+    const { objects, ground } = worldMaterials();
+    const pooledMesh = (layer: PoolLayer, view: number, material: Material): Mesh => {
+      const mesh = new Mesh(new BufferGeometry(), material);
+      mesh.geometry.boundingSphere = new Sphere();
+      Object.assign(mesh.userData, { layer, view });
+      mesh.frustumCulled = false;
+      mesh.matrixAutoUpdate = false;
+      mesh.raycast = () => undefined;
+      return mesh;
+    };
+    const drawnAs = (layer: PoolLayer, view: number): Mesh => {
+      const source: Material = layer === 'ground' ? ground.solid : objects[layer];
       const material = copySpec(source, source.clone());
       material.onBeforeCompile = source.onBeforeCompile;
       const key = source.customProgramCacheKey.call(source);
       material.customProgramCacheKey = () => `${key}:pooled`;
       Object.assign(material, placement);
-      const mesh = new Mesh(new BufferGeometry(), material);
-      Object.assign(mesh.userData, { layer, view });
+      const mesh = pooledMesh(layer, view, material);
       mesh.name = view === 0 ? `props-${layer}` : 'props-shadow';
-      mesh.frustumCulled = false;
-      mesh.matrixAutoUpdate = false;
-      mesh.raycast = () => undefined;
       mesh.castShadow = view === 1;
       mesh.receiveShadow = view === 0 && layer !== 'emissive';
       if (view === 1) mesh.layers.set(SHADOW_ONLY_LAYER);
       return mesh;
     };
-    this.meshes = [...LAYERS.map((layer) => drawnAs(layer, 0)), drawnAs('solid', 1)];
+    const depthOf = (layer: PoolLayer): Mesh => {
+      const material = Object.assign(new NodeMaterial(), { positionNode: placement.positionNode, fragmentNode: vec4(0), side: FrontSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+      const mesh = pooledMesh(layer, 0, material);
+      mesh.name = `props-${layer}-depth`;
+      mesh.renderOrder = DEPTH_FIRST;
+      return mesh;
+    };
+    this.meshes = [depthOf('solid'), depthOf('ground'), ...LAYERS.map((layer) => drawnAs(layer, 0)), drawnAs('solid', 1)];
     this.root.add(...this.meshes);
   }
 }
@@ -476,6 +495,10 @@ export class PropSet implements PropPool {
 
   setState(prop: number, flags: number, time: number): void {
     pool.setState(prop, flags, time);
+  }
+
+  reindex(geometry: BufferGeometry): void {
+    pool.reindex(geometry);
   }
 
   remove(prop: number): void {

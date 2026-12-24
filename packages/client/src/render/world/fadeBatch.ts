@@ -1,7 +1,8 @@
-import { BufferAttribute, BufferGeometry, Group } from 'three';
+import { BufferAttribute, BufferGeometry, Group, Matrix4 } from 'three';
 import { layeredObject, setFaded, type SurfaceLayer, type LayeredOptions } from '../surface/materials.ts';
 import { mergeGeometries } from '../surface/mergeGeometry.ts';
 import type { MeshLayers } from '../surface/meshLayers.ts';
+import type { PropPool } from './propPool.ts';
 import { shadowCaster } from './shadowBlocks.ts';
 
 export interface IndexRange {
@@ -53,6 +54,8 @@ interface LiveLayer {
   readonly ranges: readonly (IndexRange | null)[];
 }
 
+const STILL = new Matrix4();
+
 export class FadeBatch {
   readonly root = new Group();
   private readonly parts: BatchParts;
@@ -62,13 +65,16 @@ export class FadeBatch {
   private readonly fadedGroups: (Group | null)[];
   private readonly layers: LiveLayer[] = [];
   private dirty = false;
+  private readonly pool: PropPool | null;
+  private readonly prop: number | null;
 
   static of(pieces: readonly MeshLayers[], options: LayeredOptions = {}): FadeBatch {
     return new FadeBatch(mergeBatch(pieces), options);
   }
 
-  constructor(parts: BatchParts, options: LayeredOptions = {}) {
+  constructor(parts: BatchParts, options: LayeredOptions = {}, pool: PropPool | null = null) {
     this.parts = parts;
+    this.pool = pool;
     this.options = options;
     this.faded = Array.from({ length: parts.count }, () => false);
     this.hidden = Array.from({ length: parts.count }, () => false);
@@ -77,8 +83,20 @@ export class FadeBatch {
     for (const layer of [solid, emissive, glass, parts.shade]) {
       if (layer?.geometry.index) this.layers.push({ geometry: layer.geometry, full: layer.geometry.index.array.slice(), ranges: layer.ranges });
     }
+    const meshes = { solid: solid?.geometry ?? null, emissive: emissive?.geometry ?? null, glass: glass?.geometry ?? null };
+    const shade = parts.shade ? [{ meshes: { solid: parts.shade.geometry, emissive: null, glass: null }, part: null, casting: 'shadow', owned: true } as const] : [];
+    this.prop = pool?.add(STILL, [{ meshes, part: null, casting: parts.shade ? 'seen' : 'both', owned: true }, ...shade], 0) ?? null;
+    if (pool) return;
     if (solid || emissive || glass) this.root.add(layeredObject({ solid: solid?.geometry ?? null, emissive: emissive?.geometry ?? null, glass: glass?.geometry ?? null }, parts.shade ? { ...options, castShadow: false } : options));
     if (parts.shade) this.root.add(shadowCaster(parts.shade));
+  }
+
+  show(): void {
+    if (this.prop !== null) this.pool?.setState(this.prop, 0, 0);
+  }
+
+  withdraw(): void {
+    if (this.prop !== null) this.pool?.remove(this.prop);
   }
 
   get size(): number {
@@ -139,6 +157,7 @@ export class FadeBatch {
       index.addUpdateRange(0, written);
       index.needsUpdate = true;
       geometry.setDrawRange(0, written);
+      this.pool?.reindex(geometry);
     }
   }
 }

@@ -6,9 +6,14 @@ export const PROP_HIDDEN = 1;
 export const PROP_DEPLETED = 2;
 export const PROP_USED = 4;
 
+export type PoolLayers = MeshLayers & { readonly ground?: BufferGeometry | null };
+export type Casting = 'both' | 'seen' | 'shadow';
+
 export interface PropShape {
-  readonly meshes: MeshLayers;
+  readonly meshes: PoolLayers;
   readonly part: Part | null;
+  readonly casting: Casting;
+  readonly owned?: boolean;
 }
 
 export interface PropPool {
@@ -16,6 +21,7 @@ export interface PropPool {
   add(matrix: Matrix4, shapes: readonly PropShape[], seed: number): number;
   place(prop: number, matrix: Matrix4): void;
   setState(prop: number, flags: number, time: number): void;
+  reindex(geometry: BufferGeometry): void;
   remove(prop: number): void;
   tick(time: number): void;
   dispose(): void;

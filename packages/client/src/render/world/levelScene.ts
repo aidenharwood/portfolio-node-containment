@@ -546,6 +546,7 @@ export class LevelScene {
     const signature = this.signatures.get(key);
     if (signature) this.shown.set(key, signature);
     this.root.add(view.root);
+    view.show();
     this.dropPlaceholder(key);
     for (const object of view.objects) this.objects.set(object.instanceId, object);
   }
