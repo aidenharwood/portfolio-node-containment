@@ -194,6 +194,7 @@ class GpuPropPool {
   }
 
   prepare(renderer: WebGPURenderer, scene: Scene, camera: Camera, light: DirectionalLight | null): void {
+    if (!this.owner && this.props.size === 0) return;
     if (this.owner !== renderer) this.settleIn(renderer);
     if (this.root.parent !== scene) scene.add(this.root);
     for (const set of PropSet.live) this.setShown(set, set.drawnIn(scene));
