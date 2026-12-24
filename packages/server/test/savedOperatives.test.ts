@@ -24,7 +24,7 @@ test('operatives and orders saved by the retired Span world stay in the database
     roster.insert(operative);
     assert.deepEqual(roster.listForAccount(accountId).map(({ record }) => record.location), [GAME_CONTENT.newCharacter.startingLocation]);
     market.save({ id: 'offer', ownerId: operative.id, side: 'sell', itemId: 'scrap-metal', price: 1, quantity: 1,
-      slot: 0, filled: 0, open: true, sequence: 1, uncollectedItems: 0, uncollectedScrip: 0 });
+      filled: 0, open: true, sequence: 1, uncollectedItems: 0, uncollectedScrip: 0 });
     assert.equal(market.load().length, 1);
     assert.ok(roster.delete(accountId, operative.id));
     assert.equal(market.load().length, 0);

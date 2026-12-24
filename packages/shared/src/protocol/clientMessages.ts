@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { AUGMENTS, BODY_TYPES, FACE_MARKS, HAIR_STYLES, PHYSIQUES } from '../character/appearance.ts';
 import { PRONOUN_SET_IDS } from '../character/pronouns.ts';
 import { SKILL_IDS, SKILL_LEVEL_CAP } from '../character/skills.ts';
-import { MARKET_ORDER_LIMIT, MAX_MARKET_PRICE, MAX_MARKET_QUANTITY } from '../economy/market.ts';
+import { MAX_MARKET_PRICE, MAX_MARKET_QUANTITY } from '../economy/market.ts';
 import { EQUIPMENT_SLOTS } from '../gear/slots.ts';
 import { SANDBOX_ITEM_LIMIT, SPAWN_KINDS } from '../sandbox/sandbox.ts';
 
@@ -92,7 +92,6 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
     itemId: z.string().max(64),
     price: z.number().int().min(1).max(MAX_MARKET_PRICE),
     quantity: z.number().int().min(1).max(MAX_MARKET_QUANTITY),
-    slot: z.number().int().min(0).max(MARKET_ORDER_LIMIT - 1).optional(),
   }),
   z.object({ type: z.literal('market.cancel'), orderId: z.string().max(64) }),
   z.object({ type: z.literal('market.collect'), orderId: z.string().max(64).nullable() }),

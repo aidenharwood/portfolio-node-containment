@@ -68,29 +68,6 @@ describe('market', () => {
     assert.equal(harness.sink.last('market.closed')?.type, 'market.closed');
   });
 
-  test('offers stay in the slots they were made in while others come and go', () => {
-    const harness = createHarness({ prepare: atExchange });
-    harness.interactWithObject('hub-exchange');
-    const offer = (slot: number, price: number) => harness.send({ type: 'market.place', side: 'sell', itemId: 'scrap-alloy', price, quantity: 1, slot });
-    const slots = () => harness.sink.last('market.state')!.orders.map(({ slot, price }) => [slot, price]);
-    offer(4, 11);
-    offer(1, 12);
-    assert.deepEqual(slots(), [[1, 12], [4, 11]]);
-    harness.send({ type: 'market.cancel', orderId: harness.sink.last('market.state')!.orders[0]!.id });
-    assert.deepEqual(slots(), [[4, 11]]);
-    offer(4, 13);
-    assert.deepEqual(slots(), [[0, 13], [4, 11]], 'a slot in use is never overwritten');
-  });
-
-  test('an offer saved before there were slots is given one and saved with it', () => {
-    const old = { id: 'old', ownerId: 'character-1', side: 'sell', itemId: 'scrap-alloy', price: 4, quantity: 6, filled: 0, open: true, sequence: 1, uncollectedItems: 0, uncollectedScrip: 0 } as unknown as MarketOrder;
-    const saved: MarketOrder[] = [];
-    const harness = createHarness({ market: { ...createMemoryMarketStore(), load: () => [old], save: (order) => void saved.push(order), remove: () => {} }, prepare: (record) => ({ ...atExchange(record), id: 'character-1' }) });
-    harness.interactWithObject('hub-exchange');
-    assert.deepEqual(harness.sink.last('market.state')?.orders.map(({ id, slot }) => [id, slot]), [['old', 0]]);
-    assert.deepEqual(saved.map(({ id, slot }) => [id, slot]), [['old', 0]]);
-  });
-
   test('refuses quest items and players cannot cancel orders they do not own', () => {
     const harness = createHarness({ prepare: (record) => ({ ...atExchange(record), inventory: addItem(atExchange(record).inventory, CONTENT.items, 'vault-keycard', 1).inventory }) });
     harness.interactWithObject('hub-exchange');

@@ -303,7 +303,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
         this.storage.close(player);
         break;
       case 'market.place':
-        this.market.place(player, { side: message.side, itemId: message.itemId, price: message.price, quantity: message.quantity, slot: message.slot });
+        this.market.place(player, { side: message.side, itemId: message.itemId, price: message.price, quantity: message.quantity });
         this.store.save(player.persistableRecord());
         break;
       case 'market.cancel':

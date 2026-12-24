@@ -349,6 +349,12 @@ body {
   }
 }
 
+@media (max-width: 760px), (max-height: 520px) {
+  .market-window {
+    height: 100%;
+  }
+}
+
 @media (max-width: 760px) and (min-height: 521px) {
   .game-screen:has(.shop-window:not([hidden]), .storage-window:not([hidden]), .market-window:not([hidden]), .quest-info-window:not([hidden])) .hud-side:not(.collapsed) {
     height: auto;
@@ -1145,7 +1151,7 @@ body {
   }
 
   .chat-input,
-  .market-results > button {
+  .finder-row {
     min-height: var(--hud-control);
   }
 

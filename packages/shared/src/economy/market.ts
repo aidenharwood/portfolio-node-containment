@@ -9,14 +9,13 @@ export type MarketSide = 'buy' | 'sell';
 export type MarketOrderId = string;
 
 export type MarketAccess = 'trade' | 'collect';
-export const MARKET_ORDER_LIMIT = 8;
+export const MARKET_ORDER_LIMIT = 10;
 export const MAX_MARKET_PRICE = 1_000_000_000;
 export const MAX_MARKET_QUANTITY = 1_000_000;
 
 export interface MarketOrder {
   readonly id: MarketOrderId;
   readonly ownerId: CharacterId;
-  readonly slot: number;
   readonly side: MarketSide;
   readonly itemId: ItemId;
   readonly price: number;
@@ -34,7 +33,6 @@ export interface MarketOrderRequest {
   readonly itemId: ItemId;
   readonly price: number;
   readonly quantity: number;
-  readonly slot?: number;
 }
 
 export interface MarketFill {
@@ -76,21 +74,6 @@ export function withCurrentItem(order: MarketOrder, renamedItems: ReadonlyMap<It
   return itemId ? { ...order, itemId } : order;
 }
 
-const SLOTS: readonly number[] = Array.from({ length: MARKET_ORDER_LIMIT }, (_, slot) => slot);
-
-export function openSlot(taken: readonly { readonly slot?: number }[], wanted?: number): number | undefined {
-  const free = SLOTS.filter((slot) => taken.every((order) => order.slot !== slot));
-  return wanted !== undefined && free.includes(wanted) ? wanted : free[0];
-}
-
-export function withSlots(saved: readonly (Omit<MarketOrder, 'slot'> & { readonly slot?: number })[]): MarketOrder[] {
-  const placed: MarketOrder[] = saved.filter((order): order is MarketOrder => order.slot !== undefined);
-  for (const order of saved.filter(({ slot }) => slot === undefined).sort((left, right) => left.sequence - right.sequence)) {
-    placed.push({ ...order, slot: openSlot(placed.filter(({ ownerId }) => ownerId === order.ownerId)) ?? 0 });
-  }
-  return placed;
-}
-
 export const remainingQuantity = (order: MarketOrder): number => order.quantity - order.filled;
 
 export const isSettled = (order: MarketOrder): boolean => !order.open && order.uncollectedItems === 0 && order.uncollectedScrip === 0;
@@ -108,13 +91,12 @@ export function placeOrder(
   if (!item || !isTradable(item)) return failure('That cannot be traded on the market.');
   if (!Number.isInteger(request.price) || request.price < 1 || request.price > MAX_MARKET_PRICE) return failure('Set a price of at least 1 scrip.');
   if (!Number.isInteger(request.quantity) || request.quantity < 1 || request.quantity > MAX_MARKET_QUANTITY) return failure('Invalid quantity.');
-  const slot = openSlot(ownOrders, request.slot);
-  if (slot === undefined || ownOrders.length >= MARKET_ORDER_LIMIT) return failure(`All ${MARKET_ORDER_LIMIT} of your slots are in use. Collect or abort an offer first.`);
+  if (ownOrders.length >= MARKET_ORDER_LIMIT) return failure(`You have ${MARKET_ORDER_LIMIT} orders out, the most you can. Collect or cancel one first.`);
 
   const escrowItemId = request.side === 'buy' ? CURRENCY_ITEM_ID : request.itemId;
   const escrow = escrowFor(request);
   if (countItem(inventory, escrowItemId) < escrow) {
-    return failure(request.side === 'buy' ? `You need ${escrow.toLocaleString()} scrip for that offer.` : `You are not carrying ${request.quantity} × ${item.name}.`);
+    return failure(request.side === 'buy' ? `You need ${escrow.toLocaleString()} scrip for that order.` : `You are not carrying ${request.quantity} × ${item.name}.`);
   }
   const removed = removeItem(inventory, escrowItemId, escrow);
   if (!removed.ok) return removed;
@@ -124,7 +106,6 @@ export function placeOrder(
     order: {
       id: identity.id,
       ownerId: identity.ownerId,
-      slot,
       side: request.side,
       itemId: request.itemId,
       price: request.price,
@@ -187,7 +168,7 @@ export function matchOrder(book: readonly MarketOrder[], incoming: MarketOrder):
 }
 
 export function cancelOrder(order: MarketOrder): Result<MarketOrder> {
-  if (!order.open) return failure('That offer has already finished.');
+  if (!order.open) return failure('That order has already finished.');
   const remaining = remainingQuantity(order);
   return success(order.side === 'buy'
     ? { ...order, open: false, uncollectedScrip: order.uncollectedScrip + remaining * order.price }
@@ -195,7 +176,7 @@ export function cancelOrder(order: MarketOrder): Result<MarketOrder> {
 }
 
 export function collectOrder(inventory: InventoryState, catalog: ItemCatalog, order: MarketOrder): Result<MarketCollection> {
-  if (order.uncollectedItems === 0 && order.uncollectedScrip === 0) return failure('There is nothing to collect from that offer.');
+  if (order.uncollectedItems === 0 && order.uncollectedScrip === 0) return failure('There is nothing to collect from that order.');
   const withItems = addItem(inventory, catalog, order.itemId, order.uncollectedItems);
   const withScrip = addItem(withItems.inventory, catalog, CURRENCY_ITEM_ID, order.uncollectedScrip);
   if (withItems.added === 0 && withScrip.added === 0) return failure('You have no room to collect that.');
