@@ -9,6 +9,7 @@ import {
   MAX_MARKET_QUANTITY,
   openSlot,
   tradableItems,
+  type GuidePrice,
   type ItemDefinition,
   type MarketAccess,
   type MarketOrder,
@@ -68,6 +69,7 @@ export class MarketWindow implements InventoryMode {
   private view: View = SLOTS_VIEW;
   private orders: readonly MarketOrder[] = [];
   private quotes = new Map<string, MarketQuote>();
+  private guides = new Map<string, GuidePrice>();
   private search = '';
   private message = '';
   private packSeen = '';
@@ -78,7 +80,10 @@ export class MarketWindow implements InventoryMode {
     this.world = world;
     this.modes = modes;
     this.unsubscribers = [
-      connection.on('market.opened', ({ access }) => this.show(access)),
+      connection.on('market.opened', ({ access, guides }) => {
+        this.guides = new Map(guides.map((guide) => [guide.itemId, guide]));
+        this.show(access);
+      }),
       connection.on('market.closed', () => this.hide()),
       connection.on('market.state', ({ orders, quotes }) => {
         this.orders = orders;
@@ -165,7 +170,7 @@ export class MarketWindow implements InventoryMode {
 
   private choose(draft: Draft, item: ItemDefinition): void {
     draft.item = item;
-    draft.price = String(defaultMarketPrice(item));
+    draft.price = String(this.guideOf(item));
     draft.quantity = draft.side === 'sell' && this.world.self ? String(Math.min(MAX_MARKET_QUANTITY, Math.max(1, countItem(this.world.self.inventory, item.id)))) : '1';
     hideItemTooltip();
     this.render();
@@ -323,6 +328,18 @@ export class MarketWindow implements InventoryMode {
     );
   }
 
+  private guideOf(item: ItemDefinition): number {
+    return this.guides.get(item.id)?.price ?? defaultMarketPrice(item);
+  }
+
+  private renderGuide(item: ItemDefinition): HTMLElement {
+    const change = this.guides.get(item.id)?.change ?? 0;
+    const words = `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change).toLocaleString()} since yesterday`;
+    return h('span', {}, 'Guide price ', price(this.guideOf(item)),
+      change !== 0 && h('span', { className: `market-change-${change > 0 ? 'up' : 'down'}`, title: words, ariaLabel: words, role: 'img' }, ` ${change > 0 ? '▲' : '▼'} ${Math.abs(change).toLocaleString()}`),
+    );
+  }
+
   private renderItem(item: ItemDefinition | undefined, count: number, ...facts: (HTMLElement | false)[]): HTMLElement {
     return h('div', { className: 'market-item' },
       this.itemIcon(item, count),
@@ -346,6 +363,7 @@ export class MarketWindow implements InventoryMode {
       this.renderItem(item, order.quantity,
         h('span', {}, price(order.price), ' each'),
         h('span', {}, price(order.price * order.quantity), ' in total'),
+        item !== undefined && this.renderGuide(item),
       ),
       h('div', { className: 'market-bar' },
         this.progress(order),
@@ -416,7 +434,7 @@ export class MarketWindow implements InventoryMode {
   private renderTerms(draft: Draft, item: ItemDefinition, self: SelfState): HTMLElement {
     const { side } = draft;
     const quote = this.quotes.get(item.id);
-    const guide = defaultMarketPrice(item);
+    const guide = this.guideOf(item);
     const best = side === 'buy' ? quote?.lowestSell : quote?.highestBuy;
     const { each, quantity, most, problem } = this.termsOf(draft, item, self);
     const set = (key: 'price' | 'quantity', value: number) => () => {
@@ -439,7 +457,7 @@ export class MarketWindow implements InventoryMode {
       );
     return h('div', { className: 'market-body market-terms' },
       this.renderItem(item, 1,
-        h('span', {}, 'Guide price ', price(guide)),
+        this.renderGuide(item),
         best != null && h('span', {}, side === 'buy' ? 'Cheapest on sale ' : 'Best offer ', price(best)),
         h('button', { className: 'market-change', type: 'button', onclick: () => this.startOffer(side, draft.slot) }, 'Change item'),
       ),

@@ -67,6 +67,7 @@ export interface HarnessOptions {
   readonly combatRandom?: () => number;
   readonly gatheringRandom?: () => number;
   readonly market?: MarketStore;
+  readonly now?: () => number;
 }
 
 const harnessWorlds = new WeakMap<Player, Gameplay>();
@@ -84,6 +85,7 @@ export function createHarness(options: HarnessOptions = {}): Harness {
     combatRandom: options.combatRandom ?? (() => 0.01),
     gatheringRandom: options.gatheringRandom ?? (() => 0.01),
     ...(options.market ? { market: options.market } : {}),
+    ...(options.now ? { now: options.now } : {}),
   });
   const created = createCharacterRecord(
     { ...createDefaultDraft(), name: 'Test Operative' },

@@ -100,7 +100,7 @@ Return to Block 12 and run the same scan again. The tenant count changes. Nia un
 
 Four cargo launches circle Floodline between the channel markers. The far bank and moving vessels are scenery. The riverbus at the south pier crosses to Outfall Quay.
 
-New Meridian is the only world. Operatives who last stood on the old coast wake on the Rinse Row pier with their skills, equipment and finished cases. Anything the city no longer knows is kept on their record. Old `?world=` links all open the city. Its operatives and orders are stored in the `breakwater_characters` and `breakwater_orders` tables. The `characters`, `market_orders` and `kitefall` tables hold saves from two retired worlds; nothing reads them, and no migration drops them.
+New Meridian is the only world. Operatives who last stood on the old coast wake on the Rinse Row pier with their skills, equipment and finished cases. Anything the city no longer knows is kept on their record. Old `?world=` links all open the city. Its operatives and orders are stored in the `breakwater_characters` and `breakwater_orders` tables, and guide prices in `guide_prices`. The `characters`, `market_orders` and `kitefall` tables hold saves from two retired worlds; nothing reads them, and no migration drops them.
 
 ## Playable now · Above the street
 

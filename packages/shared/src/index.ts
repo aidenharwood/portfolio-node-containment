@@ -25,6 +25,7 @@ export * from './crafting/skillGuide.ts';
 export * from './crafting/recipes.ts';
 export * from './crafting/tiers.ts';
 
+export * from './economy/guidePrice.ts';
 export * from './economy/market.ts';
 export * from './economy/shop.ts';
 

@@ -2,17 +2,26 @@ import { randomUUID } from 'node:crypto';
 import {
   cancelOrder,
   collectOrder,
+  defaultMarketPrice,
+  guidePriceOn,
   isSettled,
+  marketDay,
   marketQuotes,
   matchOrder,
   mergeStacks,
   placeOrder,
+  settleGuide,
+  tradeOnGuide,
   withCurrentItem,
   withSlots,
   type CharacterId,
   type GameContent,
+  type GuidePrice,
+  type GuideRecord,
+  type ItemId,
   type MarketAccess,
   type MarketFill,
+  type MarketMatch,
   type MarketOrder,
   type MarketOrderId,
   type MarketOrderRequest,
@@ -24,15 +33,20 @@ export interface MarketStore {
   load(): MarketOrder[];
   save(order: MarketOrder): void;
   remove(orderId: MarketOrderId): void;
+  loadGuides(): GuideRecord[];
+  saveGuide(guide: GuideRecord): void;
+  sharesAccount(left: CharacterId, right: CharacterId): boolean;
 }
 
-export const createMemoryMarketStore = (): MarketStore => ({ load: () => [], save: () => {}, remove: () => {} });
+export const createMemoryMarketStore = (): MarketStore => ({ load: () => [], save: () => {}, remove: () => {}, loadGuides: () => [], saveGuide: () => {}, sharesAccount: () => false });
 
 export class MarketController {
   private readonly content: GameContent;
   private readonly host: EffectHost;
   private readonly store: MarketStore;
   private readonly onlinePlayer: (characterId: CharacterId) => Player | undefined;
+  private readonly now: () => number;
+  private readonly guides = new Map<ItemId, GuideRecord>();
   private readonly orders = new Map<MarketOrderId, MarketOrder>();
   private readonly browsing = new Map<Player, MarketAccess>();
   private nextSequence: number;
@@ -42,11 +56,17 @@ export class MarketController {
     host: EffectHost,
     store: MarketStore,
     onlinePlayer: (characterId: CharacterId) => Player | undefined,
+    now: () => number,
   ) {
     this.content = content;
     this.host = host;
     this.store = store;
     this.onlinePlayer = onlinePlayer;
+    this.now = now;
+    for (const guide of store.loadGuides()) {
+      const itemId = content.renamedItems?.get(guide.itemId) ?? guide.itemId;
+      if (content.items.has(itemId)) this.guides.set(itemId, { ...guide, itemId });
+    }
     const saved = store.load();
     for (const slotted of withSlots(saved)) {
       const order = withCurrentItem(slotted, content.renamedItems);
@@ -58,7 +78,7 @@ export class MarketController {
 
   open(player: Player, access: MarketAccess): void {
     this.browsing.set(player, access);
-    player.send({ type: 'market.opened', access });
+    player.send({ type: 'market.opened', access, guides: this.guidePrices() });
     this.sendState(player);
   }
 
@@ -101,6 +121,7 @@ export class MarketController {
 
     const match = matchOrder([...this.orders.values()], placed.value.order);
     for (const order of match.changed) this.put(order);
+    this.followTrades(match);
     const item = this.content.items.get(request.itemId)?.name ?? request.itemId;
     const filledNow = match.fills.reduce((total, fill) => total + fill.quantity, 0);
     player.send({
@@ -135,6 +156,35 @@ export class MarketController {
     }
     for (const order of collectable) this.collectInto(player, order);
     this.sendState(player);
+  }
+
+  private guidePrices(): GuidePrice[] {
+    const today = marketDay(this.now());
+    const prices: GuidePrice[] = [];
+    for (const guide of this.guides.values()) {
+      const settled = settleGuide(guide, today);
+      if (settled !== guide) this.keepGuide(settled);
+      const shown = guidePriceOn(settled, today);
+      const item = this.content.items.get(guide.itemId);
+      if (item && (shown.price !== defaultMarketPrice(item) || shown.change !== 0)) prices.push(shown);
+    }
+    return prices;
+  }
+
+  private followTrades({ fills, changed }: MarketMatch): void {
+    const owners = new Map(changed.map(({ id, ownerId }) => [id, ownerId]));
+    for (const { itemId, price, quantity, buyOrderId, sellOrderId } of fills) {
+      const item = this.content.items.get(itemId);
+      const buyer = owners.get(buyOrderId);
+      const seller = owners.get(sellOrderId);
+      if (!item || !buyer || !seller || this.store.sharesAccount(buyer, seller)) continue;
+      this.keepGuide(tradeOnGuide(this.guides.get(itemId), item, [price, quantity], marketDay(this.now())));
+    }
+  }
+
+  private keepGuide(guide: GuideRecord): void {
+    this.guides.set(guide.itemId, guide);
+    this.store.saveGuide(guide);
   }
 
   private withoutUnknownItems(player: Player, order: MarketOrder): MarketOrder {

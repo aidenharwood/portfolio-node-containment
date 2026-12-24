@@ -52,6 +52,7 @@ const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX breakwater_by_owner ON breakwater_orders(owner_id);
   `,
+  `CREATE TABLE guide_prices (item_id TEXT PRIMARY KEY, record TEXT NOT NULL);`,
 ];
 
 export type Database = DatabaseSync;

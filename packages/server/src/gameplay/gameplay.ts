@@ -136,7 +136,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.gathering = new GatheringController(content, this.world, this.effects, this, options.gatheringRandom ?? options.random ?? Math.random);
     this.crafting = new CraftingController(content, this.effects, this);
     this.storage = new StorageController(content, this);
-    this.market = new MarketController(content, this, options.market ?? createMemoryMarketStore(), (characterId) => this.online.get(characterId));
+    this.market = new MarketController(content, this, options.market ?? createMemoryMarketStore(), (characterId) => this.online.get(characterId), this.now);
     this.trams = new TramController(content, this.world, this);
     this.combat = new CombatController(content, this.world, this.effects, this, options.combatRandom ?? options.random ?? Math.random);
     this.autosaveEveryTicks = Math.max(1, Math.round(options.autosaveIntervalMs / options.tickMs));

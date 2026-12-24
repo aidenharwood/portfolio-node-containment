@@ -3311,6 +3311,14 @@ button.market-slot:focus-visible {
   cursor: pointer;
 }
 
+.market-change-up {
+  color: var(--color-success);
+}
+
+.market-change-down {
+  color: var(--color-danger);
+}
+
 .market-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
