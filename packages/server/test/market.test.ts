@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { addItem, countItem, createDefaultDraft, CURRENCY_ITEM_ID, defaultMarketPrice, type CharacterRecord, type MarketOrder } from '@containment/shared';
+import { addItem, countItem, createDefaultDraft, CURRENCY_ITEM_ID, defaultMarketPrice, masteryMantleId, type CharacterRecord, type MarketOrder } from '@containment/shared';
 import { AccountRepository } from '../src/auth/accountRepository.ts';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { CharacterRepository } from '../src/characters/characterRepository.ts';
@@ -66,6 +66,20 @@ describe('market', () => {
 
     harness.send({ type: 'world.walk', target: levelPoint('fx-hub', localInRoom('fx-hub', 'hall')) });
     assert.equal(harness.sink.last('market.closed')?.type, 'market.closed');
+  });
+
+  test('refuses mastery mantles, and an order placed for one before that can still be cancelled for its scrip', () => {
+    const mantle = masteryMantleId('salvage');
+    const old: MarketOrder = { id: 'old', ownerId: 'character-1', side: 'buy', itemId: mantle, price: 7, quantity: 2, filled: 0, open: true, sequence: 1, uncollectedItems: 0, uncollectedScrip: 0 };
+    const harness = createHarness({ market: { ...createMemoryMarketStore(), load: () => [old] }, prepare: (record) => ({ ...atExchange(record), inventory: addItem(atExchange(record).inventory, CONTENT.items, mantle, 1).inventory }) });
+    harness.interactWithObject('hub-exchange');
+    harness.send({ type: 'market.place', side: 'sell', itemId: mantle, price: 5, quantity: 1 });
+    assert.equal(countItem(harness.player.record.inventory, mantle), 1);
+    assert.equal(harness.sink.last('market.state')?.orders.length, 1);
+    const before = countItem(harness.player.record.inventory, CURRENCY_ITEM_ID);
+    harness.send({ type: 'market.cancel', orderId: 'old' });
+    assert.equal(countItem(harness.player.record.inventory, CURRENCY_ITEM_ID), before + 14);
+    assert.deepEqual(harness.sink.last('market.state')?.orders, []);
   });
 
   test('refuses quest items and players cannot cancel orders they do not own', () => {

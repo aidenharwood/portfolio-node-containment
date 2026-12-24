@@ -63,7 +63,7 @@ export interface MarketCollection {
   readonly scrip: number;
 }
 
-export const isTradable = (item: ItemDefinition): boolean => item.category !== 'quest' && item.category !== 'currency';
+export const isTradable = (item: ItemDefinition): boolean => item.category !== 'quest' && item.category !== 'currency' && item.mastery === undefined;
 
 export const defaultMarketPrice = (item: ItemDefinition): number => Math.max(1, item.value);
 

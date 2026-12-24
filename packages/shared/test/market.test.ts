@@ -28,10 +28,13 @@ function order(ownerId: string, request: MarketOrderRequest): MarketOrder {
 }
 
 describe('market orders', () => {
-  test('only non-quest, non-currency items trade, and every item has a default price of at least 1', () => {
+  test('only non-quest, non-currency, unearned items trade, and every item has a default price of at least 1', () => {
     assert.equal(isTradable(items.get('scrap-alloy')!), true);
     assert.equal(isTradable(items.get(CURRENCY_ITEM_ID)!), false);
     assert.equal(isTradable(items.get('vault-keycard')!), false);
+    const mantles = [...items.values()].filter(({ mastery }) => mastery);
+    assert.ok(mantles.length > 0);
+    for (const mantle of mantles) assert.equal(isTradable(mantle), false, mantle.id);
     for (const item of items.values()) assert.ok(defaultMarketPrice(item) >= 1);
   });
 
