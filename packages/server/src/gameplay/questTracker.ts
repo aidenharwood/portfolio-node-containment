@@ -39,12 +39,15 @@ export class QuestTracker {
     this.commit(player, definition, startQuest(definition, questProbeFor(player, this.content)), true);
   }
 
-  resumeFollowUps(player: Player): void {
+  realign(player: Player): void {
     for (const progress of Object.values(player.record.quests)) {
       const definition = this.content.quests.get(progress.questId);
       const realigned = definition ? realignedProgress(definition, progress) : progress;
       if (realigned !== progress) player.update({ quests: { ...player.record.quests, [progress.questId]: realigned } });
     }
+  }
+
+  resumeFollowUps(player: Player): void {
     for (const progress of Object.values(player.record.quests)) {
       const definition = this.content.quests.get(progress.questId);
       if (progress.status === 'active' && definition && progress.stepIndex >= definition.steps.length) this.completeRetiredSteps(player, definition);

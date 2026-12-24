@@ -160,6 +160,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     player.boostTick = this.tickNumber;
     player.boosts = restoreBoosts(player.record.boosts, (itemId) => this.content.items.get(itemId)?.consumable?.boost, this.tickNumber);
     this.online.set(record.id, player);
+    this.quests.realign(player);
     this.world.spawn(player);
     this.quests.handle(player, { type: 'loadoutChanged' });
     this.quests.resumeFollowUps(player);
