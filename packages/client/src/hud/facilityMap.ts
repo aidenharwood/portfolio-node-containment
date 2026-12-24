@@ -26,8 +26,6 @@ export function facilityTile(level: ResolvedLevel, point: TilePoint, kind: TileK
   return MAP_TILES[kind];
 }
 
-// A vendor can also offer a case. Give new cases the first icon at their
-// location on the overview, and keep the shop icon once the case is taken.
 export function facilityPoints(level: ResolvedLevel, log: QuestLog, points: readonly PointOfInterest[]): PointOfInterest[] {
   const offers: PointOfInterest[] = [];
   for (const { npcId, position } of level.npcs) {

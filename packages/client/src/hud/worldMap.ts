@@ -14,7 +14,6 @@ import {
   linesThrough,
   objectiveDistricts,
   objectFootprintTiles,
-  POINT_OF_INTEREST_KINDS,
   pointsOfInterest,
   stationAt,
   storeyIndexOf,
@@ -28,6 +27,7 @@ import {
   type LevelId,
   type PointOfInterest,
   type PointOfInterestKind,
+  type ResolvedArea,
   type ResolvedLevel,
   type TilePoint,
   type TramStation,
@@ -38,7 +38,8 @@ import type { GuidanceTracking } from '../state/guidanceTracking.ts';
 import type { WorldState } from '../state/worldState.ts';
 import { h, replaceChildren } from '../ui/dom.ts';
 import { isCoarsePointer, isCompactLayout, primaryGesture } from '../ui/viewport.ts';
-import { drawPoiIcon, poiLegend } from './poiIcons.ts';
+import { isShown, kindsOn, mapMarkers, namedAtAGlance } from './mapMarkers.ts';
+import { drawPoiIcon, poiSwitches } from './poiIcons.ts';
 
 const MAP_PADDING = 14;
 const MOUSE_HIT_RADIUS = 14;
@@ -53,6 +54,8 @@ const STATION_LABEL_RISE = 24;
 const ICON_SIZE = 18;
 const RESOURCE_ICON_SIZE = 13;
 const ICON_LABEL_SCALE = 10;
+const CLOSE_UP_ZOOM = 1.5;
+const OVERVIEW_KINDS: ReadonlySet<PointOfInterestKind> = new Set(['tram', 'quest', 'market']);
 const STREET_BELOW = 0.32;
 
 type MapMode = 'map' | 'transit';
@@ -93,6 +96,7 @@ export class WorldMap {
   readonly facilityRoute = new FacilityRoute();
   readonly element = h('section', { className: 'world-map', hidden: true, role: 'dialog', ariaLabel: 'World map' });
   private readonly canvas = h('canvas', { className: 'world-map-canvas' });
+  private readonly markerChoices = new Map<PointOfInterestKind, boolean>();
   private legendOpen = !isCompactLayout() && window.innerHeight >= 800;
   private readonly connection: GameConnection;
   private readonly world: WorldState;
@@ -281,28 +285,30 @@ export class WorldMap {
     const cached = this.levelPoints.get(level.id);
     if (cached) return cached;
     const points = pointsOfInterest(level, GAME_CONTENT)
-      .map((point) => (point.kind === 'tram' ? { ...point, name: stationAt(GAME_CONTENT.tram, level.id, point.position)?.name ?? point.name } : point))
-      .sort((a, b) => Number(b.kind === 'gathering') - Number(a.kind === 'gathering'));
+      .map((point) => (point.kind === 'tram' ? { ...point, name: stationAt(GAME_CONTENT.tram, level.id, point.position)?.name ?? point.name } : point));
     this.levelPoints.set(level.id, points);
     return points;
   }
 
+  private openPointsOn(level: ResolvedLevel): readonly PointOfInterest[] {
+    const points = this.pointsOn(level);
+    return this.world.self ? facilityPoints(level, this.world.self.quests, points) : points;
+  }
+
   private legend(level: ResolvedLevel): HTMLElement | null {
-    const kinds = this.legendKinds(level);
+    const kinds = kindsOn(this.pointsOn(this.planeOf(level)));
     if (kinds.length === 0) return null;
     const legend = h('details', { className: 'map-legend-toggle', open: this.legendOpen },
-      h('summary', {}, 'Legend'),
-      poiLegend(kinds),
+      h('summary', {}, 'Show on map'),
+      poiSwitches(kinds, (kind) => isShown(kind, this.planeOf(level), this.markerChoices), (kind) => {
+        this.markerChoices.set(kind, !isShown(kind, this.planeOf(level), this.markerChoices));
+        this.queuePaint();
+      }),
     );
     legend.addEventListener('toggle', () => {
       this.legendOpen = legend.open;
     });
     return legend;
-  }
-
-  private legendKinds(level: ResolvedLevel): PointOfInterestKind[] {
-    const present = new Set(this.pointsOn(level).map((point) => point.kind));
-    return POINT_OF_INTEREST_KINDS.filter((kind) => present.has(kind));
   }
 
   private levelOptions(shown: ResolvedLevel, objectives: ReadonlySet<DistrictId>): HTMLElement[] {
@@ -586,15 +592,16 @@ export class WorldMap {
     this.paintGrid(context, frame);
     const transit = this.mode === 'transit';
     this.paintPointsOfInterest(context, plane, frame, transit);
+    const goals = this.world.self && !transit ? guidanceGoals(this.questTracking.target, this.world.self.quests, guidanceScene(this.world, plane)).goals : [];
     if (this.world.self && !transit) {
-      const scene = guidanceScene(this.world, plane);
-      const { goals } = guidanceGoals(this.questTracking.target, this.world.self.quests, scene);
       const local = this.streetId === level.id;
       paintFacilityRoute(context, frame, goals, local ? this.facilityRoute.current(this.world.zone, this.world.selfEntity?.to) : null);
     }
-    if (level.id !== FLOODLINE) this.paintAreaLabels(context, plane, frame);
+    const wanted = this.isCloseUp(level, frame) ? undefined : namedAtAGlance(plane, this.openPointsOn(plane), goals.map(({ point }) => point));
+    if (level.id !== FLOODLINE) this.paintAreaLabels(context, plane, frame, wanted);
     this.stationHits = transit ? this.paintNetwork(context, level, this.boardingStation(), frame) : [];
-    if (level.id === FLOODLINE && !transit) this.paintAreaLabels(context, plane, frame);
+    if (level.id === FLOODLINE && !transit) this.paintAreaLabels(context, plane, frame, wanted);
+    paintFacilityRoute(context, frame, goals, null);
     this.paintSelf(context, level, frame);
   }
 
@@ -640,11 +647,15 @@ export class WorldMap {
     return image;
   }
 
-  private paintAreaLabels(context: CanvasRenderingContext2D, level: ResolvedLevel, frame: MapFrame): void {
+  private isCloseUp(level: ResolvedLevel, frame: MapFrame): boolean {
+    return frame.scale >= Math.max(READABLE_SCALE, this.fitScale(level)) * CLOSE_UP_ZOOM;
+  }
+
+  private paintAreaLabels(context: CanvasRenderingContext2D, level: ResolvedLevel, frame: MapFrame, wanted?: (area: ResolvedArea) => boolean): void {
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.font = `700 ${frame.scale < FINE_PRINT_SCALE ? 10 : 12}px "Rajdhani", sans-serif`;
-    this.sectorLabels = mapLabels(level, frame, (text) => context.measureText(text).width);
+    this.sectorLabels = mapLabels(level, frame, (text) => context.measureText(text).width, wanted);
     for (const { lines, x, y, width, height, safe } of this.sectorLabels) {
       context.fillStyle = 'rgba(5, 9, 23, 0.92)';
       context.fillRect(x - width / 2, y - height / 2, width, height);
@@ -658,8 +669,7 @@ export class WorldMap {
 
   private paintPointsOfInterest(context: CanvasRenderingContext2D, level: ResolvedLevel, frame: MapFrame, transit: boolean): void {
     const labelled = frame.scale >= ICON_LABEL_SCALE;
-    const showResources = frame.scale >= READABLE_SCALE;
-    const overview = !showResources;
+    const overview = frame.scale < READABLE_SCALE;
     const icons: TilePoint[] = [];
     const alpha = transit ? 0.55 : 1;
     const widthLimit = this.canvas.clientWidth + ICON_SIZE;
@@ -668,19 +678,15 @@ export class WorldMap {
     context.font = '600 13px "Rajdhani", sans-serif';
     context.textAlign = 'left';
     context.textBaseline = 'middle';
-    const points = this.pointsOn(level);
-    const visible = this.world.self ? facilityPoints(level, this.world.self.quests, points) : points;
-    for (const point of visible) {
+    for (const point of mapMarkers(this.openPointsOn(level), level, this.markerChoices, labelled)) {
       if (transit && point.kind === 'tram') continue;
-      if (point.kind === 'gathering' && !showResources) continue;
-      if (overview && level.id === FLOODLINE && !['tram','passage','quest'].includes(point.kind)) continue;
-      if (overview && (point.kind === 'storage' || point.kind === 'crafting')) continue;
+      if (overview && !OVERVIEW_KINDS.has(point.kind) && !this.markerChoices.get(point.kind)) continue;
       const x = frame.offsetX + (point.position.x + 0.5) * frame.scale;
       const y = frame.offsetY + (point.position.y + 0.5) * frame.scale;
       if (x < -ICON_SIZE && !labelled || x > widthLimit || y < -ICON_SIZE || y > heightLimit) continue;
       const size = overview ? 14 : point.kind === 'gathering' ? RESOURCE_ICON_SIZE : ICON_SIZE;
-      if (overview) {
-        if (icons.some(icon => Math.hypot(icon.x - x, icon.y - y) < size + 1)) continue;
+      if (!labelled) {
+        if (icons.some((icon) => Math.hypot(icon.x - x, icon.y - y) < size)) continue;
         icons.push({ x, y });
       }
       drawPoiIcon(context, point.kind, x, y, size, alpha);

@@ -11,6 +11,7 @@ const TINTS: Readonly<Record<PointOfInterestKind, string>> = {
   crafting: MAP_AMBER,
   medical: '#ff5e5e',
   quest: MAP_AMBER,
+  vending: '#c9b88a',
   gathering: '#5bffba',
 };
 
@@ -97,6 +98,11 @@ const GLYPHS: Readonly<Record<PointOfInterestKind, Glyph>> = {
     context.beginPath();
     context.arc(0, 0.45, 0.14, 0, Math.PI * 2);
     context.fill();
+  },
+  vending: (context) => {
+    context.fillRect(-0.42, -0.6, 0.84, 1.2);
+    context.clearRect(-0.26, -0.44, 0.52, 0.5);
+    context.clearRect(-0.26, 0.24, 0.52, 0.14);
   },
   gathering: (context) => {
     context.beginPath();
@@ -190,14 +196,19 @@ function glyphImage(kind: PointOfInterestKind, pixels: number): HTMLCanvasElemen
   return glyph;
 }
 
-export function poiLegend(kinds: readonly PointOfInterestKind[]): HTMLElement {
-  return h('ul', { className: 'map-legend', ariaLabel: 'Map legend' },
+export function poiSwitches(kinds: readonly PointOfInterestKind[], isOn: (kind: PointOfInterestKind) => boolean, flip: (kind: PointOfInterestKind) => void): HTMLElement {
+  return h('ul', { className: 'map-legend', ariaLabel: 'Markers on the map' },
     ...kinds.map((kind) => {
       const swatch = h('canvas', { className: 'map-legend-icon', width: 32, height: 32 });
       const context = swatch.getContext('2d') as CanvasRenderingContext2D;
       context.scale(2, 2);
       drawPoiIcon(context, kind, 8, 8, 15);
-      return h('li', {}, swatch, h('span', {}, POINT_OF_INTEREST_LABELS[kind]));
+      const button = h('button', { className: 'map-legend-switch', type: 'button', ariaPressed: String(isOn(kind)) }, swatch, h('span', {}, POINT_OF_INTEREST_LABELS[kind]));
+      button.addEventListener('click', () => {
+        flip(kind);
+        button.ariaPressed = String(isOn(kind));
+      });
+      return h('li', {}, button);
     }),
   );
 }

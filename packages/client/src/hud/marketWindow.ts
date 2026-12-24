@@ -18,6 +18,7 @@ import {
 } from '@containment/shared';
 import type { GameConnection } from '../net/gameConnection.ts';
 import { itemIconUrl } from '../render/items/itemSprites.ts';
+import { offerOutlook, openingPrice } from '../state/marketOffer.ts';
 import type { WorldState } from '../state/worldState.ts';
 import { h, replaceChildren } from '../ui/dom.ts';
 import { attachItemTooltip } from '../ui/itemTooltip.ts';
@@ -25,7 +26,8 @@ import { preserveScroll } from './quantityActions.ts';
 
 type MarketTab = 'orders' | MarketSide;
 
-const TAB_LABELS: Record<MarketTab, string> = { orders: 'My orders', buy: 'Buy', sell: 'Sell' };
+const TAB_LABELS: Record<MarketTab, string> = { buy: 'Buy', sell: 'Sell', orders: 'My orders' };
+const isWaiting = (order: MarketOrder): boolean => order.uncollectedItems > 0 || order.uncollectedScrip > 0;
 const SCROLLING = ['.market-list'] as const;
 const TRADABLE = tradableItems(GAME_CONTENT.items).sort((left, right) => left.name.localeCompare(right.name));
 
@@ -37,11 +39,11 @@ function guardTyping(input: HTMLInputElement): HTMLInputElement {
 }
 
 export class MarketWindow {
-  readonly element = h('section', { className: 'market-window panel', hidden: true, role: 'dialog', ariaLabel: 'Site exchange' });
+  readonly element = h('section', { className: 'market-window panel', hidden: true, role: 'dialog', ariaLabel: 'The Exchange' });
   private readonly connection: GameConnection;
   private readonly world: WorldState;
   private open = false;
-  private tab: MarketTab = 'orders';
+  private tab: MarketTab = 'buy';
   private access: MarketAccess = 'trade';
   private orders: readonly MarketOrder[] = [];
   private quotes = new Map<string, MarketQuote>();
@@ -82,7 +84,9 @@ export class MarketWindow {
   private show(access: MarketAccess): void {
     this.open = true;
     this.access = access;
-    if (access === 'collect') this.tab = 'orders';
+    this.tab = access === 'collect' ? 'orders' : 'buy';
+    this.selected = null;
+    this.search = '';
     this.element.hidden = false;
     this.render();
   }
@@ -100,7 +104,7 @@ export class MarketWindow {
 
   private select(item: ItemDefinition): void {
     this.selected = item;
-    this.price = String(defaultMarketPrice(item));
+    this.price = String(openingPrice(this.tab === 'sell' ? 'sell' : 'buy', item, this.quotes.get(item.id)));
     this.quantity = '1';
     this.render();
   }
@@ -117,10 +121,10 @@ export class MarketWindow {
         this.element,
         h('header', { className: 'shop-header' },
           h('div', {},
-            h('h3', {}, this.access === 'collect' ? 'Exchange Mailbox' : 'Site Exchange'),
+            h('h3', {}, this.access === 'collect' ? 'Exchange Mailbox' : 'The Exchange'),
             h('p', { className: 'shop-greeting' }, this.access === 'collect'
               ? 'Collect what your orders have earned, or withdraw them. New orders are posted at the main exchange.'
-              : 'Buy orders fill from the cheapest seller, sell orders from the highest bidder. Your price is the limit.'),
+              : 'Buy from other people, and sell to them.'),
           ),
           h('button', { className: 'dialogue-close', type: 'button', ariaLabel: 'Close exchange', onclick: () => this.requestClose() }, '×'),
         ),
@@ -138,9 +142,9 @@ export class MarketWindow {
         this.tab === 'orders' ? this.renderOrders() : this.renderTrade(this.tab, self, scrip),
         h('footer', { className: 'shop-footer' },
           h('span', {}, 'Scrip ', h('strong', { className: 'scrip-amount' }, scrip.toLocaleString())),
-          this.tab === 'orders' && this.orders.some((order) => order.uncollectedItems > 0 || order.uncollectedScrip > 0)
+          this.orders.some(isWaiting)
             ? h('button', { className: 'button small', type: 'button', onclick: () => this.connection.send({ type: 'market.collect', orderId: null }) }, 'Collect all')
-            : h('span', { className: 'tab-hint' }, `${this.orders.length} of ${MARKET_ORDER_LIMIT} order slots used`),
+            : this.tab === 'orders' && h('span', { className: 'tab-hint' }, `${this.orders.length} of ${MARKET_ORDER_LIMIT} order slots used`),
         ),
       ),
     );
@@ -153,7 +157,7 @@ export class MarketWindow {
 
   private renderOrders(): HTMLElement {
     if (this.orders.length === 0) {
-      return h('div', { className: 'market-body' }, h('p', { className: 'tab-hint' }, 'You have no orders. Post one from the Buy or Sell tab.'));
+      return h('div', { className: 'market-body' }, h('p', { className: 'tab-hint' }, 'You have nothing for sale and no offers out.'));
     }
     return h('div', { className: 'market-body' },
       h('ul', { className: 'shop-stock market-list' }, ...this.orders.map((order) => this.renderOrder(order))),
@@ -195,11 +199,12 @@ export class MarketWindow {
 
   private renderCatalogue(): HTMLElement {
     const term = this.search.trim().toLowerCase();
-    const matches = TRADABLE.filter((item) => item.name.toLowerCase().includes(term));
+    const matches = TRADABLE.filter((item) => (term ? item.name.toLowerCase().includes(term) : this.quotes.get(item.id)?.lowestSell != null));
     const search = guardTyping(h('input', {
       className: 'field-input market-search',
       type: 'text',
-      placeholder: 'Search every tradable item',
+      placeholder: 'Search for anything',
+      ariaLabel: 'Search for anything',
       value: this.search,
       dataset: { focusKey: 'search' },
       oninput: (event: Event) => {
@@ -209,8 +214,9 @@ export class MarketWindow {
     }));
     return h('div', { className: 'market-catalogue' },
       search,
+      !term && matches.length > 0 && h('p', { className: 'eyebrow' }, 'On sale now'),
       matches.length === 0
-        ? h('p', { className: 'tab-hint' }, 'No tradable item matches that.')
+        ? h('p', { className: 'tab-hint' }, term ? 'Nothing that can be traded has that name.' : 'Nobody is selling anything right now. Search for an item to offer a price for it.')
         : h('ul', { className: 'shop-stock market-list' },
             ...matches.map((item) => {
               const quote = this.quotes.get(item.id);
@@ -231,7 +237,7 @@ export class MarketWindow {
                 h('span', { className: 'shop-name' }, item.name),
                 quote?.lowestSell != null
                   ? h('span', { className: 'shop-price', title: `${quote.sellVolume.toLocaleString()} for sale` }, quote.lowestSell.toLocaleString())
-                  : h('span', { className: 'tab-hint' }, 'none listed'),
+                  : h('span', { className: 'tab-hint' }, 'none on sale'),
               );
               attachItemTooltip(row, () => item);
               return row;
@@ -266,7 +272,7 @@ export class MarketWindow {
 
   private renderForm(side: MarketSide, self: SelfState, scrip: number): HTMLElement {
     const item = this.selected;
-    if (!item) return h('p', { className: 'tab-hint' }, side === 'buy' ? 'Pick an item to place a buy order.' : 'Pick something from your pack to sell.');
+    if (!item) return h('p', { className: 'tab-hint' }, side === 'buy' ? 'Pick something to buy.' : 'Pick something from your pack to sell.');
     const quote = this.quotes.get(item.id);
     const price = parseWhole(this.price);
     const quantity = parseWhole(this.quantity);
@@ -299,10 +305,12 @@ export class MarketWindow {
         },
       })),
     );
-    const hint = (label: string, value: number | null | undefined, volume: number | undefined) =>
-      value != null
-        ? h('button', { className: 'market-quote', type: 'button', onclick: () => usePrice(value) }, label, ' ', h('span', { className: 'shop-price' }, value.toLocaleString()), ` (${(volume ?? 0).toLocaleString()})`)
-        : h('span', { className: 'market-quote empty' }, `${label} —`);
+    const best = side === 'buy' ? quote?.lowestSell : quote?.highestBuy;
+    const usual = defaultMarketPrice(item);
+    const suggestion = (label: string, value: number) =>
+      h('button', { className: 'market-quote', type: 'button', onclick: () => usePrice(value) }, label, ' ', h('span', { className: 'shop-price' }, value.toLocaleString()));
+    const outlook = offerOutlook(side, price, quantity, quote);
+    const sum = Number.isFinite(total) && total > 0 ? ` for ${total.toLocaleString()} scrip` : '';
 
     return h('form', {
       className: 'market-form',
@@ -315,18 +323,16 @@ export class MarketWindow {
     },
       h('div', { className: 'market-form-item' },
         h('img', { className: 'shop-icon', src: itemIconUrl(item), alt: '' }),
-        h('div', {}, h('strong', {}, item.name), h('p', { className: 'tab-hint' }, side === 'sell' ? `You carry ${carried.toLocaleString()}` : `Default price ${defaultMarketPrice(item).toLocaleString()}`)),
+        h('div', {}, h('strong', {}, item.name), h('p', { className: 'tab-hint' }, side === 'sell' ? `You carry ${carried.toLocaleString()}` : quote?.lowestSell != null ? `${quote.sellVolume.toLocaleString()} on sale` : 'None on sale')),
       ),
+      h('div', { className: 'market-fields' }, field('Quantity', 'quantity', limit), field('Price each', 'price', MAX_MARKET_PRICE)),
       h('div', { className: 'market-quotes' },
-        h('button', { className: 'market-quote', type: 'button', onclick: () => usePrice(defaultMarketPrice(item)) }, 'Default ', h('span', { className: 'shop-price' }, defaultMarketPrice(item).toLocaleString())),
-        hint('Lowest sell', quote?.lowestSell, quote?.sellVolume),
-        hint('Highest buy', quote?.highestBuy, quote?.buyVolume),
+        suggestion('Usual price', usual),
+        best != null && best !== usual && suggestion(side === 'buy' ? 'Cheapest' : 'Best offer', best),
       ),
-      field(side === 'buy' ? 'Most you will pay each' : 'Least you will take each', 'price', MAX_MARKET_PRICE),
-      field('Quantity', 'quantity', limit),
-      h('p', { className: 'market-total' }, side === 'buy' ? 'Scrip held in escrow ' : 'Earns at least ', h('span', { className: 'shop-price' }, Number.isFinite(total) && total > 0 ? total.toLocaleString() : '0')),
-      problem && h('p', { className: 'market-problem' }, problem),
-      h('button', { className: 'button primary wide', type: 'submit', disabled: problem !== null }, side === 'buy' ? 'Place buy order' : 'Place sell order'),
+      h('p', { className: problem ? 'market-problem' : 'tab-hint' }, problem ?? outlook.text),
+      h('button', { className: 'button primary wide', type: 'submit', disabled: problem !== null },
+        side === 'buy' ? `${outlook.now ? 'Buy' : 'Offer to buy'}${sum}` : `${outlook.now ? 'Sell' : 'Put up for sale'}${sum}`),
     );
   }
 }

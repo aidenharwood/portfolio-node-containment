@@ -49,10 +49,10 @@ function labelFor({ id, name, rect, safe }: ResolvedArea, aloft: boolean, frame:
   };
 }
 
-export function mapLabels(level: ResolvedLevel, frame: LabelFrame, measure: (text: string) => number): MapLabel[] {
+export function mapLabels(level: ResolvedLevel, frame: LabelFrame, measure: (text: string) => number, wanted: (area: ResolvedArea) => boolean = () => true): MapLabel[] {
   const aloft = storeyIndexOf(level) > 0;
   const named = new Map<string, ResolvedArea>();
-  for (const area of level.areas) if (!WHOLE_DISTRICTS.has(area.id) && !named.has(area.name)) named.set(area.name, area);
+  for (const area of level.areas) if (!WHOLE_DISTRICTS.has(area.id) && !named.has(area.name) && wanted(area)) named.set(area.name, area);
   const placed: MapLabel[] = [];
   const tiles = ({ rect }: ResolvedArea): number => rect.width * rect.height;
   for (const area of [...named.values()].sort((a, b) => tiles(a) - tiles(b))) {

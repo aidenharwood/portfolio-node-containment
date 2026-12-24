@@ -5,20 +5,21 @@ import type { NpcDefinition, WorldObjectDefinition } from './entities.ts';
 import type { TilePoint } from './geometry.ts';
 import type { ResolvedLevel } from './levelLayout.ts';
 
-export const POINT_OF_INTEREST_KINDS = ['tram', 'passage', 'shop', 'market', 'storage', 'crafting', 'medical', 'quest', 'gathering'] as const;
+export const POINT_OF_INTEREST_KINDS = ['tram', 'passage', 'shop', 'market', 'storage', 'crafting', 'medical', 'quest', 'vending', 'gathering'] as const;
 
 export type PointOfInterestKind = (typeof POINT_OF_INTEREST_KINDS)[number];
 
 export const POINT_OF_INTEREST_LABELS: Readonly<Record<PointOfInterestKind, string>> = {
   tram: 'Tram stop',
-  passage: 'Lift or passage',
+  passage: 'Stairs and lifts',
   shop: 'Shop',
   market: 'Market',
   storage: 'Storage',
-  crafting: 'Crafting station',
+  crafting: 'Workbench',
   medical: 'Medical',
   quest: 'Quest giver',
-  gathering: 'Resource',
+  vending: 'Machine or stall',
+  gathering: 'Gathering',
 };
 
 export interface PointOfInterest {
@@ -58,7 +59,8 @@ const effectKinds = (effects: readonly GameEffect[] | undefined): (PointOfIntere
   (effects ?? []).map((effect) => EFFECT_KINDS[effect.type]);
 
 export function objectPointOfInterestKind(object: WorldObjectDefinition): PointOfInterestKind | undefined {
-  return strongest(object.interactions.flatMap((interaction) => [...effectKinds(interaction.effects), interaction.gather ? 'gathering' : undefined]));
+  const kinds = object.interactions.flatMap((interaction) => [...effectKinds(interaction.effects), interaction.gather ? 'gathering' as const : undefined]);
+  return strongest(kinds.map((kind) => (kind === 'shop' ? 'vending' : kind)));
 }
 
 export function npcPointOfInterestKind(npc: NpcDefinition, dialogues: ReadonlyMap<DialogueId, DialogueDefinition>): PointOfInterestKind | undefined {

@@ -21,6 +21,7 @@ import {
 } from '@containment/shared';
 import type { GameConnection } from '../net/gameConnection.ts';
 import { itemIconUrl } from '../render/items/itemSprites.ts';
+import { patternsForYou, patternSections, type PatternSections } from '../state/patterns.ts';
 import type { WorldState } from '../state/worldState.ts';
 import { h, replaceChildren } from '../ui/dom.ts';
 import { attachItemTooltip } from '../ui/itemTooltip.ts';
@@ -29,12 +30,16 @@ import { promptQuantity } from './quantityPrompt.ts';
 
 const BATCH_SIZES = [1, 5] as const;
 
+type PatternTab = RecipeGroup | 'forYou' | 'all';
+
 interface CraftingFilter {
-  group: RecipeGroup | 'all';
+  tab: PatternTab;
   line: GearMotif | 'all';
-  makeableOnly: boolean;
+  later: boolean;
   query: string;
 }
+
+const SHORT_LIST = 12;
 
 const lineOf = (recipe: RecipeDefinition): GearMotif | null => {
   const item = GAME_CONTENT.items.get(recipe.output.itemId);
@@ -72,23 +77,23 @@ export class CraftingWindow {
     const station = this.station ?? 'fabricator';
     let filter = this.filters.get(station);
     if (!filter) {
-      filter = { group: 'all', line: 'all', makeableOnly: false, query: '' };
+      filter = { tab: 'forYou', line: 'all', later: false, query: '' };
       this.filters.set(station, filter);
     }
     return filter;
   }
 
-  private matches(recipe: RecipeDefinition, self: SelfState, filter: CraftingFilter, ignoreGroup = false): boolean {
-    const group = recipeGroupOf(recipe, GAME_CONTENT.items);
-    if (!ignoreGroup && filter.group !== 'all' && group !== filter.group) return false;
-    if (!ignoreGroup && filter.group === 'armour' && filter.line !== 'all' && lineOf(recipe) !== filter.line) return false;
-    if (filter.makeableOnly && craftingBlocker(recipe, self.skills, self.inventory, GAME_CONTENT.items)) return false;
+  private inTab(recipe: RecipeDefinition, filter: CraftingFilter): boolean {
+    if (filter.tab === 'forYou' || filter.tab === 'all') return true;
+    if (recipeGroupOf(recipe, GAME_CONTENT.items) !== filter.tab) return false;
+    return filter.tab !== 'armour' || filter.line === 'all' || lineOf(recipe) === filter.line;
+  }
+
+  private sectionsFor(all: readonly RecipeDefinition[], self: SelfState, filter: CraftingFilter): PatternSections {
     const query = filter.query.trim().toLowerCase();
-    if (query) {
-      const item = GAME_CONTENT.items.get(recipe.output.itemId);
-      if (!(item?.name ?? recipe.output.itemId).toLowerCase().includes(query)) return false;
-    }
-    return true;
+    const named = (recipe: RecipeDefinition): boolean => (GAME_CONTENT.items.get(recipe.output.itemId)?.name ?? recipe.output.itemId).toLowerCase().includes(query);
+    const sections = patternSections(all.filter((recipe) => (query ? named(recipe) : this.inTab(recipe, filter))), self, GAME_CONTENT.items, GAME_CONTENT.quests);
+    return query || filter.tab !== 'forYou' || all.length <= SHORT_LIST ? sections : patternsForYou(sections, self, GAME_CONTENT.items);
   }
 
   get isOpen(): boolean {
@@ -107,6 +112,7 @@ export class CraftingWindow {
   private open(station: CraftingStation): void {
     this.station = station;
     this.selectedRecipeId = null;
+    this.filters.delete(station);
     this.element.hidden = false;
     this.render();
   }
@@ -127,11 +133,13 @@ export class CraftingWindow {
     const info = STATION_INFO[station];
     const all = this.recipes();
     const filter = this.filter();
-    const recipes = all.filter((recipe) => this.matches(recipe, self, filter));
+    const sections = this.sectionsFor(all, self, filter);
+    const showLater = filter.later || filter.query.trim() !== '';
+    const recipes = [...sections.wanted, ...sections.ready, ...sections.short, ...sections.next, ...(showLater ? sections.later : [])];
     const searchFocused = document.activeElement === this.search;
     const caret = this.search.selectionStart;
     this.search.value = filter.query;
-    const selected = recipes.find((recipe) => recipe.id === this.selectedRecipeId) ?? recipes.find((recipe) => !craftingBlocker(recipe, self.skills, self.inventory, GAME_CONTENT.items)) ?? recipes[0];
+    const selected = all.find((recipe) => recipe.id === this.selectedRecipeId) ?? recipes[0];
     const skills = [...new Set(all.map((recipe) => recipe.skill))];
     preserveScroll(this.element, ['.crafting-list'], () => replaceChildren(
       this.element,
@@ -142,12 +150,12 @@ export class CraftingWindow {
         ),
         h('button', { className: 'dialogue-close', type: 'button', ariaLabel: 'Close station', onclick: () => this.requestClose() }, '×'),
       ),
-      this.renderFilters(all, self, filter),
+      this.renderFilters(all, filter),
       h('div', { className: 'crafting-columns' },
         recipes.length > 0
-          ? h('ul', { className: 'crafting-list' }, ...recipes.map((recipe) => this.renderRecipeRow(recipe, self, recipe === selected)))
-          : h('p', { className: 'tab-hint crafting-empty' }, 'No patterns match these filters.'),
-        selected ? this.renderDetail(selected, self) : h('p', { className: 'tab-hint' }, 'No patterns are loaded.'),
+          ? h('ul', { className: 'crafting-list' }, ...this.renderSections(sections, self, filter, showLater, selected, all.length))
+          : h('p', { className: 'tab-hint crafting-empty' }, 'No pattern has that name.'),
+        selected ? this.renderDetail(selected, self) : h('p', { className: 'tab-hint' }, 'Try a shorter word.'),
       ),
     ));
     if (searchFocused) {
@@ -156,41 +164,53 @@ export class CraftingWindow {
     }
   }
 
-  private renderFilters(all: readonly RecipeDefinition[], self: SelfState, filter: CraftingFilter): HTMLElement {
-    const set = (change: Partial<CraftingFilter>) => {
-      Object.assign(filter, change);
-      this.selectedRecipeId = null;
-      this.render();
-    };
-    const counted = all.filter((recipe) => this.matches(recipe, self, filter, true));
-    const countOf = (group: RecipeGroup | 'all') => (group === 'all' ? counted.length : counted.filter((recipe) => recipeGroupOf(recipe, GAME_CONTENT.items) === group).length);
+  private setFilter(filter: CraftingFilter, change: Partial<CraftingFilter>): void {
+    Object.assign(filter, change);
+    this.selectedRecipeId = null;
+    this.render();
+  }
+
+  private renderSections(sections: PatternSections, self: SelfState, filter: CraftingFilter, showLater: boolean, selected: RecipeDefinition | undefined, total: number): HTMLElement[] {
+    const section = (title: string, recipes: readonly RecipeDefinition[]): HTMLElement[] =>
+      recipes.length === 0 ? [] : [h('li', { className: 'crafting-section eyebrow' }, title), ...recipes.map((recipe) => this.renderRecipeRow(recipe, self, recipe === selected))];
+    const more = (label: string, change: Partial<CraftingFilter>): HTMLElement =>
+      h('li', {}, h('button', { className: 'button ghost small wide', type: 'button', onclick: () => this.setFilter(filter, change) }, label));
+    const next = sections.next[0];
+    const brief = filter.tab === 'forYou' && filter.query.trim() === '' && total > SHORT_LIST;
+    return [
+      ...section('For your quest', sections.wanted),
+      ...section('Ready to make', sections.ready),
+      ...section('Needs materials', sections.short),
+      ...section(next ? `Next, at ${SKILL_INFO[next.skill].name} ${next.level}` : 'Next', sections.next),
+      ...(showLater ? section('Later', sections.later) : []),
+      ...(brief ? [more(`See all ${total} patterns`, { tab: 'all' })] : []),
+      ...(!brief && !showLater && sections.later.length > 0 ? [more(`Show ${sections.later.length} for later levels`, { later: true })] : []),
+    ];
+  }
+
+  private renderFilters(all: readonly RecipeDefinition[], filter: CraftingFilter): HTMLElement | null {
+    if (all.length <= SHORT_LIST) return null;
     const groups = RECIPE_GROUPS.filter((group) => all.some((recipe) => recipeGroupOf(recipe, GAME_CONTENT.items) === group));
-    const tab = (group: RecipeGroup | 'all', label: string) =>
+    const tab = (id: PatternTab, label: string) =>
       h('button', {
-        className: `crafting-tab${filter.group === group ? ' active' : ''}`,
+        className: `crafting-tab${filter.tab === id ? ' active' : ''}`,
         type: 'button',
         role: 'tab',
-        ariaSelected: String(filter.group === group),
-        onclick: () => set({ group, line: 'all' }),
-      }, label, h('span', { className: 'crafting-tab-count' }, String(countOf(group))));
+        ariaSelected: String(filter.tab === id),
+        onclick: () => this.setFilter(filter, { tab: id, line: 'all', later: false }),
+      }, label);
     const armour = all.filter((recipe) => recipeGroupOf(recipe, GAME_CONTENT.items) === 'armour');
     const lines = GEAR_MOTIFS.filter((motif) => armour.some((recipe) => lineOf(recipe) === motif));
     const chip = (line: GearMotif | 'all', label: string, title?: string) =>
-      h('button', { className: `crafting-chip${filter.line === line ? ' active' : ''}`, type: 'button', title: title ?? label, onclick: () => set({ line }) }, label);
+      h('button', { className: `crafting-chip${filter.line === line ? ' active' : ''}`, type: 'button', title: title ?? label, onclick: () => this.setFilter(filter, { line }) }, label);
     return h('div', { className: 'crafting-filters' },
       h('div', { className: 'crafting-tabs', role: 'tablist', ariaLabel: 'Pattern groups' },
-        ...(groups.length > 1 ? [tab('all', 'All'), ...groups.map((group) => tab(group, RECIPE_GROUP_LABELS[group]))] : []),
+        tab('forYou', 'For you'),
+        ...(groups.length > 1 ? groups.map((group) => tab(group, RECIPE_GROUP_LABELS[group])) : []),
+        tab('all', 'All'),
       ),
-      h('div', { className: 'crafting-tools' },
-        this.search,
-        h('button', {
-          className: `crafting-chip${filter.makeableOnly ? ' active' : ''}`,
-          type: 'button',
-          ariaPressed: String(filter.makeableOnly),
-          onclick: () => set({ makeableOnly: !filter.makeableOnly }),
-        }, 'Can make'),
-      ),
-      filter.group === 'armour' && lines.length > 1 && h('div', { className: 'crafting-lines' },
+      h('div', { className: 'crafting-tools' }, this.search),
+      filter.tab === 'armour' && lines.length > 1 && h('div', { className: 'crafting-lines' },
         chip('all', 'All lines'),
         ...lines.map((line) => chip(line, GEAR_MOTIF_INFO[line].name, GEAR_MOTIF_INFO[line].summary)),
       ),
@@ -223,7 +243,10 @@ export class CraftingWindow {
     const item = GAME_CONTENT.items.get(recipe.output.itemId);
     const blocker = craftingBlocker(recipe, self.skills, self.inventory, GAME_CONTENT.items);
     const possible = blocker ? 0 : craftableCount(recipe, self.inventory);
-    const make = (quantity: number) => this.connection.send({ type: 'crafting.make', recipeId: recipe.id, quantity: Math.max(1, Math.min(quantity, possible, 1000)) });
+    const make = (quantity: number) => {
+      this.selectedRecipeId = recipe.id;
+      this.connection.send({ type: 'crafting.make', recipeId: recipe.id, quantity: Math.max(1, Math.min(quantity, possible, 1000)) });
+    };
     const verb = STATION_INFO[recipe.station].verb;
     return h('div', { className: 'crafting-detail' },
       h('div', { className: 'crafting-output' },

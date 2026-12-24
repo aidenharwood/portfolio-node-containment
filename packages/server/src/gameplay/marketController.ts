@@ -199,6 +199,6 @@ export class MarketController {
 
   private sendState(player: Player): void {
     if (!this.browsing.has(player)) return;
-    player.send({ type: 'market.state', orders: this.ordersOf(player.record.id), quotes: marketQuotes([...this.orders.values()]) });
+    player.send({ type: 'market.state', orders: this.ordersOf(player.record.id), quotes: marketQuotes([...this.orders.values()].filter((order) => order.ownerId !== player.record.id)) });
   }
 }

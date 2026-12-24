@@ -38,13 +38,12 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
     talk('count', 'counter-fenn', 'Ask Fenn about the count', 'Ask Fenn about the count, under the Tally.', 'The Tally is the gate with the board on top, across the road from the square. Fenn keeps it.'),
     {
       id: 'bearings',
-      journal: 'Open a locker and look over the exchange while Fenn rings Block 12.',
-      fieldNote: 'Lockers are in Deposit House, under the neon padlock. The Exchange is next door, under the rising green line, and trades with other players even while you are away. Every locker in the city opens onto the same shelves. Workbenches are north in the Commons.',
+      journal: 'Open a locker while Fenn rings Block 12.',
+      fieldNote: 'Lockers are in Deposit House, under the neon padlock. Every locker in the city opens onto the same shelves.',
       objectives: [
         { type: 'interactWith', objectId: 'w1-locker', label: 'Open a locker' },
-        { type: 'interactWith', objectId: 'exchange-desk', label: 'Look over the exchange' },
       ],
-      onComplete: [{ type: 'notify', text: 'No scanner has seen you yet. The locker opened to your hand anyway, and the exchange already had you down as Unit 13.' }],
+      onComplete: [{ type: 'notify', text: 'No scanner has seen you yet. The locker opened to your hand anyway, and the label on your shelf already said Unit 13.' }],
     },
     {
       id: 'landing',
@@ -238,8 +237,8 @@ export const UNIT_THIRTEEN_DIALOGUES: readonly DialogueDefinition[] = [
         ],
       },
       which: say('Both. That’s the trouble. Whoever you are, you were already home. Block 12, Unit 13.', 'address'),
-      address: say('I’ll ring the block and tell them to expect you. Have a look round while I do. Lockers, exchange, a clinic and benches, all inside a minute’s walk. Everybody ends up here sooner or later.'),
-      ringing: say('Still ringing. Somebody has picked up, but they’re only breathing. Try a locker and the exchange desks while I wait.'),
+      address: say('I’ll ring the block and tell them to expect you. Find yourself a locker while I do. Deposit House, under the neon padlock. Everybody ends up here sooner or later.'),
+      ringing: say('Still ringing. Somebody has picked up, but they’re only breathing. Try a locker while I wait.'),
       rang: say('A woman called Nia answered. She says to come over and look into the red eye. Then she asked me why you were calling from upstairs.'),
       settled: say('Back to twelve. It jumps to thirteen when you cross the bridge, just for a second. I’ve stopped writing it down.'),
     },

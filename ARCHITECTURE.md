@@ -105,7 +105,7 @@ The world markers below also follow only the tracked quest, apart from the gold 
 
 A step with `either: true` is done when any one of its objectives is, and applies the matching entry of `outcomes`. A `defeated` event says whether the creature was `contained`, so a step that offers both records the right one for the container and for everyone who helped. *Two Entries* has one: the thirteenth parcel can be broken open or contained. Where a person has several dialogues, the latest one whose conditions hold after a quest wins, so list an aftermath after the quests it should outlast.
 
-When a step is taken out of a shipped quest, name the step that follows it in `retiredSteps`, so that anyone saved on it carries on from there (`realignedProgress`).
+When a step is taken out of a shipped quest, name the step that follows it in `retiredSteps`, so that anyone saved on it carries on from there (`realignedProgress`). `Gameplay.enterWorld` realigns a save before anything else can raise a quest event, or the event would be counted against the wrong step.
 
 ### Tick model
 
@@ -157,7 +157,7 @@ When a player clicks an NPC or object, `InteractionController.request` stores a 
 
 `QuestTracker` wires the pure engine to players: it applies `onComplete` effects and rewards, and starts follow-up quests.
 
-**The opening quest** (`content/meridian/quests/unitThirteen.ts`) starts a new operative on the Rinse Row pier, with nothing to do but talk to two people and follow the road up to Exchange Square. The square teaches the locker and the exchange. The quest then goes on from the red scanner at Block 12 through salvage, crafting and food, then across the canal to Stillwater Works for the combat styles and a live containment, and back to scan in again.
+**The opening quest** (`content/meridian/quests/unitThirteen.ts`) starts a new operative on the Rinse Row pier, with nothing to do but talk to two people and follow the road up to Exchange Square. The square teaches the locker. Nothing sends a newcomer to the exchange, since they have nothing to trade yet. The quest then goes on from the red scanner at Block 12 through salvage, crafting and food, then across the canal to Stillwater Works for the combat styles and a live containment, and back to scan in again.
 
 **Questlines** (`MERIDIAN_QUESTLINES` in `content/meridian/quests/index.ts`) group quests for the journal. A questline is `main` (a chapter of the storyline) or `side` (a run of related errands), and lists its quests in story order. Every quest belongs to exactly one questline of its own kind (`tutorial` and `main` quests in main questlines, `side` quests in side ones), which `findContentIssues` enforces. The journal shows Main storyline and Side quests sections, each split by questline, and folds away questlines that are finished. Add a new storyline or quest chain by adding a questline.
 
@@ -299,6 +299,7 @@ Each `LevelInstance` holds a `groundItems` map. `GroundItemController` creates t
   - Node charges and depletion are per `LevelInstance` layer, broadcast near the node as `world.objectDepleted` and included in `world.entered` and `world.chunksEntered`.
   - The server re-validates the open station, skill level and materials on every craft.
 - **Quests** use `gather` and `craft` objectives. The matching `gathered` and `crafted` events carry counts.
+- **Client:** a station with more than a dozen patterns opens on **For you** (`state/patterns.ts`): what an active quest wants, what you can make now, the best you are short of materials for, and the next unlock. It leans towards the style you fight in. The other tabs and the search hold the rest.
 - **Integrity:** `findCraftingIssues` (`content/craftingIntegrity.ts`) enforces the crafting rule. Every equipment and consumable item needs a recipe at the right station, at or above the item's equip requirement. Every ingredient must trace back to a node or creature drop placed in some district. Items marked `unique` (`content/catalog/uniques.ts`) are the exception: they must have no recipe and must be a rare (chance below 1) drop from a placed creature at or above their equip requirement.
 
 ### Trams and the world map
@@ -311,7 +312,10 @@ The tram network is content: **stations** (a district, the area that counts as t
   - **Boarding** lasts `TRAM_BOARDING_TICKS`. Walking, interacting, teleporting or taking damage cancels it.
   - **Riding** lasts `tramRideTicks(stops)`: at least 3 seconds, plus 2 ticks per stop beyond that. The rider stays put, every intent except chat is ignored, and creatures drop and ignore them. The client shows the in-car view between `tram.departed` and `tram.arrived`.
   - **Arrival** teleports the rider to the destination platform. A rider who disconnects mid-ride is saved at the destination.
-- **World map** (`hud/worldMap.ts`, the M key or the minimap's Map button): a full-screen map that pans (drag), zooms (wheel, pinch or the buttons) and recentres on you, with a dropdown for the street and the underground sites. It draws each level from its assembled layout with place names, tram lines and stations, and the player. Districts holding the tracked quest's objectives (`objectiveDistricts`) are outlined. A tram stop opens the same map in transit mode, with a destinations sidebar (a bottom sheet on narrow screens) listing only the lines the platform's car serves, with a Ride button per reachable stop. Known stations are also tappable on the map. Names are laid out in `hud/mapLabels.ts` so that no two overlap: each place gets one, small places come first, and a name that finds no room waits until you zoom in. On a small screen the map opens around you rather than on the whole city. A tapped place becomes a walk (`state/facilityRoute.ts`) that holds across stairs and lifts: on another floor it leads to the way that goes there.
+- **World map** (`hud/worldMap.ts`, the M key or the minimap's Map button): a full-screen map that pans (drag), zooms (wheel, pinch or the buttons) and recentres on you, with a dropdown for the street and the underground sites. It draws each level from its assembled layout with place names, tram lines and stations, and the player. Districts holding the tracked quest's objectives (`objectiveDistricts`) are outlined. A tram stop opens the same map in transit mode, with a destinations sidebar (a bottom sheet on narrow screens) listing only the lines the platform's car serves, with a Ride button per reachable stop. Known stations are also tappable on the map. Names are laid out in `hud/mapLabels.ts` so that no two overlap: each place gets one, small places come first, and a name that finds no room waits until you zoom in. On a small screen the map opens around you rather than on the whole city.
+  - **What shows:** `hud/mapMarkers.ts` decides. The city street opens on stations, services and shops with a keeper, one marker for each kind within 10 tiles. Stairs, gathering, and machines and stalls wait behind the **Show on map** switches, which the map remembers until you leave the game. Upstairs and underground, where the stairs are the only way out, they show from the start.
+  - **What is named:** until you zoom in, the street names only its stations, its open ground, the buildings with a service and the ones your objective is in (`namedAtAGlance`).
+  - **Walks:** a tapped place becomes a walk (`state/facilityRoute.ts`) that holds across stairs and lifts: on another floor it leads to the way that goes there.
 - **Integrity:** `findTramIssues` checks that each station resolves to a placed district and area, has a walkable platform inside that area, exactly one tram car on track that runs out of the platform at both ends with a platform beside it, and is on a line. It also checks that lines only list known stations and that every tram stop sits inside a station area.
 
 ### Multi-tile assemblies
@@ -350,13 +354,15 @@ Anything bigger than one tile, such as a tram car or a bridge, is an **assembly*
 
 ### Market
 
-The Site exchange is a player order book. The pure rules live in `shared/src/economy/market.ts`, and `MarketController` (`server/src/gameplay/marketController.ts`) holds the live book.
+The Exchange is a player order book. The pure rules live in `shared/src/economy/market.ts`, and `MarketController` (`server/src/gameplay/marketController.ts`) holds the live book.
 
 - **Access:** the `openMarket` effect opens a session, like storage. Only the `exchange-desk` and `exchange-post` objects run it, and `findArrivalIssues` (`content/arrivalIntegrity.ts`) refuses one placed outside the centre’s district or out in the street, so that traders meet on one floor. Walking, interacting or teleporting closes it.
 - **Tradable items:** anything that is not a quest item or currency. Every item's default price is its `value` (at least 1); players may post any whole price.
 - **Escrow:** placing an order takes its escrow from the inventory straight away: the items for a sell order, `price × quantity` scrip for a buy order. Each character holds at most `MARKET_ORDER_LIMIT` orders.
 - **Matching:** `matchOrder` runs when an order is placed. A buy fills from the cheapest sell orders at or below its price, and a sell fills from the highest buy orders at or above its price; ties go to the older order. Trades happen at the resting order's price, so a buyer who bid high gets the difference back. A player's own orders never match each other.
 - **Collection:** proceeds wait on the order (`uncollectedItems`, `uncollectedScrip`) until the owner collects them at the exchange, so offline traders and full packs lose nothing. Cancelling returns the unfilled escrow the same way. An order disappears once it is closed and fully collected.
+- **Quotes:** `market.state` carries the best prices and volumes of everybody else's orders (`marketQuotes`), so nothing a player sees on sale is their own.
+- **Client:** `hud/marketWindow.ts` opens on what is on sale now, and searching brings in everything else that can be traded. `state/marketOffer.ts` picks the starting price and says whether an offer will trade at once or wait.
 - **Persistence:** orders live in the `market_orders` table (`persistence/marketRepository.ts`) and are loaded at boot. The trader's character is saved after every market action, so escrow and the order book never disagree after a crash.
 
 ### Social: parties, contacts and chat channels

@@ -2285,6 +2285,14 @@
   gap: 4px;
 }
 
+.crafting-section {
+  margin-top: 8px;
+}
+
+.crafting-section:first-child {
+  margin-top: 0;
+}
+
 .crafting-row {
   width: 100%;
   display: grid;
@@ -2494,11 +2502,7 @@
 }
 
 .crafting-row.missing .shop-name {
-  color: var(--color-danger);
-}
-
-.crafting-row.missing.locked .shop-name {
-  color: inherit;
+  color: var(--color-text-muted);
 }
 
 .crafting-verb {
@@ -3237,6 +3241,12 @@
   gap: 10px;
 }
 
+.market-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
 .market-form-item {
   display: flex;
   align-items: center;
@@ -3264,20 +3274,12 @@
   color: var(--color-text);
 }
 
-.market-quote.empty {
-  cursor: default;
-}
-
 .market-field {
   margin-bottom: 0;
 }
 
 .market-field .field-input {
   padding: 8px 10px;
-}
-
-.market-total {
-  font-size: var(--text-body);
 }
 
 .market-problem {
@@ -3603,10 +3605,28 @@
   list-style: none;
 }
 
-.map-legend li {
+.map-legend-switch {
+  width: 100%;
+  min-height: 24px;
   display: flex;
   align-items: center;
   gap: 6px;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: var(--color-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.map-legend-switch[aria-pressed='false'] {
+  color: var(--color-text-faint);
+  text-decoration: line-through;
+}
+
+.map-legend-switch[aria-pressed='false'] .map-legend-icon {
+  opacity: 0.35;
 }
 
 .map-legend-icon {
@@ -3710,15 +3730,6 @@
   border-color: var(--color-accent);
   color: var(--color-accent);
   box-shadow: inset 0 0 0 1px var(--color-accent-dim);
-}
-
-.crafting-tab-count {
-  color: var(--color-text-faint);
-  font-size: var(--text-micro);
-}
-
-.crafting-tab.active .crafting-tab-count {
-  color: var(--color-accent);
 }
 
 .crafting-tools {

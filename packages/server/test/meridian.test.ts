@@ -80,8 +80,6 @@ test('Unit Thirteen runs from the Rinse Row pier through Exchange Square and W1,
   assert.equal(areaAt(),EXCHANGE_SQUARE);
   talk('counter-fenn','Which number is right');
   check('bearings');
-  use('exchange-desk',CENTRAL);
-  assert.ok(sink.last('market.opened'));
   use('w1-locker',CENTRAL);
   check('landing');
   use('tally');

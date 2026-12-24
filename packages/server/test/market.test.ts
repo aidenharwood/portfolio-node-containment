@@ -22,7 +22,7 @@ describe('market', () => {
     harness.send({ type: 'market.place', side: 'sell', itemId: 'scrap-alloy', price: 5, quantity: 10 });
     harness.send({ type: 'market.place', side: 'sell', itemId: 'scrap-alloy', price: 3, quantity: 4 });
     assert.equal(countItem(seller.record.inventory, 'scrap-alloy'), 6);
-    assert.deepEqual(harness.sink.last('market.state')?.quotes, [{ itemId: 'scrap-alloy', lowestSell: 3, sellVolume: 14, highestBuy: null, buyVolume: 0 }]);
+    assert.deepEqual(harness.sink.last('market.state')?.quotes, [], 'nobody can buy from themselves, so their own stock is not on sale to them');
 
     const buyerRecord = atExchange(createCharacterRecord({ ...createDefaultDraft(), name: 'Second Operative' }, { id: 'character-2', accountId: 'account-2' }, CONTENT));
     const placedBuyer = { ...buyerRecord, quests: {} };
@@ -31,6 +31,7 @@ describe('market', () => {
     const send = (message: Parameters<typeof harness.gameplay.handle>[1]) => harness.gameplay.handle(buyer, message);
     send({ type: 'world.interact', targetKind: 'object', instanceId: 'hub-exchange', interactionIndex: 0 });
     harness.ticksUntil(() => buyer.pendingInteraction === null);
+    assert.deepEqual(buyerSink.last('market.state')?.quotes, [{ itemId: 'scrap-alloy', lowestSell: 3, sellVolume: 14, highestBuy: null, buyVolume: 0 }]);
     const scripBefore = countItem(buyer.record.inventory, CURRENCY_ITEM_ID);
     const scrapBefore = countItem(buyer.record.inventory, 'scrap-alloy');
 

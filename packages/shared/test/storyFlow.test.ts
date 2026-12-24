@@ -98,7 +98,6 @@ test('a recruit comes ashore on Rinse Row and is walked to Exchange Square befor
     [{ type: 'talkedTo', npcId: 'washer-mina' }, 'square'],
     [{ type: 'enteredArea', districtId: CENTRAL, areaId: EXCHANGE_SQUARE }, 'count'],
     [{ type: 'talkedTo', npcId: 'counter-fenn' }, 'bearings'],
-    [{ type: 'interactedWith', objectId: 'exchange-desk' }, 'bearings'],
     [{ type: 'interactedWith', objectId: 'w1-locker' }, 'landing'],
   ] as const;
   for (const [event, next] of events) {

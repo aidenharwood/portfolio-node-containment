@@ -4,6 +4,8 @@ Scope: everything left after Containment, Research, the bestiary and contracts w
 
 Times come from the model the balance tests use (`packages/shared/test/pacingModel.ts`), which assumes steady play in matching gear. Text, objects and menus were counted from the content. The opening screen, map, fabricator and exchange were looked at in the running game. Nobody has played it for hours, so treat the times as estimates.
 
+**Since then:** item 1 is done (2026-12-24). The fabricator opens on about a dozen patterns, the map on stations, services and shops, and the exchange on what is for sale, and the opening quest no longer sends anyone to the exchange. That settles O1, O4 and O7. Everything below describes the game as it was before.
+
 ## Verdict
 
 **The game is overwhelming in its menus and boring in its fights.** It gives a level 1 player 160 patterns to read and one button to press. Most of the choices on offer are the same choice in a different size, and the thing players will do most, fighting, asks nothing of them.

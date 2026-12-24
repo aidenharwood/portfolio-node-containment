@@ -19,7 +19,7 @@ Use the old-school MMO rhythm of walking to work, picking up a rumour, learning 
 
 A new operative comes ashore at the end of the **Rinse Row pier**, on the quiet side of Floodline. There is no shop, no board and no crowd. Dew, who cannot speak, writes on his palm: ONE PASSENGER TOO MANY. His sister Mina has dried your coat in the laundry. The name tag in the collar says Block 12, Unit 13, in her stitching, and she has never seen you before.
 
-Nobody can sell you a glass of water until a scanner says you exist, so she sends you up the west road and over the bridge to Exchange Square. The board over the gate clacks from 412,012 to 412,013 as you step into the square, and people look round. Fenn, who keeps the count, rings the block while you find Deposit House and the Exchange. Then the road goes east, to the red eye in Block 12.
+Nobody can sell you a glass of water until a scanner says you exist, so she sends you up the west road and over the bridge to Exchange Square. The board over the gate clacks from 412,012 to 412,013 as you step into the square, and people look round. Fenn, who keeps the count, rings the block while you find a locker in Deposit House. Then the road goes east, to the red eye in Block 12.
 
 | Rinse Row pier | Floodline at street level |
 | --- | --- |
