@@ -71,15 +71,18 @@ export const SKILL_INFO: Readonly<Record<SkillId, SkillInfo>> = {
   },
 };
 
-export const SKILL_LEVEL_CAP = 200;
+export const SKILL_LEVEL_CAP = 100;
+
+const FLAT_STEP = 130;
 
 const STEADY_STEP_PER_LEVEL = 10;
 
-const STEEP_STEP = 46;
+const STEEP_STEP_AT_CAP = 39_500;
 
-const LEVELS_PER_STEEP_DOUBLING = 30;
+const LEVELS_PER_STEEP_DOUBLING = 6;
 
-const stepFrom = (level: number): number => Math.floor(STEADY_STEP_PER_LEVEL * level + STEEP_STEP * 2 ** (level / LEVELS_PER_STEEP_DOUBLING));
+const stepFrom = (level: number): number =>
+  Math.floor(FLAT_STEP + STEADY_STEP_PER_LEVEL * level + STEEP_STEP_AT_CAP * 2 ** ((level - (SKILL_LEVEL_CAP - 1)) / LEVELS_PER_STEEP_DOUBLING));
 
 const EXPERIENCE_AT_LEVEL: readonly number[] = Array.from({ length: SKILL_LEVEL_CAP - 1 }, (_, index) => index + 1).reduce<number[]>(
   (totals, level) => [...totals, totals[level]! + stepFrom(level)],

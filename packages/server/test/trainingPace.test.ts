@@ -59,7 +59,7 @@ test('the pacing model expects about four fifths of what a tireless gatherer ear
   const objectId = 'vault-residue';
   const level = [...content.levels.values()].find((candidate) => candidate.objects.some((object) => object.objectId === objectId))!;
   const spots = level.objects.filter((object) => object.objectId === objectId);
-  const harness = trainee(level.id, spots, 'salvage', 100);
+  const harness = trainee(level.id, spots, 'salvage', 80);
   const { player, gameplay } = harness;
   const earned = hourly(harness, 'salvage', () => {
     if (player.activity || player.pendingInteraction) return;
@@ -67,7 +67,7 @@ test('the pacing model expects about four fifths of what a tireless gatherer ear
     const next = nearest(player.position, spots.filter(({ instanceId }) => !depletedUntil.has(instanceId)));
     if (next) harness.send({ type: 'world.interact', targetKind: 'object', instanceId: next.instanceId, interactionIndex: 0 });
   });
-  agrees(earned, gatherMethods('salvage').find(({ name }) => name === objectId)!.perTick(100) * (3600 / TICK_SECONDS));
+  agrees(earned, gatherMethods('salvage').find(({ name }) => name === objectId)!.perTick(80) * (3600 / TICK_SECONDS));
 });
 
 test('the pacing model expects about four fifths of what a tireless fighter earns in the shipped world', () => {

@@ -16,27 +16,30 @@ const TRAINING: readonly (readonly [name: string, hours: (from: number, to: numb
   ...PROFESSIONS.map((skill) => [skill, (from: number, to: number) => skillHours(skill, from, to)] as const),
 ];
 
-test('an on-level kill is worth between a half and two thirds of a level', () => {
+test('an on-level kill is worth between a third and two thirds of a level', () => {
   for (let level = 1; level <= LAST_LEVEL; level++) {
     const total = killExperience(level) + STYLE_EXPERIENCE_PER_DAMAGE * standardIntegrity(level);
-    assert.ok(total >= levelStep(level) / 2 && total <= (levelStep(level) * 2) / 3, `level ${level}: ${total} XP a kill against a ${levelStep(level)} XP step`);
+    assert.ok(total >= levelStep(level) / 3 && total <= (levelStep(level) * 2) / 3, `level ${level}: ${total} XP a kill against a ${levelStep(level)} XP step`);
   }
 });
 
 for (const [name, hours] of TRAINING) {
-  test(`${name} takes about ten hours to master in the shipped world`, () => {
-    const total = hours(1, SKILL_LEVEL_CAP);
-    assert.ok(total >= 9 && total <= 11, `${total.toFixed(1)} h to ${SKILL_LEVEL_CAP}`);
+  const minutes = (from: number, to: number) => hours(from, to) * 60;
+
+  test(`${name} takes about a minute for the first level and an hour for the last`, () => {
+    const first = minutes(1, 2);
+    const last = minutes(SKILL_LEVEL_CAP - 1, SKILL_LEVEL_CAP);
+    assert.ok(first >= 0.5 && first <= 1.5, `${first.toFixed(1)} minutes to level 2`);
+    assert.ok(last >= 54 && last <= 66, `${last.toFixed(1)} minutes from ${SKILL_LEVEL_CAP - 1} to ${SKILL_LEVEL_CAP}`);
   });
 
-  test(`${name} opens fast and ends in a grind`, () => {
+  test(`${name} takes about ten or eleven hours to master in the shipped world, half of it after level 90`, () => {
     const total = hours(1, SKILL_LEVEL_CAP);
-    const opening = hours(1, 10) * 60;
-    assert.ok(opening <= 12, `${opening.toFixed(0)} minutes to level 10`);
+    assert.ok(total >= 10 && total <= 12, `${total.toFixed(1)} h to ${SKILL_LEVEL_CAP}`);
     assert.ok(hours(1, 50) <= 1.25, `${hours(1, 50).toFixed(2)} h to level 50`);
-    assert.ok(hours(1, 150) <= total * 0.55, `${hours(1, 150).toFixed(1)} h of ${total.toFixed(1)} h to level 150`);
-    const bands = [1, 25, 50, 75, 100, 125, 150, 175].map((from, index, starts) => hours(from, starts[index + 1] ?? SKILL_LEVEL_CAP));
-    bands.slice(1).forEach((band, index) => assert.ok(band > bands[index]!, `the band after ${(index + 1) * 25} takes ${band.toFixed(2)} h, and the one before it ${bands[index]!.toFixed(2)} h`));
+    assert.ok(hours(1, 90) <= total / 2, `${hours(1, 90).toFixed(1)} h of ${total.toFixed(1)} h to level 90`);
+    const bands = [1, 20, 40, 60, 80].map((from, index, starts) => hours(from, starts[index + 1] ?? SKILL_LEVEL_CAP));
+    bands.slice(1).forEach((band, index) => assert.ok(band > bands[index]!, `the band from ${(index + 1) * 20} takes ${band.toFixed(2)} h, and the one before it ${bands[index]!.toFixed(2)} h`));
   });
 }
 

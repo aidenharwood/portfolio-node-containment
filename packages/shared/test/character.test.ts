@@ -60,8 +60,8 @@ describe('skill curve', () => {
     for (let level = 2; level < SKILL_LEVEL_CAP; level++) assert.ok(experienceStepAt(level) > experienceStepAt(level - 1), `level ${level}`);
   });
 
-  test('is back-loaded: half of all experience lies in the last quarter of the levels', () => {
-    assert.ok(experienceForLevel(SKILL_LEVEL_CAP * 0.75) < experienceForLevel(SKILL_LEVEL_CAP) / 2);
+  test('is back-loaded: half of all experience lies in the last tenth of the levels', () => {
+    assert.ok(experienceForLevel(SKILL_LEVEL_CAP * 0.9) < experienceForLevel(SKILL_LEVEL_CAP) / 2);
   });
 });
 

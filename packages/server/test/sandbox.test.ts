@@ -139,7 +139,7 @@ describe('sandbox access', () => {
     const position = client.player.position;
     await client.send({ type: 'sandbox.enter' });
     await client.send({ type: 'sandbox.giveItem', itemId: 'scrap-alloy', quantity: 5 });
-    await client.send({ type: 'sandbox.setSkills', levels: { fortitude: 200 } });
+    await client.send({ type: 'sandbox.setSkills', levels: { fortitude: 100 } });
     await client.send({ type: 'sandbox.spawn', kind: 'npc', definitionId: 'trader', position, facing: 'south' });
     assert.equal(client.session.inSandbox, false);
     assert.equal(client.last('sandbox.state'), undefined);
@@ -152,7 +152,7 @@ describe('sandbox access', () => {
     const client = await server.developer();
     const before = JSON.stringify(client.player.record);
     await client.send({ type: 'sandbox.giveItem', itemId: 'scrap-alloy', quantity: 5 });
-    await client.send({ type: 'sandbox.setSkills', levels: { fortitude: 200 } });
+    await client.send({ type: 'sandbox.setSkills', levels: { fortitude: 100 } });
     await client.send({ type: 'sandbox.spawn', kind: 'object', definitionId: 'crate', position: client.player.position, facing: 'south' });
     assert.equal(JSON.stringify(client.player.record), before);
     assert.equal(client.last('sandbox.state'), undefined);
@@ -174,7 +174,7 @@ describe('sandbox access', () => {
   test('a developer taken off the list goes back to the live world on their next command, and can always leave', async () => {
     const server = await createServer();
     const client = await server.developer();
-    for (const message of [{ type: 'sandbox.setSkills', levels: { fortitude: 200 } }, { type: 'sandbox.leave' }] as const) {
+    for (const message of [{ type: 'sandbox.setSkills', levels: { fortitude: 100 } }, { type: 'sandbox.leave' }] as const) {
       server.list(DEVELOPER);
       await client.send({ type: 'sandbox.enter' });
       assert.equal(client.session.inSandbox, true);
@@ -227,7 +227,7 @@ describe('sandbox isolation', () => {
     await client.send({ type: 'sandbox.enter' });
     const saved = server.storedRecords();
     await client.send({ type: 'sandbox.giveItem', itemId: 'scrap-alloy', quantity: 50 });
-    await client.send({ type: 'sandbox.setSkills', levels: { fortitude: 200, marksmanship: 120 } });
+    await client.send({ type: 'sandbox.setSkills', levels: { fortitude: 100, marksmanship: 60 } });
     await client.send({ type: 'market.place', side: 'sell', itemId: 'scrap-alloy', price: 5, quantity: 10 });
     for (let tick = 0; tick < 250; tick++) server.sandbox.tick();
     assert.equal(countItem(client.player.record.inventory, 'scrap-alloy'), 50);
@@ -246,7 +246,7 @@ describe('sandbox isolation', () => {
     const client = await server.developer();
     await client.send({ type: 'sandbox.enter' });
     const saved = server.storedRecords();
-    await client.send({ type: 'sandbox.setSkills', levels: { fortitude: 200 } });
+    await client.send({ type: 'sandbox.setSkills', levels: { fortitude: 100 } });
     client.close();
     assert.equal(server.storedRecords(), saved);
     assert.equal(server.sandbox.gameplay.onlineCount, 0);
@@ -267,7 +267,7 @@ describe('sandbox isolation', () => {
     const server = await createServer();
     const first = await server.developer();
     await first.send({ type: 'sandbox.enter' });
-    await first.send({ type: 'sandbox.setSkills', levels: { fortitude: 200 } });
+    await first.send({ type: 'sandbox.setSkills', levels: { fortitude: 100 } });
     const second = new Client(server.router);
     await second.send({ type: 'auth.login', username: DEVELOPER, password: PASSWORD });
     await second.send({ type: 'character.select', characterId: first.player.record.id });

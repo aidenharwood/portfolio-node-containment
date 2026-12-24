@@ -131,7 +131,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
       journal: 'Take the west walkway. Disable a needle turret with the baton.',
       fieldNote: 'Click to attack. Melee beats ranged. Walk away to stop. You recover at Block 12 if you fall.',
       objectives: [{ type: 'defeat', creatureId: 'training-drone', count: 1, style: 'melee', label: 'Defeat a needle turret in melee' }],
-      onComplete: [trained('closeQuarters', 60), trained('fortitude', 60)],
+      onComplete: [trained('closeQuarters', 140), trained('fortitude', 140)],
     },
     talk('brandt', 'agent-sol', 'Report to Agent Sol', 'Report to Sol beside the intake lift.', 'Fights train your weapon skill and Fortitude. Open Skills and select a skill to see its unlocks.'),
     {
@@ -142,7 +142,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
         { type: 'equipItem', itemId: 'scrap-coil-pistol', label: 'Equip the coil pistol' },
         { type: 'defeat', creatureId: 'echo-decoy', count: 1, style: 'ranged', label: 'Shoot a static veil' },
       ],
-      onComplete: [trained('marksmanship', 60), trained('fortitude', 30)],
+      onComplete: [trained('marksmanship', 140), trained('fortitude', 70)],
     },
     {
       id: 'focus',
@@ -152,7 +152,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
         { type: 'equipItem', itemId: 'scrap-psi-focus', label: 'Equip the psi focus' },
         { type: 'defeat', creatureId: 'plated-drone', count: 1, style: 'psionic', label: 'Defeat a riot frame with the focus' },
       ],
-      onComplete: [trained('psionics', 60), trained('fortitude', 30)],
+      onComplete: [trained('psionics', 140), trained('fortitude', 70)],
     },
     {
       id: 'isolate',
@@ -168,7 +168,7 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
       journal: 'Contain a living Pipe Mimic in the north wet well.',
       fieldNote: 'Attack the eye. You hold fire once it is weak. Click it again to contain it. If it dies, wait for another.',
       objectives: [{ type: 'contain', creatureId: 'well-echo', count: 1, label: 'Contain a Pipe Mimic' }],
-      onComplete: [trained('fortitude', 60)],
+      onComplete: [trained('fortitude', 140)],
     },
     {
       id: 'seal',
@@ -185,8 +185,8 @@ export const UNIT_THIRTEEN_QUEST: QuestDefinition = {
     },
     talk('debrief', 'dr-nia', 'Show Nia the ID', 'Show Dr Nia the tenant ID you found in W1.', 'Open Journal to switch tracked quests. Nia can unlock the inspection line between Block 12 and W1.'),
   ],
-  rewards: [issue('meridian-scrip', 40), trained('fortitude', 60)],
-  rewardSummary: ['40 Scrip', '60 Fortitude XP', 'W1 inspection line', 'Smoked eel at Eel Express and grip tincture at dose dispensers'],
+  rewards: [issue('meridian-scrip', 40), trained('fortitude', 140)],
+  rewardSummary: ['40 Scrip', '140 Fortitude XP', 'W1 inspection line', 'Smoked eel at Eel Express and grip tincture at dose dispensers'],
 };
 
 export const UNIT_THIRTEEN_DIALOGUES: readonly DialogueDefinition[] = [
