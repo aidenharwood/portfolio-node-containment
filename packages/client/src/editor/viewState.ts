@@ -1,4 +1,5 @@
 import type { DistrictId, LevelId, TilePoint } from '@containment/shared';
+import { askedBackend, type RenderBackend } from '../render/gpu/choice.ts';
 
 export const PLAN_LAYERS = ['tiles', 'rooms', 'objects', 'dressing', 'npcs', 'lights', 'decals', 'issues', 'roofs'] as const;
 export type PlanLayer = (typeof PLAN_LAYERS)[number];
@@ -16,6 +17,7 @@ export interface ViewState {
   readonly focus?: TilePoint;
   readonly layers: readonly PlanLayer[];
   readonly hd?: boolean;
+  readonly renderer?: RenderBackend;
 }
 
 const DEFAULTS = { view: 'split' as ViewMode, yaw: 45, pitch: 55, zoom: 1, layers: PLAN_LAYERS };
@@ -44,6 +46,7 @@ export function readViewState(search: string, known: ReadonlySet<DistrictId>, le
   const room = params.get('room');
   const level = params.get('level');
   const focus = focusOf(params.get('focus'));
+  const renderer = askedBackend(search);
   return {
     district,
     ...(level !== null && levels.has(level) ? { level } : {}),
@@ -55,6 +58,7 @@ export function readViewState(search: string, known: ReadonlySet<DistrictId>, le
     ...(focus ? { focus } : {}),
     layers,
     ...(params.get('hd') === '1' ? { hd: true } : {}),
+    ...(renderer ? { renderer } : {}),
   };
 }
 
@@ -70,5 +74,6 @@ export function writeViewState(state: ViewState): string {
   if (state.focus) params.set('focus', `${state.focus.x},${state.focus.y}`);
   params.set('layers', state.layers.join(','));
   if (state.hd) params.set('hd', '1');
+  if (state.renderer) params.set('renderer', state.renderer);
   return `?${params.toString()}`;
 }

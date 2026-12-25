@@ -5,6 +5,7 @@ import BloomNode from 'three/addons/tsl/display/BloomNode.js';
 import { createFrameLook, type FrameLook, type FramePipeline } from '../framePipeline.ts';
 import { MIRROR_SCALE, pixelsPerUnitAt } from '../hdPass.ts';
 import { SHADOW_RIM } from '../surface/fieldLights.ts';
+import { reopenWithWebglOnLoss } from './deviceLoss.ts';
 import { uploadFieldTextures } from './fieldNodes.ts';
 import { preparePropPool, SHADOW_ONLY_LAYER } from './gpuPropPool.ts';
 import { drawDescribedMaterials } from './materialLibrary.ts';
@@ -116,6 +117,7 @@ export class GpuFrame implements FramePipeline {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     drawDescribedMaterials(this.renderer);
+    reopenWithWebglOnLoss(this.renderer);
     this.sceneTarget = this.createSceneTarget(1, 1, false);
     this.grading = this.createGrading();
     this.finish = screenMaterial('finish', finishedNode(this.graded.texture, this.texel, this.look));

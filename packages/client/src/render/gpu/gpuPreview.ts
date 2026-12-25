@@ -1,12 +1,12 @@
 import { ACESFilmicToneMapping, SRGBColorSpace, Vector2, type Camera, type Scene } from 'three';
 import { CanvasTarget, WebGPURenderer } from 'three/webgpu';
 import { copyOnto, type PreviewRenderer, type PreviewSize } from '../previewRenderer.ts';
+import { POOL_FEATURE } from './choice.ts';
+import { reopenWithWebglOnLoss } from './deviceLoss.ts';
 import { uploadFieldTextures } from './fieldNodes.ts';
 import { drawDescribedMaterials } from './materialLibrary.ts';
 
 let shared: WebGPURenderer | null = null;
-
-const FIRST_INSTANCE = 'indirect-first-instance';
 
 export async function openPreviews(throughWebgl: boolean): Promise<boolean> {
   const renderer = new WebGPURenderer({ antialias: true, alpha: true, forceWebGL: throughWebgl });
@@ -15,8 +15,11 @@ export async function openPreviews(throughWebgl: boolean): Promise<boolean> {
   renderer.setClearColor(0x000000, 0);
   drawDescribedMaterials(renderer);
   await renderer.init();
+  const native = 'isWebGPUBackend' in renderer.backend;
+  if (!native && !throughWebgl) throw new Error('The browser gave no WebGPU device.');
+  reopenWithWebglOnLoss(renderer);
   shared = renderer;
-  return 'isWebGPUBackend' in renderer.backend && renderer.hasFeature(FIRST_INSTANCE);
+  return native && renderer.hasFeature(POOL_FEATURE);
 }
 
 export class GpuPreview implements PreviewRenderer {

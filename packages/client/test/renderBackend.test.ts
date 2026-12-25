@@ -4,7 +4,7 @@ import type { Material } from 'three';
 import { buildTextureLibrary, createLowpolyMaterials } from '../src/lowpoly/materials.ts';
 import { ACTOR_MATERIALS, FLASH_MATERIALS } from '../src/render/actors/actorMaterials.ts';
 import { SpriteBatch } from '../src/render/effects/spriteBatch.ts';
-import { askedBackend, backendFor } from '../src/render/gpu/choice.ts';
+import { addressWith, askedBackend, backendFor, POOL_FEATURE } from '../src/render/gpu/choice.ts';
 import { specOf } from '../src/render/gpu/materialSpecs.ts';
 import { SkyDome } from '../src/render/sky/skyDome.ts';
 import { ACTOR_FILL, SURFACE_MATERIALS } from '../src/render/surface/materials.ts';
@@ -13,13 +13,30 @@ import { ROCK_MATERIAL } from '../src/render/world/enclosingRock.ts';
 import { SHORE_MATERIALS } from '../src/render/world/floodlineHarbour.ts';
 import { COOLANT_PALETTE, liquidMaterial, liquidMirrorMaterial } from '../src/render/world/liquidSurface.ts';
 
-test('WebGL draws the world unless the address asks for WebGPU and the browser has it', () => {
-  assert.equal(askedBackend(''), 'webgl');
-  assert.equal(askedBackend('?renderer=nonsense'), 'webgl');
+const capable = { features: new Set([POOL_FEATURE]) };
+const plain = { features: new Set<string>() };
+
+test('WebGPU draws the world where it outruns WebGL', () => {
+  assert.equal(backendFor(null, capable, false), 'webgpu');
+  assert.equal(backendFor(null, null, false), 'webgl', 'the browser has no WebGPU');
+  assert.equal(backendFor(null, plain, false), 'webgl', 'the prop pool cannot run');
+  assert.equal(backendFor(null, { ...capable, info: { isFallbackAdapter: true } }, false), 'webgl', 'WebGPU runs in software');
+  assert.equal(backendFor(null, capable, true), 'webgl', 'the device has little memory');
+});
+
+test('the address can ask for a renderer', () => {
+  assert.equal(askedBackend(''), null);
+  assert.equal(askedBackend('?renderer=nonsense'), null);
   assert.equal(askedBackend('?renderer=webgpu'), 'webgpu');
-  assert.equal(backendFor('webgpu', true), 'webgpu');
-  assert.equal(backendFor('webgpu', false), 'webgl');
-  assert.equal(backendFor('webgpu-gl2', false), 'webgpu-gl2');
+  assert.equal(backendFor('webgl', capable, false), 'webgl');
+  assert.equal(backendFor('webgpu', plain, true), 'webgpu');
+  assert.equal(backendFor('webgpu', null, false), 'webgl');
+  assert.equal(backendFor('webgpu-gl2', null, false), 'webgpu-gl2');
+});
+
+test('after WebGPU is lost, the page reopens at the same place with WebGL', () => {
+  assert.equal(addressWith('webgl', 'http://game.test/editor.html?level=pier#here'), 'http://game.test/editor.html?level=pier&renderer=webgl#here');
+  assert.equal(askedBackend(new URL(addressWith('webgl', 'http://game.test/?renderer=webgpu')).search), 'webgl');
 });
 
 test('every material that patches or writes GLSL says what it does, so WebGPU can draw it too', () => {

@@ -15,6 +15,11 @@ test('the preview opens in HD only when the address asks for it', () => {
   assert.equal(writeViewState({ ...readViewState('?district=meridian-atrium', KNOWN), hd: false }).includes('hd='), false);
 });
 
+test('the address keeps the renderer it asked for', () => {
+  assert.equal(writeViewState(readViewState('?district=meridian-atrium&renderer=webgl', KNOWN)).includes('renderer=webgl'), true);
+  assert.equal(writeViewState(readViewState('?district=meridian-atrium', KNOWN)).includes('renderer='), false);
+});
+
 test('an unknown district and a negative zoom fall back to safe values', () => {
   const state = readViewState('?district=nope&zoom=-3', KNOWN);
   assert.equal(state.district, 'intake-wing');
