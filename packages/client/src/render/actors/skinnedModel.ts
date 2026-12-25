@@ -79,6 +79,14 @@ export class SkinnedModel {
     });
   }
 
+  dispose(): void {
+    for (const { mesh } of this.meshes) mesh.dispose();
+  }
+
+  castShadow(on: boolean): void {
+    for (const { layer, mesh } of this.meshes) mesh.castShadow = on && layer === 'solid';
+  }
+
   flash(on: boolean): void {
     for (const { layer, mesh } of this.meshes) mesh.material = (on ? FLASH_MATERIALS : ACTOR_MATERIALS)[layer];
   }

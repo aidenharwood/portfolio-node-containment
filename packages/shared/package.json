@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./fixtures": "./test/fixtures/world/index.ts",
-    "./fixtures/storeys": "./test/fixtures/storeys.ts"
+    "./fixtures/storeys": "./test/fixtures/storeys.ts",
+    "./fixtures/street": "./test/fixtures/street.ts"
   },
   "dependencies": {
     "zod": "^3.23.8"

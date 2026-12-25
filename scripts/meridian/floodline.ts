@@ -1,9 +1,10 @@
-import { BLOCK_TWELVE_GATE, FLOODLINE, FLOODLINE_ROUTES, HEADHOUSE, PIER_END } from '../../packages/shared/src/content/meridian/places.ts';
+import { BLOCK_TWELVE_GATE, FLOODLINE, HEADHOUSE, PIER_END } from '../../packages/shared/src/content/meridian/places.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
 import { BLOCK_TWELVE } from './blockTwelve.ts';
 import { raise, type BuildingPlan } from './building.ts';
 import { drawing, type Drawing } from './drawing.ts';
 import { EAST_BANK } from './eastBank.ts';
+import { peopleFloodline } from './floodlineCrowd.ts';
 import { WEST_BANK } from './westBank.ts';
 
 const BUILDINGS: readonly BuildingPlan[] = [BLOCK_TWELVE, ...WEST_BANK, ...EAST_BANK];
@@ -123,7 +124,6 @@ function drawStreetLife({ put, scatter, person }: Drawing): void {
   put('fl-vend', 16, 24, 'north');
   put('dead-phone', 11, 38, 'east');
   person('courier-max', 13, 41);
-  for (const [npc, stops] of Object.entries(FLOODLINE_ROUTES)) person(npc, stops[0]!.x, stops[0]!.y);
 }
 
 function drawRinseRow({ paint, put, scatter, person }: Drawing): void {
@@ -220,6 +220,7 @@ export function floodline(): DistrictLayout {
   drawOutfall(plan);
   for (const building of BUILDINGS) raise(plan, building, 0);
   for (const [object, spots] of Object.entries(LITTER)) plan.scatter(object, spots);
+  peopleFloodline(plan);
 
   plan.area('district', 'Floodline', { x: 0, y: 0, width: 96, height: 80 });
   plan.area('plaza', 'Block 12', { x: 10, y: 33, width: 27, height: 14 });

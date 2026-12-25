@@ -47,6 +47,33 @@ describe('placement edits', () => {
     assert.equal(moveEntry(sample(), { collection: 'npcs', index: 0 }, { x: 99, y: 3 }).ok, false);
   });
 
+  test('moving somebody with a round moves where they start it', () => {
+    const layout = sample();
+    const person = layout.npcs[0]!;
+    const start = buildDistrict(layout).npcs[0]!.position;
+    const elsewhere = { x: 5, y: 6, waitTicks: 9 };
+    const strolling = { ...layout, npcs: [{ ...person, routine: [{ ...start, waitTicks: 4 }, elsewhere] }, ...layout.npcs.slice(1)] };
+    const to = { x: start.x + 1, y: start.y };
+    const moved = ok(moveEntry(strolling, { collection: 'npcs', index: 0 }, to));
+    assert.deepEqual(moved.npcs[0]?.routine, [{ ...to, waitTicks: 4 }, elsewhere]);
+
+    const doubled = ok(duplicateEntry(strolling, { collection: 'npcs', index: 0 }));
+    assert.deepEqual(doubled.npcs.at(-1)?.routine, [{ ...to, waitTicks: 4 }, elsewhere]);
+    assert.deepEqual(buildDistrict(doubled).npcs.at(-1)?.position, to);
+  });
+
+  test('moving a room takes the rounds of the people in it along', () => {
+    const layout = sample();
+    const inside = { x: 19, y: 4 };
+    const outside = { x: 5, y: 6, waitTicks: 9 };
+    const person = { ...layout.npcs[0]!, at: { room: 'side', dx: 2, dy: 3 }, routine: [{ ...inside, waitTicks: 4 }, outside] };
+    const before = buildDistrict({ ...layout, npcs: [person] }).npcs[0]!;
+    assert.deepEqual(before.position, inside);
+    const moved = buildDistrict(ok(moveRoom({ ...layout, npcs: [person] }, 'side', { x: 17, y: 2 }))).npcs[0]!;
+    assert.deepEqual({ x: moved.routine![0]!.x, y: moved.routine![0]!.y }, moved.position);
+    assert.deepEqual(moved.routine![1], outside);
+  });
+
   test('rotating cycles south, west, north, east', () => {
     let layout = sample();
     const facings: (string | undefined)[] = [];

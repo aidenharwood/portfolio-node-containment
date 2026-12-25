@@ -92,8 +92,7 @@ export class Spawner {
     const definition = this.content.npcs.get(definitionId);
     if (!definition) return failure(UNKNOWN);
     if (!level.grid.isWalkable(position)) return failure(BLOCKED);
-    const { route: _route, ...standing } = definition;
-    const npc = new Npc({ instanceId, npcId: definitionId, position }, standing);
+    const npc = new Npc({ instanceId, npcId: definitionId, position }, definition);
     npc.heading = FACING_STEP[facing];
     level.addNpc(npc);
     return success(position);

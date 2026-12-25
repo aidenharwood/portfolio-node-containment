@@ -18,6 +18,7 @@ import {
   type EntitySnapshot,
   headingBetween,
   type Heading,
+  type NpcActivity,
   type ItemId,
   type SelfState,
   type ServerMessageOf,
@@ -68,6 +69,7 @@ export interface ClientEntity {
   speech: { text: string; until: number } | null;
   phase: number;
   enraged: boolean;
+  activity: NpcActivity | null;
 }
 
 export interface ClientTelegraph {
@@ -212,6 +214,12 @@ export class WorldState {
         if (!entity) return;
         entity.heading = heading;
         entity.focus = focus;
+      }),
+      connection.on('world.entityActivity', ({ entityId, heading, activity }) => {
+        const entity = this.entities.get(entityId);
+        if (!entity) return;
+        entity.heading = heading;
+        entity.activity = activity;
       }),
       connection.on('world.chunksEntered', (message) => this.enterChunks(message)),
       connection.on('world.chunksLeft', ({ chunks }) => this.leaveChunks(new Set(chunks))),
@@ -487,7 +495,8 @@ export class WorldState {
       const entity = this.entities.get(movement.entityId);
       if (!entity) continue;
       entity.to = movement.position;
-      entity.motion.push(movement.position, startAt, playbackAt);
+      entity.activity = null;
+      entity.motion.push(movement.position, startAt, playbackAt, movement.ticks);
     }
   }
 
@@ -524,5 +533,6 @@ function toClientEntity(snapshot: EntitySnapshot): ClientEntity {
     speech: null,
     phase: snapshot.phase ?? 0,
     enraged: snapshot.enraged ?? false,
+    activity: snapshot.activity ?? null,
   };
 }

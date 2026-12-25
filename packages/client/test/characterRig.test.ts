@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { RUN_CYCLE_TILES, WALK_CYCLE_TILES } from '../src/lowpoly/handling.ts';
 import { JOINT } from '../src/lowpoly/joints.ts';
-import { Vector3 } from 'three';
+import { SkinnedMesh, Vector3 } from 'three';
 import { GAME_CONTENT, type AttackMotion, type CharacterAppearance } from '@containment/shared';
 import { footRow } from '../models/body/body.ts';
 import { FRAMES } from '../models/body/frame.ts';
@@ -166,4 +166,30 @@ test('every operative and local can be dressed', () => {
 
 test('every person in the city has a uniform', () => {
   for (const npc of GAME_CONTENT.npcs.values()) assert.ok(npc.appearance.uniform, npc.name);
+});
+
+test('a rig lets go of every mesh it drew, and of a tool it puts down', () => {
+  const rig = new CharacterRig(APPEARANCE, []);
+  const held = new Set<string>();
+  const watch = (): void =>
+    rig.root.traverse((node) => {
+      if (!(node instanceof SkinnedMesh) || held.has(node.uuid)) return;
+      held.add(node.uuid);
+      node.addEventListener('dispose', () => held.delete(node.uuid));
+    });
+  steady(rig, { activity: 'sweep' });
+  watch();
+  const withBroom = held.size;
+  steady(rig, { attackProgress: 0.45, attackMotion: 'work' });
+  assert.ok(held.size < withBroom, 'the broom is let go when a tool replaces it');
+  watch();
+  const first = new Set(held);
+  rig.setLook({ ...APPEARANCE, hairStyle: 'bun' }, []);
+  assert.deepEqual(held, first, 'the last look is kept until the next one has been drawn, so its shaders stay linked');
+  watch();
+  rig.setLook({ ...APPEARANCE, hairStyle: 'long' }, []);
+  assert.ok([...first].every((id) => !held.has(id)), 'the look before that is let go');
+  watch();
+  rig.dispose();
+  assert.equal(held.size, 0);
 });

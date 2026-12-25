@@ -5,7 +5,9 @@ import {
   MAP_LEGEND,
   MAX_TERRAIN_HEIGHT,
   positionAt,
+  rectContains,
   resolvePosition,
+  samePoint,
   TILE_KINDS,
   tileKey,
   type Blueprint,
@@ -13,6 +15,7 @@ import {
   type DistrictLayout,
   type Facing,
   type LayoutPosition,
+  type Routine,
   type TileKindId,
   type TilePoint,
   type TileRect,
@@ -24,7 +27,7 @@ export type EditResult = { readonly ok: true; readonly layout: DistrictLayout } 
 export type RoomDressingEntry = DistrictLayout['dressing'][string];
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
-type AnyEntry = Mutable<Record<string, unknown>> & { at?: LayoutPosition; id?: string; facing?: Facing };
+type AnyEntry = Mutable<Record<string, unknown>> & { at?: LayoutPosition; id?: string; facing?: Facing; routine?: Routine };
 
 const COLLECTIONS_WITH_IDS: ReadonlySet<Collection> = new Set(['objects', 'assemblies', 'npcs', 'creatures', 'setPieces']);
 const FACINGS_WITH_TURNS: ReadonlySet<Collection> = new Set(['objects', 'assemblies', 'setPieces']);
@@ -84,6 +87,13 @@ export function freshId(layout: DistrictLayout, kind: string): string {
   return `${layout.id}-${kind}-${n}`;
 }
 
+function carryStops(entry: AnyEntry, moved: (stop: TilePoint) => TilePoint): void {
+  if (entry.routine) entry.routine = entry.routine.map((stop) => {
+    const { x, y } = moved(stop);
+    return { ...stop, x, y };
+  });
+}
+
 export function moveEntry(layout: DistrictLayout, ref: EntryRef, to: TilePoint): EditResult {
   const next = copy(layout);
   const plan = planOf(layout);
@@ -96,7 +106,11 @@ export function moveEntry(layout: DistrictLayout, ref: EntryRef, to: TilePoint):
   if (ref.collection === 'anchors') {
     if (!(ref.name in next.anchors)) return refuse(`There is no anchor "${ref.name}".`);
     (next.anchors as Record<string, LayoutPosition>)[ref.name] = at;
-  } else if (entry) entry.at = at;
+  } else if (entry) {
+    const from = entry.at && resolvePosition(plan, entry.at, labelOf(entry, ref.collection, 0));
+    entry.at = at;
+    if (from) carryStops(entry, (stop) => (samePoint(stop, from) ? to : stop));
+  }
   return checked(next);
 }
 
@@ -123,7 +137,10 @@ export function duplicateEntry(layout: DistrictLayout, ref: EntryRef): EditResul
   const source = entryOf(layout as unknown as Record<string, unknown>, ref);
   if (!source?.at) return refuse('Nothing is selected there.');
   const from = resolvePosition(planOf(layout), source.at, 'selection');
-  return addEntry(layout, ref.collection, withoutPlacement(source), { x: from.x + 1, y: from.y });
+  const beside = { x: from.x + 1, y: from.y };
+  const copied: AnyEntry = withoutPlacement(source);
+  carryStops(copied, (stop) => (samePoint(stop, from) ? beside : stop));
+  return addEntry(layout, ref.collection, copied, beside);
 }
 
 const withoutPlacement = (entry: AnyEntry): Record<string, unknown> => Object.fromEntries(Object.entries(entry).filter(([key]) => key !== 'id' && key !== 'at'));
@@ -179,7 +196,11 @@ export function resizeRoom(layout: DistrictLayout, room: string, rect: TileRect)
   const outside = roomPlacements(layout, room).filter(({ at }) => at.dx >= rect.width || at.dy >= rect.height).map(({ label }) => label);
   if (outside.length > 0) return refuse(`That would leave ${outside.join(', ')} outside "${room}".`);
   const next = copy(layout);
-  (next.steps as BlueprintStep[])[index] = { ...(layout.steps[index] as Extract<BlueprintStep, { kind: 'room' }>), rect };
+  const step = layout.steps[index] as Extract<BlueprintStep, { kind: 'room' }>;
+  (next.steps as BlueprintStep[])[index] = { ...step, rect };
+  for (const entry of listOf(next, 'npcs')) {
+    if (entry.at && 'room' in entry.at && entry.at.room === room) carryStops(entry, (stop) => (rectContains(step.rect, stop) ? { x: stop.x + rect.x - step.rect.x, y: stop.y + rect.y - step.rect.y } : stop));
+  }
   return checked(next);
 }
 

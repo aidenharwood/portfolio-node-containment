@@ -54,3 +54,14 @@ test('a focused entity follows its target, then keeps the heading it was left wi
   receive({ type: 'world.entityFocus', entityId: SELF, heading: { x: 3, y: 1 }, focus: null });
   near(world.headingOf(self, later()), { x: 3, y: 1 });
 });
+
+test('what somebody is doing lasts until they take a step', () => {
+  const { receive, self } = standing();
+  receive({ type: 'world.entityActivity', entityId: SELF, heading: { x: 1, y: 0 }, activity: 'sit' });
+  assert.equal(self.activity, 'sit');
+  assert.deepEqual(self.heading, { x: 1, y: 0 });
+  receive({ type: 'world.tick', movements: [{ entityId: SELF, position: { x: 5, y: 5 }, heading: { x: 0, y: 1 } }] });
+  assert.equal(self.activity, 'sit', 'turning on the spot is not a step');
+  receive({ type: 'world.tick', movements: [{ entityId: SELF, position: { x: 5, y: 6 }, heading: { x: 0, y: 1 }, ticks: 2 }] });
+  assert.equal(self.activity, null);
+});

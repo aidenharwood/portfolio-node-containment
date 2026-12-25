@@ -18,6 +18,7 @@ import { findLevelIssues } from './levelIntegrity.ts';
 import { findStoreyIssues } from './storeyIntegrity.ts';
 import { findEncounterIssues } from './encounterIntegrity.ts';
 import { findFurnishingIssues } from './furnishingIntegrity.ts';
+import { findRoutineIssues } from './routineIntegrity.ts';
 import { findSafetyIssues } from './safetyIntegrity.ts';
 import { findSignIssues } from './signIntegrity.ts';
 import { findStreetIssues } from './streetIntegrity.ts';
@@ -282,6 +283,7 @@ export function findContentIssues(content: GameContent): string[] {
   issues.push(...findTerminalIssues(content));
   issues.push(...findAssemblyIssues(content));
   issues.push(...findSafetyIssues(content));
+  issues.push(...findRoutineIssues(content));
   issues.push(...findWorldDesignIssues(content));
   issues.push(...findFurnishingIssues(content));
   issues.push(...findInteractionIssues(content));

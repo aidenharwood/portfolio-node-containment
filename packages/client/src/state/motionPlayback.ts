@@ -53,12 +53,14 @@ export class TickClock {
 interface MotionStep {
   readonly to: TilePoint;
   readonly startAt: number;
+  readonly ticks: number;
 }
 
 export class Motion {
   from: TilePoint;
   to: TilePoint;
   private startAt = -Infinity;
+  private ticks = 1;
   private readonly queue: MotionStep[] = [];
 
   constructor(position: TilePoint) {
@@ -66,33 +68,35 @@ export class Motion {
     this.to = position;
   }
 
-  push(to: TilePoint, startAt: number, playbackAt: number): void {
+  push(to: TilePoint, startAt: number, playbackAt: number, ticks = 1): void {
     const last = this.queue.at(-1);
-    this.queue.push({ to, startAt: Math.max(startAt, playbackAt, last?.startAt ?? -Infinity) });
+    this.queue.push({ to, startAt: Math.max(startAt, playbackAt, last?.startAt ?? -Infinity), ticks });
   }
 
-  advance(playbackAt: number, durationMs: number): void {
+  advance(playbackAt: number, tickMs: number): void {
     let step = this.queue[0];
     while (step && step.startAt <= playbackAt) {
-      this.from = this.positionAt(step.startAt, durationMs);
+      this.from = this.positionAt(step.startAt, tickMs);
       this.to = step.to;
       this.startAt = step.startAt;
+      this.ticks = step.ticks;
       this.queue.shift();
       step = this.queue[0];
     }
   }
 
-  positionAt(playbackAt: number, durationMs: number): TilePoint {
-    const progress = Math.min(1, Math.max(0, (playbackAt - this.startAt) / durationMs));
+  positionAt(playbackAt: number, tickMs: number): TilePoint {
+    const progress = Math.min(1, Math.max(0, (playbackAt - this.startAt) / (tickMs * this.ticks)));
     return { x: this.from.x + (this.to.x - this.from.x) * progress, y: this.from.y + (this.to.y - this.from.y) * progress };
   }
 
-  isMoving(playbackAt: number, durationMs: number): boolean {
+  isMoving(playbackAt: number, tickMs: number): boolean {
     if (this.from.x === this.to.x && this.from.y === this.to.y) return false;
-    return playbackAt - this.startAt < durationMs * (1 + MOVING_GRACE_FRACTION);
+    return playbackAt - this.startAt < tickMs * (this.ticks + MOVING_GRACE_FRACTION);
   }
 
-  endsAt(durationMs: number): number {
-    return (this.queue.at(-1)?.startAt ?? this.startAt) + durationMs;
+  endsAt(tickMs: number): number {
+    const { startAt, ticks } = this.queue.at(-1) ?? { startAt: this.startAt, ticks: this.ticks };
+    return startAt + tickMs * ticks;
   }
 }

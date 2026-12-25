@@ -2,6 +2,7 @@ import type { DressingTheme } from '../../packages/shared/src/content/prefabs/ty
 import { FLOODLINE } from '../../packages/shared/src/content/meridian/places.ts';
 import { rectContains, type Facing, type TileRect } from '../../packages/shared/src/world/geometry.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
+import type { Routine } from '../../packages/shared/src/world/routine.ts';
 import type { BuildingSign } from '../../packages/shared/src/world/signs.ts';
 import { MAP_LEGEND, type TileKindId } from '../../packages/shared/src/world/tiles.ts';
 
@@ -29,7 +30,7 @@ export interface Drawing {
   paint(x: number, y: number, width: number, height: number, tile: string): void;
   put(object: string, x: number, y: number, facing?: Facing): void;
   scatter(object: string, spots: readonly Spot[]): void;
-  person(npc: string, x: number, y: number): void;
+  person(npc: string, x: number, y: number, routine?: Routine, name?: string): void;
   enemy(creature: string, x: number, y: number): void;
   area(room: string, name: string, rect: TileRect, options?: AreaOptions): void;
   room(id: string, rect: TileRect, options: RoomOptions): void;
@@ -77,7 +78,7 @@ export function drawing(id: string, width: number, height: number, { aloft = fal
     paint,
     put,
     scatter: (object, spots) => spots.forEach(([x, y]) => put(object, x, y)),
-    person: (npc, x, y) => npcs.push({ id: npc, npc, at: { x, y } }),
+    person: (npc, x, y, routine, name = npc) => npcs.push({ id: name, npc, at: { x, y }, ...(routine ? { routine: [...routine] } : {}) }),
     enemy: (creature, x, y) => creatures.push({ id: `${id}-${creature}-${x}-${y}`, creature, at: { x, y } }),
     area: (room, name, rect, { safe = true, theme = 'street', sign } = {}) => {
       steps.push({ kind: 'room', id: room, rect, floor: 'paving', shape: 'rect' });

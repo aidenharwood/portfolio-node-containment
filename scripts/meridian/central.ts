@@ -1,7 +1,8 @@
-import { CENTRAL, CENTRAL_ROUTES, CENTRAL_WIDTH, EXCHANGE_SQUARE, SQUARE_RECOVERY, TALLY_AT } from '../../packages/shared/src/content/meridian/places.ts';
+import { CENTRAL, CENTRAL_WIDTH, EXCHANGE_SQUARE, SQUARE_RECOVERY, TALLY_AT } from '../../packages/shared/src/content/meridian/places.ts';
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
 import { raise } from './building.ts';
 import { CENTRAL_BLOCKS } from './centralBlocks.ts';
+import { peopleCentral } from './centralCrowd.ts';
 import { drawing, type Drawing, type Spot } from './drawing.ts';
 
 const HEIGHT = 80;
@@ -77,7 +78,6 @@ function drawSquare({ paint, put, scatter, person, light }: Drawing): void {
   scatter('fl-guide', mirrored([6], 57));
   person('busker-lio', 32, 59);
   for (const [x, y] of mirrored([5], 50)) light(x, y, '#ffd9a0', 0.55, 8);
-  for (const [npc, stops] of Object.entries(CENTRAL_ROUTES)) person(npc, stops[0]!.x, stops[0]!.y);
 }
 
 function drawFoodLane({ put }: Drawing): void {
@@ -124,6 +124,7 @@ export function central(): DistrictLayout {
   const plan = drawing(CENTRAL, CENTRAL_WIDTH, HEIGHT);
   for (const draw of [drawGround, drawBridges, drawStation, drawNorthStreet, drawColonnade, drawSquare, drawFoodLane, drawTerrace, drawGarden, drawRiverside]) draw(plan);
   for (const building of CENTRAL_BLOCKS) raise(plan, building, 0);
+  peopleCentral(plan);
 
   plan.area('central', 'Meridian Central', { x: 0, y: 0, width: CENTRAL_WIDTH, height: HEIGHT });
   plan.area(EXCHANGE_SQUARE, 'Exchange Square', SQUARE);

@@ -3,6 +3,7 @@ import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchem
 import { raise } from './building.ts';
 import { drawing, type Drawing } from './drawing.ts';
 import { SPILL_BLOCKS } from './spillBlocks.ts';
+import { peopleSpill } from './spillCrowd.ts';
 
 function drawGround({ paint }: Drawing): void {
   paint(6, 9, 49, 44, ',');
@@ -109,6 +110,7 @@ export function spill(): DistrictLayout {
   drawAdmissions(plan);
   drawDrain(plan);
   for (const building of SPILL_BLOCKS) raise(plan, building, 0);
+  peopleSpill(plan);
 
   plan.area('spill', 'The Spill', { x: 0, y: 0, width: 64, height: 80 });
   plan.area('tram-terminal', 'The Spill', { x: 23, y: 6, width: 17, height: 9 }, { sign: 'tram-west' });

@@ -14,6 +14,7 @@ import {
   isCardinallyAdjacent,
   isInFootprint,
   nearestFootprintTile,
+  objectFootprintTiles,
   tileKey,
   CARDINAL_OFFSETS,
   type ChunkKey,
@@ -38,7 +39,7 @@ import {
 } from '@containment/shared';
 import { Creature } from './creature.ts';
 import { groundItemSnapshot, isGroundItemVisibleTo, type GroundItem } from './groundItem.ts';
-import { Npc } from './npc.ts';
+import { instanceIdOf, Npc } from './npc.ts';
 import type { Player } from './player.ts';
 
 const SAFE_SPAWN_SEARCH_RADIUS = 12;
@@ -178,9 +179,10 @@ export class LevelInstance {
     }
     this.rebuildBodies();
 
+    const seats = new Map([...this.objects.values()].filter((object) => object.definition.furnishing?.mount === 'seat').flatMap((object) => objectFootprintTiles(object.definition, object.placement).map((tile) => [tileKey(tile), object.placement.facing ?? 'south'] as const)));
     for (const placement of definition.npcs) {
       const npcDefinition = content.npcs.get(placement.npcId);
-      if (npcDefinition) this.npcs.set(placement.instanceId, new Npc(placement, npcDefinition));
+      if (npcDefinition) this.npcs.set(placement.instanceId, new Npc(placement, npcDefinition, (seat) => seats.get(tileKey(seat)) ?? 'south'));
     }
   }
 
@@ -310,7 +312,7 @@ export class LevelInstance {
     if (player) return player.snapshot();
     const creature = this.creatures.get(entityId);
     if (creature) return creature.state === 'despawned' ? undefined : creature.snapshot();
-    return [...this.npcs.values()].find((npc) => npc.entityId === entityId)?.snapshot();
+    return this.npcs.get(instanceIdOf(entityId))?.snapshot();
   }
 
   spendNodeCharge(instanceId: InstanceId, capacity: number): boolean {

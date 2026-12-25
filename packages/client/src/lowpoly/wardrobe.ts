@@ -201,4 +201,6 @@ export function wornModelOf(id: ItemId, physique: Physique = 'male'): { readonly
   return { slot: item.slot, model: recolour(whole, new Map(lookSwaps(item.visual))) };
 }
 
-export const serviceToolModel = (physique: Physique): ModelData => recolour(modelOf(library().wearable('service tool'), physique), new Map([[GEAR_COLOUR.glow, colourOf(AUGMENT_LIGHT)]]));
+export type HandTool = 'service tool' | 'broom';
+
+export const handToolModel = (tool: HandTool, physique: Physique): ModelData => recolour(modelOf(library().wearable(tool), physique), new Map([[GEAR_COLOUR.glow, colourOf(AUGMENT_LIGHT)]]));

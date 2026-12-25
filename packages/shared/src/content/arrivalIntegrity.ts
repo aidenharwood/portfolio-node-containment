@@ -1,6 +1,7 @@
 import { CRAFTING_STATIONS } from '../crafting/recipes.ts';
 import type { GameEffect } from '../rules/effects.ts';
 import { createObjectWalkabilityGrid, isSafeIn, type DistrictDefinition, type ObjectPlacement } from '../world/district.ts';
+import { isPasserBy } from '../world/entities.ts';
 import { chebyshevDistance, rectContains, type TilePoint, type TileRect } from '../world/geometry.ts';
 import { districtObjectsOf } from './assemblyIntegrity.ts';
 import type { GameContent } from './gameContent.ts';
@@ -38,6 +39,11 @@ function findQuietStartIssues(content: GameContent, district: DistrictDefinition
   if (district.id === centreId) issues.push(`district ${district.id}: new characters start in the centre; start them somewhere quiet and let them walk to it`);
   if (!isSafeIn(district.areas, start)) issues.push(`district ${district.id}: new characters start on hostile ground`);
   if (!district.npcs.some(near)) issues.push(`district ${district.id}: nobody stands within ${QUIET_REACH} tiles of where new characters start`);
+  for (const { instanceId, npcId, position, routine = [] } of district.npcs) {
+    if (isPasserBy(content.npcs.get(npcId)) && [{ position }, ...routine.map((stop) => ({ position: stop }))].some(near)) {
+      issues.push(`district ${district.id}: "${instanceId}" comes within ${QUIET_REACH} tiles of where new characters start; keep the crowd away from it`);
+    }
+  }
   for (const service of Object.keys(SERVICES) as Service[]) {
     const busy = districtObjectsOf(content, district.id).find((placement) => near(placement) && offers(content, placement, service));
     if (busy) issues.push(`district ${district.id}: "${busy.instanceId}" offers ${SERVICES[service]} within ${QUIET_REACH} tiles of where new characters start; services gather people, so keep them in the centre`);

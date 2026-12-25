@@ -1,8 +1,7 @@
 import type { CharacterAppearance, Uniform } from '../../character/appearance.ts';
 import type { DialogueDefinition, DialogueOption } from '../../dialogue/dialogue.ts';
 import type { ShopId } from '../../economy/shop.ts';
-import type { NpcDefinition, NpcStop } from '../../world/entities.ts';
-import { CENTRAL_ROUTES, CENTRAL_X, FLOODLINE_ROUTES, FLOODLINE_X } from './places.ts';
+import type { NpcDefinition } from '../../world/entities.ts';
 
 type Look = readonly [physique: CharacterAppearance['physique'], skin: string, hair: CharacterAppearance['hairStyle'], hairColor: string, extra?: Partial<CharacterAppearance>];
 
@@ -29,10 +28,7 @@ interface Resident {
   readonly says: string;
   readonly shop?: ShopId;
   readonly offers?: readonly DialogueOption[];
-  readonly route?: NpcDefinition['route'];
 }
-
-const from = (left: number, stops: readonly NpcStop[]): NpcDefinition['route'] => stops.map((stop) => ({ ...stop, x: stop.x + left }));
 
 const RESIDENTS: readonly Resident[] = [
   { id: 'keeper-odile', name: 'Odile', title: 'Block 12 caretaker', uniform: 'civic', look: ['female', '#7a4a30', 'bun', '#d8d2c6'],
@@ -136,11 +132,11 @@ const RESIDENTS: readonly Resident[] = [
     examine: 'A wooden peg holds her hair up. Tiny socks are embroidered on her cuffs.', says: 'I do loads by the kilo. Memories cost extra.' },
   { id: 'deckhand-dew', name: 'Dew', title: 'Riverbus deckhand', uniform: 'civic', look: ['male', '#8a5537', 'buzz', '#e8e2d4', { augment: 'jawPlate', bodyType: 'broad' }],
     examine: 'A little padlock blinks on his throat mic.', says: 'Dew writes on his palm. “NO VOICE. ASK MY SISTER MINA.” He points west past the clothes lines.' },
-  { id: 'runner-pip', name: 'Pip', title: 'Apron courier', uniform: 'courier', look: ['female', '#d9a37f', 'braids', '#5fd1b8', { faceMark: 'freckles' }], route: from(FLOODLINE_X, FLOODLINE_ROUTES['runner-pip']),
+  { id: 'runner-pip', name: 'Pip', title: 'Apron courier', uniform: 'courier', look: ['female', '#d9a37f', 'braids', '#5fd1b8', { faceMark: 'freckles' }],
     examine: 'Counts the aprons with her good hand. Counts again with the other one.', says: 'Six aprons out of Eel Express, seven back from WASH. Ask Mina about it. Follow the west road south to the spinning drum, and check the overflow trap on the jetty past it. Finders keepers.' },
-  { id: 'porter-gus', name: 'Gus', title: 'Clinic porter', uniform: 'clinic', look: ['male', '#6b3f28', 'mohawk', '#17d6ed', { bodyType: 'broad' }], route: from(FLOODLINE_X, FLOODLINE_ROUTES['porter-gus']),
+  { id: 'porter-gus', name: 'Gus', title: 'Clinic porter', uniform: 'clinic', look: ['male', '#6b3f28', 'mohawk', '#17d6ed', { bodyType: 'broad' }],
     examine: 'Carrying his noodles on a sterile instrument tray.', says: 'The clinic pays me for a six-minute break. I spend five of them waiting for Night Cup to finish arguing with my allergy implant.' },
-  { id: 'reader-inez', name: 'Inez', title: 'Meter reader', uniform: 'workshop', look: ['female', '#f6d7c3', 'undercut', '#d8b46a', { augment: 'respirator' }], route: from(FLOODLINE_X, FLOODLINE_ROUTES['reader-inez']),
+  { id: 'reader-inez', name: 'Inez', title: 'Meter reader', uniform: 'workshop', look: ['female', '#f6d7c3', 'undercut', '#d8b46a', { augment: 'respirator' }],
     examine: 'The gauge on her wrist measures water pressure. Today it reads THURSDAY.', says: 'See those drums at the outfall? I left a ration in a case up there. If you can get past the sentries, it’s yours.' },
   { id: 'counter-fenn', name: 'Fenn', title: 'Keeper of the Tally', uniform: 'records', look: ['male', '#c98f66', 'swept', '#d8d2c6', { augment: 'ocularImplant' }],
     examine: 'His lips move whenever somebody walks past. He is counting you.', says: 'Four hundred and twelve thousand and twelve. I say it every morning and every night. It’s when I say it twice that I worry.' },
@@ -165,7 +161,7 @@ const RESIDENTS: readonly Resident[] = [
     examine: 'A guitar case with four coins and a tooth in it.', says: 'I play the same song every night and it’s a different length every time. The river comes in on the chorus. Stay for that bit.' },
   { id: 'warden-aster', name: 'Aster', title: 'Square watch', uniform: 'siteTactical', look: ['female', '#e8c4a5', 'crop', '#1b1a20'],
     examine: 'She stands so the whole square is in front of her and nothing is behind.', says: 'No fighting on the square. You can go and get hurt at the Outfall like everybody else. Bridges east and west, trams north, river south.' },
-  { id: 'sweeper-jo', name: 'Jo', title: 'Square sweeper', uniform: 'civic', look: ['male', '#8d5a3c', 'crop', '#c9c4ba'], route: from(CENTRAL_X, CENTRAL_ROUTES['sweeper-jo']),
+  { id: 'sweeper-jo', name: 'Jo', title: 'Square sweeper', uniform: 'civic', look: ['male', '#8d5a3c', 'crop', '#c9c4ba'],
     examine: 'A broom, a barrow and a very small notebook.', says: 'Eleven thousand footprints a day and I know most of them. Yours turned up last week. I thought you walked faster than that.' },
 ];
 
@@ -190,7 +186,6 @@ const npc = (resident: Resident): NpcDefinition => ({
   gear: [],
   dialogueId: resident.id,
   ...(resident.shop ? { shopId: resident.shop } : {}),
-  ...(resident.route ? { route: resident.route } : {}),
   wanderRadius: 0,
 });
 

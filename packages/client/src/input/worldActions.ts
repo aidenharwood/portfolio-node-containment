@@ -1,4 +1,4 @@
-import { CONTAIN_INTERACTION, GAME_CONTENT, type CreatureDefinition, type TilePoint } from '@containment/shared';
+import { CONTAIN_INTERACTION, GAME_CONTENT, isPasserBy, type CreatureDefinition, type TilePoint } from '@containment/shared';
 import type { MenuAction } from '../hud/contextMenu.ts';
 import type { GameConnection } from '../net/gameConnection.ts';
 import type { PickTarget } from '../render/pickTarget.ts';
@@ -54,9 +54,9 @@ export function actionsForTarget(target: PickTarget | null, context: ActionConte
       const npc = entity.npcId ? GAME_CONTENT.npcs.get(entity.npcId) : undefined;
       const instanceId = entity.id.replace(/^npc:/, '');
       const actions: MenuAction[] = [];
-      if (npc?.dialogueId) {
+      if (npc?.dialogueId || isPasserBy(npc)) {
         actions.push({
-          verb: 'Talk-to',
+          verb: isPasserBy(npc) ? 'Greet' : 'Talk-to',
           subject: entity.name,
           subjectTone: 'npc',
           run: () => {

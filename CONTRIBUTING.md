@@ -18,6 +18,7 @@
 | Change the new-character kit       | `newCharacter.kit` in `shared/src/content/gameContent.ts` |
 | Change how skills drive stats      | `shared/src/character/derivedStats.ts`             |
 | Add an NPC                         | `shared/src/content/meridian/people.ts`, then stand it on the map in `scripts/meridian/` |
+| Add a passer-by, or change what the crowd does | `shared/src/content/meridian/crowd.ts` for who they are, `scripts/meridian/*Crowd.ts` for where they go. See [Add people to the crowd](#add-people-to-the-crowd) |
 | Write dialogue                     | beside the quest or the person it belongs to, in `shared/src/content/meridian/` |
 | Add an interactive object          | `shared/src/content/meridian/objects.ts`            |
 | Write a quest                      | `shared/src/content/meridian/quests/*.ts`, then list it in `quests/index.ts` |
@@ -80,6 +81,14 @@ Unique gear is never crafted. It only comes from the loot of a boss or a select 
 ### Orient an object
 
 Object models face south (+y on the map) by default. Wall-mounted or doorway objects on an east, west or north wall need `facing` on their `ObjectPlacement`, for example `facing: 'east'` for a bulkhead on a west wall. Wide doorways are two adjacent placements of the same object, like the two leaves of a double gate.
+
+### Add people to the crowd
+
+1. Pick somebody from `content/meridian/crowd.ts`, or add a kind of passer-by there: a name, a uniform, an `examine` line, a few `greetings` and three looks.
+2. Give them a round in the district's crowd file in `scripts/meridian/`. `loop` sends a cast round a list of stops, spaced out along it; `post` keeps one person busy in one place; `pair` stands two people talking; `through` runs across districts in level coordinates. A stop is `via(x, y)` to pass, `wait(x, y, ticks, facing)` to pause or `busy(activity, x, y, ticks, facing)` to do something. Coordinates are the district's own.
+3. A seat belongs to one person, so put it in a loop with a cast of one.
+4. Run `node scripts/meridian/write.ts`, then `npm test`. `findRoutineIssues` names any stop that does not work, and `shippedCrowd.test.ts` walks everybody round.
+5. For a new activity, add it to `NPC_ACTIVITIES`, pose it in `client/models/body/pastimes.ts` and say in `routineIntegrity.ts` what it needs.
 
 ### Add a district
 

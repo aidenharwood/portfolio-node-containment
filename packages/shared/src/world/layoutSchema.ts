@@ -4,6 +4,7 @@ import { DRESSING_THEMES } from '../content/prefabs/types.ts';
 import type { ExitSide, RoomShape } from './blueprint.ts';
 import type { FloorDecalKind, FloorDecalPattern } from './decals.ts';
 import type { Facing } from './geometry.ts';
+import { NPC_ACTIVITIES } from './routine.ts';
 import { BUILDING_SIGNS } from './signs.ts';
 import { EDGE_TILE_KINDS, TILE_KIND_IDS, WALL_MATERIALS } from './tiles.ts';
 import { WEATHER_KINDS } from './weather.ts';
@@ -61,6 +62,8 @@ const STEP_SCHEMA = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('ramp'), rect, side: z.enum(FACINGS), from: int.nonnegative(), to: int.nonnegative() }).strict(),
 ]);
 
+const STOP_SCHEMA = z.object({ x: int, y: int, waitTicks: int.nonnegative(), doing: z.enum(NPC_ACTIVITIES).optional(), facing: facing.optional() }).strict();
+
 const areaOptions = { safe: z.boolean().optional(), multiCombat: z.boolean().optional(), sign: z.enum(BUILDING_SIGNS).optional() };
 
 const ROOM_DRESSING_SCHEMA = z
@@ -89,7 +92,7 @@ export const DISTRICT_LAYOUT_SCHEMA = z
     recovery: z.union([z.object({ districtId: z.string(), at: LAYOUT_POSITION_SCHEMA }).strict(), z.object({ districtId: z.string(), anchor: z.string() }).strict()]).optional(),
     objects: z.array(z.object({ id: z.string(), object: z.string(), at: LAYOUT_POSITION_SCHEMA, facing: facing.optional() }).strict()),
     assemblies: z.array(z.object({ id: z.string(), assembly: z.string(), at: LAYOUT_POSITION_SCHEMA, facing: facing.optional(), span: int.positive().optional() }).strict()),
-    npcs: z.array(z.object({ id: z.string(), npc: z.string(), at: LAYOUT_POSITION_SCHEMA }).strict()),
+    npcs: z.array(z.object({ id: z.string(), npc: z.string(), at: LAYOUT_POSITION_SCHEMA, routine: z.array(STOP_SCHEMA).min(1).optional() }).strict()),
     creatures: z.array(z.object({ id: z.string(), creature: z.string(), at: LAYOUT_POSITION_SCHEMA }).strict()),
     lights: z.array(z.object({ at: LAYOUT_POSITION_SCHEMA, radius: z.number(), color: z.string(), intensity: z.number() }).strict()),
     decals: z.array(

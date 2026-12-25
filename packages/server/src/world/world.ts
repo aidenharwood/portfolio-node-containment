@@ -24,6 +24,7 @@ import type { Creature } from './creature.ts';
 import type { Npc } from './npc.ts';
 import type { Player } from './player.ts';
 import { LevelInstance, type EntityMove } from './levelInstance.ts';
+import { followRoutine, settle, streetOf } from './routineWalk.ts';
 
 export interface WorldHooks {
   onAreaEntered(player: Player, districtId: DistrictId, areaId: AreaId): void;
@@ -54,6 +55,7 @@ const WALK_SNAP_ATTEMPTS = 8;
 
 const NPC_WANDER_CHANCE_PER_TICK = 0.04;
 const NPC_WANDER_SEARCH_LIMIT = 200;
+const GREETING_TICKS = 12;
 
 const sameFocus = (a: EntityFocus | null, b: EntityFocus | null): boolean => a?.targetId === b?.targetId;
 
@@ -244,6 +246,30 @@ export class World {
     level.broadcastNear(npc.position, { type: 'world.tick', movements: [{ entityId: npc.entityId, position: npc.position, heading: npc.heading }] });
   }
 
+  heed(npc: Npc, player: Player): void {
+    const level = this.levelOf(player);
+    npc.path = [];
+    if (npc.seat) {
+      settle(npc, level, npc.seat);
+      return;
+    }
+    if (npc.activity === null) {
+      this.faceNpc(npc, player.position, level);
+      return;
+    }
+    npc.activity = null;
+    npc.heading = headingBetween(npc.position, player.position, npc.heading);
+    level.broadcastNear(npc.position, { type: 'world.entityActivity', entityId: npc.entityId, heading: npc.heading, activity: null });
+  }
+
+  greet(npc: Npc, player: Player): void {
+    const { greetings = [] } = npc.definition;
+    if (greetings.length === 0 || npc.heedTicks > 0) return;
+    npc.heedTicks = GREETING_TICKS;
+    this.heed(npc, player);
+    this.levelOf(player).broadcastNear(npc.position, { type: 'world.speech', entityId: npc.entityId, text: greetings[npc.greetingsGiven++ % greetings.length]! });
+  }
+
   tick(): void {
     this.tickCount++;
     this.retireEmptyLayers();
@@ -252,10 +278,10 @@ export class World {
       const moves: EntityMove[] = [];
       const watched = level.watchedChunks();
       level.rebuildBodies();
+      const street = streetOf(level);
       for (const npc of level.npcs.values()) {
-        // Keep scheduled residents moving through unwatched chunks so they
-        // can return to a player waiting at the other end of the route.
-        if (npc.definition.route?.length || watched.has(chunkKeyOf(npc.position))) this.advanceNpc(npc, level, moves);
+        if (npc.routine.length > 0) followRoutine(npc, level, street, moves);
+        else if (npc.listeners.size === 0 && watched.has(chunkKeyOf(npc.position))) this.advanceWalker(npc, npc.definition.wanderRadius, level, moves);
       }
       for (const creature of level.creatures.values()) {
         if (watched.has(chunkKeyOf(creature.position))) this.advanceCreature(creature, level, moves);
@@ -281,32 +307,6 @@ export class World {
         if (level.players.has(player.entityId)) this.hooks.onPathCompleted(player);
       }
     }
-  }
-
-  private advanceNpc(npc: Npc, level: LevelInstance, moves: EntityMove[]): void {
-    if (npc.listeners.size) return;
-    const route = npc.definition.route;
-    if (!route?.length) {
-      this.advanceWalker(npc, npc.definition.wanderRadius, level, moves);
-      return;
-    }
-    if (npc.pauseTicks > 0) {
-      npc.pauseTicks--;
-      return;
-    }
-    if (!npc.path.length) {
-      // A conversation clears the walking path, but never skips a stop.
-      const stop = route[npc.nextStop]!;
-      const arrived = samePoint(npc.position, stop);
-      const path = arrived ? null : level.pathBetween(npc.position, stop, false, NPC_WANDER_SEARCH_LIMIT);
-      if (!path?.length) {
-        npc.nextStop = (npc.nextStop + 1) % route.length;
-        npc.pauseTicks = stop.waitTicks;
-        return;
-      }
-      npc.path = path;
-    }
-    this.advanceWalker(npc, 0, level, moves);
   }
 
   private advanceCreature(creature: Creature, level: LevelInstance, moves: EntityMove[]): void {

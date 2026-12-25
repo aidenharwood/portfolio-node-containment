@@ -11,8 +11,9 @@ import { AUGMENT_BUILDS, FACE_MARK_BUILDS } from '../body/features.ts';
 import { HUMANOID } from '../body/figure.ts';
 import { FRAMES, type Frame } from '../body/frame.ts';
 import { FAMILIES, GRIPS } from '../../src/lowpoly/handling.ts';
-import { KEEPSAKES, serviceTool } from '../body/keepsakes.ts';
+import { broom, KEEPSAKES, serviceTool } from '../body/keepsakes.ts';
 import { ATTACK_KEYS, attackAnimation, deathAnimation, readyCycle, workAnimation, workCycle } from '../body/motions.ts';
+import { PASTIMES } from '../body/pastimes.ts';
 import { gripOf } from '../body/plating.ts';
 import { idleCycle, runCycle, walkCycle } from '../body/stance.ts';
 import { GARMENTS } from '../body/streetwear.ts';
@@ -40,6 +41,7 @@ export const PIECES: readonly Piece[] = [
   ...GEAR_PIECES,
   ...[...Object.entries(GARMENTS), ...Object.entries(KEEPSAKES)].map(([key, { hides, build }]): Piece => ({ key, hides, build })),
   { key: 'service tool', build: serviceTool },
+  { key: 'broom', build: broom },
 ];
 
 export const builtPiece = ({ build }: Piece, physique: Physique) => sculpt((b) => build(b, FRAMES[physique]));
@@ -52,6 +54,7 @@ export const HUMAN_CLIPS: Readonly<Record<string, () => Animation>> = {
   'work heavy': () => workAnimation(true),
   'stoop': workCycle,
   'death': deathAnimation,
+  ...Object.fromEntries(Object.entries(PASTIMES).map(([activity, build]) => [`doing ${activity}`, build])),
 };
 
 const perPhysique = <T>(make: (physique: Physique) => T): Record<Physique, T> => Object.fromEntries(PHYSIQUES.map((physique) => [physique, make(physique)])) as Record<Physique, T>;

@@ -10,6 +10,7 @@ import type { WorldObjectDefinition } from './entities.ts';
 import type { WeatherKind } from './weather.ts';
 import { objectFootprintTiles } from './footprint.ts';
 import type { WalkabilityGrid } from './pathfinding.ts';
+import type { Routine } from './routine.ts';
 import type { BuildingSign } from './signs.ts';
 import { MAP_LEGEND, TILE_KINDS, type TileKindId } from './tiles.ts';
 
@@ -38,6 +39,7 @@ export interface NpcPlacement {
   readonly instanceId: InstanceId;
   readonly npcId: NpcId;
   readonly position: TilePoint;
+  readonly routine?: Routine;
 }
 
 export interface ObjectPlacement {

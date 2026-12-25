@@ -1,4 +1,4 @@
-import type { WeaponKind } from '@containment/shared';
+import type { NpcActivity, WeaponKind } from '@containment/shared';
 import { library } from '../../cache/library.ts';
 import { FAMILY_OF, RUN_CYCLE_TILES, WALK_CYCLE_TILES, type Family, type Grip } from '../../lowpoly/handling.ts';
 import { JOINT, JOINT_COUNT } from '../../lowpoly/joints.ts';
@@ -7,7 +7,7 @@ import { motionFor, type PoseMotion } from '../../state/attackTiming.ts';
 import { swingCurve } from './entityRig.ts';
 
 const GRIP_OF: Readonly<Record<Family, Grip>> = { none: 'none', light: 'none', pistol: 'none', focus: 'none', rifle: 'rifle', heavy: 'heavy', staff: 'staff' };
-const FADE = { attack: 0.06, work: 0.12, move: 0.12, idle: 0.2, ready: 0.16, stoop: 0.14, death: 0.05 } as const;
+const FADE = { attack: 0.06, work: 0.12, move: 0.12, idle: 0.2, ready: 0.16, stoop: 0.14, death: 0.05, doing: 0.4 } as const;
 const READY_SECONDS = 3.5;
 const STOOP_SECONDS = 1.3;
 const WALK_PACE = 1.5;
@@ -32,6 +32,7 @@ export interface Cue {
   readonly attackMotion: PoseMotion | null;
   readonly hurtProgress: number | null;
   readonly dying: number;
+  readonly activity: NpcActivity | null;
 }
 
 type Mode = keyof typeof FADE;
@@ -47,6 +48,7 @@ export class Performer {
   private readonly settled = new Pose(JOINT_COUNT);
   private weapon: WeaponKind | null = null;
   private mode: Mode | null = null;
+  private activity: NpcActivity | null = null;
   private changedAt = -Infinity;
   private lastTime: number | null = null;
   private lastAttack: number | null = null;
@@ -64,6 +66,10 @@ export class Performer {
     return this.mode === 'work' || this.mode === 'stoop';
   }
 
+  get sweeping(): boolean {
+    return this.mode === 'doing' && this.activity === 'sweep';
+  }
+
   perform(cue: Cue): Pose {
     const elapsed = this.lastTime === null ? 0 : Math.max(0, cue.time - this.lastTime);
     this.lastTime = cue.time;
@@ -71,13 +77,16 @@ export class Performer {
     const mode = this.modeFor(cue);
     const restarted = cue.attackProgress !== null && this.lastAttack !== null && cue.attackProgress < this.lastAttack;
     this.lastAttack = cue.attackProgress;
-    if (mode !== this.mode || restarted) {
+    if (mode !== this.mode || restarted || (mode === 'doing' && cue.activity !== this.activity)) {
       this.before.copy(this.settled);
       this.changedAt = this.mode === null ? -Infinity : cue.time;
       this.mode = mode;
     }
+    this.activity = cue.activity;
     this.aim(mode, cue);
-    mixPose(this.settled, this.before, this.target, smooth(clamp((cue.time - this.changedAt) / FADE[mode])));
+    const share = clamp((cue.time - this.changedAt) / FADE[mode]);
+    if (share < 1) mixPose(this.settled, this.before, this.target, smooth(share));
+    else this.settled.copy(this.target);
     this.shown.copy(this.settled);
     this.flinch(cue);
     this.sway(cue);
@@ -111,6 +120,7 @@ export class Performer {
       return 'move';
     }
     if (cue.time - this.workedAt < STOOP_SECONDS && this.family !== 'heavy') return 'stoop';
+    if (cue.activity) return 'doing';
     return cue.time - this.foughtAt < READY_SECONDS ? 'ready' : 'idle';
   }
 
@@ -136,6 +146,9 @@ export class Performer {
         return;
       case 'idle':
         sampleClip(idleClip(grip), millis, this.target);
+        return;
+      case 'doing':
+        sampleClip(clip(`doing ${cue.activity}`), millis, this.target);
         return;
       case 'move':
         this.travel(grip, this.target);

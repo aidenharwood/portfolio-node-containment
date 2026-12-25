@@ -146,7 +146,7 @@ export function buildDistrict(source: unknown, layouts: Readonly<Record<string, 
     ...(Object.keys(anchors).length > 0 ? { anchors } : {}),
     ...(recovery === undefined ? {} : { recovery }),
     areas,
-    npcs: layout.npcs.map((npc, index) => ({ instanceId: npc.id, npcId: npc.npc, position: at(npc.at, `npcs[${index}].at`) })),
+    npcs: layout.npcs.map((npc, index) => ({ instanceId: npc.id, npcId: npc.npc, position: at(npc.at, `npcs[${index}].at`), ...(npc.routine ? { routine: npc.routine } : {}) })),
     objects: layout.objects.map((object, index) => ({
       instanceId: object.id,
       objectId: object.object,

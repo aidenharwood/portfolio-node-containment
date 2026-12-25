@@ -113,6 +113,9 @@ The rest is judgement:
 
 - **Safe ground is for people.** People, lockers, shops and platforms stand in `safe` areas. Creatures and gathering spots do not. **Checked.**
 - **Creature density stays between 3 and 14** per thousand walkable hostile tiles in a district that has any. A storey may go up to 50, because walls and stairs keep its fights apart. **Checked.**
+- **Streets are busy.** Each street district has a crowd of passers-by with somewhere to be: commuters crossing the bridges, customers at the stalls, people on the benches. Residents have names and stories; passers-by have a job and a line or two, and never a quest or a shop. Give each one a round that makes sense for who they are, and mix people who stay put with people on the move.
+- **People use what is there.** Whoever sits is on a seat, whoever browses, tends or warms their hands faces the thing itself, whoever leans has a wall behind them and whoever chats has company. Nobody shares a seat, waits in a tram terminal or stops outside safe ground. **Checked** (`routineIntegrity.ts`).
+- **Walkers keep right and rest at the kerb.** Roads carry two streams, one each way. People wait on the pavement, not on `asphalt`.
 - **Bodies fit.** A creature's whole footprint stands on free floor in one room outside safe areas, and no two homes overlap. Bosses stand in a `multiCombat` area. **Checked.**
 - **One centre.** Exchange Square is where people meet. It is safe ground with at least 500 open tiles. The buildings within 16 tiles of it hold at least 6 lockers and 4 exchange terminals, and its district has every workbench, a shopkeeper and a tram stop. The exchange stands there and nowhere else. Give another district its own locker or trader for convenience, never a second centre. **Checked** (`arrivalIntegrity.ts`).
 - **A service lives in a building.** Lockers belong in a bank or a lobby and trading desks in an exchange. Neither stands out in the street. **Checked** (`arrivalIntegrity.ts`).
@@ -122,7 +125,7 @@ The rest is judgement:
 - **Street doors stay clear** for two tiles. **Checked** (`streetIntegrity.ts`).
 - **A road goes somewhere.** It meets another road, a bridge or a door. Do not leave a stub.
 - **A vehicle needs an owner.** Two courier bikes stand in the city, one where Max works and one outside Dispatch. Never use one to fill a gap.
-- **New characters start somewhere quiet.** They start on safe ground outside the centre, with somebody to talk to within 10 tiles and no locker or exchange that close. The opening quest walks them to the centre and lets them see it from the road. **Checked.**
+- **New characters start somewhere quiet.** They start on safe ground outside the centre, with somebody to talk to within 10 tiles, and no locker, exchange or passer-by that close. The opening quest walks them to the centre and lets them see it from the road. **Checked.**
 - **Everything made can be sourced.** Each recipe's ingredients come from a gathering spot or a creature somewhere in the city. **Checked.**
 
 ## Transit

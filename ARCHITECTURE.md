@@ -111,12 +111,12 @@ When a step is taken out of a shipped quest, name the step that follows it in `r
 
 `World.tick()` runs every 300ms on `startTickTimer`, which schedules each tick against a fixed grid so the cadence does not drift the way `setInterval` does. For each level layer with players it:
 
-1. advances NPC and creature wander paths in **watched** chunks,
+1. walks residents and passers-by round their routines (see Routines), and advances NPC and creature wander paths in **watched** chunks,
 2. moves each player one tile along their path and fires `onAreaEntered` for newly entered areas,
 3. sends each player their chunk changes and a `world.tick` holding only the movements they can see (see Interest management),
 4. resolves pending interactions for players whose path has finished (`onPathCompleted`).
 
-The client plays each step from the previous tile to the new one over one tick (`state/motionPlayback.ts`):
+The client plays each step from the previous tile to the new one over one tick, or over as many as the movement says in `ticks` (`state/motionPlayback.ts`):
 
 - **`TickClock`** learns the server's tick phase from `world.tick` arrivals, so each step is timed on the tick grid rather than on its jittery arrival time. It keeps a decaying envelope of how late ticks arrive.
 - **`Motion`** queues each entity's steps. Rendering runs behind real time by the clock's delay (at least 10ms, at most a third of a tick), so on a normal link the next step is already queued when the current one ends. Walking stays continuous and the walk pose holds across tiles. A step that arrives later than that starts from where the entity stands rather than jumping ahead.
@@ -128,6 +128,18 @@ People and creatures carry a `Heading`, the exact direction they last stepped or
 
 `Player.focus` is the creature a player is fighting. At the end of each tick `World.shareFocus` turns standing players toward their focus and sends `world.entityFocus` when it changes; snapshots carry it for anyone who arrives later. On the client `WorldState.headingOf` decides which way to draw an entity: along its step while it moves, toward its focus as that moves, and otherwise along its last heading.
 
+### Routines
+
+An `NpcPlacement` can carry a `routine`: a loop of stops, each with a tile, a wait and optionally something to do there (`shared/src/world/routine.ts`). `followRoutine` (`server/src/world/routineWalk.ts`) plays it.
+
+- **Activities** are `sit`, `perch`, `sweep`, `browse`, `tend`, `chat`, `lean` and `warm`. A seated stop is the seat's own tile: people walk to the free tile in front of it, step on, and get up the same way. They face the way the seat does.
+- **Pace.** People on a routine stroll at one tile every `STROLL_TICKS_PER_TILE` ticks, half a player's pace, and each movement carries that as `ticks`.
+- **Manners.** A walker waits a moment behind somebody going the same way, goes round anybody else if that costs only a few tiles and squeezes past if not, and skips a stop that somebody is already standing on. They never block a player.
+- **On the wire.** `world.entityActivity` says what somebody starts or stops doing, and snapshots carry it for anyone who arrives later. A step ends an activity by itself, so nothing is sent for that.
+- **Whole level.** Routines run in unwatched chunks too, or walkers would pile up just outside every player's view.
+- **Passers-by** (`isPasserBy`) have `greetings` instead of a dialogue. Greeting one makes them stop, turn and say the next line overhead. Seated people answer without getting up.
+- `findRoutineIssues` (`content/routineIntegrity.ts`) checks every stop: reachable, safe, a real seat to sit on, something in front to use, a wall to lean on, somebody to talk to, and one person to a seat.
+
 ### Interest management
 
 Levels are split into 32 × 32 tile chunks (`world/chunks.ts`). A player's **interest set** is the 3 × 3 block of chunks around the chunk they last received (`Player.interestChunk`).
@@ -136,7 +148,7 @@ Levels are split into 32 × 32 tile chunks (`world/chunks.ts`). A player's **int
 - **Entering a level:** `world.entered` carries only the entities, ground items and depleted objects in the interest set.
 - **Crossing chunks:** `syncInterest` sends `world.chunksLeft`, and the client drops everything in those chunks. It then sends `world.chunksEntered` with the newly visible entities, ground items and depleted objects.
 - **Moving entities:** `publishMoves` gives each observer a tick only for entities its client already knows about. It sends `world.entitySpawned` for an entity that comes into view and `world.entityDespawned` for one that leaves.
-- **Dormancy:** a chunk is watched while it is in any player's interest set. NPCs and creatures in unwatched chunks don't wander, chase or aggro, but respawn and depletion timers keep running. A creature whose target leaves its interest drops the target. If no one is watching it, the creature is reset at home at full integrity.
+- **Dormancy:** a chunk is watched while it is in any player's interest set. Creatures and wandering NPCs in unwatched chunks don't wander, chase or aggro, but respawn and depletion timers keep running. A creature whose target leaves its interest drops the target. If no one is watching it, the creature is reset at home at full integrity.
 - **Range limits:** walk, interact and engage targets must be inside the player's interest set, and the server ignores them otherwise.
 
 ### Interactions
@@ -443,9 +455,10 @@ Everything in the world is built procedurally; there are no model or texture ass
 - **`render/actors/`** draws characters and creatures from the low-poly models.
   - `characterRig.ts` is `CharacterRig`. It dresses a `CharacterAppearance` and its gear through `lowpoly/wardrobe.ts`. Looks are cached and counted, so NPCs that look the same share geometry.
   - `skinnedModel.ts` turns a model into skinned meshes. Sleeves, torso and collar are open shells that move with different joints, so `lineOpenEdges` (`lowpoly/seams.ts`) turns a short lip inward along every open edge, and a gap between them shows cloth instead of the background. Every vertex follows one joint, and one skeleton moves the body, weapon and tool meshes of a rig. A rig owns a bone texture, so call `dispose()` when it leaves the scene.
-  - `performer.ts` picks and blends the motion. Its modes are idle, move, ready, attack, work and death. It crossfades on a change of mode, drives the stride by distance travelled so feet do not slide, and blends walking into running by speed. An attack on the move uses only the upper body. Hurt is a flinch on top, and the cape joint swings with speed.
+  - `performer.ts` picks and blends the motion. Its modes are idle, move, ready, attack, work, doing and death. `doing` plays the clip for an NPC's activity (`models/body/pastimes.ts`), and sweeping puts a broom in their hands. It crossfades on a change of mode, drives the stride by distance travelled so feet do not slide, and blends walking into running by speed. An attack on the move uses only the upper body. Hurt is a flinch on top, and the cape joint swings with speed.
   - `creatureRig.ts` is `CreatureRig`. It plays the record and clips the cache holds for a `CreatureModel`: the idle loop, with walking (by distance, so feet do not slide), striking, flinching and dying laid over it. All creatures of a model share their geometry. The design behind it (`models/bestiary/`) is a list of bones, a `build` that sculpts each bone's part and an `act` that poses them from one `Moment`: time, distance travelled, pace, strike, hurt and dying. `strike` runs from a small wind-up below zero to 1 at the shared contact time. Legs use `act.leg`, which solves the hip and knee so a planted foot stays on the ground while the body lunges, flinches or sinks. `height`, `reach`, `accent`, `spirit` and `muzzle` tell the renderer how tall it is, how far its limbs swing (for culling), how it glows, whether it fades to motes and where its shots start.
   - Every rig plays its own death, so `GameRenderer` never tips a body over.
+  - **The crowd** costs little when it is not looked at. `GameRenderer` takes people outside the view out of the scene, builds at most six new passers-by a frame, and poses and shadows distant ones less (`crowdDetail.ts`). A constrained device draws passers-by only within 20 tiles. Clicks go through passers-by to whatever is behind them; they are in the right-click menu, and are left off the minimap.
 - **`gameRenderer.ts`** handles:
   - renderer setup: ACES tone mapping, soft shadows from a key light that follows the focus from the south-south-west (so the two wall faces the default camera sees read differently), and a hemisphere fill;
   - local lights, reassigned to the nearest 96 sources every quarter second (`lightAssignment.ts`) and shaded as omnidirectional **field lights** inside the lit materials (`surface/fieldLights.ts`), with no shadow maps. Field lights are binned into a 64 × 64 grid of 2-tile cells around the focus, holding up to 16 lights per cell they can reach, so each fragment only shades the lights listed in its own cell. Lights beyond the 96 fade out at the edge;

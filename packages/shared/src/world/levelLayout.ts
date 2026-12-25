@@ -14,6 +14,7 @@ import {
 import type { FloorDecal } from './decals.ts';
 import type { TilePoint, TileRect } from './geometry.ts';
 import type { LevelDefinition } from './level.ts';
+import { routineAt } from './routine.ts';
 import { STOREY_STEPS } from './storeys.ts';
 import { TILE_KIND_IDS } from './tiles.ts';
 
@@ -180,7 +181,7 @@ export function resolveLevel(
       districtId: district.id,
       rect: { x: origin.x, y: origin.y, width: Math.max(0, ...district.map.map((row) => row.length)), height: district.map.length },
     })),
-    npcs: placed.flatMap(({ origin, district }) => district.npcs.map((npc) => ({ ...npc, position: offset(npc.position, origin) }))),
+    npcs: placed.flatMap(({ origin, district }) => district.npcs.map((npc) => ({ ...npc, position: offset(npc.position, origin), ...(npc.routine ? { routine: routineAt(npc.routine, origin) } : {}) }))),
     objects: placed.flatMap(({ origin, district }) => districtObjects(district, assemblies).map((object) => ({ ...object, position: offset(object.position, origin) }))),
     creatures: placed.flatMap(({ origin, district }) =>
       (district.creatures ?? []).map((creature) => ({ ...creature, position: offset(creature.position, origin) })),

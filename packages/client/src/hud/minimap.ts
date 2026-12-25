@@ -1,4 +1,4 @@
-import { GAME_CONTENT, mapScenery, pointsOfInterest, storeyIndexOf, streetLevelOf, type MapSceneryKind, type PointOfInterest, type TilePoint } from '@containment/shared';
+import { GAME_CONTENT, isPasserBy, mapScenery, pointsOfInterest, storeyIndexOf, streetLevelOf, type MapSceneryKind, type PointOfInterest, type TilePoint } from '@containment/shared';
 import type { WorldState } from '../state/worldState.ts';
 import { h, replaceChildren } from '../ui/dom.ts';
 import { placeName } from '../ui/placeName.ts';
@@ -231,7 +231,7 @@ export class Minimap {
     context.lineWidth = pixel;
     context.strokeStyle = 'rgba(7, 10, 25, 0.9)';
     for (const entity of this.world.entities.values()) {
-      if (entity.id === selfId || entity.dyingAt !== null) continue;
+      if (entity.id === selfId || entity.dyingAt !== null || (entity.npcId && isPasserBy(GAME_CONTENT.npcs.get(entity.npcId)))) continue;
       const point = this.world.renderPosition(entity, now);
       context.fillStyle = entity.kind === 'creature' ? '#ff5e5e' : entity.kind === 'npc' ? '#ffd23f' : '#ffffff';
       context.beginPath();

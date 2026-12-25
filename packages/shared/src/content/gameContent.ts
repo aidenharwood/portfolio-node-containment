@@ -30,6 +30,7 @@ import { MERIDIAN_CREATURES } from './meridian/creatures.ts';
 import { MERIDIAN_DISTRICTS } from './meridian/districts.ts';
 import { HOTPOT, HOTPOT_RECIPE } from './meridian/hotpot.ts';
 import { FLOODLINE_OBJECTS } from './meridian/objects.ts';
+import { CITY_CROWD } from './meridian/crowd.ts';
 import { MERIDIAN_NPCS, MERIDIAN_SMALL_TALK } from './meridian/people.ts';
 import { CENTRAL, EXCHANGE_SQUARE, FLOODLINE, MERIDIAN_LEVELS, UNIT_THIRTEEN } from './meridian/places.ts';
 import { MERIDIAN_QUEST_DIALOGUES, MERIDIAN_QUESTLINES, MERIDIAN_QUESTS } from './meridian/quests/index.ts';
@@ -107,7 +108,7 @@ function buildGameContent(): GameContent {
       ...FIELD_GEAR,
     ]),
     renamedItems: RENAMED_ITEMS,
-    npcs: indexById(MERIDIAN_NPCS),
+    npcs: indexById([...MERIDIAN_NPCS, ...CITY_CROWD]),
     worldObjects: indexById([
       STORAGE_LOCKER,
       ...CLIMB_OBJECTS,

@@ -6,6 +6,7 @@ import { block, FRAME, METAL, mount, OUTWARD, PALE, prism, SHELL, toneBy, turned
 import type { Covered } from '../../src/lowpoly/wearing.ts';
 import { ARM, armRow, torsoFront, torsoRow, torsoSeam, type Frame, type Row } from './frame.ts';
 import { barrel, curve, disc, drawn, panelAt, patch, pipe, symbol } from '../kit/hardware.ts';
+import { BROOM_LENGTH } from './pastimes.ts';
 import { AHEAD, BEHIND, gearPaint, gripOf, headFit, type GearTone } from './plating.ts';
 
 type Build = (b: ModelBuilder, body: Frame) => void;
@@ -154,6 +155,20 @@ export function serviceTool(b: ModelBuilder, body: Frame): void {
       patch(b, panelAt([-4, 0, 17], [-1, 0, 0]), [0, 0], [8, 2], gearPaint('hazard'), 0.6);
       for (const way of [1, -1]) block(b, [-1.4, way > 0 ? 1.4 : -3.6, 24], [1.4, way > 0 ? 3.6 : -1.4, 33], 0, METAL);
       barrel(b, [0, 0, 24], [0, 0, 31], turned([[0, 1.2, 'glow'], [1, 0.5, 'glow']]), { sides: 4, end: gearPaint('glow'), flat: true });
+    }),
+  );
+}
+
+const BRUSH = 13;
+
+export function broom(b: ModelBuilder, body: Frame): void {
+  const [x, y, z] = gripOf(body);
+  const foot = BROOM_LENGTH - BRUSH;
+  b.part(JOINT.handR, () =>
+    b.at({ x, y, z }, () => {
+      barrel(b, [0, 0, -34], [0, 0, foot], turned([[0, 1.6, 'graphiteDeep'], [0.04, 2, 'hazard'], [0.2, 2, 'steelLight'], [1, 2, 'steel']]), { sides: 6, start: gearPaint('graphiteDeep'), flat: true });
+      block(b, [-19, -4, foot - 3], [19, 4, foot + 3], 1, FRAME);
+      block(b, [-18, -3.4, foot + 3], [18, 3.4, BROOM_LENGTH], 0, PALE);
     }),
   );
 }

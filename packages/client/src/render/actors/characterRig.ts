@@ -1,11 +1,11 @@
-import type { BodyType, CharacterAppearance, ItemId, Physique, WeaponKind } from '@containment/shared';
+import type { BodyType, CharacterAppearance, ItemId, NpcActivity, Physique, WeaponKind } from '@containment/shared';
 import { Group, Matrix4, Vector3 } from 'three';
 import { library } from '../../cache/library.ts';
 import { FAMILY_OF } from '../../lowpoly/handling.ts';
 import { JOINT, JOINT_COUNT } from '../../lowpoly/joints.ts';
 import { UNITS_PER_TILE } from '../../lowpoly/model.ts';
 import { jointMatrices, Pose, sampleClip } from '../../lowpoly/pose.ts';
-import { attireFor, serviceToolModel } from '../../lowpoly/wardrobe.ts';
+import { attireFor, handToolModel, type HandTool } from '../../lowpoly/wardrobe.ts';
 import type { PoseMotion } from '../../state/attackTiming.ts';
 import { STEP_PHASE_PER_TILE, type EntityRig } from './entityRig.ts';
 import { gripOfWeapon, idleClip, Performer } from './performer.ts';
@@ -25,7 +25,7 @@ interface Look {
 }
 
 const looks = new Map<string, Look>();
-const tools = new Map<Physique, readonly SkinnedLayer[]>();
+const tools = new Map<string, readonly SkinnedLayer[]>();
 let uses = 0;
 
 function stanceOf(weapon: WeaponKind | null): Matrix4[] {
@@ -58,9 +58,10 @@ function returnLook(key: string): void {
   }
 }
 
-function toolFor(physique: Physique): readonly SkinnedLayer[] {
-  let tool = tools.get(physique);
-  if (!tool) tools.set(physique, (tool = skinLayers(serviceToolModel(physique), stanceOf(null))));
+function toolFor(name: HandTool, physique: Physique): readonly SkinnedLayer[] {
+  const key = `${name}/${physique}`;
+  let tool = tools.get(key);
+  if (!tool) tools.set(key, (tool = skinLayers(handToolModel(name, physique), stanceOf(null))));
   return tool;
 }
 
@@ -77,6 +78,7 @@ export interface CharacterPose {
   readonly attackMotion?: PoseMotion | null;
   readonly hurtProgress?: number | null;
   readonly dying?: number;
+  readonly activity?: NpcActivity | null;
 }
 
 export class CharacterRig implements EntityRig {
@@ -89,10 +91,12 @@ export class CharacterRig implements EntityRig {
   private key = '';
   private body: SkinnedModel | null = null;
   private weapon: SkinnedModel | null = null;
-  private tool: SkinnedModel | null = null;
+  private tool: { readonly name: HandTool; readonly model: SkinnedModel } | null = null;
   private weaponKind: WeaponKind | null = null;
   private walkPhase: number | null = null;
+  private retired: readonly SkinnedModel[] = [];
   private flashing = false;
+  private shadowed = true;
 
   constructor(appearance: CharacterAppearance, gear: readonly ItemId[]) {
     this.appearance = appearance;
@@ -111,6 +115,7 @@ export class CharacterRig implements EntityRig {
     const look = takeLook(key, appearance, gear);
     if (this.key) returnLook(this.key);
     this.key = key;
+    this.retire();
     this.frame.clear();
     this.tool = null;
     this.body = this.dress(look.body);
@@ -119,9 +124,15 @@ export class CharacterRig implements EntityRig {
     this.weaponKind = look.weaponKind;
   }
 
+  private retire(): void {
+    for (const model of this.retired) model.dispose();
+    this.retired = [this.body, this.weapon, this.tool?.model].filter((model) => model != null);
+  }
+
   private dress(layers: readonly SkinnedLayer[]): SkinnedModel {
     const model = new SkinnedModel(layers, this.skeleton);
     if (this.flashing) model.flash(true);
+    if (!this.shadowed) model.castShadow(false);
     this.frame.add(model.root);
     return model;
   }
@@ -137,16 +148,28 @@ export class CharacterRig implements EntityRig {
       attackMotion: pose.attackMotion ?? null,
       hurtProgress: pose.hurtProgress ?? null,
       dying: pose.dying ?? 0,
+      activity: pose.activity ?? null,
     });
     jointMatrices(library().skeleton('humanoid'), shown, this.matrices);
     this.skeleton.place(this.matrices);
-    this.showTool(this.performer.working && FAMILY_OF[this.weaponKind ?? 'unarmed'] !== 'heavy');
+    this.showTool(this.toolInHand());
   }
 
-  private showTool(shown: boolean): void {
-    if (shown && !this.tool) this.tool = this.dress(toolFor(this.appearance.physique));
-    if (this.tool) this.tool.root.visible = shown;
-    if (this.weapon) this.weapon.root.visible = !shown;
+  private toolInHand(): HandTool | null {
+    if (this.performer.sweeping) return 'broom';
+    return this.performer.working && FAMILY_OF[this.weaponKind ?? 'unarmed'] !== 'heavy' ? 'service tool' : null;
+  }
+
+  private showTool(name: HandTool | null): void {
+    if (name && this.tool?.name !== name) {
+      if (this.tool) {
+        this.frame.remove(this.tool.model.root);
+        this.tool.model.dispose();
+      }
+      this.tool = { name, model: this.dress(toolFor(name, this.appearance.physique)) };
+    }
+    if (this.tool) this.tool.model.root.visible = name !== null;
+    if (this.weapon) this.weapon.root.visible = name === null;
   }
 
   private at(joint: number, [x, y, z]: readonly [number, number, number], out: Vector3): Vector3 {
@@ -173,9 +196,15 @@ export class CharacterRig implements EntityRig {
     return this.weapon?.root.visible ?? false;
   }
 
+  castShadow(on: boolean): void {
+    if (on === this.shadowed) return;
+    this.shadowed = on;
+    for (const model of [this.body, this.weapon, this.tool?.model]) model?.castShadow(on);
+  }
+
   flash(on: boolean): void {
     this.flashing = on;
-    for (const model of [this.body, this.weapon, this.tool]) model?.flash(on);
+    for (const model of [this.body, this.weapon, this.tool?.model]) model?.flash(on);
   }
 
   get height(): number {
@@ -183,6 +212,8 @@ export class CharacterRig implements EntityRig {
   }
 
   dispose(): void {
+    this.retire();
+    this.retire();
     this.skeleton.dispose();
     if (this.key) returnLook(this.key);
     this.key = '';

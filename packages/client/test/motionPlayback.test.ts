@@ -31,6 +31,20 @@ const walk = (motion: Motion, clock: TickClock, arrivals: readonly number[]) => 
   arrivals.forEach((arrivedAt, index) => motion.push({ x: index + 1, y: 0 }, clock.observe(arrivedAt), arrivedAt - clock.delayMs));
 };
 
+test('a stroller takes as many ticks over a tile as the step says', () => {
+  const motion = new Motion({ x: 0, y: 0 });
+  motion.push({ x: 1, y: 0 }, 1000, 1000, 2);
+  motion.push({ x: 2, y: 0 }, 1000 + 2 * TICK, 1000, 2);
+  const at = (time: number): number => {
+    motion.advance(time, TICK);
+    return motion.positionAt(time, TICK).x;
+  };
+  assert.equal(at(1000 + TICK), 0.5);
+  assert.ok(motion.isMoving(1000 + 1.9 * TICK, TICK));
+  assert.equal(at(1000 + 3 * TICK), 1.5);
+  assert.equal(motion.endsAt(TICK), 1000 + 4 * TICK);
+});
+
 test('a walk keeps moving across tiles when ticks arrive a little late', () => {
   const clock = new TickClock(TICK);
   for (let index = 0; index < 10; index++) clock.observe(index * TICK + (index % 3) * 3);

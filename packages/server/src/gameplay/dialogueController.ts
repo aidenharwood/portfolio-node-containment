@@ -34,6 +34,10 @@ export class DialogueController {
     this.reissueDestroyedItems(player, npc);
     const dialogue = npc.definition.dialogueId ? this.content.dialogues.get(npc.definition.dialogueId) : undefined;
     const entryNode = dialogue ? selectEntryNode(dialogue, conditionContextFor(player, this.content)) : null;
+    if (!dialogue && npc.definition.greetings?.length) {
+      this.world.greet(npc, player);
+      return;
+    }
     if (!dialogue || !entryNode) {
       player.send({ type: 'chat.message', channel: 'system', text: `${npc.definition.name} has nothing to say to you.` });
       return;
@@ -41,7 +45,7 @@ export class DialogueController {
 
     this.close(player);
     npc.listeners.add(player.entityId);
-    this.world.faceNpc(npc, player.position, this.world.levelOf(player));
+    this.world.heed(npc, player);
     player.dialogue = { dialogueId: dialogue.id, nodeId: entryNode, npcInstanceId: npc.placement.instanceId };
     this.enterNode(player, dialogue, entryNode);
     this.host.raiseQuestEvent(player, { type: 'talkedTo', npcId: npc.definition.id });

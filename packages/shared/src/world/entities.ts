@@ -6,13 +6,6 @@ import type { Condition } from '../rules/conditions.ts';
 import type { GameEffect } from '../rules/effects.ts';
 import type { DoorDefinition } from './doors.ts';
 
-/** A regular stop on a resident’s circuit in level coordinates. */
-export interface NpcStop {
-  readonly x: number;
-  readonly y: number;
-  readonly waitTicks: number;
-}
-
 export interface NpcDefinition {
   readonly id: NpcId;
   readonly name: string;
@@ -22,9 +15,11 @@ export interface NpcDefinition {
   readonly gear: readonly ItemId[];
   readonly dialogueId?: DialogueId;
   readonly shopId?: string;
+  readonly greetings?: readonly string[];
   readonly wanderRadius: number;
-  readonly route?: readonly NpcStop[];
 }
+
+export const isPasserBy = (npc: NpcDefinition | undefined): boolean => npc?.greetings !== undefined && npc.dialogueId === undefined && npc.shopId === undefined;
 
 export type WorldObjectModel =
   | 'placeholder'

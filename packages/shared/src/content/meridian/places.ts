@@ -1,4 +1,3 @@
-import type { NpcStop } from '../../world/entities.ts';
 import type { TilePoint } from '../../world/geometry.ts';
 import type { LevelDefinition } from '../../world/level.ts';
 import { storeyLevelId, storeyOver, type StoreyPlan } from '../../world/storeys.ts';
@@ -48,18 +47,6 @@ export const RELAYS = [
   { id: 'c4-voice', model: 'voiceRelay', name: '2 · Voice north', color: '#a97bff', text: '“Morning, Nell!” The north ward goes dark. Take the voice east to Sight within 45 seconds.' },
   { id: 'c4-sight', model: 'sightRelay', name: '3 · Sight east', color: '#67ffb0', text: 'A green pea hangs in the air. Three wards dark. Bed 08 is awake.' },
 ] as const;
-
-const stop = (x: number, y: number, waitTicks = 1): NpcStop => ({ x, y, waitTicks });
-
-export const FLOODLINE_ROUTES = {
-  'runner-pip': [stop(18, 47, 22), stop(11, 47), stop(11, 57), stop(11, 64, 24), stop(15, 68, 18), stop(22, 67), stop(24, 55), stop(24, 47)],
-  'porter-gus': [stop(15, 21, 28), stop(21, 21), stop(27, 17, 18), stop(27, 21), stop(18, 20, 16)],
-  'reader-inez': [stop(70, 26, 18), stop(70, 32), stop(74, 40, 24), stop(70, 43), stop(64, 41, 14), stop(60, 32)],
-} satisfies Record<string, NpcStop[]>;
-
-export const CENTRAL_ROUTES = {
-  'sweeper-jo': [stop(25, 47, 14), stop(25, 58), stop(31, 60, 20), stop(39, 58), stop(39, 47, 16), stop(32, 47), stop(32, 28, 12), stop(32, 47)],
-} satisfies Record<string, NpcStop[]>;
 
 const site = (id: string, name: string, spawn: TilePoint): LevelDefinition => ({
   id,

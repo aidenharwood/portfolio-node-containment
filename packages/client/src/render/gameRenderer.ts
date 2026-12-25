@@ -1,14 +1,16 @@
 import { particleDensityFor, weatherDensityFor, type GameSettings } from '../state/gameSettings.ts';
 import {
-  FLOODLINE, GAME_CONTENT, sharesStack, storeyIndexOf, streetLevelOf, WEAPON_KIND_INFO,
+  FLOODLINE, GAME_CONTENT, isPasserBy, sharesStack, storeyIndexOf, streetLevelOf, WEAPON_KIND_INFO,
   type EntityCue, type EntityId, type HazardKind, type Heading, type ItemId, type NpcQuestMarker, type ResolvedLevel, type TileKindId, type TilePoint, type WorldObjectDefinition,
 } from '@containment/shared';
-import { Color, CylinderGeometry, Group, MathUtils, Plane, Raycaster, Scene, Vector2, Vector3, MeshBasicMaterial, Mesh, OctahedronGeometry, type BufferGeometry, type Object3D } from 'three';
+import { Color, CylinderGeometry, Frustum, Group, MathUtils, Matrix4, Plane, Raycaster, Scene, Sphere, Vector2, Vector3, MeshBasicMaterial, Mesh, OctahedronGeometry, type BufferGeometry, type Object3D } from 'three';
 import type { ActiveZone, ClientEntity, CombatHitEvent, DrawnZone, WorldEffectEvent, WorldState } from '../state/worldState.ts';
 import { CameraRig } from './cameraRig.ts';
 import { CharacterRig } from './actors/characterRig.ts';
 import { CreatureRig } from './actors/creatureRig.ts';
+import { crowdReachFor, poseIntervalFor } from './actors/crowdDetail.ts';
 import { STEP_PHASE_PER_TILE, type EntityRig } from './actors/entityRig.ts';
+import { isConstrained } from '../state/deviceBudget.ts';
 import { attackDurationMs, WORK_CONTACT, WORK_MS } from '../state/attackTiming.ts';
 import { DEATH_ANIMATION_MS } from '../state/combatClock.ts';
 import { ParticleLayer, type ParticlePreset } from './particleLayer.ts';
@@ -59,6 +61,9 @@ const GROUND_EASE = 14;
 const ARRIVAL_HOLD = 1.5;
 const SHADER_HOLD = 4;
 const FOCUS_HEIGHT = 0.8;
+const PERSON_IN_VIEW = 3;
+const NEVER = -Infinity;
+const PASSERS_BY_PER_FRAME = 6;
 const GROUND_SNAP = 2;
 
 interface EntityView {
@@ -75,6 +80,8 @@ interface EntityView {
   shattered: boolean;
   workAt: number;
   ground: number;
+  readonly passerBy: boolean;
+  posedAt: number;
 }
 
 interface PendingHit {
@@ -151,6 +158,8 @@ const animationProgress = (startedAt: number, duration: number, now: number): nu
 
 const yawOf = ({ x, y }: Heading): number => Math.atan2(x, y);
 
+const isBackground = (target: PickTarget): boolean => target.kind === 'entity' && target.entity.npcId !== undefined && isPasserBy(GAME_CONTENT.npcs.get(target.entity.npcId));
+
 interface StoreyScene {
   readonly scene: LevelScene;
   readonly storey: number;
@@ -169,6 +178,10 @@ export class GameRenderer {
   private readonly beacons: Group[] = [];
   private readonly raycaster = new Raycaster();
   private readonly groundPlane = new Plane(new Vector3(0, 1, 0), 0);
+  private readonly inView = new Frustum();
+  private readonly viewMatrix = new Matrix4();
+  private readonly viewSphere = new Sphere(new Vector3(), PERSON_IN_VIEW);
+  private readonly crowdReach = crowdReachFor(isConstrained());
   private street: LevelScene | null = null;
   private upper: StoreyScene | null = null;
   private leaving: StoreyScene | null = null;
@@ -450,6 +463,11 @@ export class GameRenderer {
   }
 
   pickAll(canvasX: number, canvasY: number): PickTarget[] {
+    const targets = this.targetsUnder(canvasX, canvasY);
+    return [...targets.filter((target) => !isBackground(target)), ...targets.filter(isBackground)];
+  }
+
+  private targetsUnder(canvasX: number, canvasY: number): PickTarget[] {
     if (!this.zone) return [];
     const pointer = new Vector2((canvasX / this.canvas.clientWidth) * 2 - 1, -(canvasY / this.canvas.clientHeight) * 2 + 1);
     this.raycaster.setFromCamera(pointer, this.cameraRig.camera);
@@ -459,7 +477,7 @@ export class GameRenderer {
     // set for mesh hits, touch tolerance and tile-based context menus.
     const objects = [...this.zone.objects.values()].filter(view => view.group.visible && view.definition.interactions.length > 0);
     const candidates: Object3D[] = [
-      ...[...this.entities.entries()].filter(([id]) => id !== selfId).map(([, view]) => view.rig.root),
+      ...[...this.entities.entries()].filter(([id, view]) => id !== selfId && view.rig.root.parent).map(([, view]) => view.rig.root),
       ...objects.map((view) => view.group),
       ...this.groundItems.pickables(),
     ];
@@ -475,7 +493,7 @@ export class GameRenderer {
       const target = this.targetFor(hit.object);
       if (target) add(target);
     }
-    if (targets.length === 0) {
+    if (targets.every(isBackground)) {
       const near = this.nearestOnScreen(canvasX, canvasY, objects);
       if (near) add(near);
     }
@@ -508,7 +526,7 @@ export class GameRenderer {
     };
     for (const [id, view] of this.entities) {
       const entity = this.world.entities.get(id);
-      if (!entity || id === this.world.selfEntityId || entity.dyingAt !== null) continue;
+      if (!entity || id === this.world.selfEntityId || entity.dyingAt !== null || isBackground({ kind: 'entity', entity })) continue;
       const position = this.world.bodyPosition(entity, now);
       consider({ kind: 'entity', entity }, new Vector3(position.x, view.ground, position.y), view.rig.height * view.scale);
     }
@@ -619,13 +637,28 @@ export class GameRenderer {
         this.entities.delete(id);
       }
     }
+    const { camera } = this.cameraRig;
+    camera.updateMatrixWorld();
+    this.inView.setFromProjectionMatrix(this.viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const focus = this.cameraRig.focusPoint;
+    const time = now / 1000;
+    let arriving = 0;
     for (const entity of this.world.entities.values()) {
-      const view = this.entities.get(entity.id) ?? this.createEntityView(entity);
+      const position = this.world.bodyPosition(entity, now);
+      const known = this.entities.get(entity.id);
+      const passerBy = known?.passerBy ?? isBackground({ kind: 'entity', entity });
+      const distance = passerBy ? Math.hypot(position.x - focus.x, position.y - focus.z) : 0;
+      if (entity.kind === 'npc' && !this.isInSight(position, distance)) {
+        if (known) this.scene.remove(known.rig.root);
+        continue;
+      }
+      if (!known && passerBy && ++arriving > PASSERS_BY_PER_FRAME) continue;
+      const view = known ?? this.createEntityView(entity);
+      if (!view.rig.root.parent) this.reappear(view, entity, now);
       if (view.character && entity.appearance && view.gear !== entity.gear) {
         view.character.setLook(entity.appearance, entity.gear);
         view.gear = entity.gear;
       }
-      const position = this.world.bodyPosition(entity, now);
       const moving = this.world.isMoving(entity, now);
       const stepsBefore = Math.floor(entity.walkPhase / FOOTFALL_PHASE);
       if (view.last) entity.walkPhase += Math.hypot(position.x - view.last.x, position.y - view.last.y) * STEP_PHASE_PER_TILE;
@@ -647,15 +680,21 @@ export class GameRenderer {
       const attackMotion = working ? 'work' : entity.attackWeapon ? WEAPON_KIND_INFO[entity.attackWeapon].motion : null;
       const dying = entity.dyingAt === null ? 0 : Math.min(1, Math.max(0, (now - entity.dyingAt) / DEATH_ANIMATION_MS));
       if (entity.dyingAt === null && view.shattered) view.shattered = false;
-      view.rig.animate({
-        moving,
-        walkPhase: entity.walkPhase,
-        time: now / 1000 + entity.id.length,
-        attackProgress: working ? (now - view.workAt) / WORK_MS : animationProgress(entity.attackAt, attackDurationMs(attackMotion === 'work' ? null : attackMotion), now),
-        attackMotion,
-        hurtProgress: animationProgress(entity.hurtAt, HURT_ANIMATION_MS, now),
-        dying,
-      });
+      if (passerBy) view.character?.castShadow(distance <= this.crowdReach.shadowed);
+      const due = !passerBy || time - view.posedAt >= poseIntervalFor(distance);
+      if (due) {
+        view.posedAt = time;
+        view.rig.animate({
+          moving,
+          walkPhase: entity.walkPhase,
+          time: time + entity.id.length,
+          attackProgress: working ? (now - view.workAt) / WORK_MS : animationProgress(entity.attackAt, attackDurationMs(attackMotion === 'work' ? null : attackMotion), now),
+          attackMotion,
+          hurtProgress: animationProgress(entity.hurtAt, HURT_ANIMATION_MS, now),
+          dying,
+          activity: entity.activity,
+        });
+      }
       view.shadow.visible = entity.dyingAt === null;
       if (entity.contained) {
         view.rig.root.rotation.y += dying * dying * 9;
@@ -674,8 +713,23 @@ export class GameRenderer {
     }
   }
 
+  private isInSight(position: TilePoint, distance: number): boolean {
+    if (distance > this.crowdReach.drawn) return false;
+    this.viewSphere.center.set(position.x, this.groundOf(position.x, position.y) + 1, position.y);
+    return this.inView.intersectsSphere(this.viewSphere);
+  }
+
+  private reappear(view: EntityView, entity: ClientEntity, now: number): void {
+    view.last = null;
+    view.ground = Number.NaN;
+    view.yaw = yawOf(this.world.headingOf(entity, now));
+    view.posedAt = NEVER;
+    this.scene.add(view.rig.root);
+  }
+
   private dropRig({ rig }: EntityView): void {
     this.scene.remove(rig.root);
+    rig.root.traverse((node) => node.dispose());
     rig.dispose();
   }
 
@@ -901,7 +955,7 @@ export class GameRenderer {
     rig.root.scale.setScalar(scale);
     const shadow = createContactShadow();
     rig.root.add(shadow);
-    const view: EntityView = { rig, character, gear: entity.gear, yaw: yawOf(entity.heading), marker: null, markerKind: null, scale, shadow, last: null, flashing: false, shattered: false, workAt: -Infinity, ground: Number.NaN };
+    const view: EntityView = { rig, character, gear: entity.gear, yaw: yawOf(entity.heading), marker: null, markerKind: null, scale, shadow, last: null, flashing: false, shattered: false, workAt: NEVER, ground: Number.NaN, passerBy: isBackground({ kind: 'entity', entity }), posedAt: NEVER };
     this.entities.set(entity.id, view);
     return view;
   }

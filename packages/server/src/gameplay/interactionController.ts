@@ -35,6 +35,7 @@ export interface InteractionHost extends EffectHost {
 }
 
 const MAX_REPATH_ATTEMPTS = 4;
+const MAX_ATTEMPTS_AT_SOMEBODY_WALKING = 12;
 
 interface ApproachTarget {
   readonly instanceId: string;
@@ -145,7 +146,8 @@ export class InteractionController {
       this.execute(player, level, pending);
       return;
     }
-    if (pending.repathAttempts >= MAX_REPATH_ATTEMPTS || !this.approachAny(player, tiles)) {
+    const attempts = pending.kind === 'npc' ? MAX_ATTEMPTS_AT_SOMEBODY_WALKING : MAX_REPATH_ATTEMPTS;
+    if (pending.repathAttempts >= attempts || !this.approachAny(player, tiles)) {
       player.pendingInteraction = null;
       this.host.notify(player, 'warning', "You can't reach that.");
       return;

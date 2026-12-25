@@ -101,10 +101,10 @@ for (const first of ['fl-wash','fl-horn']) {
 test('residents complete every stop and come back, even past the edge of a spectator’s view', () => {
   const {h} = visit(false);
   const level = h.gameplay.world.levelOf(h.player);
-  const residents = [...level.npcs.values()].filter(n => n.definition.route?.length);
+  const residents = [...level.npcs.values()].filter(n => n.definition.dialogueId && n.routine.length > 1);
   assert.equal(residents.length,4);
   for (const npc of residents) {
-    for (const target of [...npc.definition.route!, npc.home]) {
+    for (const target of [...npc.routine, npc.home]) {
       assert.ok(level.grid.isWalkable(target), npc.definition.name+' has a blocked stop');
       h.ticksUntil(()=>samePoint(npc.position,target),300);
     }
@@ -128,5 +128,5 @@ test('a runner finishes the interrupted leg only after both players leave the co
   for (let i=0;i<45;i++) gameplay.tick();
   assert.deepEqual(pip.position,paused);
   finishDialogue(h);
-  h.ticksUntil(()=>samePoint(pip.position,pip.definition.route![1]!),20);
+  h.ticksUntil(()=>samePoint(pip.position,pip.routine[1]!),20);
 });
