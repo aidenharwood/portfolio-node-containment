@@ -1,6 +1,7 @@
 import type { Node } from 'three/webgpu';
-import { float, floatBitsToUint, Fn, If, mix, uint, vec2, vec3 } from 'three/tsl';
+import { float, floatBitsToUint, Fn, If, mix, texture3D, uint, vec2, vec3 } from 'three/tsl';
 import { FOG_FALLOFF, FOG_SCALE_XZ, FOG_SCALE_Y, FOG_WIND_X, FOG_WIND_Z, LIT_CEILING, LIT_KNEE } from '../surface/fieldLights.ts';
+import { NOISE_CELLS, noiseVolume } from '../surface/noiseVolume.ts';
 import { MOOD_CAP, WINDOW_FROM, WINDOW_LENGTH } from '../sky/air.ts';
 import { air, field } from './fieldNodes.ts';
 import type { Bool, Float, Vec2, Vec3 } from './nodes.ts';
@@ -31,13 +32,19 @@ export const noise3 = Fn(([at]: [Vec3]) => {
   return mix(layer(0), layer(1), ease.z);
 }, { at: 'vec3', return: 'float' });
 
+const cloud3 = Fn(([at]: [Vec3]) => {
+  const inside = at.fract().toVar();
+  const ease = inside.mul(inside).mul(inside.mul(-2).add(3));
+  return texture3D(noiseVolume, at.floor().add(ease).add(0.5).div(NOISE_CELLS), 0).r;
+}, { at: 'vec3', return: 'float' });
+
 export const fogDensityAt = Fn(([at, detail]: [Vec3, Float]) => {
   const time = field.time;
   const q = at.mul(vec3(FOG_SCALE_XZ, FOG_SCALE_Y, FOG_SCALE_XZ)).toVar();
   const swirl = vec2(q.z.mul(1.3).add(time.mul(0.21)).sin(), q.x.mul(1.1).add(time.mul(0.17)).cos()).mul(0.45).toVar();
   q.addAssign(vec3(swirl.x, 0, swirl.y).add(vec3(FOG_WIND_X, -0.05, FOG_WIND_Z).mul(time)));
-  const body = noise3(q);
-  const curl = mix(0.5, noise3(q.mul(2.7).add(vec3(-0.31, 0.12, 0.23).mul(time))), detail);
+  const body = cloud3(q);
+  const curl = mix(0.5, cloud3(q.mul(2.7).add(vec3(-0.31, 0.12, 0.23).mul(time))), detail);
   const billow = body.mul(0.68).add(curl.mul(0.32)).smoothstep(0.4, 0.78).toVar();
   return at.y.max(0).mul(-FOG_FALLOFF).exp().mul(billow.mul(billow).mul(1.6).add(0.04));
 }, { at: 'vec3', detail: 'float', return: 'float' });
