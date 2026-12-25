@@ -183,7 +183,7 @@ export class SettingsWindow {
           row('HD mode', 'Adds detail by algorithm: material grain and relief, highlights, ambient shadow, lit edges and floor reflections. Costs GPU time. H toggles it.', hd.element),
         ),
         group('Display',
-          row('Resolution', 'How many pixels the 3D view draws. Native is sharpest; Performance is fastest.', renderScale.element, true),
+          row('Resolution', 'How many pixels the 3D view draws. Native is sharpest; Performance is fastest. On a phone, Sharp eases off while the frame rate is low.', renderScale.element, true),
           row('Anti-aliasing', 'Smooths jagged block edges. Auto picks a level from your resolution.', antialiasing.element, true),
           row('Hide roofs', 'Takes the roofs and the floors above you off every building, so you can see inside.', hideRoofs.element),
           row('Frame rate', 'Caps how often the view redraws to save power and heat.', frameCap.element, true),

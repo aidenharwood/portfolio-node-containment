@@ -1,5 +1,6 @@
 import { Color, DirectionalLight, FogExp2, HemisphereLight, LinearSRGBColorSpace, MathUtils, SRGBColorSpace, Vector3, type Camera, type Object3D, type Scene } from 'three';
 import type { FramePipeline } from './framePipeline.ts';
+import { ResolutionPace } from './resolutionPace.ts';
 import { createFrame } from './gpu/backend.ts';
 import { assignLights, type LightAssignment } from './lightAssignment.ts';
 import { neonNow, setNeonMoves, setNeonTime } from '../lowpoly/neonBeat.ts';
@@ -13,7 +14,7 @@ import { sceneColorOf } from './sky/toneCurve.ts';
 import { wetnessOf, type BlendedAmbience } from './world/ambienceBlend.ts';
 import { setBeamWeather } from './world/lightBeams.ts';
 import type { LightSource } from './world/levelScene.ts';
-import { DEFAULT_SETTINGS, glowStrengthFor, lightLimitFor, pixelRatioFor, samplesFor, shadowMapSizeFor, type GameSettings } from '../state/gameSettings.ts';
+import { DEFAULT_SETTINGS, frameIntervalFor, glowStrengthFor, lightLimitFor, pixelRatioFor, samplesFor, shadowMapSizeFor, type GameSettings } from '../state/gameSettings.ts';
 
 const LIGHT_INTENSITY_SCALE = 14;
 const LIGHT_REACH = 1.4;
@@ -67,6 +68,8 @@ const LIGHT_SLANT = Math.hypot(KEY_LIGHT_OFFSET[0], KEY_LIGHT_OFFSET[2]) / KEY_L
 const SHADOW_CASTER_REACH = 20;
 const SHADOW_DEPTH_BIAS = 0.032;
 const CONSTRAINED_SHADOW_FRAMES = 2;
+const SMOOTH_FRAME_MS = 1000 / 60;
+const LEAST_PACED_RATIO = 1;
 const GROUND_FOG_PER_HAZE = 1.6;
 const GROUND_FOG_PER_MIST = 0.18;
 const GROUND_FOG_LIMIT = 0.4;
@@ -164,6 +167,8 @@ export class SceneLook {
   private readonly frame: FramePipeline;
   private graphics: GameSettings = DEFAULT_SETTINGS;
   private pixelRatio = 1;
+  private size: { readonly width: number; readonly height: number } | null = null;
+  private readonly pace = isConstrained() ? new ResolutionPace() : null;
   private glowStrength = 1;
   private lightLimit = FIELD_LIGHT_LIMIT;
   private readonly hemisphere = new HemisphereLight(0x9fc6d6, 0x05080a, 0.6);
@@ -232,12 +237,12 @@ export class SceneLook {
 
   private fitCanvas(): void {
     if (!this.wantedSize) return;
-    const { width, height } = this.wantedSize;
+    const { width, height } = (this.size = this.wantedSize);
     this.wantedSize = null;
-    const pixelRatio = pixelRatioFor(this.graphics.renderScale, window.devicePixelRatio);
-    this.pixelRatio = pixelRatio;
-    this.frame.setSize(width, height, pixelRatio);
-    this.frame.setSamples(samplesFor(this.graphics.antialiasing, pixelRatio, isConstrained()));
+    const chosen = pixelRatioFor(this.graphics.renderScale, window.devicePixelRatio);
+    this.pixelRatio = chosen * (this.pace?.share ?? 1);
+    this.frame.setSize(width, height, this.pixelRatio);
+    this.frame.setSamples(samplesFor(this.graphics.antialiasing, chosen, isConstrained()));
     this.applyFinish();
   }
 
@@ -257,6 +262,10 @@ export class SceneLook {
 
   applyGraphics(settings: GameSettings): boolean {
     const needsResize = settings.renderScale !== this.graphics.renderScale || settings.antialiasing !== this.graphics.antialiasing;
+    if (this.pace && (needsResize || settings.frameCap !== this.graphics.frameCap)) {
+      this.pace.reset();
+      this.wantedSize ??= this.size;
+    }
     this.graphics = settings;
     this.glowStrength = glowStrengthFor(settings.glow);
     this.frame.look.glow = this.glowStrength > 0;
@@ -407,7 +416,15 @@ export class SceneLook {
     this.flashesLit = shining.length > 0;
   }
 
+  private keepPace(delta: number): void {
+    if (!this.pace || this.graphics.renderScale !== 'sharp') return;
+    const chosen = pixelRatioFor(this.graphics.renderScale, window.devicePixelRatio);
+    const target = Math.max(SMOOTH_FRAME_MS, frameIntervalFor(this.graphics.frameCap));
+    if (this.pace.sample(delta * 1000, target, LEAST_PACED_RATIO / chosen)) this.wantedSize ??= this.size;
+  }
+
   render(camera: Camera, delta: number): void {
+    this.keepPace(delta);
     this.fitCanvas();
     const time = (this.frame.look.time += delta);
     this.sky.setTime(time);
