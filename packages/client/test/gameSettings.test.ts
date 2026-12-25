@@ -63,6 +63,9 @@ test('automatic anti-aliasing matches the pixel ratio and explicit modes are fix
   assert.equal(samplesFor('auto', 0.75), 0);
   assert.equal(samplesFor('auto', 1), 4);
   assert.equal(samplesFor('auto', 1.75), 2);
+  assert.equal(samplesFor('auto', 1.75, true), 0, 'a phone has pixels small enough for edge smoothing alone');
+  assert.equal(samplesFor('auto', 1, true), 4);
+  assert.equal(samplesFor('2x', 1.75, true), 2);
   assert.equal(samplesFor('off', 1), 0);
   assert.equal(samplesFor('4x', 3), 4);
 });

@@ -147,11 +147,11 @@ export function pixelRatioFor(scale: RenderScale, devicePixelRatio: number): num
   return device;
 }
 
-export function samplesFor(mode: AntialiasingMode, pixelRatio: number): number {
+export function samplesFor(mode: AntialiasingMode, pixelRatio: number, constrained = false): number {
   if (mode === 'off') return 0;
   if (mode === '2x') return 2;
   if (mode === '4x') return 4;
-  if (pixelRatio < 1) return 0;
+  if (pixelRatio < 1 || (constrained && pixelRatio > 1.25)) return 0;
   return pixelRatio <= 1.25 ? 4 : 2;
 }
 

@@ -5,6 +5,7 @@ import { assignLights, type LightAssignment } from './lightAssignment.ts';
 import { neonNow, setNeonMoves, setNeonTime } from '../lowpoly/neonBeat.ts';
 import { buildFieldLightGrid, clearFieldLights, FIELD_LIGHT_LIMIT, fieldLightFade, fieldSkylight, KEY_LIGHT_OFFSET, setFieldAmbientGlow, setFieldAtmosphere, setFieldHd, setFieldLights, setFieldMirrorMask, setFieldTime, type FieldLight } from './surface/fieldLights.ts';
 import { lighten } from './surface/tint.ts';
+import { isConstrained } from '../state/deviceBudget.ts';
 import { SkyDome } from './sky/skyDome.ts';
 import { createSkyLook, skyLookFor } from './sky/skyLook.ts';
 import { airDensityFor, setAir, setAirFocus } from './sky/air.ts';
@@ -65,6 +66,7 @@ const SHADOW_REACH_STEP = 0.5;
 const LIGHT_SLANT = Math.hypot(KEY_LIGHT_OFFSET[0], KEY_LIGHT_OFFSET[2]) / KEY_LIGHT_OFFSET[1];
 const SHADOW_CASTER_REACH = 20;
 const SHADOW_DEPTH_BIAS = 0.032;
+const CONSTRAINED_SHADOW_FRAMES = 2;
 const GROUND_FOG_PER_HAZE = 1.6;
 const GROUND_FOG_PER_MIST = 0.18;
 const GROUND_FOG_LIMIT = 0.4;
@@ -174,6 +176,8 @@ export class SceneLook {
   private wantedSize: { readonly width: number; readonly height: number } | null = null;
   private shadowHalf = 0;
   private shadowStandoff = 0;
+  private readonly shadowFrames = isConstrained() ? CONSTRAINED_SHADOW_FRAMES : 1;
+  private shadowFrame = 0;
   private assignedLights: LightAssignment<LightSource> = NO_LIGHTS;
   private readonly fieldLights: FieldLight[] = Array.from({ length: FIELD_LIGHT_LIMIT }, () => ({ position: new Vector3(), color: new Color(), reach: 0 }));
   private lightTimer = 0;
@@ -196,6 +200,7 @@ export class SceneLook {
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(2048, 2048);
     this.keyLight.shadow.normalBias = 0.02;
+    this.keyLight.shadow.autoUpdate = false;
     this.fitShadow(SHADOW_REACH_MIN);
     this.frame.prepareLight(this.keyLight);
     this.moveTo(scene, camera);
@@ -232,7 +237,7 @@ export class SceneLook {
     const pixelRatio = pixelRatioFor(this.graphics.renderScale, window.devicePixelRatio);
     this.pixelRatio = pixelRatio;
     this.frame.setSize(width, height, pixelRatio);
-    this.frame.setSamples(samplesFor(this.graphics.antialiasing, pixelRatio));
+    this.frame.setSamples(samplesFor(this.graphics.antialiasing, pixelRatio, isConstrained()));
     this.applyFinish();
   }
 
@@ -411,13 +416,21 @@ export class SceneLook {
     camera.updateMatrixWorld();
     setFieldLights(this.activeFieldLights, camera.matrixWorldInverse);
     setFieldMirrorMask(this.frame.hd);
+    this.refreshShadow();
     this.frame.render(delta);
     setFieldMirrorMask(false);
     clearFieldLights();
   }
 
+  private refreshShadow(): void {
+    const { shadow } = this.keyLight;
+    this.shadowFrame = (this.shadowFrame + 1) % this.shadowFrames;
+    shadow.needsUpdate ||= this.shadowFrame === 0 || !shadow.map;
+  }
+
   renderPlain(scene: Scene, camera: Camera): void {
     this.fitCanvas();
+    this.keyLight.shadow.needsUpdate = true;
     this.frame.renderPlain(scene, camera);
   }
 

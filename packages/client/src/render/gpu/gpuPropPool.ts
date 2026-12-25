@@ -204,7 +204,7 @@ class GpuPropPool {
     this.uploads.send();
     if (this.counts.draws === 0) return;
     this.view(camera, 0);
-    if (light?.castShadow) {
+    if (light?.castShadow && light.shadow.needsUpdate) {
       light.updateMatrixWorld();
       light.target.updateMatrixWorld();
       light.shadow.camera.coordinateSystem = camera.coordinateSystem;
