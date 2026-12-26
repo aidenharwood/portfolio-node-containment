@@ -133,12 +133,13 @@ People and creatures carry a `Heading`, the exact direction they last stepped or
 An `NpcPlacement` can carry a `routine`: a loop of stops, each with a tile, a wait and optionally something to do there (`shared/src/world/routine.ts`). `followRoutine` (`server/src/world/routineWalk.ts`) plays it.
 
 - **Activities** are `sit`, `perch`, `sweep`, `browse`, `tend`, `chat`, `lean` and `warm`. A seated stop is the seat's own tile: people walk to the free tile in front of it, step on, and get up the same way. They face the way the seat does.
-- **Pace.** People on a routine stroll at one tile every `STROLL_TICKS_PER_TILE` ticks, half a player's pace, and each movement carries that as `ticks`.
+- **Pace.** People on a routine stroll at one tile every `STROLL_TICKS_PER_TILE` ticks, half a player's pace. A diagonal step takes one tick more (`strollTicks`), so they keep the same speed on corners. Each movement carries its length as `ticks`.
+- **No short pauses.** A stop is either walked past (`waitTicks: 0`) or stayed at for `SHORTEST_STAY_TICKS` or more, so nobody walks in fits and starts.
 - **Manners.** A walker waits a moment behind somebody going the same way, goes round anybody else if that costs only a few tiles and squeezes past if not, and skips a stop that somebody is already standing on. They never block a player.
 - **On the wire.** `world.entityActivity` says what somebody starts or stops doing, and snapshots carry it for anyone who arrives later. A step ends an activity by itself, so nothing is sent for that.
 - **Whole level.** Routines run in unwatched chunks too, or walkers would pile up just outside every player's view.
 - **Passers-by** (`isPasserBy`) have `greetings` instead of a dialogue. Greeting one makes them stop, turn and say the next line overhead. Seated people answer without getting up.
-- `findRoutineIssues` (`content/routineIntegrity.ts`) checks every stop: reachable, safe, a real seat to sit on, something in front to use, a wall to lean on, somebody to talk to, and one person to a seat.
+- `findRoutineIssues` (`content/routineIntegrity.ts`) checks every stop: reachable, safe, passed or properly stayed at, a real seat to sit on, something in front to use, a wall to lean on, somebody to talk to, and one person to a seat.
 
 ### Interest management
 

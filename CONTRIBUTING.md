@@ -85,8 +85,9 @@ Object models face south (+y on the map) by default. Wall-mounted or doorway obj
 ### Add people to the crowd
 
 1. Pick somebody from `content/meridian/crowd.ts`, or add a kind of passer-by there: a name, a uniform, an `examine` line, a few `greetings` and three looks.
-2. Give them a round in the district's crowd file in `scripts/meridian/`. `loop` sends a cast round a list of stops, spaced out along it; `post` keeps one person busy in one place; `pair` stands two people talking; `through` runs across districts in level coordinates. A stop is `via(x, y)` to pass, `wait(x, y, ticks, facing)` to pause or `busy(activity, x, y, ticks, facing)` to do something. Coordinates are the district's own.
-3. A seat belongs to one person, so put it in a loop with a cast of one.
+2. Give them a round in the district's crowd file in `scripts/meridian/`. `circuit` sends a cast round a list of corners, evenly spaced and never stopping; `cityCircuit` does the same across districts in level coordinates; `round` moves one person between a few places where they stay a while; `post` keeps one person busy in one place; `pair` stands two people talking. A stop on a round is `via(x, y)` to pass, `wait(x, y, facing)` to stand or `busy(activity, x, y, facing)` to do something. Coordinates are the district's own.
+   Corners of a circuit are in line with each other. Pick lanes with nothing standing in them, or people weave: on the bridges only the middle row is clear of lamps.
+3. A seat belongs to one person, so use it in one `post` or one `round` only.
 4. Run `node scripts/meridian/write.ts`, then `npm test`. `findRoutineIssues` names any stop that does not work, and `shippedCrowd.test.ts` walks everybody round.
 5. For a new activity, add it to `NPC_ACTIVITIES`, pose it in `client/models/body/pastimes.ts` and say in `routineIntegrity.ts` what it needs.
 

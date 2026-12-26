@@ -5,7 +5,7 @@ import {
   headingBetween,
   isSeated,
   samePoint,
-  STROLL_TICKS_PER_TILE,
+  strollTicks,
   tileKey,
   type EntityId,
   type Heading,
@@ -166,8 +166,9 @@ export function followRoutine(npc: Npc, level: LevelInstance, street: Street, mo
   npc.position = next;
   npc.activity = null;
   npc.patience = 0;
-  npc.strideTicks = STROLL_TICKS_PER_TILE - 1;
+  const ticks = strollTicks(from, next);
+  npc.strideTicks = ticks - 1;
   if (street.get(tileKey(from)) === npc) street.delete(tileKey(from));
   street.set(tileKey(next), npc);
-  moves.push({ from, movement: { entityId: npc.entityId, position: next, heading: npc.heading, ticks: STROLL_TICKS_PER_TILE } });
+  moves.push({ from, movement: { entityId: npc.entityId, position: next, heading: npc.heading, ticks } });
 }

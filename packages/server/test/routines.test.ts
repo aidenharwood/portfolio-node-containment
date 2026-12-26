@@ -27,6 +27,16 @@ test('a passer-by strolls at half the pace of a runner and says how long each st
   assert.equal(step?.ticks, STROLL_TICKS_PER_TILE);
 });
 
+test('a diagonal step takes longer than a straight one, so nobody speeds up on a corner', () => {
+  const { harness, person } = street(walker('stroller', [{ x: 2, y: 1, waitTicks: 1 }, { x: 6, y: 5, waitTicks: 40 }]));
+  const stroller = person('stroller');
+  harness.ticksUntil(() => stroller.position.x === 3);
+  const step = harness.sink.last('world.tick')?.movements.find(({ entityId }) => entityId === stroller.entityId);
+  assert.equal(step?.ticks, STROLL_TICKS_PER_TILE + 1);
+  for (let tick = 0; tick < 3 * (STROLL_TICKS_PER_TILE + 1); tick++) harness.gameplay.tick();
+  assert.deepEqual(stroller.position, { x: 6, y: 5 });
+});
+
 test('somebody sits down on a bench, is seen sitting, and gets up from the front', () => {
   const { harness, person } = street(walker('sitter', [{ x: 2, y: 4, waitTicks: 1 }, { ...STREET_BENCH, waitTicks: 6, doing: 'sit' }]));
   const sitter = person('sitter');

@@ -3,7 +3,7 @@ import { objectFootprintTiles } from '../world/footprint.ts';
 import { CARDINAL_OFFSETS, FACING_STEP, rectContains, samePoint, tileKey, type TilePoint } from '../world/geometry.ts';
 import type { ResolvedLevel } from '../world/levelLayout.ts';
 import type { WalkabilityGrid } from '../world/pathfinding.ts';
-import { isSeated, type NpcActivity, type NpcStop } from '../world/routine.ts';
+import { isSeated, SHORTEST_STAY_TICKS, type NpcActivity, type NpcStop } from '../world/routine.ts';
 import type { GameContent } from './gameContent.ts';
 import { TERMINAL_AREA_ID } from './terminalIntegrity.ts';
 
@@ -57,6 +57,7 @@ function levelIssues(content: GameContent, level: ResolvedLevel): string[] {
       const { doing } = stop;
       const report = (problem: string) => issues.push(`level ${level.id}: "${instanceId}" at ${tileKey(stop)} ${problem}`);
       if (!isSafeIn(level.areas, stop)) report('stops outside a safe area');
+      if (stop.waitTicks > 0 && stop.waitTicks < SHORTEST_STAY_TICKS) report(`pauses for ${stop.waitTicks} ticks, but a stop is walked past or lasts at least ${SHORTEST_STAY_TICKS}`);
       if (stop.waitTicks > 0 && terminals.some(({ rect }) => rectContains(rect, stop))) report('waits in a tram terminal, which holds no one but travellers');
 
       const owner = owners.get(tileKey(stop));
