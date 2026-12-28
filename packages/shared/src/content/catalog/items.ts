@@ -333,12 +333,11 @@ const prune = (stats: Record<string, number>): StatBlock => Object.fromEntries(O
 
 function armourStats(motif: GearMotif, slot: ArmourSlot, level: number): StatBlock {
   const base = HEAVY[slot](level);
-  const hazard = slot === 'torso' || slot === 'head' || slot === 'back' ? 1 : 0;
   switch (motif) {
     case 'bulwark':
-      return prune({ armor: base, deflection: r(base * 0.4), hazardShielding: hazard, power: slot === 'hands' ? 1 + r(level * 0.1) : 0 });
+      return prune({ armor: base, deflection: r(base * 0.4), power: slot === 'hands' ? 1 + r(level * 0.1) : 0 });
     case 'skirmisher':
-      return prune({ deflection: Math.max(1, base), armor: r(base * 0.45), hazardShielding: hazard, accuracy: slot === 'hands' ? 1 + r(level * 0.12) : 0 });
+      return prune({ deflection: Math.max(1, base), armor: r(base * 0.45), accuracy: slot === 'hands' ? 1 + r(level * 0.12) : 0 });
     case 'warden':
       return prune({ cognitiveWard: Math.max(1, base), armor: r(base * 0.3), focus: slot === 'hands' ? 1 + r(level * 0.12) : 0 });
   }

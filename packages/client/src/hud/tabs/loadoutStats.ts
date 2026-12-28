@@ -4,7 +4,7 @@ import { h, replaceChildren } from '../../ui/dom.ts';
 type Row = readonly [id: ProfileStatId, label: string];
 
 const ATTACK: readonly Row[] = [['meleeRating', 'Melee'], ['rangedRating', 'Ranged'], ['psionicRating', 'Psionic']];
-const DEFENCE: readonly Row[] = [['meleeDefence', 'Melee'], ['rangedDefence', 'Ranged'], ['psionicDefence', 'Psionic'], ['hazardResistance', 'Hazard']];
+const DEFENCE: readonly Row[] = [['meleeDefence', 'Melee'], ['rangedDefence', 'Ranged'], ['psionicDefence', 'Psionic']];
 
 function statRow(self: SelfState, unboosted: CombatProfile, [id, label]: Row): HTMLElement {
   const { name, derivation, gearStat } = PROFILE_STAT_INFO[id];

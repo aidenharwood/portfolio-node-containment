@@ -161,7 +161,7 @@ const BOSSES: readonly CreatureDefinition[] = [
       { kind: 'telegraph', id: 'eviction', shape: 'cone', reach: 4, windupTicks: 4, cooldownTicks: 22, style: 'melee', accuracy: 38, maxHit: 22 },
       { kind: 'telegraph', id: 'lock-up', shape: 'ring', reach: 2, windupTicks: 5, cooldownTicks: 28, style: 'psionic', accuracy: 38, maxHit: 20 },
       { kind: 'summon', id: 'enforcement', creatureId: 'bailiff', count: 1, everyTicks: 70, maxAlive: 2 },
-      { kind: 'hazard', id: 'meters', hazard: 'static', seedTiles: 3, spreadEveryTicks: 8, damagePerTick: 4, maxTiles: 20 },
+      { kind: 'hazard', id: 'meters', hazard: 'static', seedTiles: 3, spreadEveryTicks: 8, damagePerTick: 2, maxTiles: 20 },
       { kind: 'enrage', id: 'backdated', afterTicks: 260, speedFactor: 1.4 },
     ],
     phases: [

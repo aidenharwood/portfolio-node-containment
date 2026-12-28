@@ -21,7 +21,6 @@ import {
   defenceAgainst,
   scaledRespawnTicks,
   boostedLevels,
-  shieldedHazardDamage,
   hasLineOfSight,
   isBodyWithinAttackRange,
   bodyDistance,
@@ -355,8 +354,7 @@ export class CombatController implements EncounterHost {
   }
 
   scorch(creature: Creature, player: Player, damage: number, level: LevelInstance, tick: number): void {
-    const resistance = player.combatProfile(this.content.items).hazardResistance;
-    this.landOnPlayer(creature, player, { hit: true, damage: shieldedHazardDamage(damage, resistance) }, creature.definition.attack.style, level, tick);
+    this.landOnPlayer(creature, player, { hit: true, damage }, creature.definition.attack.style, level, tick);
   }
 
   private resolveCreatureAttack(creature: Creature, player: Player, attack: AttackProfile, level: LevelInstance, tick: number, engage: boolean): void {

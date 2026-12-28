@@ -186,8 +186,3 @@ export function relativeThreat(playerRating: number, creatureLevel: number): 'tr
   if (gap >= 3) return 'dangerous';
   return 'even';
 }
-
-export const HAZARD_SHIELDING_SCALE = 40;
-
-export const shieldedHazardDamage = (damage: number, resistance: number): number =>
-  damage <= 0 ? 0 : Math.max(1, Math.round((damage * HAZARD_SHIELDING_SCALE) / (HAZARD_SHIELDING_SCALE + Math.max(0, resistance))));

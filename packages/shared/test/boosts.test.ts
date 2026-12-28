@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyBoost, boostedLevels, boostViews, describeBoost, expireBoosts, formatBoostDuration, isOutdone, restoreBoosts, storeBoosts, type ConsumableBoost } from '../src/character/boosts.ts';
-import { shieldedHazardDamage } from '../src/combat/combatMath.ts';
 import { COMBAT_STYLE_INFO, COMBAT_STYLES, createStartingSkills, deriveCombatProfile, equipmentStats, experienceForLevel, GAME_CONTENT, PROFILE_STAT_IDS, type SkillBoosts } from '../src/index.ts';
 
 const salve: ConsumableBoost = { skill: 'fortitude', levels: 8, durationTicks: 100 };
@@ -34,7 +33,7 @@ test('a boost does exactly what that many levels in its one skill would, and not
   }
   const tough = at({}, { fortitude: 5 });
   assert.deepEqual(tough, at({ fortitude: 6 }));
-  assert.deepEqual(PROFILE_STAT_IDS.filter((id) => tough[id] !== at({})[id]), ['integrity', 'meleeDefence', 'rangedDefence', 'psionicDefence', 'hazardResistance']);
+  assert.deepEqual(PROFILE_STAT_IDS.filter((id) => tough[id] !== at({})[id]), ['integrity', 'meleeDefence', 'rangedDefence', 'psionicDefence']);
 });
 
 test('boosts expire on their tick and report what is left', () => {
@@ -63,11 +62,4 @@ test('boosts survive logout with the time they had left', () => {
   assert.deepEqual(boostedLevels(restored), { fortitude: 8 });
   assert.equal(boostViews(restored, 500, 300)[0]?.durationMs, 30_000);
   assert.deepEqual(restoreBoosts([{ itemId: 'gone', remainingTicks: 5 }], () => undefined, 0), []);
-});
-
-test('hazard shielding softens hazard damage but never to nothing', () => {
-  assert.equal(shieldedHazardDamage(10, 0), 10);
-  assert.equal(shieldedHazardDamage(10, 40), 5);
-  assert.equal(shieldedHazardDamage(1, 400), 1);
-  assert.equal(shieldedHazardDamage(0, 10), 0);
 });

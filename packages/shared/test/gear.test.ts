@@ -103,7 +103,7 @@ describe('equipment', () => {
   test('aggregates stats across equipped items', () => {
     const stats = equipmentStats({ torso: 'field-vest', eyes: 'hazard-visor' }, items);
     assert.equal(stats.armor, 6);
-    assert.equal(stats.hazardShielding, 4);
+    assert.equal(stats.deflection, 9);
     assert.equal(stats.cognitiveWard, 2);
   });
 });

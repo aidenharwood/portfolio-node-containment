@@ -124,7 +124,7 @@ describe('skill guide', () => {
     assert.ok(lines[0]?.startsWith(`+${perLevel} integrity`));
     assert.ok(lines[1]?.includes('every 2 levels'));
     assert.ok(lines[2]?.includes('+1 combat level every 2 levels'));
-    const noGear = { armor: 0, deflection: 0, hazardShielding: 0, cognitiveWard: 0, power: 0, accuracy: 0, focus: 0 };
+    const noGear = { armor: 0, deflection: 0, cognitiveWard: 0, power: 0, accuracy: 0, focus: 0 };
     assert.equal(deriveCombatProfile(at(4), noGear).meleeDefence - deriveCombatProfile(at(2), noGear).meleeDefence, 1);
     assert.deepEqual(skillMilestones('salvage'), []);
   });

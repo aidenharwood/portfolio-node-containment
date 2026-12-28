@@ -16,9 +16,9 @@ const MASTERY: Readonly<Record<SkillId, MasterySpec>> = {
   psionics: { stats: { focus: 4, cognitiveWard: 8 }, motif: 'warden', colors: ['#6a4a9a', '#1c1430', '#c79bff'], examine: 'A mantle that hangs a half-step behind you, as if it were listening to a quieter room.' },
   fortitude: { stats: { armor: 6, deflection: 6, cognitiveWard: 6 }, colors: ['#7a6a5a', '#2a2420', '#ffd08a'], examine: 'A mantle that has been through every shift and every cold corridor, and has not once complained.' },
   engineering: { stats: { armor: 6, deflection: 6 }, colors: ['#b8864a', '#2e2216', '#ffcf4a'], examine: 'A canvas mantle hung with spanners, fuse wire and a spare battery. It weighs exactly what it should.' },
-  salvage: { stats: { hazardShielding: 6, armor: 6 }, colors: ['#6a6a4a', '#24241a', '#b6ff4f'], examine: 'A mantle of reclaimed hazard tarp, patched from a dozen breach sites. It smells faintly of all of them.' },
-  refining: { stats: { hazardShielding: 6, deflection: 6 }, colors: ['#9a7a5a', '#2e2218', '#ff9a4a'], examine: 'A smelter-grey mantle, scorched at the edges and still warm on a cold morning.' },
-  biochemistry: { stats: { hazardShielding: 6, cognitiveWard: 6 }, colors: ['#5a9a7a', '#16281e', '#8affc0'], examine: 'A sterile mantle in a faint green tint. Something in the lining fizzes when you are not looking.' },
+  salvage: { stats: { armor: 8, deflection: 4 }, colors: ['#6a6a4a', '#24241a', '#b6ff4f'], examine: 'A mantle of reclaimed hazard tarp, patched from a dozen breach sites. It smells faintly of all of them.' },
+  refining: { stats: { deflection: 8, armor: 4 }, colors: ['#9a7a5a', '#2e2218', '#ff9a4a'], examine: 'A smelter-grey mantle, scorched at the edges and still warm on a cold morning.' },
+  biochemistry: { stats: { cognitiveWard: 8, armor: 4 }, colors: ['#5a9a7a', '#16281e', '#8affc0'], examine: 'A sterile mantle in a faint green tint. Something in the lining fizzes when you are not looking.' },
 };
 
 export const masteryMantleId = (skill: SkillId): string => `${skill.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}-mastery-mantle`;

@@ -157,7 +157,7 @@ export function skillMilestones(skill: SkillId): string[] {
   const combatEvery = Math.max(1, Math.round((SKILL_LEVEL_CAP - 2) / Math.max(1, combatGain)));
   return [
     `+${integrityPerLevel} integrity ${everyLevels(1)}.`,
-    `+1 guard (melee, ranged, psionic and hazard defence) ${everyLevels(guardEvery)}.`,
+    `+1 guard (melee, ranged and psionic defence) ${everyLevels(guardEvery)}.`,
     `+1 combat level ${everyLevels(combatEvery)}.`,
   ];
 }

@@ -56,7 +56,7 @@ export const FIXTURE_ITEMS: readonly ItemDefinition[] = [
     iconColors: ['#3a4a3a', '#8a9a6a'],
     maxStack: 1,
     value: 30,
-    equipment: { slot: 'torso', stats: { armor: 6, deflection: 6, hazardShielding: 1 }, visual: { primary: '#3a4a3a', secondary: '#2a3a2a' } },
+    equipment: { slot: 'torso', stats: { armor: 6, deflection: 6 }, visual: { primary: '#3a4a3a', secondary: '#2a3a2a' } },
   },
   {
     id: 'test-focus',
@@ -83,7 +83,7 @@ export const FIXTURE_ITEMS: readonly ItemDefinition[] = [
     equipment: { slot: 'implant', stats: { cognitiveWard: 3 }, visual: { primary: '#3a5a8a', secondary: '#1a2a4a' } },
   },
   { id: 'work-jumpsuit', name: 'Work Jumpsuit', examine: 'A plain test jumpsuit.', category: 'equipment', rarity: 'standard', icon: 'jumpsuit', iconColors: ['#4a5a6a', '#2a3a4a'], maxStack: 1, value: 10, equipment: { slot: 'torso', stats: {}, visual: { primary: '#4a5a6a', secondary: '#2a3a4a' } } },
-  { id: 'hazard-visor', name: 'Hazard Visor', examine: 'A test visor.', category: 'equipment', rarity: 'standard', icon: 'visor', iconColors: ['#ffcf4d', '#3a3a2a'], maxStack: 1, value: 15, equipment: { slot: 'eyes', stats: { hazardShielding: 3, cognitiveWard: 2 }, visual: { primary: '#ffcf4d', secondary: '#3a3a2a' } } },
+  { id: 'hazard-visor', name: 'Hazard Visor', examine: 'A test visor.', category: 'equipment', rarity: 'standard', icon: 'visor', iconColors: ['#ffcf4d', '#3a3a2a'], maxStack: 1, value: 15, equipment: { slot: 'eyes', stats: { deflection: 3, cognitiveWard: 2 }, visual: { primary: '#ffcf4d', secondary: '#3a3a2a' } } },
   { id: 'research-datapad', name: 'Research Datapad', examine: 'A test off-hand item.', category: 'equipment', rarity: 'standard', icon: 'datapad', iconColors: ['#4fd8ff', '#1a3a4a'], maxStack: 1, value: 20, equipment: { slot: 'secondary', stats: { focus: 2 }, visual: { primary: '#2a3a4a', secondary: '#1a2a3a', emissive: '#4fd8ff' } } },
   {
     id: 'field-knife',

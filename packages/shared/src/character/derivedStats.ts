@@ -10,7 +10,6 @@ export const PROFILE_STAT_IDS = [
   'meleeDefence',
   'rangedDefence',
   'psionicDefence',
-  'hazardResistance',
 ] as const;
 
 export type ProfileStatId = (typeof PROFILE_STAT_IDS)[number];
@@ -31,7 +30,6 @@ export const PROFILE_STAT_INFO: Readonly<Record<ProfileStatId, ProfileStatInfo>>
   meleeDefence: { name: 'Melee Defence', derivation: 'Half Fortitude level + Armor.', gearStat: 'armor' },
   rangedDefence: { name: 'Ranged Defence', derivation: 'Half Fortitude level + Deflection.', gearStat: 'deflection' },
   psionicDefence: { name: 'Psionic Defence', derivation: 'Half Fortitude level + Cognitive Ward.', gearStat: 'cognitiveWard' },
-  hazardResistance: { name: 'Hazard Resistance', derivation: 'Half Fortitude level + Hazard Shielding.', gearStat: 'hazardShielding' },
 };
 
 export const maxIntegrityFor = (skills: SkillExperience, boosts: SkillBoosts = {}): number => 20 + (levelForExperience(skills.fortitude) + (boosts.fortitude ?? 0)) * 4;
@@ -47,6 +45,5 @@ export function deriveCombatProfile(skills: SkillExperience, gear: Readonly<Reco
     meleeDefence: guard + gear.armor,
     rangedDefence: guard + gear.deflection,
     psionicDefence: guard + gear.cognitiveWard,
-    hazardResistance: guard + gear.hazardShielding,
   };
 }
