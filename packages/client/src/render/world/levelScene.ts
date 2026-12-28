@@ -672,6 +672,12 @@ export class LevelScene {
     for (const view of views) view.applyFades();
   }
 
+  hides(camera: Vector3, point: Vector3): boolean {
+    return [...this.readyViews(), ...this.retiring.values()].some(({ roofs, shells }) =>
+      roofs.some((roof) => !roof.hidden && !roof.faded && segmentHitsBox(camera, point, roof.box))
+      || shells.some((shell) => !shell.hidden && segmentHitsBox(camera, point, shell.box)));
+  }
+
   dispose(): void {
     for (const key of [...this.placeholders.keys()]) this.dropPlaceholder(key);
     for (const [key, { group }] of [...this.standIns]) this.forgetStandIn(key, group);

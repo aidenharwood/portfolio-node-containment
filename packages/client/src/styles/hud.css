@@ -1786,6 +1786,33 @@
   border-top-right-radius: 4px;
 }
 
+.name-tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.name-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding-bottom: 9px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-body);
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  color: var(--color-text-bright);
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
+  transition: opacity 0.2s;
+}
+
+.name-tag[data-tone='party'] {
+  color: var(--color-party);
+}
+
 .speech-layer {
   position: absolute;
   inset: 0;
@@ -1808,6 +1835,10 @@
   border-radius: 8px;
   text-align: center;
   white-space: normal;
+}
+
+.speech-bubble[data-speaker='player'] {
+  translate: 0 -24px;
 }
 
 .speech-bubble::after {

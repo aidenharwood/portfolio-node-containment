@@ -25,6 +25,7 @@ import { ContextMenu } from '../hud/contextMenu.ts';
 import { DialogueBox } from '../hud/dialogueBox.ts';
 import { InteractionBubble, bubbleMeta, type BubbleContent } from '../hud/interactionBubble.ts';
 import { Minimap } from '../hud/minimap.ts';
+import { NameTags } from '../hud/nameTags.ts';
 import { ClickIndicator, type ClickTone } from '../hud/clickIndicator.ts';
 import { ObjectiveTracker } from '../hud/objectiveTracker.ts';
 import { MarketWindow } from '../hud/marketWindow.ts';
@@ -121,6 +122,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
   const guidanceRoute = new GuidanceRoute(world);
   guidanceTracking.onChange(() => refreshGuidance());
   const bubble = new InteractionBubble();
+  const nameTags = new NameTags();
   const speech = new SpeechLayer();
   const combatOverlay = new CombatOverlay(world);
   const boosts = new BoostBar();
@@ -611,6 +613,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     if (renderer.loading) loadingVisibleUntil = now + LOADING_MIN_VISIBLE_MS;
     loadingMarker.classList.toggle('visible', now < loadingVisibleUntil);
     refreshHover();
+    nameTags.update(world, renderer, now, social.party);
     speech.update(world, renderer, now);
     combatOverlay.update(world, renderer, now, hover);
     vitals.update(world);
@@ -626,6 +629,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     'div',
     { className: 'screen game-screen' },
     canvas,
+    nameTags.element,
     speech.element,
     combatOverlay.element,
     h('div', { className: 'scanlines' }),

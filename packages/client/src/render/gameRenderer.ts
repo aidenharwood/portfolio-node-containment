@@ -16,7 +16,7 @@ import { DEATH_ANIMATION_MS } from '../state/combatClock.ts';
 import { ParticleLayer, type ParticlePreset } from './particleLayer.ts';
 import { STYLE_COLOR } from './encounterLayer.ts';
 import type { ProjectileKind } from '@containment/shared';
-import { createAreaBeacon, createClickMarker, createContactShadow, createContainmentField, createGroundRing, createQuestMarker, setContainmentFieldOpacity, type QuestMarkerKind } from './markers.ts';
+import { createAreaBeacon, createClickMarker, createContactShadow, createContainmentField, createGroundRing, createPlayerRing, createQuestMarker, setContainmentFieldOpacity, type QuestMarkerKind } from './markers.ts';
 import { GroundItemLayer } from './items/groundItemLayer.ts';
 import { ProjectileLayer } from './projectileLayer.ts';
 import { AmbientEffects } from './effects/ambientEffects.ts';
@@ -75,6 +75,7 @@ interface EntityView {
   markerKind: QuestMarkerKind | null;
   readonly scale: number;
   readonly shadow: Mesh;
+  readonly ring: Mesh | null;
   last: { x: number; y: number } | null;
   flashing: boolean;
   shattered: boolean;
@@ -556,6 +557,15 @@ export class GameRenderer {
     return this.project(new Vector3(position.x, view.ground + view.rig.height * view.scale + extraHeight, position.y));
   }
 
+  isBehindBuilding(entityId: EntityId, now: number): boolean {
+    const view = this.entities.get(entityId);
+    const entity = this.world.entities.get(entityId);
+    if (!view || !entity) return false;
+    const position = this.world.bodyPosition(entity, now);
+    const head = new Vector3(position.x, view.ground + view.rig.height * view.scale, position.y);
+    return this.scenes.some((scene) => scene.hides(this.cameraRig.camera.position, head));
+  }
+
   dispose(): void {
     this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
     this.stopHitListener();
@@ -696,6 +706,7 @@ export class GameRenderer {
         });
       }
       view.shadow.visible = entity.dyingAt === null;
+      if (view.ring) view.ring.visible = entity.dyingAt === null;
       if (entity.contained) {
         view.rig.root.rotation.y += dying * dying * 9;
         view.rig.root.scale.setScalar(view.scale * Math.max(0.01, 1 - dying));
@@ -955,7 +966,9 @@ export class GameRenderer {
     rig.root.scale.setScalar(scale);
     const shadow = createContactShadow();
     rig.root.add(shadow);
-    const view: EntityView = { rig, character, gear: entity.gear, yaw: yawOf(entity.heading), marker: null, markerKind: null, scale, shadow, last: null, flashing: false, shattered: false, workAt: NEVER, ground: Number.NaN, passerBy: isBackground({ kind: 'entity', entity }), posedAt: NEVER };
+    const ring = entity.kind === 'player' && entity.id !== this.world.selfEntityId ? createPlayerRing() : null;
+    if (ring) rig.root.add(ring);
+    const view: EntityView = { rig, character, gear: entity.gear, yaw: yawOf(entity.heading), marker: null, markerKind: null, scale, shadow, ring, last: null, flashing: false, shattered: false, workAt: NEVER, ground: Number.NaN, passerBy: isBackground({ kind: 'entity', entity }), posedAt: NEVER };
     this.entities.set(entity.id, view);
     return view;
   }

@@ -46,7 +46,7 @@ export function createQuestMarker(kind: QuestMarkerKind): Group {
   return marker;
 }
 
-export function createGroundRing(color: number, inner: number, outer: number, segmented = false): Mesh {
+export function createGroundRing(color: number, inner: number, outer: number, segmented = false, opacity = 0.85): Mesh {
   const geometry = new RingGeometry(inner, outer, 40);
   if (segmented) {
     const indices = geometry.getIndex()!;
@@ -58,10 +58,23 @@ export function createGroundRing(color: number, inner: number, outer: number, se
   }
   const ring = new Mesh(
     geometry,
-    new MeshBasicMaterial({ color, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }),
+    new MeshBasicMaterial({ color, transparent: true, opacity, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }),
   );
   ring.rotation.x = -Math.PI / 2;
   ring.renderOrder = 2;
+  return ring;
+}
+
+const PLAYER_RING_COLOR = 0xffffff;
+const PLAYER_RING_OPACITY = 0.35;
+let playerRing: Mesh | null = null;
+
+export function createPlayerRing(): Mesh {
+  playerRing ??= createGroundRing(PLAYER_RING_COLOR, 0.32, 0.38, true, PLAYER_RING_OPACITY);
+  const ring = playerRing.clone();
+  ring.name = 'player-ring';
+  ring.position.y = 0.02;
+  ring.raycast = () => undefined;
   return ring;
 }
 

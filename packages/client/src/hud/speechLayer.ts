@@ -17,7 +17,7 @@ export class SpeechLayer {
       let bubble = this.bubbles.get(entity.id);
       if (!bubble || bubble.text !== entity.speech.text) {
         bubble?.element.remove();
-        bubble = { element: h('div', { className: 'speech-bubble' }, entity.speech.text), text: entity.speech.text };
+        bubble = { element: h('div', { className: 'speech-bubble', dataset: { speaker: entity.id === world.selfEntityId ? 'self' : entity.kind } }, entity.speech.text), text: entity.speech.text };
         this.element.append(bubble.element);
         this.bubbles.set(entity.id, bubble);
       }

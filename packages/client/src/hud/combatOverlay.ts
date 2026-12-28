@@ -4,6 +4,7 @@ import type { PickTarget } from '../render/pickTarget.ts';
 import { captureOf } from '../state/capture.ts';
 import type { ClientEntity, CombatHitEvent, WorldState } from '../state/worldState.ts';
 import { h, replaceChildren } from '../ui/dom.ts';
+import { onScreen } from './onScreen.ts';
 
 interface Splat {
   readonly element: HTMLElement;
@@ -27,11 +28,6 @@ const SPLAT_RISE_PIXELS = 30;
 const NODE_WORK_VISIBLE_MS = 4000;
 const ENTITY_BAR_LIFT = 0.18;
 const NODE_BAR_LIFT = 0.3;
-
-const OFFSCREEN_MARGIN = 60;
-
-const onScreen = (anchor: { x: number; y: number; visible: boolean } | null): boolean =>
-  anchor !== null && anchor.visible && anchor.x > -OFFSCREEN_MARGIN && anchor.y > -OFFSCREEN_MARGIN && anchor.x < window.innerWidth + OFFSCREEN_MARGIN && anchor.y < window.innerHeight + OFFSCREEN_MARGIN;
 
 const COMBAT_LINGER_MS = 6000;
 
