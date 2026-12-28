@@ -68,6 +68,8 @@ export type ItemIconShape =
   | 'lantern'
   | 'key'
   | 'collar'
+  | 'toothbrush'
+  | 'boot'
   | 'leaf'
   | 'flower'
   | 'rotor'

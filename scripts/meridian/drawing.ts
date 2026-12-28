@@ -11,6 +11,7 @@ export type Spot = readonly [x: number, y: number];
 export interface AreaOptions {
   readonly safe?: boolean;
   readonly theme?: DressingTheme;
+  readonly multiCombat?: boolean;
   readonly sign?: BuildingSign;
 }
 
@@ -80,9 +81,9 @@ export function drawing(id: string, width: number, height: number, { aloft = fal
     scatter: (object, spots) => spots.forEach(([x, y]) => put(object, x, y)),
     person: (npc, x, y, routine, name = npc) => npcs.push({ id: name, npc, at: { x, y }, ...(routine ? { routine: [...routine] } : {}) }),
     enemy: (creature, x, y) => creatures.push({ id: `${id}-${creature}-${x}-${y}`, creature, at: { x, y } }),
-    area: (room, name, rect, { safe = true, theme = 'street', sign } = {}) => {
+    area: (room, name, rect, { safe = true, theme = 'street', multiCombat, sign } = {}) => {
       steps.push({ kind: 'room', id: room, rect, floor: 'paving', shape: 'rect' });
-      areas.push({ room, name, safe, ...(sign ? { sign } : {}) });
+      areas.push({ room, name, safe, ...(multiCombat ? { multiCombat } : {}), ...(sign ? { sign } : {}) });
       dressing[room] = { theme, people: 0 };
     },
     room: (room, rect, { floor, theme, also, name, safe = true, multiCombat, sign }) => {

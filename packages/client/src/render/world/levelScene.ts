@@ -1,6 +1,6 @@
 import {
   CLINIC,
-  LONG_BLINK,
+  SOMEBODY_ELSES_DREAM,
   type SelfState,
   assemblyInstanceOf,
   CHUNK_SIZE,
@@ -553,8 +553,8 @@ export class LevelScene {
 
   update(time: number, objectiveObjectIds: ReadonlySet<string>, depletedObjects: ReadonlySet<string>, usedObjects: ReadonlySet<string>, doors: DoorView, self?: SelfState | null): void {
     if (this.zone.definition.id === CLINIC) {
-      const step = self?.quests[LONG_BLINK]?.stepId;
-      this.darkWards = step === 'blink' || step === 'seal' ? 3 : self?.relay?.next ?? 0;
+      const step = self?.quests[SOMEBODY_ELSES_DREAM]?.stepId;
+      this.darkWards = step === 'blink' || step === 'bed' ? 3 : self?.relay?.next ?? 0;
     }
     this.harbour?.update(time);
     const nearDoors = new Set<string>();

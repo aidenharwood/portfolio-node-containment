@@ -1,5 +1,8 @@
 import {
+  activeQuestWantsItem,
   advanceQuest,
+  countItem,
+  itemsHandledBy,
   realignedProgress,
   startQuest,
   type GameContent,
@@ -79,6 +82,14 @@ export class QuestTracker {
     }
   }
 
+  private clearAway(player: Player, definition: QuestDefinition): void {
+    for (const itemId of itemsHandledBy(definition)) {
+      if (this.content.items.get(itemId)?.category !== 'quest') continue;
+      const held = countItem(player.record.inventory, itemId);
+      if (held > 0 && !activeQuestWantsItem(player.record.quests, this.content.quests, itemId, 0)) this.applyEffects(player, [{ type: 'takeItem', itemId, count: held }]);
+    }
+  }
+
   private commit(player: Player, definition: QuestDefinition, advance: QuestAdvance, isNew: boolean): void {
     player.update({ quests: { ...player.record.quests, [definition.id]: advance.progress } });
 
@@ -89,6 +100,7 @@ export class QuestTracker {
     if (advance.questCompleted) {
       player.send({ type: 'chat.message', channel: 'quest', text: `Quest complete: ${definition.name}` });
       player.send({ type: 'notice', tone: 'success', text: `Quest complete — ${definition.name}` });
+      this.clearAway(player, definition);
       this.applyEffects(player, definition.rewards);
       if (definition.followUpQuestId) this.start(player, definition.followUpQuestId);
       this.handle(player, { type: 'standingChanged' });

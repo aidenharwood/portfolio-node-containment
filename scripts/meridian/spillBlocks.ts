@@ -272,7 +272,7 @@ const ARCADE: BuildingPlan = {
     {
       plan: [
         '############',
-        '#SSS.aa.aa.#',
+        '#SSS.aa.a~.#',
         '#SSS.......#',
         '#....1..!..#',
         '#.aa.aa.aa.#',
@@ -283,7 +283,7 @@ const ARCADE: BuildingPlan = {
         '############',
       ],
       rooms: { 1: { floor: 'carpet', theme: 'shop', also: ['home'], name: 'The Bright Room · Sim den', hostile: true, light: VIOLET } },
-      extras: { '!': { enemy: 'sim-ghost' } },
+      extras: { '!': { enemy: 'sim-ghost' }, '~': { object: 'machine-nine', stance: 'backed' } },
     },
     {
       plan: [

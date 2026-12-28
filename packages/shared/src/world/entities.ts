@@ -108,6 +108,7 @@ export type WorldObjectModel =
   | 'hotline'
   | 'effluent'
   | 'isolationGate'
+  | 'slidingDoor'
   | 'meridianSign'
   | 'meridianSignTurned'
   | 'meridianPier'

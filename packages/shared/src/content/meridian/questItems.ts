@@ -1,0 +1,42 @@
+import type { ItemDefinition, ItemIconShape } from '../../gear/items.ts';
+
+const keepsake = (id: string, name: string, examine: string, icon: ItemIconShape, iconColors: readonly [string, string], maxStack = 1): ItemDefinition => ({
+  id,
+  name,
+  examine,
+  icon,
+  iconColors,
+  maxStack,
+  category: 'quest',
+  rarity: 'issued',
+  value: 0,
+});
+
+export const QUEST_ITEMS: readonly ItemDefinition[] = [
+  keepsake('left-boot', 'A Left Boot', 'Size nine, river-washed and very pleased to be needed.', 'boot', ['#6b4a34', '#241a1f']),
+  keepsake('bag-of-peas', 'Bag of Peas', 'Dried, graded and balanced for distance. Kez has written NOT SOUP on it.', 'moss', ['#7fd08a', '#5a4a3a']),
+  keepsake('parcel-glove', 'A Soft Parcel', '“To the gentleman whose left glove is full.”', 'tin', ['#c8a060', '#5a2a3a']),
+  keepsake('parcel-silence', 'A Quiet Parcel', '“To whoever is listening to nothing, on purpose.”', 'tin', ['#c8a060', '#1a4a3a']),
+  keepsake('parcel-berth', 'A Small Parcel', '“To the officer who salutes an empty berth.”', 'tin', ['#c8a060', '#1a3a5a']),
+  keepsake('parcel-keys', 'A Heavy Parcel', '“To the lady with twenty keys and one number.”', 'tin', ['#c8a060', '#5a4a1a']),
+  keepsake('soup-bowl', 'Canal Court Soup Bowl', 'White, chipped and stamped BRING IT BACK on the bottom.', 'bowl', ['#e8e2d4', '#4a6464'], 10),
+  keepsake('halden-letter', 'A Letter of Condolence', '“We regret to inform you of your death, on Tuesday. Please remit the fee.”', 'sheet', ['#e8e2d4', '#2a2430']),
+  keepsake('contract-tag', 'Contract Tag', 'An MCorp guard contract on a brass disc. There are tooth marks round the edge, some of them affectionate.', 'badge', ['#c8a23a', '#4a3020']),
+  keepsake('rubber-ball', 'Red Rubber Ball', 'Small, red and chewed on one side only.', 'cell', ['#d8322a', '#7a1a14']),
+  keepsake('stolen-bud', 'Stolen Bud', 'Shut tight and faintly blue. It ticks, like something counting tides.', 'flower', ['#4a7ad8', '#2a4a3a']),
+  keepsake('potted-something', 'Potted Something', 'One plant, one pot, one blue flower. It is holding on to your sleeve.', 'leaf', ['#4a8a5a', '#4a7ad8']),
+  keepsake('passenger-list', 'The Constance’s List', 'Sixty-one names in purple ink. Somebody has ticked every one of them, very lightly, in pencil.', 'sheet', ['#e8e2d4', '#5a3a8a']),
+  keepsake('harbour-bell', 'Harbour Bell', 'Cast from sluice brass this afternoon. It hums if you walk near water.', 'cell', ['#d8b24a', '#1a3a5a']),
+  keepsake('arcade-token', 'Old Arcade Token', 'GOOD FOR ONE MORE GO. It has been spent a great many times.', 'credits', ['#c8a23a', '#8a3ad8'], 10),
+  keepsake('time-card', 'Time Card', 'Clocked in at 21:58, eighty years ago. The other column is empty.', 'keycard', ['#e8e2d4', '#5a6a72'], 10),
+  keepsake('shift-whistle', 'Shift Whistle', 'Steam brass, with a fresh plasteel patch. Nobody has ever heard it.', 'tin', ['#c8743a', '#a7c3ce']),
+  keepsake('green-toothbrush', 'Green Toothbrush', 'Dry for months. The bristles are flat on the left, so he brushed too hard.', 'toothbrush', ['#4ad87a', '#e8e2d4']),
+  keepsake('washed-letter', 'A Letter for T', '“Dear T, the lamps are on early here. Do come home for the twelfth. Mum.”', 'sheet', ['#e8e2d4', '#3a5a8a']),
+  keepsake('name-tag', 'Name Tag', 'TEO, in red thread, sewn by somebody who had never sewn anything before.', 'badge', ['#e8e2d4', '#d8322a']),
+  keepsake('minute-book', 'Minute Book', 'BLOCK 7 TENANTS’ COMMITTEE. The pages are blank until you stop looking at them.', 'panel', ['#5a3a2a', '#e8a21c']),
+  keepsake('committee-badge', 'Committee Badge', 'Brick dust and enamel. One says TREASURER, one says SECRETARY and one says MEMBER, underlined.', 'badge', ['#b0603a', '#e8e2d4'], 5),
+  keepsake('complaint-form', 'Complaint Form', 'Form 6. “Please describe your complaint in the space provided.” No space is provided.', 'sheet', ['#d8f0ff', '#ff4f7a']),
+  keepsake('block-seven-lease', 'Lease of Block 7', 'Ninety-six tenants, one guarantor. The signature starts out neat.', 'sheet', ['#e8e2d4', '#b0603a']),
+  keepsake('first-lease', 'Lease 1', '“I will stand good for all of them until the water goes down.” It is still damp.', 'sheet', ['#c8d8e8', '#0a1a2a']),
+  keepsake('caretakers-key', 'Caretaker’s Key', 'It opened every door in Block 7. It has been polished every day for eighty years by somebody who was not there.', 'key', ['#c79a45', '#4d3a63']),
+];

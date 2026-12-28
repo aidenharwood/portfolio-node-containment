@@ -29,23 +29,37 @@ export const OUTFALL_LANDING: TilePoint = { x: 61, y: 63 };
 export const UNIT_THIRTEEN_ROOM: TilePoint = { x: 23, y: 29 };
 export const BLOCK_TWELVE_LOBBY: TilePoint = { x: 20, y: 35 };
 
-export const UNIT_THIRTEEN = 'the-thirteenth-stroke';
-export const LAST_PASSENGER = 'the-last-passenger';
-export const LOST_IN_THE_WASH = 'lost-in-the-wash';
-export const LONG_BLINK = 'the-long-blink';
-export const ABOVE_THE_WELD = 'above-the-weld';
-export const TWO_ENTRIES = 'two-entries';
-export const GOING_DOWN = 'going-down';
+export const RECEPTION = 'reception';
+export const RECEPTION_START: TilePoint = { x: 4, y: 5 };
+export const RIVERSIDE_STEPS: TilePoint = { x: 32, y: 66 };
+export const RIVERSIDE_JETTY: TilePoint = { x: 25, y: 67 };
 
-export const ARRIVED_KEPT = 'two-entries:arrived';
-export const HOME_KEPT = 'two-entries:home';
+export const PROOF_OF_EXISTENCE = 'proof-of-existence';
+export const ONE_PLACE_EXTRA = 'one-place-extra';
+export const THIRTEEN_LEFT_SHOES = 'thirteen-left-shoes';
+export const DELICATES = 'delicates';
+export const PEA_SEASON = 'pea-season';
+export const RETURN_TO_SENDER = 'return-to-sender';
+export const BRING_BACK_THE_BOWL = 'bring-back-the-bowl';
+export const THE_RIVER_COMES_IN = 'the-river-comes-in';
+export const THE_LATE_MR_HALDEN = 'the-late-mr-halden';
+export const GOOD_DOG = 'good-dog';
+export const SOMETHING_ON_THE_BALCONY = 'something-on-the-balcony';
+export const THE_THIRD_BOAT = 'the-third-boat';
+export const SOMEBODY_ELSES_DREAM = 'somebody-elses-dream';
+export const ONE_MORE_GO = 'one-more-go';
+export const CLOCKING_OFF = 'clocking-off';
+export const THE_FOURTH_TOOTHBRUSH = 'the-fourth-toothbrush';
+export const BLOCK_SEVEN = 'block-seven';
+export const COMPLAINTS_GO_TO_SIX = 'complaints-go-to-six';
+export const VACANT_POSSESSION = 'vacant-possession';
 
 export const WAKE_SIGNAL = 'c4:awake';
 
 export const RELAYS = [
-  { id: 'c4-pulse', model: 'pulseRelay', name: '1 · Pulse west', color: '#ff9840', text: 'A heartbeat. The west ward goes dark. Carry the beat north to Voice within 45 seconds.' },
-  { id: 'c4-voice', model: 'voiceRelay', name: '2 · Voice north', color: '#a97bff', text: '“Morning, Nell!” The north ward goes dark. Take the voice east to Sight within 45 seconds.' },
-  { id: 'c4-sight', model: 'sightRelay', name: '3 · Sight east', color: '#67ffb0', text: 'A green pea hangs in the air. Three wards dark. Bed 08 is awake.' },
+  { id: 'c4-pulse', model: 'pulseRelay', name: '1 · Pulse west', color: '#ff397a', text: 'You feel the sea, going in and out. The west ward goes dark. Carry the dream north to Voice within 45 seconds.' },
+  { id: 'c4-voice', model: 'voiceRelay', name: '2 · Voice north', color: '#a97bff', text: 'Somebody is humming in a kitchen. The north ward goes dark. Carry the dream east to Sight within 45 seconds.' },
+  { id: 'c4-sight', model: 'sightRelay', name: '3 · Sight east', color: '#67ffb0', text: 'A blue door, wet with salt. Three wards are dark, and Bed 08 is lit.' },
 ] as const;
 
 const site = (id: string, name: string, spawn: TilePoint): LevelDefinition => ({
@@ -85,4 +99,4 @@ export const MERIDIAN_STOREYS: readonly StoreyPlan[] = Array.from({ length: Math
   };
 });
 
-export const MERIDIAN_LEVELS: readonly LevelDefinition[] = [NEW_MERIDIAN, ...MERIDIAN_STOREYS.map((plan) => storeyOver(NEW_MERIDIAN, plan)), site(CLINIC, 'C4 · Sleep Clinic', ADMISSIONS), site(WORKS, 'W1 · Stillwater Works', INTAKE)];
+export const MERIDIAN_LEVELS: readonly LevelDefinition[] = [NEW_MERIDIAN, ...MERIDIAN_STOREYS.map((plan) => storeyOver(NEW_MERIDIAN, plan)), site(CLINIC, 'C4 · Sleep Clinic', ADMISSIONS), site(WORKS, 'W1 · Stillwater Works', INTAKE), site(RECEPTION, 'MCorp Reception', RECEPTION_START)];

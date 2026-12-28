@@ -2,7 +2,7 @@ import { portraitPanelLimit, uiScaleCeiling } from '../hud/fitLayout.ts';
 import {
   CLINIC,
   COMBAT_STYLE_INFO,
-  LONG_BLINK,
+  SOMEBODY_ELSES_DREAM,
   GAME_CONTENT,
   salvageSourceOf,
   npcQuestMarker,
@@ -232,9 +232,9 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     const self = world.self;
     if (!self) return;
     const inClinic = world.zone?.definition.id === CLINIC;
-    const localCase = self.quests[LONG_BLINK];
-    const suggest = localCase?.status === 'active' && (inClinic || localCase.stepId === 'home' || localCase.stepId === 'check-in');
-    guidanceTracking.bind(self.characterId, suggest ? LONG_BLINK : undefined);
+    const localCase = self.quests[SOMEBODY_ELSES_DREAM];
+    const suggest = localCase?.status === 'active' && (inClinic || localCase.stepId === 'landlady' || localCase.stepId === 'register');
+    guidanceTracking.bind(self.characterId, suggest ? SOMEBODY_ELSES_DREAM : undefined);
     const preferred = guidanceTracking.questPreference();
     const resourceId = guidanceTracking.resourceId;
     npcMarkers = new Map();

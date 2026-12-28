@@ -59,7 +59,7 @@
     { "id": "floodline-7-stairs-down-4-31", "object": "stairs-down", "at": { "x": 4, "y": 31 }, "facing": "east" },
     { "id": "floodline-7-roof-mast-5-26", "object": "roof-mast", "at": { "x": 5, "y": 26 } },
     { "id": "floodline-7-utility-pole-8-26", "object": "utility-pole", "at": { "x": 8, "y": 26 } },
-    { "id": "floodline-7-burn-barrel-4-38", "object": "burn-barrel", "at": { "x": 4, "y": 38 } },
+    { "id": "floodline-7-first-ledger-4-38", "object": "first-ledger", "at": { "x": 4, "y": 38 }, "facing": "north" },
     { "id": "floodline-7-burn-barrel-9-38", "object": "burn-barrel", "at": { "x": 9, "y": 38 } }
   ],
   "assemblies": [],

@@ -1,191 +1,51 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findPath, innermostArea, samePoint, walkableTilesNear, type TilePoint, countItem, createDefaultDraft, GAME_CONTENT as content, tramStationFlag, usedObjectsOf } from '@containment/shared';
-import { BLOCK_TWELVE_GATE, CENTRAL, EXCHANGE_SQUARE, OUTFALL_LANDING } from '../../shared/src/content/meridian/places.ts';
+import { createDefaultDraft, GAME_CONTENT as content, tramStationFlag, type TilePoint } from '@containment/shared';
+import { BLOCK_TWELVE_GATE, CENTRAL, FLOODLINE, HEADHOUSE, OUTFALL_LANDING, RETURN_TO_SENDER, RINSE_ROW_LANDING, RIVERSIDE_JETTY, THE_THIRD_BOAT } from '../../shared/src/content/meridian/places.ts';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
-import { createHarness, finishDialogue } from './support/testHarness.ts';
+import { released } from './support/released.ts';
+import { createHarness } from './support/testHarness.ts';
 
-test('Unit Thirteen runs from the Rinse Row pier through Exchange Square and W1, and unlocks the inspection line', () => {
-  const h = createHarness({
-    content,
-    prepare: () => createCharacterRecord({ ...createDefaultDraft(), name: 'Dawn Watch' }, { id: 'watch', accountId: 'keeper' }, content),
-  });
-  const { player, gameplay, sink } = h;
-  const level = content.levels.get('stillwater')!;
-  const quest = () => player.record.quests[content.newCharacter.startingQuestId!]!;
-  const check = (id: string) => assert.equal(quest().stepId,id,sink.last('notice')?.text);
-  const walkTo = (point: TilePoint) => {
-    const {grid} = gameplay.world.levelOf(player);
-    const to = walkableTilesNear(grid,point,player.position)[0]!;
-    const path = findPath(grid,{from:player.position,to,maxSearchNodes:12000});
-    assert.ok(path);
-    for(let i=0;i<path.length;i+=10) {
-      const target = path[Math.min(i+9,path.length-1)]!;
-      h.send({type:'world.walk',target});
-      h.ticksUntil(()=>samePoint(player.position,target));
-    }
-  };
-  const use = (id: string, districtId?: string) => {
-    const here = content.levels.get(player.levelId)!;
-    const object = here.objects.find(obj => obj.objectId === id && (districtId === undefined || here.layout.districtAt(obj.position) === districtId))!;
-    walkTo(object.position);
-    h.interactWithObject(object.instanceId);
-  };
-  const talk = (id: string, option?: string) => {
-    const npc=content.levels.get(player.levelId)!.npcs.find(npc => npc.npcId === id)!;
-    walkTo(npc.position);
-    h.talkTo(npc.instanceId);
-    finishDialogue(h, text => option !== undefined && text.includes(option));
-  };
-  const fight = (id: string) => {
-    const instanceId = level.creatures.find(c => c.creatureId === id)!.instanceId;
-    const c = gameplay.world.levelOf(player).creatureByInstance(instanceId)!;
-    const act = (index: number) => h.send({ type: 'world.interact', targetKind: 'creature', instanceId, interactionIndex: index });
-    walkTo(c.position);
-    act(0);
-    if (id === 'well-echo') {
-      h.ticksUntil(() => player.heldFireOn === c.entityId);
-      act(1);
-    }
-    h.ticksUntil(() => !c.isAlive, 500);
-    // Allow the single-combat lock from this fight to clear before the next target.
-    for (let t=0;t<20;t++) gameplay.tick();
-  };
-  const gather = (id: string, item: string, n: number) => {
-    const goal = countItem(player.record.inventory, item)+n;
-    use(id);
-    h.ticksUntil(() => countItem(player.record.inventory,item)>=goal);
-  };
-  const craft = (id: string, recipeId: string) => {
-    use(id);
-    assert.ok(player.craftingStation, id);
-    h.send({type:'crafting.make',recipeId,quantity:1});
-    h.ticksUntil(() => player.activity === null);
-  };
+const city = content.levels.get(FLOODLINE)!;
 
-  const used = (id: string) => usedObjectsOf(player.record.flags).includes(level.objects.find(obj => obj.objectId === id)!.instanceId);
-  const city = content.levels.get('floodline')!;
-  const areaAt = () => innermostArea(city.areas,player.position)?.id;
-  check('wake');
-  assert.equal(areaAt(),'pier');
-  use('ration-terminal');
-  check('wake');
-  talk('deckhand-dew');
-  check('coat');
-  talk('washer-mina','What did I say');
-  check('square');
-  assert.equal(countItem(player.record.inventory,'day-old-loaf'),1);
-  walkTo(city.layout.toLevelPoint(CENTRAL,{x:20,y:44}));
-  check('count');
-  assert.equal(areaAt(),EXCHANGE_SQUARE);
-  talk('counter-fenn','Which number is right');
-  check('bearings');
-  use('w1-locker',CENTRAL);
-  check('landing');
-  use('tally');
-  assert.match(sink.last('notice')?.text ?? '',/412,013/);
-  talk('courier-max','take the call');
-  assert.ok(!player.record.quests['the-last-passenger']);
-  use('dead-phone');
-  use('service-line');
-  assert.equal(player.levelId,'floodline');
-  assert.ok(player.record.location.position.y > 32,'shortcut is locked');
-  use('ration-terminal');
-  check('vale');
-  talk('dr-nia');
-  check('kit');
-  talk('tech-bo');
-  check('equip');
-  h.equipItem('scrap-shock-baton');
-  h.equipItem('scrap-carapace');
-  gather('w1-drone','scrap-metal',2);
-  gather('w1-culture','allotment-greens',2);
-  gather('w1-residue','trace-dust',1);
-  check('refine');
-  craft('w1-furnace','refinery:scrap-plating');
-  check('fabricate');
-  craft('w1-press','fabricator:scrap-gauntlets');
-  h.equipItem('scrap-gauntlets');
-  check('synthesise');
-  craft('w1-synth','synthesiser:greens-poultice');
-  check('provisions');
-  talk('logistics-uma','Show me');
-  h.send({type:'shop.buy',itemId:'basin-eel',quantity:1});
-  check('cook');
-  craft('w1-oven','cooker:smoked-eel');
-  check('supper');
-  h.send({type:'inventory.use',slotIndex:player.record.inventory.findIndex(i=>i?.itemId==='smoked-eel')});
-  check('descend');
-  use('w1-airlock');
-  assert.equal(player.levelId,'stillwater',sink.last('notice')?.text);
-  use('w1-seal');
-  use('w1-west');
-  assert.ok(!used('w1-seal') && !used('w1-west'), 'early attempts do not consume one-time actions');
-  use('w1-exit');
-  assert.equal(player.levelId,'floodline');
-  use('w1-airlock');
-  check('drone');
-  fight('training-drone');
-  check('brandt');
-  talk('agent-sol');
-  check('pistol');
-  h.equipItem('scrap-coil-pistol');
-  fight('echo-decoy');
-  check('focus');
-  h.equipItem('scrap-psi-focus');
-  fight('plated-drone');
-  check('isolate');
-  use('w1-east');
-  use('w1-east');
-  check('isolate');
-  use('w1-west');
-  assert.ok(used('w1-west') && used('w1-east'));
-  use('w1-seal');
-  assert.ok(!used('w1-seal'));
-  check('wisp');
-  fight('well-echo');
-  check('seal');
-  use('w1-seal');
-  assert.ok(used('w1-seal'));
-  check('return');
-  use('w1-exit');
-  use('ration-terminal');
-  check('debrief');
-  talk('dr-nia');
-  assert.equal(quest().status,'completed');
-  assert.deepEqual(Object.values(player.record.quests).filter(({ status }) => status === 'active'),[]);
-  use('service-line');
-  assert.deepEqual(player.record.location.position,content.levels.get('floodline')!.layout.toLevelPoint('floodline',{x:71,y:21}));
-  use('return-line');
-  assert.deepEqual(player.record.location.position,city.layout.toLevelPoint('floodline',BLOCK_TWELVE_GATE));
-  talk('courier-max','take the call');
-  const passenger = () => player.record.quests['the-last-passenger'];
-  assert.equal(passenger()?.stepId,'call');
-  use('dead-phone');
-  assert.equal(passenger()?.stepId,'station');
-  const buySpecial = () => {
-    use('fl-cup');
-    assert.equal(player.shopSession?.shopId,'night-cup');
-    h.send({type:'shop.buy',itemId:'bent-eel-hotpot',quantity:1});
+function rider(...finished: readonly string[]) {
+  const h = createHarness({ content, prepare: () => released(createCharacterRecord({ ...createDefaultDraft(), name: 'Dawn Watch' }, { id: 'watch', accountId: 'keeper' }, content), ...finished) });
+  const ride = (objectId: string, verb: string): string => {
+    const placed = city.objects.find((object) => object.objectId === objectId)!;
+    const { grid } = h.gameplay.world.levelOf(h.player);
+    const size = content.worldObjects.get(objectId)!.footprint ?? { width: 1, height: 1 };
+    const beside = [-1, size.height].flatMap((down) => Array.from({ length: size.width }, (_, across) => ({ x: placed.position.x + across, y: placed.position.y + down }))).concat([-1, size.width].flatMap((across) => Array.from({ length: size.height }, (_, down) => ({ x: placed.position.x + across, y: placed.position.y + down }))));
+    h.gameplay.teleport(h.player, { levelId: city.id, position: beside.find((point) => grid.isWalkable(point))! });
+    h.interactWithObject(placed.instanceId, content.worldObjects.get(objectId)!.interactions.findIndex((interaction) => interaction.verb === verb));
+    return h.sink.last('notice')?.text ?? '';
   };
-  const bowls = () => countItem(player.record.inventory,'bent-eel-hotpot');
-  buySpecial();
-  assert.equal(bowls(),0);
-  talk('line-rae');
-  assert.equal(passenger()?.stepId,'tape');
-  talk('watch-jin');
-  assert.equal(passenger()?.stepId,'verdict');
-  talk('courier-max','Seal the tape');
-  assert.equal(passenger()?.status,'completed');
-  assert.ok(player.record.flags.includes('last-passenger:sealed'));
-  assert.ok(!player.record.flags.includes('last-passenger:broadcast'));
-  buySpecial();
-  assert.equal(bowls(),1);
-  talk('logistics-uma','Show me');
-  assert.equal(player.shopSession?.shopId,'eel-express');
-  use('ferry');
-  assert.equal(player.levelId,'floodline');
-  assert.deepEqual(player.position,content.levels.get('floodline')!.layout.toLevelPoint('floodline',OUTFALL_LANDING));
+  const isAt = (districtId: string, point: TilePoint): void => assert.deepEqual(h.player.position, city.layout.toLevelPoint(districtId, point));
+  return { ride, isAt };
+}
+
+test('the inspection line is for parcels until Ivo hands over the key, and then runs both ways', () => {
+  assert.match(rider().ride('service-line', 'Ride to W1'), /For parcels only/);
+  const { ride, isAt } = rider(RETURN_TO_SENDER);
+  ride('service-line', 'Ride to W1');
+  isAt(FLOODLINE, HEADHOUSE);
+  ride('return-line', 'Ride to Floodline');
+  isAt(FLOODLINE, BLOCK_TWELVE_GATE);
+});
+
+test('the riverbus crosses for anybody, and the Constance calls at all three piers for those who rang her in', () => {
+  const stranger = rider();
+  stranger.ride('ferry', 'Ride to the Outfall');
+  stranger.isAt(FLOODLINE, OUTFALL_LANDING);
+  assert.match(stranger.ride('ferry', 'Board the Constance for Riverside'), /there is no boat/);
+  const { ride, isAt } = rider(THE_THIRD_BOAT);
+  ride('ferry', 'Board the Constance for Riverside');
+  isAt(CENTRAL, RIVERSIDE_JETTY);
+  ride('ferry-central', 'Board the Constance for Outfall Quay');
+  isAt(FLOODLINE, OUTFALL_LANDING);
+  ride('ferry-east', 'Board the Constance for Riverside');
+  isAt(CENTRAL, RIVERSIDE_JETTY);
+  ride('ferry-central', 'Board the Constance for Rinse Row');
+  isAt(FLOODLINE, RINSE_ROW_LANDING);
 });
 
 test('the Night Express takes a new recruit to the Spill and back once they have found its platform', () => {

@@ -105,7 +105,7 @@ const RELAY: BuildingPlan = {
         '#.ssss.#',
         '#...1..#',
         '#SSS..f#',
-        '#SSS..f#',
+        '#SSS..~#',
         '#....LL#',
         '#....LL#',
         '#..!...#',
@@ -115,7 +115,7 @@ const RELAY: BuildingPlan = {
         '########',
       ],
       rooms: { 1: { floor: 'carpet', theme: 'office', name: 'MCorp Relay · Records', hostile: true, light: AMBER } },
-      extras: { '!': { enemy: 'redacted-clerk' } },
+      extras: { '!': { enemy: 'redacted-clerk' }, '~': { object: 'complaints-tray', stance: 'free', facing: 'west' } },
     },
     {
       plan: [
@@ -130,13 +130,13 @@ const RELAY: BuildingPlan = {
         '#....LL#',
         '#....LL#',
         '#.T.!..#',
-        '#....T.#',
+        '#....~.#',
         '#.mm...#',
         '#.!....#',
         '########',
       ],
       rooms: { 1: { floor: 'plating', theme: 'office', also: ['works', 'lab'], name: 'MCorp Relay · Transmitter', hostile: true, light: ALARM } },
-      extras: { '!': { enemy: 'carrier-wave' } },
+      extras: { '!': { enemy: 'carrier-wave' }, '~': 'name-feed' },
     },
     {
       plan: [
@@ -153,11 +153,11 @@ const RELAY: BuildingPlan = {
         'B..&<..B',
         'B..<<..B',
         'B......B',
-        'Bu..1.uB',
+        'B~<.1.uB',
         'BBBBBBBB',
       ],
       rooms: { 1: { ...roof('MCorp Relay · Roof'), arena: true } },
-      extras: { '&': { enemy: 'the-landlord' }, '%': 'roof-mast' },
+      extras: { '&': { enemy: 'the-landlord' }, '%': 'roof-mast', '~': { object: 'first-ledger', stance: 'free', facing: 'north' } },
     },
   ],
 };

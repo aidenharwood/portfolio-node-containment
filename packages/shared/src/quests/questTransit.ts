@@ -6,6 +6,7 @@ import { CARDINAL_OFFSETS, type TilePoint } from '../world/geometry.ts';
 import type { WorldLocation } from '../world/level.ts';
 import type { ResolvedLevel } from '../world/levelLayout.ts';
 import { frontTileOf, storeyFrom, storeyIndexOf, storeyName } from '../world/storeys.ts';
+import { placeLockAt, type PlaceLock, type PlaceLockId } from '../world/placeLocks.ts';
 import { WALK_SNAP_RADIUS, type WalkabilityGrid } from '../world/pathfinding.ts';
 import { linesThrough, type TramNetwork } from '../world/tram.ts';
 import type { RouteGoal } from './questRoute.ts';
@@ -65,11 +66,13 @@ export interface TransitHop {
 export interface TransitAccess {
   knowsStation(stationId: TramStationId): boolean;
   canUsePassage(objectId: WorldObjectId): boolean;
+  isClosed?(lockId: PlaceLockId): boolean;
 }
 
 export interface TransitContent extends LocatableContent {
   readonly tram: TramNetwork;
   readonly worldObjects: ReadonlyMap<WorldObjectId, WorldObjectDefinition>;
+  readonly placeLocks?: readonly PlaceLock[];
 }
 
 const TRAM_HOP_COST = 30;
@@ -148,7 +151,13 @@ function passageHops(content: TransitContent, access: TransitAccess): TransitHop
   return hops;
 }
 
-export const transitHops = (content: TransitContent, access: TransitAccess): TransitHop[] => [...tramHops(content.tram, access), ...passageHops(content, access)];
+function isWayInOpen(content: TransitContent, access: TransitAccess, arrive: WorldLocation): boolean {
+  const lock = access.isClosed && placeLockAt(content, arrive);
+  return !lock || !access.isClosed?.(lock.id);
+}
+
+export const transitHops = (content: TransitContent, access: TransitAccess): TransitHop[] =>
+  [...tramHops(content.tram, access), ...passageHops(content, access)].filter(({ arrive }) => isWayInOpen(content, access, arrive));
 
 export const isPassageOpenFor = (definition: WorldObjectDefinition, context: ConditionContext): boolean =>
   definition.interactions.some((interaction) => interaction.effects.some(({ type }) => type === 'teleport' || type === 'climb') && areConditionsMet(interaction.conditions, context));

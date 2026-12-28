@@ -674,7 +674,7 @@
     { "id": "floodline-3-bed-75-28", "object": "bed", "at": { "x": 75, "y": 28 }, "facing": "east" },
     { "id": "floodline-3-sofa-83-28", "object": "sofa", "at": { "x": 83, "y": 28 }, "facing": "west" },
     { "id": "floodline-3-overgrown-planter-75-33", "object": "overgrown-planter", "at": { "x": 75, "y": 33 } },
-    { "id": "floodline-3-overgrown-planter-76-33", "object": "overgrown-planter", "at": { "x": 76, "y": 33 } },
+    { "id": "floodline-3-balcony-plant-76-33", "object": "balcony-plant", "at": { "x": 76, "y": 33 } },
     { "id": "floodline-3-sofa-83-33", "object": "sofa", "at": { "x": 83, "y": 33 }, "facing": "south" },
     { "id": "floodline-3-overgrown-planter-75-35", "object": "overgrown-planter", "at": { "x": 75, "y": 35 }, "facing": "north" },
     { "id": "floodline-3-pot-plant-76-35", "object": "pot-plant", "at": { "x": 76, "y": 35 }, "facing": "north" },

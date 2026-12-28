@@ -120,7 +120,7 @@ describe('quest handholding', () => {
   });
 
   test('an area step routes to a walkable tile of the area its district owns, in every shipped area', () => {
-    const quest = GAME_CONTENT.quests.get('the-last-passenger');
+    const quest = GAME_CONTENT.quests.get('one-place-extra');
     assert.ok(quest?.steps[0]);
     for (const shipped of GAME_CONTENT.levels.values()) {
       const scene: RouteScene = { level: shipped, npcPositions: new Map(), creatures: [], depletedInstances: new Set() };
@@ -135,7 +135,7 @@ describe('quest handholding', () => {
 
   test('contain, craft, use and equip steps light up districts on the world map', () => {
     const open = (objective: ActiveQuest['objectives'][number]['objective']) => [{ objective, progress: 0, goal: 1, done: false }];
-    assert.ok(objectiveDistricts(open({ type: 'contain', creatureId: 'well-echo', count: 1, label: 'Contain a mimic' }), GAME_CONTENT).has('stillwater'));
+    assert.ok(objectiveDistricts(open({ type: 'contain', creatureId: 'well-echo', count: 1, label: 'Contain a mimic' }), GAME_CONTENT).has('reception'));
     const recipe = [...GAME_CONTENT.recipes.values()][0];
     assert.ok(recipe);
     assert.ok(objectiveDistricts(open({ type: 'craft', itemId: recipe.output.itemId, count: 1, label: 'Make one' }), GAME_CONTENT).size > 0);

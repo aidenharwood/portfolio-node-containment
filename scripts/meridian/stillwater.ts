@@ -2,10 +2,10 @@ import { INTAKE, WORKS } from '../../packages/shared/src/content/meridian/places
 import type { DistrictLayout } from '../../packages/shared/src/world/layoutSchema.ts';
 import { drawing, type Drawing } from './drawing.ts';
 
-function chamber({ paint, put, area }: Drawing, room: string, name: string, [x, y, width, height]: readonly [number, number, number, number], safe = false): void {
+function chamber({ paint, put, area }: Drawing, room: string, name: string, [x, y, width, height]: readonly [number, number, number, number], safe = false, multiCombat = false): void {
   paint(x - 1, y - 1, width + 2, height + 2, '#');
   paint(x, y, width, height, '.');
-  area(room, name, { x, y, width, height }, { safe });
+  area(room, name, { x, y, width, height }, { safe, multiCombat });
   put('w1-strip', x + 1, y + 1);
   put('w1-strip', x + width - 2, y + height - 2);
 }
@@ -37,10 +37,9 @@ function drawWetWell({ paint, put, scatter, enemy }: Drawing): void {
   scatter('vault-residue', [[21, 14], [30, 14], [35, 5]]);
   scatter('vault-bloom', [[17, 8], [34, 13], [20, 6]]);
   scatter('vault-trace', [[29, 5], [22, 12], [31, 12]]);
-  enemy('plated-drone', 16, 12);
-  enemy('plated-drone', 35, 12);
-  enemy('well-echo', 23, 11);
-  enemy('well-echo', 28, 11);
+  enemy('night-hand', 16, 12);
+  enemy('night-hand', 35, 12);
+  enemy('night-foreman', 26, 11);
 }
 
 function drawGalleries({ put, scatter, enemy }: Drawing): void {
@@ -52,8 +51,8 @@ function drawGalleries({ put, scatter, enemy }: Drawing): void {
   scatter('directorate-salvage', [[4, 21], [15, 26], [47, 22]]);
   scatter('red-trace', [[13, 24], [37, 25], [46, 19]]);
   for (const y of [22, 26]) {
-    enemy('training-drone', 9, y);
-    enemy('echo-decoy', 42, y);
+    enemy('night-hand', 9, y);
+    enemy('night-hand', 42, y);
   }
 }
 
@@ -63,7 +62,7 @@ export function stillwater(): DistrictLayout {
   chamber(plan, 'threshold', 'Intake', [16, 33, 20, 10], true);
   chamber(plan, 'west', 'Filter Gallery', [3, 16, 14, 14]);
   chamber(plan, 'east', 'Turbine Hall', [35, 16, 14, 14]);
-  chamber(plan, 'vault', 'Wet Well', [15, 3, 22, 13]);
+  chamber(plan, 'vault', 'Wet Well', [15, 3, 22, 13], false, true);
   drawServiceWalks(plan);
   drawWetWell(plan);
   drawGalleries(plan);

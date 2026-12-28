@@ -5,18 +5,17 @@ import {
   samePoint, walkableTilesNear, type TilePoint,
 } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
+import { released } from './support/released.ts';
 import { createHarness, finishDialogue, RecordingSink } from './support/testHarness.ts';
 
 const district = content.levels.get('floodline')!;
-const id = 'lost-in-the-wash';
-const tutorial = content.newCharacter.startingQuestId!;
+const id = 'delicates';
 const character = (name: string) => createCharacterRecord({ ...createDefaultDraft(), name }, { id:name, accountId:name }, content);
 
-function visit(cleared: boolean) {
+function visit(...finished: readonly string[]) {
   const h = createHarness({ content, prepare: () => {
-    const r = character('Laundry Tester');
-    return { ...r, inventory:[{itemId:'meridian-scrip',quantity:120}, ...r.inventory.slice(1)],
-      quests: cleared ? {[tutorial]:{questId:tutorial, status:'completed',stepIndex:0,objectiveProgress:[]}} : r.quests };
+    const r = released(character('Laundry Tester'), ...finished);
+    return { ...r, inventory:[{itemId:'meridian-scrip',quantity:120}, ...r.inventory.slice(1)] };
   }});
   const { player, gameplay } = h;
   const walk = (point: TilePoint) => {
@@ -48,11 +47,10 @@ function visit(cleared: boolean) {
   return {h, talk, use, count, buy, progress:()=>player.record.quests[id]};
 }
 
-test('Rinse Row is walkable during training, with a personal find and barter independent of scrip', () => {
-  const {talk,use,count,buy,progress} = visit(false);
-  talk('washer-mina','listen');
-  assert.equal(progress(),undefined);
-  assert.match(use('fl-horn',1),/lock at his throat/);
+test('Rinse Row has a personal find and a barter that needs no scrip, and keeps its best patch for whoever settles the strike', () => {
+  const {use,count,buy} = visit();
+  assert.match(use('fl-horn',1),/rest of the words/);
+  assert.match(use('fl-wash'),/none of your business/);
   use('fl-lint');
   use('fl-lint');
   assert.equal(count('rag-bundle'),3);
@@ -67,39 +65,34 @@ test('Rinse Row is walkable during training, with a personal find and barter ind
   assert.equal(count('meridian-scrip'),120);
 });
 
-for (const first of ['fl-wash','fl-horn']) {
-  test('Lost in the Wash starting at '+first+' allows a retry and unlocks a permanent trade', () => {
-    const {talk,use,count,buy,progress} = visit(true);
-    talk('washer-mina','listen');
-    assert.equal(progress()?.stepId,'listen');
-    use(first);
-    use(first);
-    talk('deckhand-dew','Two taps');
-    assert.equal(progress()?.stepId,'listen');
-    use(first==='fl-horn' ? 'fl-wash' : 'fl-horn');
-    assert.equal(progress()?.stepId,'answer');
-    assert.match(talk('deckhand-dew','One tap'),/buzzes/);
-    assert.equal(progress()?.stepId,'answer');
-    use('fl-horn');
-    use('fl-wash');
-    assert.match(talk('deckhand-dew','Two taps'),/Testing/);
-    assert.equal(progress()?.stepId,'home');
-    assert.match(talk('washer-mina'),/pockets/);
-    assert.equal(progress()?.status,'completed');
-    assert.match(talk('washer-mina'),/sings/);
-    assert.match(talk('deckhand-dew'),/next verse/);
-    assert.equal(count('rag-bundle'),4);
-    assert.match(use('fl-horn',1),/swimming/);
-    use('fl-patch');
-    buy('night-patch');
-    assert.equal(count('night-patch'),1);
-    assert.equal(count('rag-bundle'),2);
-    assert.equal(count('meridian-scrip'),138);
-  });
-}
+test('the big drum goes back to work for a plate, three rags and a name, and Mina uses the name afterwards', () => {
+  const {h,talk,use,count,buy,progress} = visit();
+  talk('washer-mina','I’ll look');
+  assert.equal(progress()?.stepId,'demands');
+  assert.match(use('fl-wash'),/A NAME/);
+  assert.equal(progress()?.stepId,'terms');
+  h.player.update({ inventory: h.player.record.inventory.map((slot, index) => index === 1 ? { itemId:'rag-bundle', quantity:3 } : index === 2 ? { itemId:'scrap-plating', quantity:1 } : slot) });
+  h.gameplay.raiseQuestEvent(h.player,{type:'crafted',itemId:'scrap-plating',count:1});
+  assert.equal(progress()?.stepId,'settle');
+  assert.match(talk('washer-mina','Kevin'),/feels? like|always felt like a Kevin/);
+  assert.equal(count('rag-bundle'),0);
+  assert.equal(count('scrap-plating'),0);
+  use('fl-wash',1);
+  assert.ok(h.sink.messages.some(message => message.type === 'notice' && message.text.includes('a sock you lost')));
+  assert.equal(progress()?.status,'completed');
+  assert.match(talk('washer-mina'),/Kevin/);
+  use('fl-patch');
+  buy('night-patch');
+  assert.equal(count('night-patch'),1);
+  assert.equal(count('meridian-scrip'),138);
+});
+
+test('a finished song can be sung at the call box', () => {
+  assert.match(visit('the-river-comes-in').use('fl-horn',1),/so does the river/);
+});
 
 test('residents complete every stop and come back, even past the edge of a spectator’s view', () => {
-  const {h} = visit(false);
+  const {h} = visit();
   const level = h.gameplay.world.levelOf(h.player);
   const residents = [...level.npcs.values()].filter(n => n.definition.dialogueId && n.routine.length > 1);
   assert.equal(residents.length,4);
@@ -112,13 +105,13 @@ test('residents complete every stop and come back, even past the edge of a spect
 });
 
 test('a runner finishes the interrupted leg only after both players leave the conversation', () => {
-  const {h} = visit(false);
+  const {h} = visit();
   const { gameplay, player } = h;
   const pip = [...gameplay.world.levelOf(player).npcs.values()].find(n=>n.definition.id==='runner-pip')!;
   h.ticksUntil(()=>pip.path.length>0);
   const here = { levelId:district.id, position:{x:pip.position.x,y:pip.position.y-1} };
   gameplay.teleport(player,here);
-  const other = gameplay.enterWorld({...character('Second Visitor'),location:here},new RecordingSink());
+  const other = gameplay.enterWorld({...released(character('Second Visitor')),location:here},new RecordingSink());
   const instanceId = pip.placement.instanceId;
   h.talkTo(instanceId);
   gameplay.handle(other,{type:'world.interact',targetKind:'npc',instanceId,interactionIndex:0});

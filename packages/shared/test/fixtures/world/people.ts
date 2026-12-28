@@ -108,6 +108,7 @@ export const FIXTURE_QUESTS: readonly QuestDefinition[] = [
     id: 'vault-run',
     name: 'Vault Run',
     category: 'main',
+    tier: 'intermediate',
     summary: 'A test quest through every objective type.',
     offeredBy: 'handler',
     steps: [
@@ -125,6 +126,7 @@ export const FIXTURE_QUESTS: readonly QuestDefinition[] = [
     id: 'survey',
     name: 'Survey',
     category: 'side',
+    tier: 'intermediate',
     summary: 'A test side quest with a multi-object step.',
     offeredBy: 'registrar',
     steps: [

@@ -16,7 +16,7 @@ import type {
   WorldLocation,
   WorldObjectId,
 } from '@containment/shared';
-import { CONTAIN_INTERACTION, type EntityCue, locate, restoreBoosts, visitedLevelFlag } from '@containment/shared';
+import { areConditionsMet, CONTAIN_INTERACTION, type EntityCue, locate, placeLockAt, restoreBoosts, visitedLevelFlag } from '@containment/shared';
 import { Player, type MessageSink } from '../world/player.ts';
 import type { LevelInstance } from '../world/levelInstance.ts';
 import { World, type WorldHooks } from '../world/world.ts';
@@ -29,7 +29,7 @@ import { GearController } from './gearController.ts';
 import { GroundItemController } from './groundItemController.ts';
 import { InteractionController } from './interactionController.ts';
 import { createMemoryMarketStore, MarketController, type MarketStore } from './marketController.ts';
-import { openDoorsOf, selfStateOf } from './playerContext.ts';
+import { conditionContextFor, openDoorsOf, selfStateOf } from './playerContext.ts';
 import { QuestTracker } from './questTracker.ts';
 import { ShopController } from './shopController.ts';
 import { SocialController, type SocialHost } from './socialController.ts';
@@ -482,8 +482,16 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
   climb(player: Player, storeys: number, objectInstanceId?: string): boolean {
     const landing = this.world.landingOf(player, storeys, objectInstanceId);
     if (!landing) return false;
+    if (this.turnedAway(player, landing)) return true;
     this.leaveSpot(player);
     this.world.transfer(player, landing);
+    return true;
+  }
+
+  turnedAway(player: Player, location: WorldLocation): boolean {
+    const lock = placeLockAt(this.content, location);
+    if (!lock || areConditionsMet(lock.conditions, conditionContextFor(player, this.content))) return false;
+    this.notify(player, 'warning', lock.refusal);
     return true;
   }
 

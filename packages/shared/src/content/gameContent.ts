@@ -12,6 +12,7 @@ import type { DistrictDefinition } from '../world/district.ts';
 import type { NpcDefinition, WorldObjectDefinition } from '../world/entities.ts';
 import type { WorldLocation } from '../world/level.ts';
 import type { ResolvedLevel } from '../world/levelLayout.ts';
+import type { PlaceLock } from '../world/placeLocks.ts';
 import type { TramNetwork } from '../world/tram.ts';
 import { CITY_KIT_OBJECTS } from './catalog/cityKit.ts';
 import { CURRENCY_ITEMS } from './catalog/currency.ts';
@@ -32,10 +33,19 @@ import { HOTPOT, HOTPOT_RECIPE } from './meridian/hotpot.ts';
 import { FLOODLINE_OBJECTS } from './meridian/objects.ts';
 import { CITY_CROWD } from './meridian/crowd.ts';
 import { MERIDIAN_NPCS, MERIDIAN_SMALL_TALK } from './meridian/people.ts';
-import { CENTRAL, EXCHANGE_SQUARE, FLOODLINE, MERIDIAN_LEVELS, UNIT_THIRTEEN } from './meridian/places.ts';
+import { PLACE_LOCKS } from './meridian/locks.ts';
+import { CENTRAL, EXCHANGE_SQUARE, MERIDIAN_LEVELS, PROOF_OF_EXISTENCE, RECEPTION, RIVERSIDE_STEPS } from './meridian/places.ts';
+import { QUEST_ITEMS } from './meridian/questItems.ts';
+import { QUEST_OBJECTS } from './meridian/questObjects.ts';
 import { MERIDIAN_QUEST_DIALOGUES, MERIDIAN_QUESTLINES, MERIDIAN_QUESTS } from './meridian/quests/index.ts';
-import { NIGHT_PATCH, NIGHT_PATCH_RECIPE } from './meridian/quests/rinseRow.ts';
-import { SECOND_COAT, SECOND_COAT_RECIPE } from './meridian/quests/twoEntries.ts';
+import { NIGHT_SHIFT_LAMP } from './meridian/quests/clockingOff.ts';
+import { VISITORS_BADGE } from './meridian/quests/complaintsGoToSix.ts';
+import { NIGHT_PATCH, NIGHT_PATCH_RECIPE } from './meridian/quests/delicates.ts';
+import { HIGH_SCORE } from './meridian/quests/oneMoreGo.ts';
+import { ODD_BOOT } from './meridian/quests/thirteenLeftShoes.ts';
+import { FRONT_DOOR_KEY } from './meridian/quests/vacantPossession.ts';
+import { RECEPTION_OBJECTS } from './meridian/reception.ts';
+import { SECOND_COAT, SECOND_COAT_RECIPE } from './meridian/secondCoat.ts';
 import { MERIDIAN_SHOPS } from './meridian/shops.ts';
 import { SPILL_ITEMS, SPILL_OBJECTS, SPILL_RECIPES } from './meridian/spill.ts';
 import { NIGHT_EXPRESS, stationsOf } from './meridian/transit.ts';
@@ -57,9 +67,11 @@ export interface GameContent {
   readonly creatures: ReadonlyMap<CreatureId, CreatureDefinition>;
   readonly shops: ReadonlyMap<ShopId, ShopDefinition>;
   readonly recipes: ReadonlyMap<string, RecipeDefinition>;
+  readonly placeLocks?: readonly PlaceLock[];
   readonly centre?: { readonly districtId: DistrictId; readonly areaId: AreaId };
   readonly newCharacter: {
     readonly startingLocation: WorldLocation;
+    readonly releaseLocation?: WorldLocation;
     readonly startingQuestId?: QuestId;
     readonly kit: StartingKit;
   };
@@ -89,8 +101,9 @@ function buildGameContent(): GameContent {
   const districts = indexById(MERIDIAN_DISTRICTS);
   const assemblies = indexById(TRANSIT_ASSEMBLIES);
   const levelIndex = buildLevelIndex(MERIDIAN_LEVELS, districts, assemblies);
-  const start = locate(levelIndex, FLOODLINE, anchorIn(districts, FLOODLINE, 'start'));
-  if (!start) throw new Error(`District "${FLOODLINE}" is not placed on a level.`);
+  const start = locate(levelIndex, RECEPTION, anchorIn(districts, RECEPTION, 'start'));
+  const release = locate(levelIndex, CENTRAL, RIVERSIDE_STEPS);
+  if (!start || !release) throw new Error('New characters have nowhere to start or nowhere to go.');
   const quests = indexById(MERIDIAN_QUESTS);
   return {
     items: indexById([
@@ -106,6 +119,12 @@ function buildGameContent(): GameContent {
       ...MASTERY_MANTLES,
       ...CREATURE_UNIQUES,
       ...FIELD_GEAR,
+      ODD_BOOT,
+      HIGH_SCORE,
+      NIGHT_SHIFT_LAMP,
+      VISITORS_BADGE,
+      FRONT_DOOR_KEY,
+      ...QUEST_ITEMS,
     ]),
     renamedItems: RENAMED_ITEMS,
     npcs: indexById([...MERIDIAN_NPCS, ...CITY_CROWD]),
@@ -119,6 +138,8 @@ function buildGameContent(): GameContent {
       ...FLOODLINE_OBJECTS,
       ...CENTRAL_OBJECTS,
       ...SPILL_OBJECTS,
+      ...QUEST_OBJECTS,
+      ...RECEPTION_OBJECTS,
     ]),
     assemblies,
     dialogues: indexById(combineDialogues([...MERIDIAN_SMALL_TALK, ...MERIDIAN_QUEST_DIALOGUES], (questId) => quests.get(questId)?.name ?? questId)),
@@ -131,8 +152,9 @@ function buildGameContent(): GameContent {
     creatures: indexById(MERIDIAN_CREATURES),
     shops: indexById(MERIDIAN_SHOPS),
     recipes: indexById([...WORKSHOP_RECIPES, HOTPOT_RECIPE, NIGHT_PATCH_RECIPE, SECOND_COAT_RECIPE, ...SPILL_RECIPES, ...FIELD_GEAR_RECIPES]),
+    placeLocks: PLACE_LOCKS,
     centre: { districtId: CENTRAL, areaId: EXCHANGE_SQUARE },
-    newCharacter: { startingLocation: start, startingQuestId: UNIT_THIRTEEN, kit: STANDARD_ISSUE_KIT },
+    newCharacter: { startingLocation: start, releaseLocation: release, startingQuestId: PROOF_OF_EXISTENCE, kit: STANDARD_ISSUE_KIT },
   };
 }
 

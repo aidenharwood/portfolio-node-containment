@@ -13,6 +13,7 @@ import { findArrivalIssues } from './arrivalIntegrity.ts';
 import { findCraftingIssues, rawSourcesOf } from './craftingIntegrity.ts';
 import type { GameContent } from './gameContent.ts';
 import { findInteractionIssues } from './interactionIntegrity.ts';
+import { findQuestIssues } from './questIntegrity.ts';
 import { findRelentlessIssues } from './relentlessIntegrity.ts';
 import { findLevelIssues } from './levelIntegrity.ts';
 import { findStoreyIssues } from './storeyIntegrity.ts';
@@ -287,6 +288,7 @@ export function findContentIssues(content: GameContent): string[] {
   issues.push(...findWorldDesignIssues(content));
   issues.push(...findFurnishingIssues(content));
   issues.push(...findInteractionIssues(content));
+  issues.push(...findQuestIssues(content));
   issues.push(...findRelentlessIssues(content));
   issues.push(...findEncounterIssues(content));
   return issues;

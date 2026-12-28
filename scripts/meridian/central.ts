@@ -77,6 +77,9 @@ function drawSquare({ paint, put, scatter, person, light }: Drawing): void {
   scatter('square-tree', mirrored([13], 58));
   scatter('fl-guide', mirrored([6], 57));
   person('busker-lio', 32, 59);
+  put('jo-post-pool', 39, 56);
+  put('jo-post-gate', 34, 41);
+  put('jo-post-door', 44, 40);
   for (const [x, y] of mirrored([5], 50)) light(x, y, '#ffd9a0', 0.55, 8);
 }
 
@@ -90,6 +93,8 @@ function drawTerrace({ put, scatter }: Drawing): void {
     put('chair', x - 1, y, 'east');
     put('chair', x + 1, y, 'west');
   }
+  put('extra-place', 47, 53);
+  put('chair', 46, 53, 'east');
   scatter('overgrown-planter', [[48, 46], [48, 59]]);
 }
 
@@ -110,6 +115,7 @@ function drawRiverside({ put, scatter }: Drawing): void {
   scatter('w1-strip', mirrored([10, 19], 67));
   scatter('mooring-post', mirrored([4, 20], 67));
   scatter('eel-trap', [[29, 71], [35, 71]]);
+  put('ferry-central', 24, 68);
 }
 
 const AMBIENCE: DistrictLayout['ambience'] = { darkness: 0.66, tint: '#f0c79a', fog: '#241d35', sky: '#0f1430', weather: ['rain', 'mist'], haze: 0.8 };

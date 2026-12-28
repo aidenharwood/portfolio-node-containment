@@ -3,13 +3,14 @@ import { test } from 'node:test';
 import { createDefaultDraft, GAME_CONTENT, isPasserBy, samePoint, tileKey } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import type { Npc } from '../src/world/npc.ts';
+import { released } from './support/released.ts';
 import { createHarness } from './support/testHarness.ts';
 
 const ROUND_TICKS = 3000;
 const LEAST_MOVING = 60;
 
 test('everyone in the shipped city finishes their round, and nobody stands inside anybody else', () => {
-  const harness = createHarness({ content: GAME_CONTENT, prepare: () => createCharacterRecord({ ...createDefaultDraft(), name: 'Onlooker' }, { id: 'onlooker', accountId: 'onlooker' }, GAME_CONTENT) });
+  const harness = createHarness({ content: GAME_CONTENT, prepare: () => released(createCharacterRecord({ ...createDefaultDraft(), name: 'Onlooker' }, { id: 'onlooker', accountId: 'onlooker' }, GAME_CONTENT)) });
   const people = [...harness.gameplay.world.levelOf(harness.player).npcs.values()];
   const rounds = new Map<Npc, Set<number>>(people.filter(({ routine }) => routine.length > 1).map((npc) => [npc, new Set()]));
   let moving = 0;

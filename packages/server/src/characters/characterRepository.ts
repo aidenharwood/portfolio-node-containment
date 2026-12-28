@@ -14,6 +14,8 @@ import {
   type GameContent,
   type ItemId,
   type ItemStack,
+  type QuestLog,
+  type WorldLocation,
 } from '@containment/shared';
 import { withStartingQuest } from './characterFactory.ts';
 import { restoreLocation, storeLocation } from './storedLocation.ts';
@@ -47,17 +49,25 @@ function sortHoldings(stored: Holdings, content: GameContent): Pick<CharacterRec
 type Saved = Omit<CharacterRecord, 'vitals' | 'storage' | 'location' | 'friends' | 'skillCurve'> &
   Partial<Pick<CharacterRecord, 'vitals' | 'storage' | 'friends' | 'skillCurve'>> & { readonly location: unknown; readonly wardrobe?: unknown; readonly contracts?: unknown };
 
+function whereabouts(stored: Pick<Saved, 'location' | 'quests'>, quests: QuestLog, content: GameContent): WorldLocation {
+  const { startingLocation, releaseLocation, startingQuestId } = content.newCharacter;
+  if (startingQuestId === undefined) return restoreLocation(stored.location, content);
+  if (quests[startingQuestId]?.status === 'completed') return restoreLocation(stored.location, content, releaseLocation);
+  return stored.quests?.[startingQuestId] ? restoreLocation(stored.location, content) : startingLocation;
+}
+
 function parseRecord(json: string, content: GameContent): CharacterRecord {
   const { wardrobe: _wardrobe, contracts: _contracts, setAside, ...stored } = JSON.parse(json) as Saved;
   const skills = normalizeSkills(skillsOnCurrentCurve(stored.skills, stored.skillCurve));
   const holdings = sortHoldings({ ...stored, setAside }, content);
+  const quests = withStartingQuest(stored.quests ?? {}, holdings.inventory, holdings.equipment, content);
   return {
     ...stored,
     ...holdings,
     skills,
     skillCurve: SKILL_CURVE,
-    quests: withStartingQuest(stored.quests ?? {}, holdings.inventory, holdings.equipment, content),
-    location: restoreLocation(stored.location, content),
+    quests,
+    location: whereabouts(stored, quests, content),
     appearance: normalizeAppearance(stored.appearance),
     friends: stored.friends ?? [],
     vitals: stored.vitals ?? { integrity: maxIntegrityFor(skills) },

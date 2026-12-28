@@ -1,5 +1,6 @@
 import type { WorldObjectModel } from '@containment/shared';
 import type { Point } from '../../src/lowpoly/model.ts';
+import { DOOR_HEAD } from '../../src/lowpoly/wallSet.ts';
 import type { ModelBuilder } from '../kit/builder.ts';
 import { barrel, byFacing, chamfered, curve, decal, disc, hoop, hull, louvres, panelAt, patch, pipe, slab, slabLook, symbol, type Finish, type Outline, type Panel } from '../kit/hardware.ts';
 import { AMBER, BLUE, bolted, cable, chevronRow, CRIMSON, cross, cuboid, DARK, east, ENAMEL, floor, glint, GREY, hatchTape, LIFT, lit, moulded, north, of, outlined, pane, PLUM, ringAt, run, RUST, screen, skin, slide, SOFT, south, STEEL, TEAL, turnedProfile, west, type Hue, type Neon, type Pair } from '../kit/scenery.ts';
@@ -62,6 +63,18 @@ function cell(b: ModelBuilder, { frame, tape, neon, sealed, code }: CellLook): v
   glint(b, lock, [0, 0.04], [0.06, 0.06], sealed ? 'red' : 'amber');
   if (sealed) patch(b, south(0, 2.46, 0.96), [0, 0], [1.0, 0.1], of('crimson'), LIFT);
 }
+
+const slidingDoor = prop((b) => {
+  slab(b, [-0.5, 0, -0.06], [0.5, DOOR_HEAD, 0.06], 0, slabLook(DARK));
+  for (const yaw of [0, Math.PI]) {
+    b.at({ yaw }, () => {
+      const panel = bolted(b, south(0, 1.12, 0.06), [0, 0], [0.8, 2.0], 0.03, 0.015, SOFT);
+      patch(b, panel, [0, 0.5], [0.42, 0.5], lit('night'), LIFT);
+      chevronRow(b, slide(panel, 0, -0.8), [0, 0], 4, [0.18, 0.14], of('hazard'));
+      glint(b, slide(panel, 0, 0.92), [0, 0], [0.5, 0.05], 'amber');
+    });
+  }
+});
 
 const containmentCell = prop((b, moving) => {
   cell(b, { frame: AMBER, tape: 'hazard', neon: 'cyan', sealed: false, code: 'C-2' });
@@ -472,7 +485,7 @@ const scrapHeap = prop((b, moving, variant) => {
 });
 
 export const SITES = {
-  containmentCell, secureCell, blastFrameLeft: blastFrame(1), blastFrameRight: blastFrame(-1), classPlacard, warningSign,
+  slidingDoor, containmentCell, secureCell, blastFrameLeft: blastFrame(1), blastFrameRight: blastFrame(-1), classPlacard, warningSign,
   sentryTower: watchtower(false), jerseyBarrier, razorWire, sirenBeacon, deconTent, containmentCrate, cordonPost, cargoContainer, barricade,
   dredgeWinch, eelTrap, reedBed, anomalyTrace: smear('cyan', 'dimCyan'), scrapHeap,
 } as const satisfies Partial<Readonly<Record<WorldObjectModel, PropDesign>>>;

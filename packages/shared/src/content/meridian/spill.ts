@@ -3,9 +3,10 @@ import type { RecipeDefinition } from '../../crafting/recipes.ts';
 import type { ItemDefinition } from '../../gear/items.ts';
 import type { WorldObjectDefinition } from '../../world/entities.ts';
 import { active, completed } from '../catalog/dialogueKit.ts';
+import { during } from './questObjects.ts';
 import { gear } from '../gearItem.ts';
 import { fixture, read, trade } from './fixtureKit.ts';
-import { ADMISSIONS, CLINIC, CLINIC_DOOR, LONG_BLINK, RELAYS, SPILL, UNIT_THIRTEEN, WAKE_SIGNAL } from './places.ts';
+import { ADMISSIONS, CLINIC, CLINIC_DOOR, RELAYS, SOMEBODY_ELSES_DREAM, SPILL, WAKE_SIGNAL } from './places.ts';
 
 const STEADY_PIN = gear({
   id: 'steady-pin', name: 'Steady Pin', slot: 'implant', icon: 'implant', rarity: 'standard',
@@ -67,8 +68,8 @@ const hatch = (id: string, name: string, position: typeof CLINIC_DOOR): WorldObj
     interactions: [
       {
         verb: `Ride to ${name}`,
-        conditions: [completed(LONG_BLINK)],
-        failureText: 'Locked. The panel reads BED 08 OCCUPIED. That is Nell’s bed, and she is standing outside the clinic.',
+        conditions: [completed(SOMEBODY_ELSES_DREAM)],
+        failureText: 'Locked. The panel reads BED 08 OCCUPIED. Oriel, on the rental ward, knows something about that.',
         effects: [{ type: 'teleport', districtId: SPILL, position }],
       },
     ],
@@ -81,8 +82,6 @@ const SLEEP_CLINIC: readonly WorldObjectDefinition[] = [
     interactions: [
       {
         verb: 'Descend into C4',
-        conditions: [completed(UNIT_THIRTEEN)],
-        failureText: 'MCorp requires W1 clearance. Dr Nia signs it once the Works are sealed. Then talk to Nell outside.',
         effects: [{ type: 'teleport', districtId: CLINIC, position: ADMISSIONS }],
       },
     ],
@@ -95,7 +94,7 @@ const SLEEP_CLINIC: readonly WorldObjectDefinition[] = [
   fixture({
     id: 'c4-register', model: 'wardRegister', name: 'Admissions register', size: [2, 1], light: small('#63ffd1'),
     examine: 'A receipt for eight hours of sleep. Interest accrues by the second.',
-    interactions: [read('Bed 08 · MON 05:59:59. Pea strikes glass. MON 05:59:59. Pea strikes glass. Carry the last second through Pulse, Voice and Sight. Start at 1 in the west.')],
+    interactions: [read('Eight hours, eight hours, eight hours. Everybody’s dreams, by the lot. Bed 08 has only ever had one customer.')],
   }),
   fixture({
     id: 'c4-pod', model: 'wardPod', name: 'Rental pod', size: [2, 2], homes: ['street', 'medical', 'ward'], light: small('#705ce3'),
@@ -107,9 +106,9 @@ const SLEEP_CLINIC: readonly WorldObjectDefinition[] = [
       examine: 'A ward battery. Each carries one second of a stranger’s life.',
       interactions: [
         {
-          verb: 'Relay memory',
-          conditions: [active(LONG_BLINK, 'circuit')],
-          failureText: 'Read Nell’s file in Admissions to start the relay.',
+          verb: 'Pass the dream on',
+          conditions: [active(SOMEBODY_ELSES_DREAM, 'carry')],
+          failureText: 'The relay is warm and waiting. You are not carrying anybody’s dream.',
           effects: [{ type: 'relaySignal', signal: WAKE_SIGNAL, stages: RELAYS.map((relay) => relay.name), index, seconds: 45, text }],
         },
       ],
@@ -117,16 +116,9 @@ const SLEEP_CLINIC: readonly WorldObjectDefinition[] = [
   ),
   fixture({
     id: 'c4-bed', model: 'loopBed', name: 'Bed 08', size: [4, 3], light: large('#ff287c'),
-    examine: 'There is a tiny green dent in the glass.',
+    examine: 'The sheets are turned down. There is sand in them.',
     interactions: [
-      {
-        verb: 'Re-contain',
-        conditions: [active(LONG_BLINK, 'seal')],
-        oncePerCharacter: true,
-        failureText: 'Finish the relay and capture a live Borrowed Blink for Nell.',
-        alreadyUsedText: 'C4 contained. MON 06:00:01. A pea rolls under the bed.',
-        effects: [{ type: 'notify', text: 'C4 CONTAINED · 06:00:00. The pea bounces off the window. Tuesday begins.' }],
-      },
+      during('Return the dream', SOMEBODY_ELSES_DREAM, 'bed', 'Somebody has been sleeping here, very politely. They have made the bed.'),
     ],
   }),
   hatch('c4-down', 'the Cut', { x: 44, y: 37 }),

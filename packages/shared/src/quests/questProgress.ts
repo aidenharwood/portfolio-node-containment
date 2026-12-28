@@ -2,7 +2,8 @@ import type { CreatureId } from '../combat/creatures.ts';
 import type { CombatStyle } from '../combat/weapons.ts';
 import type { AreaId, ItemId, NpcId, QuestId, WorldObjectId, DistrictId } from '../ids.ts';
 import type { QuestStanding } from '../rules/conditions.ts';
-import { objectiveGoal, type QuestDefinition, type QuestMeasure, type QuestObjective, type QuestStepDefinition } from './questDefinition.ts';
+import { givenItems } from '../rules/effects.ts';
+import { objectiveGoal, QUEST_TIER_INFO, type QuestDefinition, type QuestMeasure, type QuestObjective, type QuestStepDefinition } from './questDefinition.ts';
 
 export interface QuestProgress {
   readonly questId: QuestId;
@@ -165,7 +166,9 @@ export function advanceQuest(
   };
 }
 
-export const questPointsOf = (quest: QuestDefinition): number => quest.questPoints ?? (quest.category === 'tutorial' ? 0 : 1);
+export const questPointsOf = (quest: QuestDefinition): number => quest.questPoints ?? (quest.category === 'tutorial' ? 0 : QUEST_TIER_INFO[quest.tier ?? 'novice'].questPoints);
+
+export const questPointsAvailable = (quests: Iterable<QuestDefinition>): number => [...quests].reduce((total, quest) => total + questPointsOf(quest), 0);
 
 export function questPointsEarned(log: QuestLog, quests: ReadonlyMap<QuestId, QuestDefinition>): number {
   let total = 0;
@@ -190,6 +193,10 @@ export function activeQuestWantsItem(log: QuestLog, quests: ReadonlyMap<QuestId,
     return steps.some((step) => step.objectives.some((objective) => objective.type === 'obtainItem' && objective.itemId === itemId && held < objective.count));
   });
 }
+
+export const itemsHandledBy = (quest: QuestDefinition): ItemId[] => [
+  ...new Set(quest.steps.flatMap((step) => [...step.objectives.flatMap((objective) => (objective.type === 'obtainItem' ? [objective.itemId] : [])), ...givenItems(step.onComplete).map(({ itemId }) => itemId)])),
+];
 
 export function realignedProgress(definition: QuestDefinition, progress: QuestProgress): QuestProgress {
   if (progress.status === 'active' && progress.stepId === undefined && definition.stepsAddedBeforeStepIds) {

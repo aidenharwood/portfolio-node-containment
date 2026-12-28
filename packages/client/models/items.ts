@@ -299,9 +299,43 @@ const implant: ItemShape = (b, { body, trimGlow }) => {
   for (const x of [-0.14, 0, 0.14]) cuboid(b, [x, 0.8, 0], [0.07, 0.08, 0.1], 0, SOFT);
 };
 
+const badge: ItemShape = (b, { body, trim }) => {
+  b.at({ pitch: -0.2 }, () => {
+    moulded(b, chamfered([0, 0.46], [0.74, 0.84], 0.18), -0.04, 0.04, 0.02, body);
+    const face = south(0, 0.46, 0.04);
+    patch(b, face, [0, 0.2], [0.6, 0.12], trim.face, LIFT);
+    for (const y of [-0.02, -0.16]) patch(b, face, [0, y], [0.44, 0.05], of('graphite'), LIFT);
+  });
+  cuboid(b, [0, 0.9, -0.12], [0.2, 0.12, 0.1], 0.02, STEEL);
+};
+
+const key: ItemShape = (b, { body, trim }) => {
+  b.at({ roll: -0.4 }, () => {
+    hoop(b, south(0, 0.8, -0.05), [0.11, 0.24], 0.1, 10, { face: body.face, outer: body.under, inner: body.under, back: body.side });
+    slab(b, [-0.055, 0, -0.05], [0.055, 0.58, 0.05], 0.01, slabLook(body));
+    for (const [y, reach] of [[0.02, 0.24], [0.14, 0.18]] as const) slab(b, [0.05, y, -0.04], [reach, y + 0.08, 0.04], 0, slabLook(trim));
+  });
+};
+
+const boot: ItemShape = (b, { body, trim }) => {
+  slab(b, [-0.22, 0, -0.32], [0.22, 0.08, 0.44], 0.02, slabLook(DARK));
+  slab(b, [-0.2, 0.08, -0.3], [0.2, 0.34, 0.42], 0.05, slabLook(body));
+  slab(b, [-0.19, 0.3, -0.3], [0.19, 0.84, 0.08], 0.03, slabLook(body));
+  slab(b, [-0.21, 0.78, -0.32], [0.21, 0.9, 0.1], 0.02, slabLook(trim));
+  for (const y of [0.42, 0.54, 0.66]) patch(b, south(0, y, 0.08), [0, 0], [0.24, 0.03], trim.top, LIFT);
+};
+
+const toothbrush: ItemShape = (b, { body, trim }) => {
+  b.at({ roll: -0.5 }, () => {
+    slab(b, [-0.055, 0, -0.04], [0.055, 0.72, 0.04], 0.015, slabLook(body));
+    slab(b, [-0.085, 0.7, -0.05], [0.085, 1.04, 0.03], 0.02, slabLook(body));
+    for (const y of [0.74, 0.84, 0.94]) slab(b, [-0.07, y, 0.03], [0.07, y + 0.07, 0.18], 0, slabLook(trim));
+  });
+};
+
 const SHAPES: Readonly<Partial<Record<ItemIconShape, ItemShape>>> = {
   bowl, cell, coil, credits, dish, eel, fibre, flower, gel, keycard, leaf, loaf, moss, panel, pie, plating, rotor, scanner, scrap, servo, shard, sheet, tin,
-  vial, implant,
+  vial, implant, badge, key, boot, toothbrush,
 };
 
 function itemShape(shape: ItemShape): ModelData {

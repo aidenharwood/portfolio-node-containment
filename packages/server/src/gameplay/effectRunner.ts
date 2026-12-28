@@ -33,6 +33,7 @@ export interface EffectHost {
   relaySignal(player: Player, effect: Extract<GameEffect, { type: 'relaySignal' }>): void;
   teleport(player: Player, location: WorldLocation): void;
   climb(player: Player, storeys: number, objectInstanceId?: string): boolean;
+  turnedAway(player: Player, location: WorldLocation): boolean;
   notify(player: Player, tone: NoticeTone, text: string): void;
   openShop(player: Player, shopId: string, vendorInstanceId: string | null): void;
   dropToGround(owner: Player, itemId: string, quantity: number, position: TilePoint): void;
@@ -109,6 +110,7 @@ export class EffectRunner {
       this.host.notify(player, 'warning', 'That route is not available.');
       return;
     }
+    if (this.host.turnedAway(player, location)) return;
     this.host.teleport(player, location);
   }
 

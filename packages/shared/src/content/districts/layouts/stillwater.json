@@ -411,7 +411,7 @@
     { "room": "threshold", "name": "Intake", "safe": true },
     { "room": "west", "name": "Filter Gallery", "safe": false },
     { "room": "east", "name": "Turbine Hall", "safe": false },
-    { "room": "vault", "name": "Wet Well", "safe": false }
+    { "room": "vault", "name": "Wet Well", "safe": false, "multiCombat": true }
   ],
   "anchors": {
     "arrival": { "x": 26, "y": 39 }
@@ -465,14 +465,13 @@
     { "id": "agent-sol", "npc": "agent-sol", "at": { "x": 22, "y": 35 } }
   ],
   "creatures": [
-    { "id": "stillwater-plated-drone-16-12", "creature": "plated-drone", "at": { "x": 16, "y": 12 } },
-    { "id": "stillwater-plated-drone-35-12", "creature": "plated-drone", "at": { "x": 35, "y": 12 } },
-    { "id": "stillwater-well-echo-23-11", "creature": "well-echo", "at": { "x": 23, "y": 11 } },
-    { "id": "stillwater-well-echo-28-11", "creature": "well-echo", "at": { "x": 28, "y": 11 } },
-    { "id": "stillwater-training-drone-9-22", "creature": "training-drone", "at": { "x": 9, "y": 22 } },
-    { "id": "stillwater-echo-decoy-42-22", "creature": "echo-decoy", "at": { "x": 42, "y": 22 } },
-    { "id": "stillwater-training-drone-9-26", "creature": "training-drone", "at": { "x": 9, "y": 26 } },
-    { "id": "stillwater-echo-decoy-42-26", "creature": "echo-decoy", "at": { "x": 42, "y": 26 } }
+    { "id": "stillwater-night-hand-16-12", "creature": "night-hand", "at": { "x": 16, "y": 12 } },
+    { "id": "stillwater-night-hand-35-12", "creature": "night-hand", "at": { "x": 35, "y": 12 } },
+    { "id": "stillwater-night-foreman-26-11", "creature": "night-foreman", "at": { "x": 26, "y": 11 } },
+    { "id": "stillwater-night-hand-9-22", "creature": "night-hand", "at": { "x": 9, "y": 22 } },
+    { "id": "stillwater-night-hand-42-22", "creature": "night-hand", "at": { "x": 42, "y": 22 } },
+    { "id": "stillwater-night-hand-9-26", "creature": "night-hand", "at": { "x": 9, "y": 26 } },
+    { "id": "stillwater-night-hand-42-26", "creature": "night-hand", "at": { "x": 42, "y": 26 } }
   ],
   "lights": [],
   "decals": [],

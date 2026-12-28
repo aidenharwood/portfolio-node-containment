@@ -1,6 +1,7 @@
 import {
   countItem,
   boostViews,
+  closedPlaceLocks,
   equipmentStats,
   isEquipped,
   combatLevel,
@@ -73,6 +74,7 @@ export const selfStateOf = (player: Player, content: GameContent, clock: { reado
     discoveredStations: [...content.tram.stations.keys()].filter((stationId) => isStationKnown(content.tram, stationId, (flag) => player.hasFlag(flag))),
     openDoors: [...openDoorsOf(player, content)],
     openPassages: openPassagesOf(player, content),
+    closedPlaces: closedPlaceLocks(content, conditionContextFor(player, content)).map(({ id }) => id),
     usedObjects: usedObjectsOf(player.record.flags),
   };
 };

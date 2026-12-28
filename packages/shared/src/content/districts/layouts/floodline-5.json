@@ -236,7 +236,7 @@
     { "id": "floodline-5-shelving-7-29", "object": "shelving", "at": { "x": 7, "y": 29 }, "facing": "south" },
     { "id": "floodline-5-shelving-8-29", "object": "shelving", "at": { "x": 8, "y": 29 }, "facing": "south" },
     { "id": "floodline-5-filing-cabinet-9-31", "object": "filing-cabinet", "at": { "x": 9, "y": 31 }, "facing": "west" },
-    { "id": "floodline-5-filing-cabinet-9-32", "object": "filing-cabinet", "at": { "x": 9, "y": 32 }, "facing": "west" },
+    { "id": "floodline-5-complaints-tray-9-32", "object": "complaints-tray", "at": { "x": 9, "y": 32 }, "facing": "west" },
     { "id": "floodline-5-shelving-4-36", "object": "shelving", "at": { "x": 4, "y": 36 }, "facing": "east" },
     { "id": "floodline-5-shelving-6-36", "object": "shelving", "at": { "x": 6, "y": 36 }, "facing": "north" },
     { "id": "floodline-5-shelving-7-36", "object": "shelving", "at": { "x": 7, "y": 36 }, "facing": "north" },

@@ -48,7 +48,7 @@ test('EEL sells raw fish, rejects inappropriate stock and closes when the buyer 
   const h = shopper(district.layout.toLevelPoint('floodline',{x:18,y:48}));
   const count = (id:ItemId) => countItem(h.player.record.inventory,id);
   h.interactWithObject(stall('fl-eel').instanceId);
-  h.send({type:'shop.buy',itemId:'smoked-eel',quantity:1});
+  h.send({type:'shop.buy',itemId:'eel-pie',quantity:1});
   h.send({type:'shop.buy',itemId:'scrap-metal',quantity:1});
   h.send({type:'shop.sell',slotIndex:1,quantity:3});
   assert.equal(count(wallet),120);

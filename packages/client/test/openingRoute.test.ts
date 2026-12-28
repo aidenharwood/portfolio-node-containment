@@ -1,45 +1,44 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CENTRAL, chebyshevDistance, createObjectWalkabilityGrid, FLOODLINE, GAME_CONTENT, innermostArea, type GuidanceTarget, type QuestLog, type TilePoint } from '@containment/shared';
+import { chebyshevDistance, createObjectWalkabilityGrid, doorTilesOf, GAME_CONTENT, innermostArea, RECEPTION, withOpenDoors, type GuidanceTarget, type QuestLog, type TilePoint } from '@containment/shared';
 import { GuidanceRoute } from '../src/state/guidanceRoute.ts';
 import type { WorldState } from '../src/state/worldState.ts';
 
-const city = GAME_CONTENT.levels.get(FLOODLINE)!;
-const grid = createObjectWalkabilityGrid(city.layout, city.objects, (id) => GAME_CONTENT.worldObjects.get(id));
+const site = GAME_CONTENT.levels.get(RECEPTION)!;
+const definitionOf = (id: string) => GAME_CONTENT.worldObjects.get(id);
+const shut = createObjectWalkabilityGrid(site.layout, site.objects, definitionOf);
 const questId = GAME_CONTENT.newCharacter.startingQuestId!;
 const opening = GAME_CONTENT.quests.get(questId)!;
 const target: GuidanceTarget = { kind: 'quest', questId };
 
-function trailFrom(origin: TilePoint, stepId: string): readonly TilePoint[] {
-  const stepIndex = opening.steps.findIndex(({ id }) => id === stepId);
-  const quests: QuestLog = { [questId]: { questId, status: 'active', stepId, stepIndex, objectiveProgress: opening.steps[stepIndex]!.objectives.map(() => 0) } };
+const doorsAfter = (stepIndex: number): ReadonlySet<string> => {
+  const flags = new Set(opening.steps.slice(0, stepIndex).flatMap(({ onComplete = [] }) => onComplete).flatMap((effect) => (effect.type === 'setFlag' ? [effect.flag] : [])));
+  return new Set(site.objects.flatMap(({ objectId }) => (definitionOf(objectId)?.door?.conditions.every((condition) => condition.type === 'hasFlag' && flags.has(condition.flag)) ? [objectId] : [])));
+};
+
+function trailFrom(origin: TilePoint, stepIndex: number): { readonly trail: readonly TilePoint[]; readonly walkable: (point: TilePoint) => boolean } {
+  const openDoors = doorsAfter(stepIndex);
+  const grid = withOpenDoors(shut, site.layout, doorTilesOf(site.objects, definitionOf), (id) => openDoors.has(id));
+  const step = opening.steps[stepIndex]!;
+  const quests: QuestLog = { [questId]: { questId, status: 'active', stepId: step.id, stepIndex, objectiveProgress: step.objectives.map(() => 0) } };
   const world = {
-    selfEntity: { to: origin }, self: { quests, discoveredStations: [], openPassages: [], studiedCreatures: [] }, zone: { definition: city, layout: city.layout, grid },
-    openDoors: new Set<string>(), entities: new Map(), depletedObjects: new Set<string>(), usedObjects: new Set<string>(),
+    selfEntity: { to: origin }, self: { quests, discoveredStations: [], openPassages: [], closedPlaces: [] }, zone: { definition: site, layout: site.layout, grid },
+    openDoors, entities: new Map(), depletedObjects: new Set<string>(), usedObjects: new Set<string>(),
   } as unknown as WorldState;
   const guidance = new GuidanceRoute(world, GAME_CONTENT);
   let trail: readonly TilePoint[] = [];
   for (let turn = 0; turn < 200 && trail.length === 0; turn++) trail = [...guidance.current(turn * 1000, target)];
-  return trail;
+  return { trail, walkable: (point) => grid.isWalkable(point) };
 }
 
-test('the trail on the ground leads a recruit from the pier to the laundry, up to Exchange Square and across to the scanner', () => {
-  const areaAt = (point: TilePoint) => innermostArea(city.areas, point)?.id;
+test('the trail on the ground leads a recruit round Reception, room by room, to the boat', () => {
+  const ROOMS = [['wake', 'Drying Room'], ['garden', 'Winter Garden'], ['forage', 'Winter Garden'], ['workshop', 'Workshop'], ['salvage', 'Workshop'], ['infirmary', 'Infirmary'], ['range', 'Firing Line'], ['cashier', 'Cash Office'], ['records', 'Records'], ['leave', 'Boathouse']] as const;
   let at = GAME_CONTENT.newCharacter.startingLocation.position;
-  assert.equal(areaAt(at), 'pier');
-  for (const [stepId, area] of [['wake', 'pier'], ['coat', 'wash-laundry'], ['square', 'exchange-square'], ['count', 'exchange-square'], ['bearings', 'deposit-hall'], ['landing', 'plaza'], ['vale', 'plaza']] as const) {
-    const trail = trailFrom(at, stepId);
+  for (const [stepId, room] of ROOMS) {
+    const { trail, walkable } = trailFrom(at, opening.steps.findIndex(({ id }) => id === stepId));
     assert.ok(trail.length > 1, `${stepId} has no trail from ${at.x},${at.y}`);
-    assert.ok(trail.every((point, index) => index === 0 || (grid.isWalkable(point) && chebyshevDistance(point, trail[index - 1]!) === 1)), `${stepId} has a broken trail`);
+    assert.ok(trail.every((point, index) => index === 0 || (walkable(point) && chebyshevDistance(point, trail[index - 1]!) === 1)), `${stepId} has a broken trail`);
     at = trail.at(-1)!;
-    assert.equal(areaAt(at), area, stepId);
+    assert.equal(innermostArea(site.areas, at)?.name, room, stepId);
   }
-});
-
-test('the walk to Exchange Square goes over the bridge and in at its edge, and the scanner is a short walk from it', () => {
-  const laundry = city.npcs.find(({ npcId }) => npcId === 'washer-mina')!.position;
-  const trail = trailFrom(city.layout.toLevelPoint(FLOODLINE, { x: 6, y: 64 }), 'square');
-  assert.ok(chebyshevDistance(laundry, trail[0]!) < 8);
-  assert.equal(city.layout.districtAt(trail.at(-1)!), CENTRAL);
-  assert.ok(trail.length < 110, `${trail.length} steps`);
 });

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { advanceQuest, realignedProgress, awaitsContainment, creatureIdsForObjective, GAME_CONTENT, npcIdsForObjective, objectIdsForObjective, objectiveDistricts, startQuest, storyLead, trackedQuest, type QuestDefinition, type QuestLog, type QuestObjective, type QuestStateProbe } from '../src/index.ts';
-import { CENTRAL, EXCHANGE_SQUARE } from '../src/content/meridian/places.ts';
 import { FIXTURE_CONTENT } from './fixtures/world/index.ts';
 
 const { quests, npcs } = GAME_CONTENT;
@@ -74,70 +73,28 @@ test('a recruit already training resumes at the step they saved', () => {
   const tutorial = quests.get(GAME_CONTENT.newCharacter.startingQuestId!)!;
   const fresh = startQuest(tutorial, probe).progress;
   assert.equal(fresh.stepId, 'wake');
-  const old = { ...fresh, stepId: 'pistol', stepIndex: 1, objectiveProgress: [1, 0] };
+  const old = { ...fresh, stepId: 'ranged', stepIndex: 1, objectiveProgress: [1, 0] };
   const resumed = realignedProgress(tutorial, old);
-  assert.equal(tutorial.steps[resumed.stepIndex]?.id, 'pistol');
+  assert.equal(tutorial.steps[resumed.stepIndex]?.id, 'ranged');
   assert.deepEqual(resumed.objectiveProgress, [1, 0]);
 });
 
-test('a recruit saved at the scanner before Rinse Row was the start keeps their place', () => {
-  const tutorial = quests.get(GAME_CONTENT.newCharacter.startingQuestId!)!;
-  const landing = tutorial.steps.findIndex(({ id }) => id === 'landing');
-  const saved = { ...startQuest(tutorial, probe).progress, stepIndex: 0, objectiveProgress: [0] };
-  assert.equal(realignedProgress(tutorial, { ...saved, stepId: 'landing' }).stepIndex, landing);
-  const { stepId, ...unnamed } = saved;
-  assert.equal(stepId, 'wake');
-  assert.equal(realignedProgress(tutorial, unnamed).stepId, 'landing');
+test('a kill cannot substitute for a live capture', () => {
+  const quest = quests.get(GAME_CONTENT.newCharacter.startingQuestId!)!;
+  const stepIndex = quest.steps.findIndex((step) => step.id === 'contain');
+  const current = { ...startQuest(quest, probe).progress, stepId: 'contain', stepIndex, objectiveProgress: [0] };
+  const kill = advanceQuest(quest, current, { type: 'defeated', creatureId: 'well-echo' }, probe);
+  assert.equal(kill.progress.stepId, 'contain');
+  const substitute = advanceQuest(quest, kill.progress, { type: 'contained', creatureId: 'c4-blink' }, probe);
+  assert.equal(substitute.progress.stepId, 'contain');
+  const caught = advanceQuest(quest, substitute.progress, { type: 'contained', creatureId: 'well-echo' }, probe);
+  assert.equal(caught.progress.stepId, 'cashier');
 });
 
-test('a recruit comes ashore on Rinse Row and is walked to Exchange Square before anyone sends them to Block 12', () => {
-  const tutorial = quests.get(GAME_CONTENT.newCharacter.startingQuestId!)!;
-  let progress = startQuest(tutorial, probe).progress;
-  const events = [
-    [{ type: 'talkedTo', npcId: 'deckhand-dew' }, 'coat'],
-    [{ type: 'talkedTo', npcId: 'washer-mina' }, 'square'],
-    [{ type: 'enteredArea', districtId: CENTRAL, areaId: EXCHANGE_SQUARE }, 'count'],
-    [{ type: 'talkedTo', npcId: 'counter-fenn' }, 'bearings'],
-    [{ type: 'interactedWith', objectId: 'w1-locker' }, 'landing'],
-  ] as const;
-  for (const [event, next] of events) {
-    progress = advanceQuest(tutorial, progress, event, probe).progress;
-    assert.equal(progress.stepId, next);
-  }
-});
-
-test('a recruit scans the Floodline ration terminal and draws equipment before entering W1', () => {
-  const tutorial = quests.get(GAME_CONTENT.newCharacter.startingQuestId!)!;
-  const landing = tutorial.steps.findIndex(({ id }) => id === 'landing');
-  const fresh = { ...startQuest(tutorial, probe).progress, stepId: 'landing', stepIndex: landing, objectiveProgress: [0] };
-  const scan = advanceQuest(tutorial, fresh, { type: 'interactedWith', objectId: 'ration-terminal' }, probe);
-  assert.equal(scan.progress.stepId, 'vale');
-  const nia = advanceQuest(tutorial, scan.progress, { type: 'talkedTo', npcId: 'dr-nia' }, probe);
-  assert.equal(nia.progress.stepId, 'kit');
-  const kit = advanceQuest(tutorial, nia.progress, { type: 'talkedTo', npcId: 'tech-bo' }, probe);
-  assert.equal(kit.progress.stepId, 'equip');
-});
-
-test('a kill cannot substitute for a live W1 capture', () => {
-  const quest = quests.get('the-thirteenth-stroke')!;
-  const stepIndex = quest.steps.findIndex(step => step.id === 'wisp');
-  const current = {...startQuest(quest,probe).progress, stepId:'wisp', stepIndex, objectiveProgress:[0]};
-  const kill = advanceQuest(quest,current,{type:'defeated',creatureId:'well-echo'},probe);
-  assert.equal(kill.progress.stepId,'wisp');
-  const substitute = advanceQuest(quest,kill.progress,{type:'contained',creatureId:'sim-wisp'},probe);
-  assert.equal(substitute.progress.stepId,'wisp');
-  const caught = advanceQuest(quest,substitute.progress,{type:'contained',creatureId:'well-echo'},probe);
-  assert.equal(caught.progress.stepId,'seal');
-});
-
-test('a recruit saved on a lesson that has gone moves on to the one after it', () => {
-  const tutorial = quests.get('the-thirteenth-stroke')!;
-  for (const [gone, next] of [['watch', 'descend'], ['study', 'focus']] as const) {
-    assert.equal(tutorial.steps.some(({ id }) => id === gone), false);
-    const saved = { ...startQuest(tutorial, probe).progress, stepId: gone, stepIndex: 21, objectiveProgress: [1] };
-    const resumed = realignedProgress(tutorial, saved);
-    assert.equal(resumed.stepId, next);
-    assert.equal(tutorial.steps[resumed.stepIndex]?.id, next);
-    assert.ok(resumed.objectiveProgress.every((count) => count === 0));
-  }
+test('Reception leaves people free: no story leads until Halden has been helped, and then it is the fourth toothbrush', () => {
+  const done = (...ids: string[]): QuestLog => Object.fromEntries(ids.map((questId) => [questId, { questId, status: 'completed' as const, stepIndex: 0, objectiveProgress: [] }]));
+  const reception = GAME_CONTENT.newCharacter.startingQuestId!;
+  assert.equal(storyLead(done(reception), quests, npcs), undefined);
+  assert.equal(trackedQuest(done(reception), quests, null, npcs), undefined);
+  assert.equal(storyLead(done(reception, 'the-late-mr-halden'), quests, npcs)?.quest.id, 'the-fourth-toothbrush');
 });
