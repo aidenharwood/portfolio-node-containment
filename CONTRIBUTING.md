@@ -135,7 +135,8 @@ Creatures are passive by default. Set `aggressive: true` only for creatures that
 1. Add a `CreatureDefinition` to `content/meridian/creatures.ts`: level, integrity, defence, an attack profile, aggro and leash radii, respawn ticks and a loot table.
 2. Stand it on the map with `enemy` in `scripts/meridian/`. Use `recovery` on dangerous districts so incapacitated players wake somewhere safe: the Spill and C4 recover on Exchange Square, Floodline and W1 at Block 12.
 3. Give it a look: add a `CreatureModel` id, a design in `client/models/bestiary/` and its line in `bestiary/index.ts`. `creature({ bones, height, build, act })` takes the parts for each bone and one function that poses them for idling, moving, striking, flinching and dying. Run `bestiary.test.ts` to check the result.
-4. Reference it from quests with a `defeat` objective. `findContentIssues` validates creature ids, placements and loot items.
+4. Keep every style of attack in every stretch of levels: each line of armour guards against one of them, and a line nothing attacks is worth nothing. `specialistGear.test.ts` checks it.
+5. Reference it from quests with a `defeat` objective. `findContentIssues` validates creature ids, placements and loot items.
 
 ### Add a weapon or consumable
 

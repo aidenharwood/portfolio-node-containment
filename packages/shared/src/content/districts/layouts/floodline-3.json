@@ -700,9 +700,10 @@
     { "id": "floodline-3-patch-jay-72-14", "creature": "patch-jay", "at": { "x": 72, "y": 14 } },
     { "id": "floodline-3-repo-hound-57-12", "creature": "repo-hound", "at": { "x": 57, "y": 12 } },
     { "id": "floodline-3-repo-hound-55-15", "creature": "repo-hound", "at": { "x": 55, "y": 15 } },
-    { "id": "floodline-3-repo-hound-59-15", "creature": "repo-hound", "at": { "x": 59, "y": 15 } },
+    { "id": "floodline-3-repo-handler-59-15", "creature": "repo-handler", "at": { "x": 59, "y": 15 } },
     { "id": "floodline-3-steam-wraith-86-12", "creature": "steam-wraith", "at": { "x": 86, "y": 12 } },
-    { "id": "floodline-3-steam-wraith-89-14", "creature": "steam-wraith", "at": { "x": 89, "y": 14 } },
+    { "id": "floodline-3-riveter-88-13", "creature": "riveter", "at": { "x": 88, "y": 13 } },
+    { "id": "floodline-3-riveter-89-14", "creature": "riveter", "at": { "x": 89, "y": 14 } },
     { "id": "floodline-3-steam-wraith-87-16", "creature": "steam-wraith", "at": { "x": 87, "y": 16 } },
     { "id": "floodline-3-signal-jay-83-65", "creature": "signal-jay", "at": { "x": 83, "y": 65 } }
   ],

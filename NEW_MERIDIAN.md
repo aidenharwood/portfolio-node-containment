@@ -106,8 +106,8 @@ Lived-in floors are safe, and about forty residents and shopkeepers have somethi
 | --- | --- | --- |
 | 4 to 8 | Duct Rat, Stray Hound, Final Reminder, Signal Jay | Block 12, Court 36, Bolt House, the lower relay, several roofs |
 | 10 to 17 | Cable Mite, Undelivered Parcel, Arrears Frame, Lamp Moth, Night Porter | Relay cable loft, Customs House, Toll House, east bank roofs, Pillow House, C4 archive |
-| 20 to 32 | Idle Player, Repo Hound, Steam Wraith, Rebar Brute, Thirteenth Tenant | The Bright Room, Canal Court, Pump Tower, Cold Store, Quayside |
-| 35 to 46 | Bailiff, Redacted Clerk, Breaker Frame, Carrier Wave | Slip House, the upper relay, Pump Tower |
+| 20 to 32 | Idle Player, Repo Hound, Repo Handler, Steam Wraith, Riveter, Rebar Brute, Thirteenth Tenant | The Bright Room, Canal Court, Pump Tower, Cold Store, Quayside |
+| 34 to 46 | Process Server, Bailiff, Redacted Clerk, Call Screener, Breaker Frame, Loss Adjuster, Carrier Wave | Slip House, the upper relay, Pump Tower |
 
 Two of them fight as bosses. **The Knocker** (level 18) walks the roof of Block 12. **The Landlord** (level 50) holds the top of the MCorp Relay, and calls bailiffs up the stairs.
 

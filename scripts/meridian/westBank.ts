@@ -103,19 +103,19 @@ const RELAY: BuildingPlan = {
         '#.!....#',
         '#.ssss.#',
         '#.ssss.#',
-        '#...1..#',
+        '#*..1..#',
         '#SSS..f#',
         '#SSS..~#',
         '#....LL#',
         '#....LL#',
-        '#..!...#',
+        '#..!..*#',
         '#s.ss..#',
         '#s.ss..#',
         '#s..!cd#',
         '########',
       ],
       rooms: { 1: { floor: 'carpet', theme: 'office', name: 'MCorp Relay · Records', hostile: true, light: AMBER } },
-      extras: { '!': { enemy: 'redacted-clerk' }, '~': { object: 'complaints-tray', stance: 'free', facing: 'west' } },
+      extras: { '!': { enemy: 'redacted-clerk' }, '*': { enemy: 'call-screener' }, '~': { object: 'complaints-tray', stance: 'free', facing: 'west' } },
     },
     {
       plan: [
@@ -510,7 +510,7 @@ const CANAL_COURT: BuildingPlan = {
       plan: [
         '###########',
         '#J..SSS..x#',
-        '#...SSS...#',
+        '#*..SSS...#',
         '#..!.1..!.#',
         '##D#####D##',
         '#..!J#x...#',
@@ -523,7 +523,7 @@ const CANAL_COURT: BuildingPlan = {
         2: home('flat-e', FAILING, ['camp']),
         3: home('flat-f', FAILING, ['camp']),
       },
-      extras: { '!': { enemy: 'repo-hound' } },
+      extras: { '!': { enemy: 'repo-hound' }, '*': { enemy: 'repo-handler' } },
     },
     {
       plan: [

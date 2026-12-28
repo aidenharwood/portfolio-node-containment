@@ -25,6 +25,8 @@ export type CreatureModel =
   | 'steamWraith'
   | 'rebarBrute'
   | 'bailiff'
+  | 'processServer'
+  | 'longAssessor'
   | 'liftKnocker'
   | 'landlord';
 

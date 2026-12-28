@@ -74,6 +74,16 @@ const HIGH_FLOORS: readonly CreatureDefinition[] = [
     loot: [drop('heavy-scrap', 0.4), drop('bearing-steel', 0.25), drop('servo', 0.08), scrip(13), drop('repossession-order', 0.01)],
   }),
   beast({
+    id: 'repo-handler', name: 'Repo Handler', model: 'processServer', level: 24, style: 'ranged', range: 4, projectile: 'dart', aggressive: true, wander: 1,
+    examine: 'It holds the other end of the leash. The darts are for the owner.',
+    loot: [drop('heavy-scrap', 0.35), drop('bearing-steel', 0.25), drop('servo', 0.08), scrip(13)],
+  }),
+  beast({
+    id: 'riveter', name: 'Riveter', model: 'trainingDrone', level: 27, style: 'ranged', range: 4, projectile: 'bolt', guard: 'bulwark', aggressive: true, wander: 2,
+    examine: 'It was sent up to stop the leaks. It has a very broad idea of a leak.',
+    loot: [drop('heavy-scrap', 0.4), drop('bearing-steel', 0.3), drop('hull-plate', 0.08), scrip(15)],
+  }),
+  beast({
     id: 'steam-wraith', name: 'Steam Wraith', model: 'steamWraith', designation: 'W1-025', level: 26, style: 'psionic', range: 4, projectile: 'pulse', guard: 'warden', aggressive: true, wander: 2,
     examine: 'The boiler hand who shut the valve from the inside. The gauge in its chest is still climbing.',
     loot: [drop('amber-trace', 0.35), drop('lab-culture', 0.3), drop('bearing-steel', 0.15), scrip(15), drop('wraith-shroud', 0.008), drop('time-card', 0.6)],
@@ -99,14 +109,29 @@ const HIGH_FLOORS: readonly CreatureDefinition[] = [
     loot: [drop('hull-plate', 0.4), drop('hull-rivets', 0.3), drop('gyro-stabiliser', 0.06), scrip(26, 0.5), drop('bailiffs-stamp', 0.008), drop('block-seven-lease', 0.35)],
   }),
   beast({
+    id: 'process-server', name: 'Process Server', model: 'processServer', level: 34, style: 'ranged', range: 5, projectile: 'dart', guard: 'warden', aggressive: true, wander: 1,
+    examine: 'You have been served, it says, and reloads. It counts anything above the knee.',
+    loot: [drop('hull-plate', 0.35), drop('tide-weed', 0.25), drop('hull-rivets', 0.2), scrip(23)],
+  }),
+  beast({
     id: 'redacted-clerk', name: 'Redacted Clerk', model: 'redaction', designation: 'MCP-038', level: 38, style: 'psionic', range: 4, projectile: 'pulse', guard: 'warden', aggressive: true, wander: 1,
     examine: 'A personnel file with everything struck out except the eyes. It is reading you in return.',
     loot: [drop('hull-trace', 0.4), drop('hull-rivets', 0.25), drop('red-trace', 0.08), scrip(26)],
   }),
   beast({
+    id: 'call-screener', name: 'Call Screener', model: 'needleTurret', level: 39, style: 'ranged', range: 5, projectile: 'bolt', guard: 'warden', aggressive: true, wander: 1,
+    examine: 'Your call is important to it. It has you in its sights, and in the queue.',
+    loot: [drop('hull-plate', 0.35), drop('hull-rivets', 0.3), drop('directorate-salvage', 0.1), scrip(28)],
+  }),
+  beast({
     id: 'breaker-frame', name: 'Breaker Frame', model: 'riotFrame', level: 42, guard: 'bulwark', aggressive: true, wander: 1,
     examine: 'It was built to open doors. Nobody told it that some of the doors were people.',
     loot: [drop('directorate-salvage', 0.35), drop('cell-mesh', 0.25), drop('hull-rivets', 0.3), scrip(32, 0.5), drop('door-policy', 0.008)],
+  }),
+  beast({
+    id: 'loss-adjuster', name: 'Loss Adjuster', model: 'longAssessor', level: 44, style: 'ranged', range: 5, projectile: 'tracer', guard: 'skirmisher', aggressive: true, wander: 1,
+    examine: 'It works out what something is worth by taking it away. It is adjusting you now.',
+    loot: [drop('directorate-salvage', 0.35), drop('cell-mesh', 0.25), drop('red-moss', 0.2), scrip(33)],
   }),
   beast({
     id: 'carrier-wave', name: 'Carrier Wave', model: 'staticVeil', designation: 'MCP-046', level: 46, style: 'psionic', range: 5, projectile: 'pulse', aggressive: true, wander: 2,

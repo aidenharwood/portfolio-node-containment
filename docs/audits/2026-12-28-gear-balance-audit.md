@@ -128,4 +128,26 @@ The simulation on the real numbers, as standard set / specialist set:
 | 32–38 | 80% / 79% | 72% / 70% | 100% |
 | 42–46 | 80% / 81% | 63% / 66% | 100% |
 
-The three decisions above are still open.
+## Creatures that shoot
+
+Ranged (S2) and late Psionics (S3) had one cause: from level 16 nothing made ranged attacks. Deflection stopped nothing, and nothing punished Psionics for having none. Five creatures now do:
+
+| Level | Creature | Spots | Where |
+| - | - | - | - |
+| 24 | Repo Handler | 2 | Customs House holding, Canal Court level 4 |
+| 27 | Riveter | 2 | Pump Tower steam loft |
+| 34 | Process Server | 2 | Slip House evictions |
+| 39 | Call Screener | 2 | MCorp Relay records |
+| 44 | Loss Adjuster | 3 | Pump Tower roof |
+
+One Repo Hound and one Steam Wraith made way for them, because those floors were full. Best loadout of each style afterwards:
+
+| Levels | Melee | Ranged | Psionic |
+| - | - | - | - |
+| 20–29 | 100% | 89% | 94% |
+| 32–39 | 96% | 98% | 100% |
+| 42–46 | 100% | 90% | 99% |
+
+Every style is now the best one against the creatures that attack the way it does. The hardest match is Psionics against a Loss Adjuster, won 79% of the time.
+
+Psionics between levels 10 and 17 is still 29% behind melee. That is the one decision left.

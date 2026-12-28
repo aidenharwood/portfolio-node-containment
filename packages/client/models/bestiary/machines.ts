@@ -159,6 +159,68 @@ export const needleTurret = creature({
   },
 });
 
+const PERCH: Quad = { hip: [15, 44, 15], knee: [36, 66, 32], foot: [52, 0, 48] };
+
+export const longAssessor = creature({
+  stride: 1.1,
+  height: 1.22,
+  reach: 1.1,
+  muzzle: ['gun', [0, 108, 112]],
+  accent: 0xffd53a,
+  bones: { body: [null, [0, 46, 0]], mast: ['body', [0, 58, 0]], gun: ['mast', [0, 106, 2]], ...quadBones('body', PERCH) },
+  build: (b, on) => {
+    on('body', () => {
+      loft(b, [{ at: [0, 34, 0], wide: 12, up: 12 }, { at: [0, 40, 0], wide: 21, up: 21 }, { at: [0, 50, 0], wide: 21, up: 21 }, { at: [0, 57, 0], wide: 13, up: 13 }], { sides: 6, upward: [0, 0, 1], start: METAL.blackDeep, end: METAL.blackLight, paint: (band) => crisp(band === 1 ? METAL.black : METAL.blackLight) });
+      cube(b, [0, 45, -20], [22, 14, 14], 2.4, slabLook(NAVY));
+      stencil(b, panelAt([0, 45, -27], [0, 0, -1]), '44', { cell: 1.5, lift: 0.4 }, METAL.whiteLight);
+    });
+    on('mast', () => {
+      barrel(b, [0, 56, 0], [0, 98, 0], [[0, 8, METAL.steel], [0.2, 8, METAL.black], [0.22, 5, METAL.steelLight], [0.7, 5, METAL.steelLight], [0.72, 9, METAL.black], [1, 9, METAL.black]], { sides: 7, flat: true });
+      for (const y of [72, 80]) hazard(b, panelAt([0, y, 5.2], [0, 0, 1]), [8, 4], 3);
+    });
+    on('gun', () => {
+      cube(b, [0, 107, -4], [24, 20, 46], 3.4, slabLook(WHITE));
+      cube(b, [0, 107, -34], [16, 24, 16], 2.6, slabLook(NAVY));
+      barrel(b, [0, 108, 18], [0, 108, 110], [[0, 7, METAL.black], [0.18, 7, METAL.steel], [0.2, 4.4, METAL.steel], [0.5, 4, METAL.steelLight], [0.86, 3.6, METAL.black], [0.87, 6.4, METAL.black], [1, 6.4, METAL.black]], { sides: 7, end: METAL.yellow, flat: true });
+      for (const z of [44, 60, 76]) barrel(b, [0, 108, z], [0, 108, z + 4], [[0, 6, METAL.amber], [1, 6, METAL.amber]], { sides: 7, start: METAL.amberDeep, end: METAL.amberDeep, flat: true });
+      barrel(b, [0, 126, -22], [0, 126, 24], [[0, 5.6, METAL.black], [0.2, 5.6, METAL.navy], [0.72, 5.6, METAL.black], [0.76, 8, METAL.navy], [1, 8, METAL.navyLight]], { sides: 8, start: METAL.blackDeep, end: METAL.yellow, flat: true });
+      for (const z of [-10, 10]) cube(b, [0, 119, z], [5, 7, 5], 0, slabLook(GREY));
+      patch(b, panelAt([0, 134.2, 17], [0, 1, 0], [0, 0, 1]), [0, 0], [4, 10], METAL.yellow, 0.4);
+      patch(b, panelAt([0, 117.2, -18], [0, 1, 0], [0, 0, 1]), [0, 0], [14, 5], METAL.yellow, 0.4);
+      b.mirror(() => {
+        cube(b, [15, 106, -6], [6, 13, 26], 1.6, slabLook(BLACK));
+        patch(b, panelAt([18, 107, -6], [1, 0, 0]), [0, 0], [18, 3], METAL.yellow, 0.4);
+      });
+      limb(b, [[8, 118, -34], [8, 148, -39]], [1.1, 0.8], METAL.steel, { sides: 4 });
+      gem(b, [8, 150, -39.4], [2.4, 2.4, 2.4], METAL.red, 5);
+    });
+    for (const name of FEET) {
+      const [hip, knee, foot] = [quadPoint(PERCH.hip, name), quadPoint(PERCH.knee, name), quadPoint(PERCH.foot, name)];
+      on(name, () => {
+        gem(b, hip, [5, 5, 5], crisp(METAL.steel));
+        limb(b, [hip, knee], [4.6, 3.8], crisp(METAL.white), { sides: 4, turn: Math.PI / 4 });
+      });
+      on(`${name}Shin`, () => {
+        gem(b, knee, [5.4, 5.4, 5.4], crisp(METAL.navyDeep));
+        limb(b, [knee, [foot[0], 7, foot[2]]], [3.8, 2.6], crisp(METAL.black), { sides: 5 });
+        limb(b, [[foot[0], 9, foot[2]], [foot[0], 0, foot[2]]], [3.4, 5.6], crisp(METAL.steel), { sides: 6, caps: METAL.blackDeep });
+      });
+    }
+  },
+  act: (act) => {
+    const { pace, time, travelled, strike, dying } = act;
+    const run = travelled / 1.1;
+    knock(act, 'body', { lunge: -9, recoil: 8, sink: 24, roll: 0.24, tilt: 0.3 });
+    act.shift('body', 0, pace * 2 * Math.abs(wave(run)), 0);
+    act.turn('body', 0.05 * strike, 0, pace * 0.04 * wave(run));
+    const alert = 1 - Math.min(1, Math.abs(strike) * 4);
+    const [spring, coil] = [Math.max(0, strike), Math.max(0, -strike * 4)];
+    act.turn('mast', 0.3 * ease(dying), (1 - pace) * 0.12 * Math.sin(time * 0.4) * alert);
+    act.shift('gun', 0, -5 * coil, -13 * spring - 9 * coil).turn('gun', 0.14 * coil - 0.09 * spring + 0.4 * ease(dying) + 0.03 * Math.sin(time * 1.1) * alert);
+    march(act, run, 0.8, 0.34);
+  },
+});
+
 const FRAME_BONES = {
   body: [null, [0, 88, 0]],
   chest: ['body', [0, 102, 0]],

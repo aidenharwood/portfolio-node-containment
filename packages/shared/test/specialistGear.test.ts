@@ -74,7 +74,7 @@ test('an off-hand makes a one-handed weapon worth carrying without beating the t
   }
 });
 
-const BANDS = [[10, 17], [20, 29], [32, 38], [42, 46]] as const;
+const BANDS = [[10, 17], [20, 29], [32, 39], [42, 46]] as const;
 const wearsCut = (gear: EquipmentState): boolean => items.get(gear.torso!)!.equipment!.visual.cut !== undefined;
 
 interface Showing {
@@ -141,5 +141,12 @@ test('a unique melee or ranged weapon beats a plain one of its kind for as long 
     };
     const lead = [0, 1, 2].reduce((sum, step) => sum + dealt(from + step, id) / dealt(from + step, ladderWeaponId(tier, equipment!.weapon!.kind)), 0) / 3;
     assert.ok(lead >= 1.14 && lead <= 1.5, `${id} deals ${lead.toFixed(2)} of a plain ${equipment!.weapon!.kind}`);
+  }
+});
+
+test('something attacks with every style in every band, so no line of armour is dead weight', () => {
+  for (const [from, to] of BANDS) {
+    const styles = new Set(farmable().filter(({ level }) => level >= from && level <= to).map(({ attack }) => attack.style));
+    assert.deepEqual([...styles].sort(), ['melee', 'psionic', 'ranged'], `levels ${from} to ${to}`);
   }
 });

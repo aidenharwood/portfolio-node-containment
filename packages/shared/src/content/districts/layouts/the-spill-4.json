@@ -220,6 +220,8 @@
     { "id": "the-spill-4-lamp-moth-38-27", "creature": "lamp-moth", "at": { "x": 38, "y": 27 } },
     { "id": "the-spill-4-lamp-moth-40-31", "creature": "lamp-moth", "at": { "x": 40, "y": 31 } },
     { "id": "the-spill-4-bailiff-52-28", "creature": "bailiff", "at": { "x": 52, "y": 28 } },
+    { "id": "the-spill-4-process-server-49-29", "creature": "process-server", "at": { "x": 49, "y": 29 } },
+    { "id": "the-spill-4-process-server-53-31", "creature": "process-server", "at": { "x": 53, "y": 31 } },
     { "id": "the-spill-4-bailiff-51-33", "creature": "bailiff", "at": { "x": 51, "y": 33 } }
   ],
   "lights": [

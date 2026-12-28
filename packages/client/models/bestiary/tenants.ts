@@ -42,7 +42,7 @@ interface Gait {
   readonly lift: number;
   readonly swing: number;
   readonly hunch?: number;
-  readonly smash: 'right' | 'both' | 'grasp';
+  readonly smash: 'right' | 'both' | 'grasp' | 'aim';
   readonly fall: number;
   readonly heavy?: number;
 }
@@ -55,17 +55,18 @@ function stroll(act: Act<BipedJoint>, { stride, step, lift, swing, hunch = 0, sm
   const still = 1 - pace;
   const [spring, coil] = [Math.max(0, strike), Math.max(0, -strike * 4)];
   const fallen = ease(dying * 1.2);
-  knock(act, 'hips', { lunge: 16, recoil: 9, sink: fall, pitch: -1.45, tilt: 0.6 });
+  const aims = smash === 'aim';
+  knock(act, 'hips', { lunge: aims ? -9 : 16, recoil: 9, sink: fall, pitch: -1.45, tilt: 0.6 });
   act.shift('hips', 0, -pace * 3 * heavy * Math.abs(wave(run)) - coil * 4, 0).turn('hips', 0, pace * 0.1 * wave(run), pace * 0.03 * heavy * wave(run));
-  act.turn('torso', hunch + 0.06 * pace + still * 0.018 * Math.sin(turning(time, 3)) - 0.26 * coil + 0.4 * spring, -pace * 0.16 * wave(run) + (smash === 'right' ? -0.35 * coil + 0.3 * spring : 0));
+  act.turn('torso', hunch + 0.06 * pace + still * 0.018 * Math.sin(turning(time, 3)) + (aims ? 0.06 * coil - 0.12 * spring : 0.4 * spring - 0.26 * coil), -pace * 0.16 * wave(run) + (smash === 'right' ? -0.35 * coil + 0.3 * spring : 0));
   act.turn('head', -hunch * 0.7 + 0.12 * coil - 0.18 * spring + 0.2 * act.hurt, still * 0.4 * Math.sin(turning(time, 1)) * (1 - Math.min(1, coil + spring)), still * 0.05 * Math.sin(turning(time, 2)));
   const arm = (name: 'armL' | 'armR', fore: 'foreL' | 'foreR', side: 1 | -1, strikes: boolean): void => {
     const swung = side * pace * swing * wave(run);
-    const raised = strikes ? (smash === 'grasp' ? -1.0 * coil - 1.5 * spring : -2.5 * coil - 0.95 * spring) : 0.3 * coil;
+    const raised = strikes ? (aims ? -1.42 * coil - 1.46 * spring : smash === 'grasp' ? -1.0 * coil - 1.5 * spring : -2.5 * coil - 0.95 * spring) : (aims ? -0.7 : 0.3) * coil;
     act.turn(name, swung + raised - 0.5 * fallen, 0, side * (0.018 * still * Math.sin(turning(time, 3)) + (smash === 'grasp' && strikes ? 0.5 * coil - 0.12 * spring : 0.1 * (coil + spring)) + 0.7 * fallen));
-    act.turn(fore, -0.12 - pace * 0.2 - (strikes ? 0.5 * coil + 0.1 * spring : 0.2 * coil));
+    act.turn(fore, -0.12 - pace * 0.2 - (strikes ? (aims ? 0 : 0.5 * coil + 0.1 * spring) : 0.2 * coil));
   };
-  arm('armL', 'foreL', 1, smash !== 'right');
+  arm('armL', 'foreL', 1, smash === 'both' || smash === 'grasp');
   arm('armR', 'foreR', -1, true);
   for (const [joints, lead] of LEGS) {
     const { forward, lift: raised } = strideAt(run + lead, 0.6, step, lift);
@@ -240,6 +241,88 @@ export const bailiff = creature<BipedJoint>({
     });
   },
   act: (act) => stroll(act, { stride: 1.4, step: 78, lift: 13, swing: 0.26, smash: 'right', fall: 108, heavy: 1.4 }),
+});
+
+const WRIT = {
+  shell: finishOf('#8f9aa3', '#bcc6cd', '#545d66'),
+  coat: finishOf('#2b3b5c', '#435a88', '#161f33'),
+  joint: finishOf('#2a2f38', '#454c58', '#14171c'),
+  sash: tint('#d9a01e'),
+  paper: tint('#f1ecdf'),
+  print: tint('#2a2f38'),
+  seal: tint('#c22334'),
+  brass: tint('#c9a24a'),
+  eye: shine('#ffb52e'),
+  ready: shine('#ff5a1f'),
+};
+
+const SERVER: Frame = { hip: [12, 118, 0], knee: [13, 64, 3], ankle: [13, 12, -2], waist: 126, neck: [0, 206, 3], shoulder: [33, 194, 0], elbow: [39, 148, 0] };
+
+export const processServer = creature<BipedJoint>({
+  stride: 1.25,
+  height: 1.96,
+  reach: 1,
+  accent: 0xffb52e,
+  muzzle: ['foreR', [-39, 74, 9]],
+  bones: bipedBones(SERVER),
+  build: (b, on) => {
+    on('hips', () => {
+      cube(b, [0, 120, 0], [32, 18, 24], 3, slabLook(WRIT.joint));
+      for (const [x, wide] of [[-13, 12], [13, 12]] as const) plate(b, { outline: [[x - wide / 2, 118, 12], [x + wide / 2, 118, 12], [x + wide / 2 + 3, 70, 17], [x - wide / 2 - 3, 70, 17]], lift: [0, 0.6, 3], bevel: 1 }, plated(WRIT.coat));
+      plate(b, { outline: [[-18, 118, -12], [18, 118, -12], [22, 62, -20], [-22, 62, -20]], lift: [0, 0.6, -3], bevel: 1 }, plated(WRIT.coat));
+    });
+    on('torso', () => {
+      loft(b, [upright(126, 17, 12, 13), upright(154, 24, 15, 16), upright(186, 31, 17, 18), upright(202, 18, 12, 13)], { sides: 8, turn: 0.5, upward: FORWARD, start: WRIT.coat.under, end: WRIT.coat.top, paint: (band, sector) => crisp(band === 2 ? WRIT.coat.top : sector < 2 ? WRIT.coat.face : WRIT.coat.under) });
+      const chest = panelAt([0, 170, 17], [0, 0.06, 1]);
+      decal(b, chest, [[-22, 16], [-14, 20], [20, -22], [12, -26]], WRIT.sash, 0.8);
+      stencil(b, { ...chest, centre: [13, 184, 17.4] }, 'R', { cell: 1.3, lift: 0.8 }, WRIT.paper);
+      cube(b, [0, 168, -24], [34, 40, 14], 3, slabLook(WRIT.shell));
+      for (const y of [156, 166, 176]) patch(b, panelAt([0, y, -31], [0, 0, -1]), [0, 0], [24, 4], WRIT.paper, 0.6);
+      b.mirror(() => cube(b, [33, 197, 0], [22, 12, 26], 3.4, slabLook(WRIT.shell)));
+      patch(b, panelAt([-33, 203, 0], [0, 1, 0], [0, 0, 1]), [0, 0], [12, 4], WRIT.ready, 0.4);
+    });
+    on('head', () => {
+      cube(b, [0, 209, 2], [12, 9, 12], 1.6, slabLook(WRIT.joint));
+      cube(b, [0, 225, 3], [36, 24, 26], 4, slabLook(WRIT.shell));
+      const face = panelAt([0, 225, 16], [0, 0, 1]);
+      patch(b, face, [0, 5], [26, 6], WRIT.print, 0.6);
+      for (const x of [-7, 7]) patch(b, face, [x, 5], [7, 3], over(WRIT.eye, 1), 1);
+      patch(b, face, [0, -5], [22, 3], WRIT.print, 0.6);
+      plate(b, { outline: [[-9, 219, 17], [9, 219, 17], [9, 198, 25], [-9, 198, 25]], lift: [0, 0.2, 1.4], bevel: 0 }, { face: WRIT.paper, side: WRIT.paper, back: WRIT.paper });
+      for (const [y, wide] of [[213, 12], [209, 8]] as const) patch(b, panelAt([0, y, 21.4 + (213 - y) * 0.38], [0, 0.36, 1]), [0, 0], [wide, 1.6], WRIT.print, 1);
+      barrel(b, [0, 236, 3], [0, 246, 3], [[0, 8, WRIT.joint.face], [0.3, 6, WRIT.eye], [1, 4.4, WRIT.eye]], { sides: 7, end: WRIT.eye, flat: true });
+    });
+    b.mirror((side) => {
+      const [arm, fore, thigh, shin, foot] = side === 1 ? (['armL', 'foreL', 'thighL', 'shinL', 'footL'] as const) : (['armR', 'foreR', 'thighR', 'shinR', 'footR'] as const);
+      on(arm, () => {
+        limb(b, [[33, 194, 0], [39, 148, 0]], [6.4, 5.4], crisp(WRIT.joint.face), { sides: 6 });
+        cube(b, [36, 172, 0], [14, 24, 16], 2.4, slabLook(WRIT.coat));
+      });
+      on(fore, () => {
+        gem(b, [39, 148, 0], [7, 7, 7], crisp(WRIT.joint.top));
+        if (side === -1) {
+          cube(b, [39, 130, 3], [16, 30, 18], 3, slabLook(WRIT.shell));
+          barrel(b, [30, 128, 14], [48, 128, 14], [[0, 9, WRIT.joint.top], [0.2, 10, WRIT.brass], [0.8, 10, WRIT.brass], [1, 9, WRIT.joint.top]], { sides: 8, start: WRIT.joint.face, end: WRIT.joint.face, flat: true });
+          barrel(b, [39, 118, 6], [39, 76, 9], [[0, 6, WRIT.joint.face], [0.4, 6, WRIT.joint.top], [0.42, 4, WRIT.joint.face], [0.84, 4, WRIT.joint.face], [0.86, 5.6, WRIT.sash], [1, 5.6, WRIT.sash]], { sides: 6, end: WRIT.ready, flat: true });
+        } else {
+          limb(b, [[39, 146, 0], [40, 112, 7]], [5.4, 4.6], crisp(WRIT.joint.top), { sides: 6 });
+          cube(b, [40, 106, 9], [12, 12, 12], 2, slabLook(WRIT.shell));
+          for (const [lift, tilt] of [[0, 0], [2, 2.4]] as const) plate(b, { outline: [[28 + tilt, 92 + lift, 16 + lift], [52 + tilt, 92 + lift, 16 + lift], [52 + tilt, 124 + lift, 18 + lift], [28 + tilt, 124 + lift, 18 + lift]], lift: [0, 0, 1.4], bevel: 0 }, { face: WRIT.paper, side: WRIT.paper, back: WRIT.paper });
+          const sheet = panelAt([42.4, 110, 20.6], [0, -0.06, 1]);
+          for (let line = 0; line < 4; line++) patch(b, sheet, [-1.6, 9 - line * 4.6], [line % 2 ? 11 : 16, 1.4], WRIT.print, 0.6);
+          disc(b, { ...sheet, centre: [48, 100, 19.6] }, 3.4, 8, WRIT.seal, 1);
+        }
+      });
+      on(thigh, () => limb(b, [[12, 118, 0], [13, 64, 3]], [8, 6.4], crisp(WRIT.joint.face), { sides: 6 }));
+      on(shin, () => {
+        gem(b, [13, 64, 4], [7.4, 7.4, 7.4], crisp(WRIT.shell.face));
+        limb(b, [[13, 62, 3], [13, 12, -2]], [5.4, 4.6], crisp(WRIT.joint.top), { sides: 6 });
+        cube(b, [13, 36, 4], [13, 30, 10], 2.4, slabLook(WRIT.shell));
+      });
+      on(foot, () => cube(b, [13, 6, 5], [17, 12, 32], 2.6, slabLook(WRIT.joint)));
+    });
+  },
+  act: (act) => stroll(act, { stride: 1.25, step: 70, lift: 11, swing: 0.24, smash: 'aim', fall: 98 }),
 });
 
 const SLAB = {

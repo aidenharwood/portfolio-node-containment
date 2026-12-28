@@ -459,6 +459,7 @@
     { "id": "floodline-4-patch-jay-8-15", "creature": "patch-jay", "at": { "x": 8, "y": 15 } },
     { "id": "floodline-4-signal-jay-6-52", "creature": "signal-jay", "at": { "x": 6, "y": 52 } },
     { "id": "floodline-4-signal-jay-7-53", "creature": "signal-jay", "at": { "x": 7, "y": 53 } },
+    { "id": "floodline-4-repo-handler-36-49", "creature": "repo-handler", "at": { "x": 36, "y": 49 } },
     { "id": "floodline-4-repo-hound-38-50", "creature": "repo-hound", "at": { "x": 38, "y": 50 } },
     { "id": "floodline-4-repo-hound-43-50", "creature": "repo-hound", "at": { "x": 43, "y": 50 } },
     { "id": "floodline-4-repo-hound-38-52", "creature": "repo-hound", "at": { "x": 38, "y": 52 } },
