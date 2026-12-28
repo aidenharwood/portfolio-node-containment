@@ -272,7 +272,8 @@ export class GuidanceRoute {
     ];
     const known = new Set(self.discoveredStations);
     const passages = new Set(self.openPassages);
-    const hops = transitHops(this.content, { knowsStation: (stationId) => known.has(stationId), canUsePassage: (objectId) => passages.has(objectId) });
+    const closed = new Set(self.closedPlaces);
+    const hops = transitHops(this.content, { knowsStation: (stationId) => known.has(stationId), canUsePassage: (objectId) => passages.has(objectId), isClosed: (lockId) => closed.has(lockId) });
     const transit = planTransit({ levelId, position: origin }, targets, hops, (id) => this.regionsOf(id));
     const first = transit?.hops[0];
     if (!transit || !first) {

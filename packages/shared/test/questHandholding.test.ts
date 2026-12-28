@@ -11,6 +11,8 @@ import {
   usedObjectsOf,
   objectiveCreatureIds,
   areaGoal,
+  CARDINAL_OFFSETS,
+  walkGridOf,
   GAME_CONTENT,
   type ActiveQuest,
   type QuestLog,
@@ -89,7 +91,7 @@ describe('quest handholding', () => {
     const flags = [objectUseFlag('fx-field', 'survey-a', 0), objectUseFlag('fx-field', 'survey-c', 0), 'visited:fx-floor'];
     assert.deepEqual(usedObjectsOf(flags), ['survey-a', 'survey-c']);
     const goals = routeGoals(tracked, { ...sceneOf('fx-floor'), depletedInstances: new Set(usedObjectsOf(flags)) }, FIXTURE_CONTENT);
-    const routed = (instanceId: string) => goals.some((goal) => goal.point === marker(instanceId));
+    const routed = (instanceId: string) => goals.some(({ point }) => point.x === marker(instanceId)?.x && point.y === marker(instanceId)?.y);
     assert.ok(routed('survey-b'));
     assert.ok(!routed('survey-a') && !routed('survey-c'));
   });
@@ -120,7 +122,7 @@ describe('quest handholding', () => {
   });
 
   test('an area step routes to a walkable tile of the area its district owns, in every shipped area', () => {
-    const quest = GAME_CONTENT.quests.get('the-last-passenger');
+    const quest = GAME_CONTENT.quests.get('one-place-extra');
     assert.ok(quest?.steps[0]);
     for (const shipped of GAME_CONTENT.levels.values()) {
       const scene: RouteScene = { level: shipped, npcPositions: new Map(), creatures: [], depletedInstances: new Set() };
@@ -135,12 +137,32 @@ describe('quest handholding', () => {
 
   test('contain, craft, use and equip steps light up districts on the world map', () => {
     const open = (objective: ActiveQuest['objectives'][number]['objective']) => [{ objective, progress: 0, goal: 1, done: false }];
-    assert.ok(objectiveDistricts(open({ type: 'contain', creatureId: 'well-echo', count: 1, label: 'Contain a mimic' }), GAME_CONTENT).has('stillwater'));
+    assert.ok(objectiveDistricts(open({ type: 'contain', creatureId: 'well-echo', count: 1, label: 'Contain a mimic' }), GAME_CONTENT).has('reception'));
     const recipe = [...GAME_CONTENT.recipes.values()][0];
     assert.ok(recipe);
     assert.ok(objectiveDistricts(open({ type: 'craft', itemId: recipe.output.itemId, count: 1, label: 'Make one' }), GAME_CONTENT).size > 0);
     assert.ok(objectiveDistricts(open({ type: 'equipItem', itemId: 'scrap-shock-baton', label: 'Equip a baton' }), GAME_CONTENT).size > 0);
     assert.ok(objectiveDistricts(open({ type: 'useItem', itemId: 'greens-poultice', label: 'Use a poultice' }), GAME_CONTENT).size > 0);
+  });
+
+  test('every objective of every shipped quest leads the trail to somewhere people can stand', () => {
+    const lost: string[] = [];
+    const grids = new Map([...GAME_CONTENT.levels.values()].map((shipped) => [shipped.id, walkGridOf(GAME_CONTENT, shipped)]));
+    for (const quest of GAME_CONTENT.quests.values()) {
+      for (const step of quest.steps) {
+        for (const objective of step.objectives) {
+          if (objective.type === 'equipItem' || objective.type === 'useItem') continue;
+          const tracked: ActiveQuest = { quest, step, objectives: [{ objective, progress: 0, goal: 1, done: false }] };
+          const reachable = [...GAME_CONTENT.levels.values()].some((shipped) => {
+            const grid = grids.get(shipped.id)!;
+            return routeGoals(tracked, { level: shipped, npcPositions: new Map(), creatures: [], depletedInstances: new Set() }, GAME_CONTENT)
+              .some(({ point, arriveAdjacent }) => (arriveAdjacent ? CARDINAL_OFFSETS.some(({ x, y }) => grid.isWalkable({ x: point.x + x, y: point.y + y })) : grid.isWalkable(point)));
+          });
+          if (!reachable) lost.push(`${quest.id}/${step.id} ${objective.label}`);
+        }
+      }
+    }
+    assert.deepEqual(lost, []);
   });
 
   test('every open objective of every shipped quest points the world map somewhere', () => {

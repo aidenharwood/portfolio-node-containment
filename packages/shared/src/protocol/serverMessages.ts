@@ -21,6 +21,7 @@ import type { ChunkKey } from '../world/chunks.ts';
 import type { QuestLog } from '../quests/questProgress.ts';
 import type { SandboxSpawn } from '../sandbox/sandbox.ts';
 import type { Heading, TilePoint } from '../world/geometry.ts';
+import type { PlaceLockId } from '../world/placeLocks.ts';
 import type { NpcActivity } from '../world/routine.ts';
 
 export interface EntityVitals {
@@ -89,6 +90,7 @@ export interface SelfState {
   readonly discoveredStations: readonly TramStationId[];
   readonly openDoors: readonly WorldObjectId[];
   readonly openPassages: readonly WorldObjectId[];
+  readonly closedPlaces: readonly PlaceLockId[];
   readonly usedObjects: readonly string[];
 }
 

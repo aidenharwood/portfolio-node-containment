@@ -30,21 +30,24 @@ test('every way down from the street leads to a site below it, and that site lea
 });
 
 test('every level belongs to New Meridian', () => {
-  assert.deepEqual([...GAME_CONTENT.levels.values()].filter(({ definition }) => !definition.storey).map(({ id }) => id).sort(), ['c4-sleep', 'floodline', 'stillwater']);
+  assert.deepEqual([...GAME_CONTENT.levels.values()].filter(({ definition }) => !definition.storey).map(({ id }) => id).sort(), ['c4-sleep', 'floodline', 'reception', 'stillwater']);
 });
 
-test('the opening quest can be finished in Floodline, Meridian Central and Stillwater Works', () => {
+test('the opening quest never leaves Reception, and nothing outside Reception leads into it', () => {
   const opening = GAME_CONTENT.quests.get(GAME_CONTENT.newCharacter.startingQuestId ?? '');
   assert.ok(opening, 'new characters start on a quest');
-  const home = ['floodline', 'meridian-central', 'stillwater'].map((id) => GAME_CONTENT.districts.get(id));
-  const placed = new Set(home.flatMap((district) => (district?.creatures ?? []).map((creature) => creature.creatureId)));
-  const people = new Set(home.flatMap((district) => (district?.npcs ?? []).map((npc) => npc.npcId)));
-  for (const step of opening.steps) {
-    for (const objective of step.objectives) {
-      if (objective.type === 'defeat' || objective.type === 'contain') assert.ok(placed.has(objective.creatureId), `${objective.creatureId} lives in the first region`);
-      if (objective.type === 'talkTo') assert.ok(people.has(objective.npcId), `${objective.npcId} stands in the first region`);
+  const reception = GAME_CONTENT.districts.get('reception')!;
+  const creatures = new Set((reception.creatures ?? []).map(({ creatureId }) => creatureId));
+  const people = new Set(reception.npcs.map(({ npcId }) => npcId));
+  const objects = new Set(reception.objects.map(({ objectId }) => objectId));
+  for (const { objectives } of opening.steps) {
+    for (const objective of objectives) {
+      if (objective.type === 'defeat' || objective.type === 'contain') assert.ok(creatures.has(objective.creatureId), objective.creatureId);
+      if (objective.type === 'talkTo') assert.ok(people.has(objective.npcId), objective.npcId);
+      if (objective.type === 'interactWith') assert.ok(objects.has(objective.objectId), objective.objectId);
     }
   }
+  for (const [id, district] of GAME_CONTENT.districts) if (id !== 'reception') assert.ok(!district.npcs.some(({ npcId }) => people.has(npcId)), id);
 });
 
 test('every material in the ladder has a full set of weapons and armour', () => {

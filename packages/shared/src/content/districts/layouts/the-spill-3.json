@@ -249,7 +249,7 @@
     { "id": "the-spill-3-arcade-cabinet-38-26", "object": "arcade-cabinet", "at": { "x": 38, "y": 26 }, "facing": "south" },
     { "id": "the-spill-3-arcade-cabinet-39-26", "object": "arcade-cabinet", "at": { "x": 39, "y": 26 }, "facing": "south" },
     { "id": "the-spill-3-arcade-cabinet-41-26", "object": "arcade-cabinet", "at": { "x": 41, "y": 26 }, "facing": "south" },
-    { "id": "the-spill-3-arcade-cabinet-42-26", "object": "arcade-cabinet", "at": { "x": 42, "y": 26 }, "facing": "south" },
+    { "id": "the-spill-3-machine-nine-42-26", "object": "machine-nine", "at": { "x": 42, "y": 26 }, "facing": "south" },
     { "id": "the-spill-3-arcade-cabinet-35-29", "object": "arcade-cabinet", "at": { "x": 35, "y": 29 }, "facing": "north" },
     { "id": "the-spill-3-arcade-cabinet-36-29", "object": "arcade-cabinet", "at": { "x": 36, "y": 29 }, "facing": "north" },
     { "id": "the-spill-3-arcade-cabinet-38-29", "object": "arcade-cabinet", "at": { "x": 38, "y": 29 }, "facing": "north" },

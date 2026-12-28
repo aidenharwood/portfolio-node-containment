@@ -39,16 +39,17 @@ test('the retired city areas are gone from the world', () => {
   for (const id of ['alderwick', 'site-09', 'calder', 'vault-16', 'ward-07', 'kiln-42']) assert.ok(!GAME_CONTENT.levels.has(id), id);
 });
 
-test('both saved position formats in retired areas resume in Floodline', () => {
+test('both saved position formats in retired areas wake at arrival', () => {
   const position = { x: 41, y: 51 };
   for (const id of ['alderwick','site-09','ember-shoal','calder','glass-mile','kiln-belt','low-rows','calder-central','ward-07','kiln-42','vault-16']) {
     for (const saved of [{ districtId:id, position }, { levelId:id, position }]) {
       assert.deepEqual(restoreLocation(saved, GAME_CONTENT), GAME_CONTENT.newCharacter.startingLocation);
+      assert.deepEqual(restoreLocation(saved, GAME_CONTENT, GAME_CONTENT.newCharacter.releaseLocation), GAME_CONTENT.newCharacter.releaseLocation);
     }
   }
 });
 
-test('a returning operative keeps gear and finished quests, starts W1 once and can reconnect below', () => {
+test('a returning operative keeps gear, money and finished quests, and can log out underground', () => {
   const db = openDatabase(':memory:');
   try {
     db.exec("INSERT INTO accounts VALUES ('old','returning','x',0)");
@@ -59,29 +60,15 @@ test('a returning operative keeps gear and finished quests, starts W1 once and c
       equipment:{primary:'scrap-shock-baton'}, storage:[{itemId:'meridian-scrip',quantity:150}],
       quests:{'report-for-intake':progress('report-for-intake'),'commons-rounds':progress('commons-rounds'),'s09-dead-air':progress('s09-dead-air')}});
     const saved = roster.findOwned('old','bell')!;
-    assert.deepEqual(saved.location,GAME_CONTENT.newCharacter.startingLocation);
+    assert.deepEqual(saved.location,GAME_CONTENT.newCharacter.releaseLocation);
     assert.equal(saved.equipment.primary,'scrap-shock-baton');
     assert.equal(saved.storage[0]?.quantity,150);
     assert.equal(saved.quests['commons-rounds']?.status,'completed');
     assert.equal(saved.quests['s09-dead-air']?.status,'completed');
-    const id = GAME_CONTENT.newCharacter.startingQuestId!;
-    assert.equal(saved.quests[id]?.stepId,'wake');
+    assert.equal(saved.quests[GAME_CONTENT.newCharacter.startingQuestId!]?.status,'completed');
     const location = {levelId:'stillwater',position:GAME_CONTENT.levels.get('stillwater')!.spawn};
-    const steps = GAME_CONTENT.quests.get(id)!.steps;
-    const partway = {...saved.quests[id]!, stepId:'isolate',stepIndex:steps.findIndex(step=>step.id==='isolate'),objectiveProgress:[1,0]};
-    roster.save({...saved, location, quests:{...saved.quests,[id]:partway}});
-    const next = roster.findOwned('old','bell')!;
-    assert.deepEqual(next.quests[id],partway);
-    assert.deepEqual(next.location,location);
-
-    const originalId = 'the-thirteenth-stroke';
-    const returning = {...partway, questId:originalId, stepId:'return', stepIndex:steps.findIndex(step=>step.id==='return'), objectiveProgress:[0]};
-    roster.save({...saved, location:{levelId:'alderwick',position:{x:29,y:42}},
-      quests:{...saved.quests,[originalId]:returning}});
-    const migrated = roster.findOwned('old','bell')!;
-    assert.deepEqual(migrated.location,GAME_CONTENT.newCharacter.startingLocation);
-    assert.deepEqual(migrated.quests[id],returning);
-    assert.equal(migrated.equipment.primary,'scrap-shock-baton');
+    roster.save({...saved, location});
+    assert.deepEqual(roster.findOwned('old','bell')!.location,location);
   } finally {
     db.close();
   }

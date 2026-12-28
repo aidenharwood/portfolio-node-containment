@@ -1,32 +1,55 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createDefaultDraft, GAME_CONTENT as content, type CharacterRecord } from '@containment/shared';
+import { countItem, createDefaultDraft, GAME_CONTENT as content, innermostArea, RECEPTION, type CharacterRecord, type QuestLog } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
-import { createHarness } from './support/testHarness.ts';
+import { CharacterRepository } from '../src/characters/characterRepository.ts';
+import { openDatabase } from '../src/persistence/database.ts';
 
 const tutorial = content.quests.get(content.newCharacter.startingQuestId!)!;
+const FORMER_OPENING = 'the-thirteenth-stroke';
+const CITY = { levelId: 'floodline', position: { x: 160, y: 52 } };
 
-const FORMER_STEPS = [
-  'wake', 'coat', 'square', 'count', 'bearings', 'landing', 'vale', 'kit', 'equip', 'gather', 'refine', 'fabricate', 'synthesise', 'provisions',
-  'cook', 'supper', 'watch', 'descend', 'drone', 'brandt', 'pistol', 'study', 'focus', 'isolate', 'wisp', 'seal', 'return', 'debrief',
-];
-
-function stepAfterLogin(stepId: string, objectiveProgress: readonly number[]): string | undefined {
-  const { player } = createHarness({
-    content,
-    prepare: (): CharacterRecord => ({
-      ...createCharacterRecord({ ...createDefaultDraft(), name: 'Late Return' }, { id: 'late', accountId: 'keeper' }, content),
-      quests: { [tutorial.id]: { questId: tutorial.id, status: 'active', stepId, stepIndex: FORMER_STEPS.indexOf(stepId), objectiveProgress } },
-    }),
-  });
-  return player.record.quests[tutorial.id]?.stepId;
+function saveAndLoad(change: (record: CharacterRecord) => CharacterRecord): CharacterRecord {
+  const db = openDatabase(':memory:');
+  try {
+    db.exec("INSERT INTO accounts VALUES ('keeper','keeper','x',0)");
+    const roster = new CharacterRepository(db, content);
+    roster.insert(change(createCharacterRecord({ ...createDefaultDraft(), name: 'Late Return' }, { id: 'late', accountId: 'keeper' }, content)));
+    return roster.findOwned('keeper', 'late')!;
+  } finally {
+    db.close();
+  }
 }
 
-test('logging back in keeps the step a recruit was on, though steps before it were taken out', () => {
-  for (const stepId of FORMER_STEPS) assert.equal(stepAfterLogin(stepId, [0, 0]), tutorial.retiredSteps?.[stepId] ?? stepId);
+const former = (questId: string, status: 'active' | 'completed', stepId = 'landing'): QuestLog => ({ [questId]: { questId, status, stepIndex: 5, stepId, objectiveProgress: status === 'active' ? [0] : [] } });
+
+test('somebody who finished the old opening stays where they were, and is not sent to Reception or paid for it', () => {
+  const saved = saveAndLoad((record) => ({ ...record, location: CITY, quests: former(FORMER_OPENING, 'completed') }));
+  assert.deepEqual(saved.location, CITY);
+  assert.equal(saved.quests[tutorial.id]?.status, 'completed');
+  assert.equal(saved.quests[FORMER_OPENING]?.status, 'completed');
+  assert.equal(countItem(saved.inventory, 'meridian-scrip'), 0);
 });
 
-test('a recruit who had opened a locker but not seen the exchange moves on, and one who had only seen the exchange still needs a locker', () => {
-  assert.equal(stepAfterLogin('bearings', [1, 0]), 'landing');
-  assert.equal(stepAfterLogin('bearings', [0, 1]), 'bearings');
+test('somebody who never finished anything starts again in Reception and keeps what they had', () => {
+  const saved = saveAndLoad((record) => ({ ...record, location: CITY, quests: former(FORMER_OPENING, 'active'), equipment: { primary: 'scrap-shock-baton' } }));
+  assert.deepEqual(saved.location, content.newCharacter.startingLocation);
+  assert.equal(saved.quests[tutorial.id]?.stepId, tutorial.steps[0]!.id);
+  assert.equal(saved.equipment.primary, 'scrap-shock-baton');
+});
+
+test('a veteran saved somewhere that is gone comes ashore at Riverside, not in a room with a locked door', () => {
+  const saved = saveAndLoad((record) => ({ ...record, location: { levelId: 'alderwick', position: { x: 4, y: 4 } }, quests: former('commons-rounds', 'completed') }));
+  assert.deepEqual(saved.location, content.newCharacter.releaseLocation);
+  assert.equal(innermostArea(content.levels.get('floodline')!.areas, saved.location.position)?.id, 'riverside');
+});
+
+test('a recruit who logs out half way round Reception comes back to the same room and the same step', () => {
+  const stepIndex = tutorial.steps.findIndex(({ id }) => id === 'refine');
+  const workshop = content.levels.get(RECEPTION)!.npcs.find(({ npcId }) => npcId === 'reception-bex')!.position;
+  const location = { levelId: RECEPTION, position: { x: workshop.x, y: workshop.y + 1 } };
+  const progress = { questId: tutorial.id, status: 'active' as const, stepId: 'refine', stepIndex, objectiveProgress: [1] };
+  const saved = saveAndLoad((record) => ({ ...record, location, quests: { [tutorial.id]: progress } }));
+  assert.deepEqual(saved.location, location);
+  assert.deepEqual(saved.quests[tutorial.id], progress);
 });

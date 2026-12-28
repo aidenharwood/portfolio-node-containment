@@ -425,7 +425,7 @@
     { "id": "floodline-4-pigeon-loft-64-32", "object": "pigeon-loft", "at": { "x": 64, "y": 32 } },
     { "id": "floodline-4-pigeon-loft-66-33", "object": "pigeon-loft", "at": { "x": 66, "y": 33 } },
     { "id": "floodline-4-overgrown-planter-63-35", "object": "overgrown-planter", "at": { "x": 63, "y": 35 } },
-    { "id": "floodline-4-utility-pole-67-35", "object": "utility-pole", "at": { "x": 67, "y": 35 } },
+    { "id": "floodline-4-sluice-bell-67-35", "object": "sluice-bell", "at": { "x": 67, "y": 35 } },
     { "id": "floodline-4-stairs-75-30", "object": "stairs", "at": { "x": 75, "y": 30 }, "facing": "east" },
     { "id": "floodline-4-lift-4-of-4-82-30", "object": "lift-4-of-4", "at": { "x": 82, "y": 30 }, "facing": "west" },
     { "id": "floodline-4-crate-stack-75-26", "object": "crate-stack", "at": { "x": 75, "y": 26 } },

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CURRENCY_ITEM_ID, GAME_CONTENT, npcIdsForObjective, offeredListings, purchase, type InventoryState } from '../src/index.ts';
-import { LAST_PASSENGER } from '../src/content/meridian/places.ts';
+import { ONE_PLACE_EXTRA } from '../src/content/meridian/places.ts';
 
 const cup = GAME_CONTENT.shops.get('night-cup')!;
 const wallet: InventoryState = [{ itemId: CURRENCY_ITEM_ID, quantity: 500 }, ...Array.from({ length: 27 }, () => null)];
-const settled = { [LAST_PASSENGER]: { questId: LAST_PASSENGER, status: 'completed' as const, stepIndex: 0, objectiveProgress: [] } };
-const HOTPOT = cup.listings.find(({ afterQuest }) => afterQuest === LAST_PASSENGER)!.itemId;
+const settled = { [ONE_PLACE_EXTRA]: { questId: ONE_PLACE_EXTRA, status: 'completed' as const, stepIndex: 0, objectiveProgress: [] } };
+const HOTPOT = cup.listings.find(({ afterQuest }) => afterQuest === ONE_PLACE_EXTRA)!.itemId;
 
 test('the Night Cup only serves its hotpot once the last passenger is home', () => {
   assert.equal(offeredListings(cup, {}).some((listing) => listing.itemId === HOTPOT), false);

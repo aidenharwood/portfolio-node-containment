@@ -3,7 +3,9 @@ import type { RecipeDefinition } from '../crafting/recipes.ts';
 import type { DialogueDefinition } from '../dialogue/dialogue.ts';
 import type { ShopDefinition } from '../economy/shop.ts';
 import type { DialogueId, NpcId, WorldObjectId } from '../ids.ts';
+import type { ObjectPlacement } from '../world/district.ts';
 import type { NpcDefinition, WorldObjectDefinition } from '../world/entities.ts';
+import { objectFootprintTiles } from '../world/footprint.ts';
 import { areaGoal } from '../world/districtFootprint.ts';
 import type { TilePoint } from '../world/geometry.ts';
 import type { ResolvedLevel } from '../world/levelLayout.ts';
@@ -55,10 +57,12 @@ function creatureGoals(creatureId: CreatureId, scene: RouteScene): RouteGoal[] {
 
 const placementsOf = (ids: ReadonlySet<WorldObjectId>, scene: RouteScene) => scene.level.objects.filter((placement) => ids.has(placement.objectId));
 
+const sidesOf = (placement: ObjectPlacement, content: RouteContent): RouteGoal[] => objectFootprintTiles(content.worldObjects.get(placement.objectId), placement).map(adjacentTo);
+
 function objectGoals(objective: QuestObjective, scene: RouteScene, content: RouteContent): RouteGoal[] {
   return placementsOf(objectIdsForObjective(objective, content.worldObjects, content.recipes), scene)
     .filter((placement) => !scene.depletedInstances.has(placement.instanceId))
-    .map((placement) => adjacentTo(placement.position));
+    .flatMap((placement) => sidesOf(placement, content));
 }
 
 export interface ResourceGoals {

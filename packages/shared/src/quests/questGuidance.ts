@@ -111,7 +111,7 @@ export function npcQuestMarker(
 
 export function creatureIdsForObjective(objective: QuestObjective): CreatureId[] {
   if (objective.type === 'defeat' || objective.type === 'contain') return [objective.creatureId];
-  if (objective.type === 'obtainItem') return [...(objective.from ?? [])];
+  if (objective.type === 'obtainItem') return [...(objective.from ?? []), ...(objective.carriedBy ?? [])];
   if (objective.type !== 'reach' || !objective.toward) return [];
   return [...(objective.toward.creatures ?? [])];
 }
@@ -135,6 +135,12 @@ export function objectiveAreas(log: QuestLog, quests: ReadonlyMap<QuestId, Quest
   );
 }
 
+function benchesFor(itemId: ItemId, objects: ReadonlyMap<WorldObjectId, WorldObjectDefinition>, recipes: ReadonlyMap<string, RecipeDefinition>): Set<WorldObjectId> {
+  const station = [...recipes.values()].find((recipe) => recipe.output.itemId === itemId)?.station;
+  if (!station) return new Set();
+  return new Set([...objects.values()].filter((object) => object.interactions.some(({ effects }) => effects.some((effect) => effect.type === 'openCrafting' && effect.station === station))).map((object) => object.id));
+}
+
 export function objectIdsForObjective(
   objective: QuestObjective,
   objects: ReadonlyMap<WorldObjectId, WorldObjectDefinition>,
@@ -148,24 +154,13 @@ export function objectIdsForObjective(
   if (objective.type === 'obtainItem') {
     if (objective.from) return new Set();
     const itemId = objective.itemId;
-    return new Set(
-      [...objects.values()]
-        .filter((object) => object.interactions.some((interaction) => interaction.gather?.itemId === itemId || givesItem(interaction.effects, itemId)))
-        .map((object) => object.id),
-    );
+    const givers = [...objects.values()].filter((object) => object.interactions.some((interaction) => interaction.gather?.itemId === itemId || givesItem(interaction.effects, itemId)));
+    if (givers.length > 0) return new Set(givers.map((object) => object.id));
+    return benchesFor(itemId, objects, recipes);
   }
   if (objective.type !== 'gather' && objective.type !== 'craft') return new Set();
-  const station = [...recipes.values()].find((recipe) => recipe.output.itemId === objective.itemId)?.station;
-  const ids = new Set<WorldObjectId>();
-  for (const object of objects.values()) {
-    const matches = object.interactions.some((interaction) =>
-      objective.type === 'gather'
-        ? interaction.gather?.itemId === objective.itemId
-        : interaction.effects.some((effect) => effect.type === 'openCrafting' && effect.station === station),
-    );
-    if (matches) ids.add(object.id);
-  }
-  return ids;
+  if (objective.type === 'craft') return benchesFor(objective.itemId, objects, recipes);
+  return new Set([...objects.values()].filter((object) => object.interactions.some((interaction) => interaction.gather?.itemId === objective.itemId)).map((object) => object.id));
 }
 
 const givesItem = (effects: readonly GameEffect[] | undefined, itemId: ItemId): boolean =>

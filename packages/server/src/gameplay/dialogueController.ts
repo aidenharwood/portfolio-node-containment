@@ -5,6 +5,7 @@ import {
   fillDialogueTemplate,
   forgetDestroyed,
   questItemsIssuedBy,
+  questSpokenOf,
   selectEntryNode,
   storedCount,
   type DialogueDefinition,
@@ -48,7 +49,7 @@ export class DialogueController {
     this.world.heed(npc, player);
     player.dialogue = { dialogueId: dialogue.id, nodeId: entryNode, npcInstanceId: npc.placement.instanceId };
     this.enterNode(player, dialogue, entryNode);
-    this.host.raiseQuestEvent(player, { type: 'talkedTo', npcId: npc.definition.id });
+    if (!questSpokenOf(dialogue, entryNode)) this.host.raiseQuestEvent(player, { type: 'talkedTo', npcId: npc.definition.id });
   }
 
   continue(player: Player): void {
@@ -122,6 +123,8 @@ export class DialogueController {
             : null,
       },
     });
+    const about = questSpokenOf(dialogue, nodeId);
+    if (npc && about) this.host.raiseQuestEvent(player, { type: 'talkedTo', npcId: npc.definition.id, about });
   }
 
   private activeNode(player: Player): { dialogue: DialogueDefinition; node: DialogueNode } | null {

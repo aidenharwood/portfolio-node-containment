@@ -14,7 +14,7 @@ export interface ReachHint {
 export type QuestObjective =
   | { readonly type: 'talkTo'; readonly npcId: NpcId; readonly label: string }
   | { readonly type: 'enterArea'; readonly districtId: DistrictId; readonly areaId: AreaId; readonly label: string }
-  | { readonly type: 'obtainItem'; readonly itemId: ItemId; readonly count: number; readonly label: string; readonly from?: readonly CreatureId[] }
+  | { readonly type: 'obtainItem'; readonly itemId: ItemId; readonly count: number; readonly label: string; readonly from?: readonly CreatureId[]; readonly carriedBy?: readonly CreatureId[] }
   | { readonly type: 'equipItem'; readonly itemId: ItemId; readonly label: string }
   | { readonly type: 'interactWith'; readonly objectId: WorldObjectId; readonly count?: number; readonly label: string }
   | { readonly type: 'signal'; readonly signal: string; readonly label: string; readonly npcId?: NpcId; readonly searchObjects?: readonly WorldObjectId[]; readonly inOrder?: boolean }
@@ -37,6 +37,23 @@ export interface QuestStepDefinition {
 
 export type QuestCategory = 'tutorial' | 'main' | 'side';
 
+export const QUEST_TIERS = ['novice', 'intermediate', 'experienced', 'master', 'grandmaster'] as const;
+
+export type QuestTier = (typeof QUEST_TIERS)[number];
+
+export const QUEST_TIER_INFO: Readonly<Record<QuestTier, { readonly name: string; readonly questPoints: number }>> = {
+  novice: { name: 'Novice', questPoints: 1 },
+  intermediate: { name: 'Intermediate', questPoints: 2 },
+  experienced: { name: 'Experienced', questPoints: 3 },
+  master: { name: 'Master', questPoints: 4 },
+  grandmaster: { name: 'Grandmaster', questPoints: 5 },
+};
+
+export interface QuestSupply {
+  readonly itemId: ItemId;
+  readonly count: number;
+}
+
 export interface QuestDefinition {
   readonly id: QuestId;
   readonly name: string;
@@ -51,6 +68,9 @@ export interface QuestDefinition {
   readonly offeredBy?: NpcId;
   readonly offerRequires?: readonly QuestId[];
   readonly recommendedLevel?: number;
+  readonly tier?: QuestTier;
+  readonly needs?: readonly QuestSupply[];
+  readonly unlocks?: readonly string[];
   readonly questPoints?: number;
 }
 

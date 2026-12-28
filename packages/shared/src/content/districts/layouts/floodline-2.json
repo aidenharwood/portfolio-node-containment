@@ -553,7 +553,7 @@
     { "room": "pump-21", "name": "Pump Tower · Meter gallery", "safe": false },
     { "room": "sluice-21", "name": "Sluice House · Level 2", "safe": true },
     { "room": "quayside-21", "name": "Quayside · Level 2", "safe": true },
-    { "room": "cold-21", "name": "Cold Store · Bunk loft", "safe": false },
+    { "room": "cold-21", "name": "Cold Store · Bunk loft", "safe": false, "multiCombat": true },
     { "room": "watch-radar", "name": "Harbour Watch · Radar room", "safe": true }
   ],
   "anchors": {},
@@ -787,14 +787,12 @@
     { "id": "floodline-2-barricade-55-55", "object": "barricade", "at": { "x": 55, "y": 55 } },
     { "id": "floodline-2-crate-stack-55-56", "object": "crate-stack", "at": { "x": 55, "y": 56 }, "facing": "east" },
     { "id": "floodline-2-capsule-bunk-57-56", "object": "capsule-bunk", "at": { "x": 57, "y": 56 }, "facing": "north" },
+    { "id": "floodline-2-committee-table-61-56", "object": "committee-table", "at": { "x": 61, "y": 56 }, "facing": "west" },
     { "id": "floodline-2-stairs-79-62", "object": "stairs", "at": { "x": 79, "y": 62 }, "facing": "east" },
     { "id": "floodline-2-radio-set-83-62", "object": "radio-set", "at": { "x": 83, "y": 62 }, "facing": "south" },
     { "id": "floodline-2-radio-set-84-62", "object": "radio-set", "at": { "x": 84, "y": 62 }, "facing": "south" },
-    { "id": "floodline-2-map-table-83-64", "object": "map-table", "at": { "x": 83, "y": 64 } },
-    { "id": "floodline-2-map-table-84-64", "object": "map-table", "at": { "x": 84, "y": 64 } },
-    { "id": "floodline-2-bed-79-65", "object": "bed", "at": { "x": 79, "y": 65 }, "facing": "east" },
-    { "id": "floodline-2-chair-83-65", "object": "chair", "at": { "x": 83, "y": 65 }, "facing": "north" },
-    { "id": "floodline-2-chair-84-65", "object": "chair", "at": { "x": 84, "y": 65 }, "facing": "north" }
+    { "id": "floodline-2-watch-scope-84-64", "object": "watch-scope", "at": { "x": 84, "y": 64 }, "facing": "south" },
+    { "id": "floodline-2-bed-79-65", "object": "bed", "at": { "x": 79, "y": 65 }, "facing": "east" }
   ],
   "assemblies": [],
   "npcs": [
@@ -819,6 +817,7 @@
     { "id": "floodline-2-cable-mite-88-11", "creature": "cable-mite", "at": { "x": 88, "y": 11 } },
     { "id": "floodline-2-cable-mite-86-14", "creature": "cable-mite", "at": { "x": 86, "y": 14 } },
     { "id": "floodline-2-cable-mite-89-15", "creature": "cable-mite", "at": { "x": 89, "y": 15 } },
+    { "id": "floodline-2-committee-chair-60-51", "creature": "committee-chair", "at": { "x": 60, "y": 51 } },
     { "id": "floodline-2-rebar-brute-57-52", "creature": "rebar-brute", "at": { "x": 57, "y": 52 } },
     { "id": "floodline-2-rebar-brute-60-54", "creature": "rebar-brute", "at": { "x": 60, "y": 54 } }
   ],

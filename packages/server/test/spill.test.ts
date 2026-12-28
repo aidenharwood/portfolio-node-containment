@@ -1,21 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  CENTRAL_X, countItem, createDefaultDraft, FLOODLINE_X, findPath, GAME_CONTENT as content,
-  samePoint, walkableTilesNear, usedObjectsOf, type TilePoint,
+  CENTRAL_X, countItem, createDefaultDraft, experienceForLevel, FLOODLINE_X, findPath, GAME_CONTENT as content,
+  samePoint, walkableTilesNear, type TilePoint,
 } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { restoreLocation, storeLocation } from '../src/characters/storedLocation.ts';
+import { released } from './support/released.ts';
 import { createHarness, finishDialogue } from './support/testHarness.ts';
 
 const city = content.levels.get('floodline')!;
-const tutorial = content.newCharacter.startingQuestId!;
 
-function visit(cleared = false) {
+function visit(...finished: readonly string[]) {
   const h = createHarness({ content, prepare: () => {
-    const r = createCharacterRecord({ ...createDefaultDraft(), name:'Light Sleeper' }, {id:'night',accountId:'night'}, content);
+    const r = released(createCharacterRecord({ ...createDefaultDraft(), name:'Light Sleeper' }, {id:'night',accountId:'night'}, content), ...finished);
+    const trained = experienceForLevel(20);
     return { ...r, inventory:[{itemId:'meridian-scrip',quantity:120}, ...r.inventory.slice(1)],
-      quests:cleared ? {[tutorial]:{questId:tutorial,status:'completed',stepIndex:0,objectiveProgress:[]}} : r.quests };
+      skills:{ ...r.skills, closeQuarters:trained, marksmanship:trained, psionics:trained, fortitude:trained } };
   }});
   const { player, gameplay } = h;
   const level = () => content.levels.get(player.levelId)!;
@@ -100,30 +101,44 @@ test('both illicit implants are for sale at the counter and from the resident, w
   assert.equal(count('meridian-scrip'),56);
 });
 
-const blink='the-long-blink';
+const dream='somebody-elses-dream';
 
-test('C4 requires W1. Early visitors can still escape without accepting Nell’s case', () => {
-  const trainee=visit();
-  trainee.talk('sleeper-nell','night shift');
-  assert.equal(trainee.player.record.quests[blink],undefined);
-  assert.match(trainee.use('c4-clinic'),/W1 clearance/);
-  assert.equal(trainee.player.levelId,city.id);
-  const {player,use}=visit(true);
-  assert.match(use('c4-down'),/Nell/);
-  use('c4-clinic');
-  assert.equal(player.levelId,'c4-sleep');
-  assert.match(use('c4-pulse'),/Admissions/);
-  assert.match(use('c4-bed'),/live/);
-  use('c4-exit');
+function dreamer() {
+  const v=visit('pea-season');
+  const climb=(objectId:string,verb:string,levelId:string)=>{
+    const here=content.levels.get(v.player.levelId)!;
+    const placed=here.objects.find(o=>o.objectId===objectId && Math.abs(o.position.x-47)<8 && Math.abs(o.position.y-14)<8)!;
+    v.walk(placed.position);
+    v.h.interactWithObject(placed.instanceId,content.worldObjects.get(objectId)!.interactions.findIndex(i=>i.verb===verb));
+    assert.equal(v.player.levelId,levelId);
+  };
+  const step=()=>v.player.record.quests[dream]?.stepId;
+  const begin=()=>{
+    v.walk({x:47,y:16});
+    climb('stairs-up','Climb up','floodline-2');
+    v.talk('dreamer-oriel','Who has it now');
+    climb('stairs','Climb down',city.id);
+    assert.equal(step(),'describe');
+    assert.match(v.talk('clerk-mireille','blue door'),/same gentleman/);
+    v.use('c4-clinic');
+    assert.equal(v.player.levelId,'c4-sleep');
+    assert.match(v.use('c4-register'),/MCP-001/);
+    assert.equal(step(),'carry');
+  };
+  return {...v,climb,step,begin};
+}
+
+test('C4 stays shut to people with no dream to describe, and its linen lift to people who have not brought one back', () => {
+  const {player,use}=visit();
+  assert.match(use('c4-clinic'),/describe a stolen dream/);
   assert.equal(player.levelId,city.id);
-  assert.equal(city.layout.districtAt(player.position),'the-spill');
+  assert.match(use('c4-down'),/BED 08 OCCUPIED/);
+  assert.equal(player.levelId,city.id);
 });
 
-test('wrong, repeated, expired and abandoned memory transfers cannot finish the circuit', () => {
-  const {player,gameplay,talk,use,h}=visit(true);
-  talk('sleeper-nell','night shift');
-  use('c4-clinic');
-  use('c4-register');
+test('wrong, repeated, expired and abandoned transfers cannot finish the circuit', () => {
+  const {player,gameplay,use,h,begin,step}=dreamer();
+  begin();
   assert.match(use('c4-sight'),/Pulse west/);
   use('c4-pulse');
   const state=()=>player.relay;
@@ -144,28 +159,21 @@ test('wrong, repeated, expired and abandoned memory transfers cannot finish the 
   assert.equal(state()?.next,1);
   const fresh=gameplay.enterWorld(player.persistableRecord(),h.sink);
   assert.equal(fresh.relay,null);
-  assert.equal(fresh.record.quests[blink]?.stepId,'circuit');
+  assert.equal(step(),'carry');
 });
 
-test('The Long Blink runs on foot through a live containment, a personal seal and the two-way linen lift', () => {
-  const {player,gameplay,h,talk,walk,use,count,buy}=visit(true);
-  const check=(step:string)=>assert.equal(player.record.quests[blink]?.stepId,step,h.sink.last('notice')?.text);
+test('the dream goes home on foot, through a live containment, and opens the linen lift and the night stock', () => {
+  const {player,gameplay,h,walk,use,talk,count,buy,begin,step,climb}=dreamer();
   use('sp-night');
   buy('wake-strip');
   assert.equal(count('wake-strip'),0);
-  talk('sleeper-nell','night shift');
-  check('check-in');
-  use('c4-clinic');
-  use('c4-register');
-  check('circuit');
+  begin();
   use('c4-pulse');
-  assert.equal(player.relay?.next,1);
   use('c4-voice');
   assert.equal(player.relay?.next,2);
   use('c4-sight');
-  assert.equal(player.relay,null);
-  check('blink');
-  assert.match(use('c4-bed'),/live/);
+  assert.equal(step(),'blink');
+  assert.match(use('c4-bed'),/very politely/);
   const floor=content.levels.get('c4-sleep')!;
   const instanceId=floor.creatures.find(c=>c.creatureId==='c4-blink')!.instanceId;
   const target=gameplay.world.levelOf(player).creatureByInstance(instanceId)!;
@@ -175,17 +183,15 @@ test('The Long Blink runs on foot through a live containment, a personal seal an
   h.ticksUntil(()=>player.heldFireOn===target.entityId,400);
   act(1);
   h.ticksUntil(()=>!target.isAlive);
-  check('seal');
-  use('c4-bed');
-  check('home');
-  const seal=floor.objects.find(o=>o.objectId==='c4-bed')!.instanceId;
-  assert.ok(usedObjectsOf(player.record.flags).includes(seal));
-  assert.match(use('c4-bed'),/contained/);
+  assert.equal(step(),'bed');
+  assert.match(use('c4-bed'),/I did knock/);
   use('c4-exit');
-  assert.match(use('c4-down'),/Nell/);
-  talk('sleeper-nell');
-  assert.equal(player.record.quests[blink]?.status,'completed');
-  assert.equal(count('meridian-scrip'),156);
+  walk({x:47,y:16});
+  climb('stairs-up','Climb up','floodline-2');
+  assert.match(talk('dreamer-oriel','key under the mat'),/Thursdays/);
+  assert.equal(player.record.quests[dream]?.status,'completed');
+  assert.equal(count('meridian-scrip'),180);
+  climb('stairs','Climb down',city.id);
   use('c4-down');
   assert.deepEqual(player.position,{x:44,y:37});
   use('sp-night');
@@ -193,6 +199,4 @@ test('The Long Blink runs on foot through a live containment, a personal seal an
   assert.equal(count('wake-strip'),1);
   use('c4-up');
   assert.deepEqual(player.position,{x:44,y:21});
-  assert.match(talk('alarm-kez'),/Third storey/);
-  assert.equal(count('meridian-scrip'),138);
 });

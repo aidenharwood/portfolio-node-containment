@@ -16,6 +16,7 @@ import floodline6 from './floodline-6.json' with { type: 'json' };
 import floodline7 from './floodline-7.json' with { type: 'json' };
 import c4Sleep from './c4-sleep.json' with { type: 'json' };
 import stillwater from './stillwater.json' with { type: 'json' };
+import reception from './reception.json' with { type: 'json' };
 
 export const LAYOUT_SOURCES: Readonly<Record<DistrictId, unknown>> = {
   floodline,
@@ -35,4 +36,5 @@ export const LAYOUT_SOURCES: Readonly<Record<DistrictId, unknown>> = {
   'floodline-7': floodline7,
   'c4-sleep': c4Sleep,
   stillwater,
+  reception,
 };

@@ -8,7 +8,7 @@ const done = (...ids: string[]): QuestLog =>
 
 const fresh = Object.fromEntries(SKILL_IDS.map((id) => [id, 0])) as SkillExperience;
 
-const OFFERED = 'the-last-passenger';
+const OFFERED = 'the-third-boat';
 
 describe('quest requirements', () => {
   test('lists prerequisite quests and dialogue gates', () => {

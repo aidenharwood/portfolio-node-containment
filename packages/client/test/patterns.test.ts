@@ -31,8 +31,8 @@ test('a newcomer sees a dozen patterns at the fabricator, not all of them', () =
 
 test('what a quest asks for comes first, then what can be made now, best first', () => {
   const tutorial = quests.get(GAME_CONTENT.newCharacter.startingQuestId!)!;
-  const stepIndex = tutorial.steps.findIndex(({ id }) => id === 'fabricate');
-  const active = { [tutorial.id]: { questId: tutorial.id, status: 'active', stepId: 'fabricate', stepIndex, objectiveProgress: [0] } } as const;
+  const stepIndex = tutorial.steps.findIndex(({ id }) => id === 'build');
+  const active = { [tutorial.id]: { questId: tutorial.id, status: 'active', stepId: 'build', stepIndex, objectiveProgress: [1, 0] } } as const;
   const sections = forYou(maker({ quests: active, inventory: carrying('scrap-plating', 5) }));
   assert.deepEqual(sections.wanted.map(({ output }) => output.itemId), ['scrap-gauntlets']);
   assert.ok(sections.ready.length > 0);

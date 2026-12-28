@@ -27,9 +27,11 @@ test('a start in the centre, beside a service or on hostile ground is refused', 
 });
 
 test('the crowd stays away from where new characters come ashore', () => {
+  const ashore = startingAt(FLOODLINE, { x: 28, y: 74 });
   const district = GAME_CONTENT.districts.get(FLOODLINE)!;
   const loiterer = { instanceId: 'loiterer', npcId: 'commuter-1', position: { x: 24, y: 55 }, routine: [{ x: 24, y: 55, waitTicks: 5 }, { x: 25, y: 70, waitTicks: 5 }] };
-  const crowded = { ...GAME_CONTENT, districts: new Map([...GAME_CONTENT.districts, [FLOODLINE, { ...district, npcs: [...district.npcs, loiterer] }]]) };
+  assert.deepEqual(findArrivalIssues(ashore), []);
+  const crowded = { ...ashore, districts: new Map([...GAME_CONTENT.districts, [FLOODLINE, { ...district, npcs: [...district.npcs, loiterer] }]]) };
   assert.deepEqual(findArrivalIssues(crowded), ['district floodline: "loiterer" comes within 10 tiles of where new characters start; keep the crowd away from it']);
 });
 

@@ -16,13 +16,26 @@ import {
   type GameContent,
   type InventoryState,
   type ItemId,
+  type QuestDefinition,
   type QuestLog,
+  type QuestProgress,
 } from '@containment/shared';
+
+const hasFinishedAnything = (quests: QuestLog): boolean => Object.values(quests).some(({ status }) => status === 'completed');
+
+const alreadyTaught = (startingQuest: QuestDefinition): QuestProgress => ({
+  questId: startingQuest.id,
+  status: 'completed',
+  stepIndex: startingQuest.steps.length - 1,
+  stepId: startingQuest.steps.at(-1)?.id,
+  objectiveProgress: [],
+});
 
 export function withStartingQuest(quests: QuestLog, inventory: InventoryState, equipment: Partial<Record<EquipmentSlot, ItemId>>, content: GameContent): QuestLog {
   const startingQuestId = content.newCharacter.startingQuestId;
   const startingQuest = startingQuestId === undefined ? undefined : content.quests.get(startingQuestId);
   if (!startingQuest || quests[startingQuest.id]) return quests;
+  if (hasFinishedAnything(quests)) return { ...quests, [startingQuest.id]: alreadyTaught(startingQuest) };
   const probe = {
     countItem: (itemId: ItemId) => countItem(inventory, itemId),
     isEquipped: (itemId: ItemId) => isEquipped(equipment, itemId),

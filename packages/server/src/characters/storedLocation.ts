@@ -24,8 +24,7 @@ export function storeLocation(location: WorldLocation, content: GameContent): Di
   return content.levels.get(location.levelId)?.layout.toLocalPoint(location.position) ?? location;
 }
 
-export function restoreLocation(stored: unknown, content: GameContent): WorldLocation {
-  const arrival = content.newCharacter.startingLocation;
+export function restoreLocation(stored: unknown, content: GameContent, arrival: WorldLocation = content.newCharacter.startingLocation): WorldLocation {
   if (isLevelLocation(stored)) return isWalkable(stored, content) ? stored : arrival;
   const local = isDistrictLocation(stored) ? stored : isLegacyZoneLocation(stored) ? { districtId: stored.zoneId, position: stored.position } : undefined;
   const located = local && locate(content, local.districtId, local.position);

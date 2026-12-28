@@ -3,6 +3,7 @@ import type { GatheringSource } from '../crafting/gathering.ts';
 import type { ItemDefinition } from '../gear/items.ts';
 import type { ItemId } from '../ids.ts';
 import type { GameContent } from './gameContent.ts';
+import { questsRewarding } from './questIntegrity.ts';
 
 export const gatheringSourcesOf = (content: GameContent, objectId: string): GatheringSource[] =>
   (content.worldObjects.get(objectId)?.interactions ?? []).flatMap((interaction) => (interaction.gather ? [interaction.gather] : []));
@@ -107,7 +108,12 @@ export function findCraftingIssues(content: GameContent): string[] {
       if (!item.equipment) report(where, 'only gear can be a unique drop');
       if (outputs.has(item.id)) report(where, 'a unique drop has no crafting recipe');
       const sources = droppers.get(item.id) ?? [];
-      if (sources.length === 0) report(where, 'a unique drop must be in the loot of a placed creature');
+      const prizes = questsRewarding(content, item.id);
+      if (sources.length === 0 && prizes.length === 0) report(where, 'a unique piece must be in the loot of a placed creature or the rewards of a quest');
+      for (const quest of prizes) {
+        const level = quest.recommendedLevel ?? 1;
+        if (highestRequirement(item) > level) report(where, `equip requirement ${highestRequirement(item)} is above the level ${level} of ${quest.id}, which gives it`);
+      }
       const strongest = Math.max(0, ...sources.map((source) => source.level));
       if (sources.length > 0 && highestRequirement(item) > strongest) {
         report(where, `equip requirement ${highestRequirement(item)} is above the level ${strongest} of any creature that drops it`);

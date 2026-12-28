@@ -6,6 +6,7 @@ import { CARDINAL_OFFSETS, type TilePoint } from '../world/geometry.ts';
 import type { WorldLocation } from '../world/level.ts';
 import type { ResolvedLevel } from '../world/levelLayout.ts';
 import { frontTileOf, storeyFrom, storeyIndexOf, storeyName } from '../world/storeys.ts';
+import { placeLockAt, type PlaceLock, type PlaceLockId } from '../world/placeLocks.ts';
 import { WALK_SNAP_RADIUS, type WalkabilityGrid } from '../world/pathfinding.ts';
 import { linesThrough, type TramNetwork } from '../world/tram.ts';
 import type { RouteGoal } from './questRoute.ts';
@@ -65,11 +66,13 @@ export interface TransitHop {
 export interface TransitAccess {
   knowsStation(stationId: TramStationId): boolean;
   canUsePassage(objectId: WorldObjectId): boolean;
+  isClosed?(lockId: PlaceLockId): boolean;
 }
 
 export interface TransitContent extends LocatableContent {
   readonly tram: TramNetwork;
   readonly worldObjects: ReadonlyMap<WorldObjectId, WorldObjectDefinition>;
+  readonly placeLocks?: readonly PlaceLock[];
 }
 
 const TRAM_HOP_COST = 30;
@@ -108,6 +111,11 @@ function tramHops(network: TramNetwork, access: TransitAccess): TransitHop[] {
 const climbLabel = (verb: string, name: string, storey: ResolvedLevel): string =>
   verb.startsWith('Climb') ? `${verb} the ${name.toLowerCase()}` : `Take the ${name.toLowerCase()} to ${storeyName(storeyIndexOf(storey))}`;
 
+function isWayInOpen(content: TransitContent, access: TransitAccess, arrive: WorldLocation): boolean {
+  const lock = access.isClosed && placeLockAt(content, arrive);
+  return !lock || !access.isClosed?.(lock.id);
+}
+
 function passageHops(content: TransitContent, access: TransitAccess): TransitHop[] {
   const hops: TransitHop[] = [];
   for (const level of content.levels.values()) {
@@ -119,7 +127,7 @@ function passageHops(content: TransitContent, access: TransitAccess): TransitHop
           if (effect.type === 'climb') {
             const storey = storeyFrom(content.levels, level, effect.storeys);
             const front = frontTileOf(definition, placement);
-            if (!storey) continue;
+            if (!storey || (effect.storeys > 0 && !isWayInOpen(content, access, { levelId: storey.id, position: front }))) continue;
             hops.push({
               kind: 'passage',
               label: climbLabel(interaction.verb, definition.name, storey),
@@ -132,7 +140,7 @@ function passageHops(content: TransitContent, access: TransitAccess): TransitHop
           }
           if (effect.type !== 'teleport') continue;
           const arrive = locate(content, effect.districtId, effect.position);
-          if (!arrive) continue;
+          if (!arrive || !isWayInOpen(content, access, arrive)) continue;
           hops.push({
             kind: 'passage',
             label: `Use the ${definition.name}`,

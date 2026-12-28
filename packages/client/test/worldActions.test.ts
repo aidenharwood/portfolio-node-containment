@@ -29,11 +29,11 @@ function offered(quests: QuestLog, entity: ClientEntity) {
 test('a creature is only for fighting, unless a quest wants it alive', () => {
   assert.deepEqual(offered({}, mimic(5)).verbs, ['Attack', 'Examine']);
   assert.deepEqual(offered({}, mimic(1)).verbs, ['Attack', 'Examine']);
-  assert.deepEqual(offered(onStep('wisp'), mimic(5)).verbs, ['Attack', 'Contain', 'Examine']);
+  assert.deepEqual(offered(onStep('contain'), mimic(5)).verbs, ['Attack', 'Contain', 'Examine']);
 });
 
 test('a plain click contains a creature once it is weak enough', () => {
-  const { verbs, sent } = offered(onStep('wisp'), mimic(1));
+  const { verbs, sent } = offered(onStep('contain'), mimic(1));
   assert.deepEqual(verbs, ['Contain', 'Attack', 'Examine']);
   assert.deepEqual(sent, [{ type: 'world.interact', targetKind: 'creature', instanceId: 'mimic', interactionIndex: CONTAIN_INTERACTION }]);
 });

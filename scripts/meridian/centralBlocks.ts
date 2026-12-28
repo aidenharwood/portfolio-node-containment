@@ -209,7 +209,7 @@ const DEPOSIT_HOUSE: BuildingPlan = {
         '#............#     ',
         '#.dc..dc.....#     ',
         '#...........p#     ',
-        '#ff.........f#     ',
+        '#f~.........f#     ',
         '#WWWW#DD#WWWW#|||||',
         '|..................',
         '|........2.........',
@@ -219,7 +219,7 @@ const DEPOSIT_HOUSE: BuildingPlan = {
         1: { id: 'unclaimed', floor: 'boards', theme: 'archive', also: ['post', 'office', 'freight'], name: 'Deposit House · Unclaimed', light: AMBER },
         2: balcony(GALLERY),
       },
-      extras: { M: { object: 'shelving', stance: 'free', facing: 'south' }, O: { object: 'shelving', stance: 'free', facing: 'north' } },
+      extras: { '~': { object: 'box-seven', stance: 'backed' }, M: { object: 'shelving', stance: 'free', facing: 'south' }, O: { object: 'shelving', stance: 'free', facing: 'north' } },
     },
   ],
 };
@@ -314,7 +314,7 @@ const PERLS: BuildingPlan = {
     {
       plan: [
         '#########',
-        '#b.b.e.v#',
+        '#b.b.e.~#',
         '#.......#',
         '#..tc...#',
         '#.......#',
@@ -329,6 +329,7 @@ const PERLS: BuildingPlan = {
         '#WW###WW#',
       ],
       rooms: { 1: { id: 'workroom', floor: 'boards', theme: 'home', also: ['shop', 'wet'], name: 'Perl’s Outfitting · Workroom', light: WARM } },
+      extras: { '~': { object: 'restless-machine', stance: 'backed' } },
     },
   ],
 };

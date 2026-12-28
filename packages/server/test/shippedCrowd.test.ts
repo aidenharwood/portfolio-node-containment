@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { createDefaultDraft, GAME_CONTENT, isPasserBy, samePoint, STROLL_TICKS_PER_TILE, tileKey, type TilePoint } from '@containment/shared';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import type { Npc } from '../src/world/npc.ts';
+import { released } from './support/released.ts';
 import { createHarness } from './support/testHarness.ts';
 
 const ROUND_TICKS = 3000;
@@ -12,7 +13,7 @@ const LEAST_PACE_KEPT = 0.98;
 const LEAST_STRAIGHT = 0.9;
 
 const cityPeople = () => {
-  const harness = createHarness({ content: GAME_CONTENT, prepare: () => createCharacterRecord({ ...createDefaultDraft(), name: 'Onlooker' }, { id: 'onlooker', accountId: 'onlooker' }, GAME_CONTENT) });
+  const harness = createHarness({ content: GAME_CONTENT, prepare: () => released(createCharacterRecord({ ...createDefaultDraft(), name: 'Onlooker' }, { id: 'onlooker', accountId: 'onlooker' }, GAME_CONTENT)) });
   return { harness, people: [...harness.gameplay.world.levelOf(harness.player).npcs.values()] };
 };
 

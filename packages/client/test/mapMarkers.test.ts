@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { GAME_CONTENT, innermostArea, pointsOfInterest, type PointOfInterestKind } from '@containment/shared';
 import { mapLabels } from '../src/hud/mapLabels.ts';
 import { isShown, mapMarkers, namedAtAGlance } from '../src/hud/mapMarkers.ts';
+import { mappedFrom } from '../src/hud/worldMap.ts';
 
 const level = (id: string) => GAME_CONTENT.levels.get(id)!;
 const street = level('floodline');
@@ -42,9 +43,14 @@ test('the street names its stations, open ground, services and the way to the ob
   const everything = mapLabels(street, frame, (text) => text.length * 6.4);
   assert.ok(glance.length <= everything.length * 0.6, `${glance.length} of ${everything.length}`);
   for (const name of ['CENTRAL STATION', 'EXCHANGE SQUARE', 'THE EXCHANGE', 'DEPOSIT HOUSE', 'THE COMMONS', 'SCRAP ROW']) assert.ok(glance.includes(name), name);
-  assert.ok(!glance.includes('PUMP TOWER'));
-  const tower = street.areas.find(({ name }) => name === 'Pump Tower')!;
-  const inside = { x: tower.rect.x + 1, y: tower.rect.y + 1 };
-  assert.equal(innermostArea(street.areas, inside), tower);
-  assert.ok(names([inside]).includes('PUMP TOWER'));
+  assert.ok(!glance.includes('COLD STORE'));
+  const store = street.areas.find(({ name }) => name === 'Cold Store')!;
+  const inside = { x: store.rect.x + 1, y: store.rect.y + 1 };
+  assert.equal(innermostArea(street.areas, inside), store);
+  assert.ok(names([inside]).includes('COLD STORE'));
+});
+
+test('the map of the city leaves out Reception, and the map in Reception is of nothing else', () => {
+  assert.deepEqual(mappedFrom('reception').map(({ id }) => id), ['reception']);
+  for (const here of ['floodline', 'c4-sleep', undefined]) assert.deepEqual(mappedFrom(here).map(({ id }) => id), ['floodline', 'c4-sleep', 'stillwater']);
 });

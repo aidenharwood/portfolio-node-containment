@@ -32,7 +32,7 @@ export interface BuildingPlan {
   readonly id: string;
   readonly at: Spot;
   readonly walls: WallMaterialId;
-  readonly sign: BuildingSign;
+  readonly sign?: BuildingSign;
   readonly stairs?: Facing;
   readonly lift?: Facing;
   readonly floors: readonly FloorPlan[];
@@ -182,7 +182,7 @@ export function raise(plan: Drawing, building: BuildingPlan, index: number): voi
     }
     const own = boundsOf(tiles);
     const bounds = whole ? boundsOf([...floor.tiles()].filter((tile) => floor.isFloor(tile))) : own;
-    plan.room(`${building.id}-${id}`, { ...bounds, x: left + bounds.x, y: top + bounds.y }, { ...room, ...(title ? { name: title, safe: !hostile, ...(arena ? { multiCombat: true } : {}), ...(index === 0 ? { sign: building.sign } : {}) } : {}) });
+    plan.room(`${building.id}-${id}`, { ...bounds, x: left + bounds.x, y: top + bounds.y }, { ...room, ...(title ? { name: title, safe: !hostile, ...(arena ? { multiCombat: true } : {}), ...(index === 0 && building.sign ? { sign: building.sign } : {}) } : {}) });
     if (light) plan.light(left + own.x + Math.floor((own.width - 1) / 2), top + own.y + Math.floor((own.height - 1) / 2), ...light);
   }
 

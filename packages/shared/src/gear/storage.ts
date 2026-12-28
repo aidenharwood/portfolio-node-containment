@@ -22,6 +22,11 @@ function addToStorage(storage: StorageState, itemId: ItemId, quantity: number): 
   return success([...storage, { itemId, quantity }]);
 }
 
+export const shelve = (storage: StorageState, itemId: ItemId, quantity: number): StorageState => {
+  const stored = addToStorage(storage, itemId, quantity);
+  return stored.ok ? stored.value : mergeStacks([...storage, { itemId, quantity }]);
+};
+
 export function mergeStacks(storage: StorageState): ItemStack[] {
   const shelves = new Map<ItemId, number>();
   for (const stack of storage) shelves.set(stack.itemId, (shelves.get(stack.itemId) ?? 0) + stack.quantity);

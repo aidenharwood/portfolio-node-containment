@@ -2,7 +2,7 @@ import { portraitPanelLimit, uiScaleCeiling } from '../hud/fitLayout.ts';
 import {
   CLINIC,
   COMBAT_STYLE_INFO,
-  LONG_BLINK,
+  SOMEBODY_ELSES_DREAM,
   GAME_CONTENT,
   salvageSourceOf,
   npcQuestMarker,
@@ -32,6 +32,7 @@ import { InventoryModeSlot } from '../hud/inventoryMode.ts';
 import { ShopWindow } from '../hud/shopWindow.ts';
 import { ActivityBar } from '../hud/activityBar.ts';
 import { CraftingWindow } from '../hud/craftingWindow.ts';
+import { QuestCompleteCard } from '../hud/questCompleteCard.ts';
 import { QuestInfoWindow } from '../hud/questInfoWindow.ts';
 import { ItemSourcesWindow } from '../hud/itemSourcesWindow.ts';
 import { SkillGuideWindow } from '../hud/skillGuideWindow.ts';
@@ -128,6 +129,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
   const storage = new StorageWindow(connection, world, menu, inventoryModes);
   const skillGuideWindow = new SkillGuideWindow(world, guidanceTracking);
   const questInfo = new QuestInfoWindow(guidanceTracking);
+  const questComplete = new QuestCompleteCard();
   const market = new MarketWindow(connection, world, inventoryModes);
   const itemSourcesWindow = new ItemSourcesWindow();
   const crafting = new CraftingWindow(connection, world, (itemId) => itemSourcesWindow.show(itemId));
@@ -232,9 +234,9 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     const self = world.self;
     if (!self) return;
     const inClinic = world.zone?.definition.id === CLINIC;
-    const localCase = self.quests[LONG_BLINK];
-    const suggest = localCase?.status === 'active' && (inClinic || localCase.stepId === 'home' || localCase.stepId === 'check-in');
-    guidanceTracking.bind(self.characterId, suggest ? LONG_BLINK : undefined);
+    const localCase = self.quests[SOMEBODY_ELSES_DREAM];
+    const suggest = localCase?.status === 'active' && (inClinic || localCase.stepId === 'landlady' || localCase.stepId === 'register');
+    guidanceTracking.bind(self.characterId, suggest ? SOMEBODY_ELSES_DREAM : undefined);
     const preferred = guidanceTracking.questPreference();
     const resourceId = guidanceTracking.resourceId;
     npcMarkers = new Map();
@@ -249,6 +251,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     refreshBeacons();
     guidanceRoute.invalidate();
     objectives.update(self);
+    questComplete.update(self);
     sidePanel.update(self);
   };
 
@@ -499,6 +502,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
       crafting.requestClose();
       return;
     }
+    if (event.key === 'Escape' && questComplete.dismiss()) return;
     if (event.key === 'Escape' && questInfo.isOpen) {
       questInfo.hide();
       return;
@@ -638,6 +642,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     skillGuideWindow.element,
     itemSourcesWindow.element,
     questInfo.element,
+    questComplete.element,
     market.element,
     worldMap.element,
     settings.element,
@@ -797,6 +802,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('resize', onResize);
       unsubscribers.forEach((unsubscribe) => unsubscribe());
+      questComplete.dispose();
       panelObserver.disconnect();
       compactLandscape.removeEventListener('change', fitHudColumns);
       window.clearTimeout(cameraHintTimer);

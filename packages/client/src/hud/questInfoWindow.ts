@@ -1,7 +1,10 @@
 import { fieldNote } from './fieldNote.ts';
 import {
+  countItem,
   GAME_CONTENT,
   objectiveGoal,
+  QUEST_TIER_INFO,
+  questPointsOf,
   QUESTLINE_KIND_LABELS,
   questlineOf,
   questRequirements,
@@ -18,6 +21,17 @@ export const canTrackQuest = (quest: QuestDefinition, self: SelfState): boolean 
   return status === 'active' || (status === undefined && quest.offeredBy !== undefined);
 };
 
+const standingLine = (quest: QuestDefinition): string => {
+  const points = questPointsOf(quest);
+  return [
+    quest.tier && QUEST_TIER_INFO[quest.tier].name,
+    points > 0 && `${points} quest ${points === 1 ? 'point' : 'points'}`,
+  ].filter(Boolean).join(' · ');
+};
+
+const list = (label: string, className: string, lines: readonly (string | HTMLElement)[]) =>
+  lines.length > 0 && h('div', { className }, h('p', { className: 'quest-section-label' }, label), h('ul', {}, ...lines.map((line) => (typeof line === 'string' ? h('li', {}, line) : line))));
+
 export class QuestInfoWindow {
   readonly element = h('section', { className: 'quest-info-window panel', hidden: true, role: 'dialog', ariaLabel: 'Quest details' });
   private readonly tracking: GuidanceTracking;
@@ -25,6 +39,7 @@ export class QuestInfoWindow {
   private readonly title = h('h3', {});
   private questId: QuestId | null = null;
   private self: SelfState | null = null;
+  private showsPast = false;
 
   constructor(tracking: GuidanceTracking) {
     this.tracking = tracking;
@@ -78,13 +93,19 @@ export class QuestInfoWindow {
     replaceChildren(
       this.body,
       questline && h('p', { className: `quest-questline kind-${questline.kind}` }, `${QUESTLINE_KIND_LABELS[questline.kind]} · ${questline.name}`),
+      standingLine(quest) && h('p', { className: 'quest-standing' }, standingLine(quest)),
       h('p', { className: 'quest-summary' }, quest.summary),
       requirements.length > 0 &&
         h('div', { className: 'quest-requirements' },
           h('p', { className: 'quest-section-label' }, 'Requirements'),
           h('ul', {}, ...requirements.map((requirement) => h('li', { className: `${requirement.met ? 'met' : ''}${requirement.recommended ? ' recommended' : ''}` }, requirement.label))),
         ),
+      !progress && list('You will need', 'quest-needs', (quest.needs ?? []).map(({ itemId, count }) => {
+        const held = countItem(current.inventory, itemId);
+        return h('li', { className: held >= count ? 'met' : '' }, `${GAME_CONTENT.items.get(itemId)?.name ?? itemId} (${Math.min(held, count)}/${count})`);
+      })),
       !progress && giver && h('p', { className: 'quest-journal' }, ready ? `Speak with ${giver} to begin.` : `Offered by ${giver} once the requirements are met.`),
+      progress && this.storySoFar(quest, progress.status === 'completed' ? quest.steps.length : progress.stepIndex),
       step && h('p', { className: 'quest-journal' }, step.journal),
       step?.fieldNote && fieldNote(step.fieldNote),
       step?.either && h('p', { className: 'quest-section-label' }, 'Either of these'),
@@ -98,6 +119,7 @@ export class QuestInfoWindow {
         ),
       progress?.status === 'completed' && h('p', { className: 'quest-journal' }, 'Completed.'),
       h('p', { className: 'quest-rewards' }, `Rewards: ${quest.rewardSummary.join(' · ')}`),
+      list('Opens', 'quest-unlocks', quest.unlocks ?? []),
       canTrackQuest(quest, current) &&
         h('button', {
           className: `button quest-track${isTracked ? ' active' : ''}`,
@@ -106,5 +128,14 @@ export class QuestInfoWindow {
           onclick: () => this.tracking.trackQuest(quest.id),
         }, isTracked ? 'Tracking ◆' : progress ? 'Track' : `Track to ${giver ?? 'quest giver'}`),
     );
+  }
+
+  private storySoFar(quest: QuestDefinition, stepsDone: number): HTMLElement | false {
+    if (stepsDone === 0) return false;
+    const details = h('details', { className: 'quest-so-far', open: this.showsPast, ontoggle: () => { this.showsPast = details.open; } },
+      h('summary', {}, `So far (${stepsDone})`),
+      h('ul', {}, ...quest.steps.slice(0, stepsDone).map(({ journal }) => h('li', {}, journal))),
+    );
+    return details;
   }
 }

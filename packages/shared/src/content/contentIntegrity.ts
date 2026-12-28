@@ -13,6 +13,7 @@ import { findArrivalIssues } from './arrivalIntegrity.ts';
 import { findCraftingIssues, rawSourcesOf } from './craftingIntegrity.ts';
 import type { GameContent } from './gameContent.ts';
 import { findInteractionIssues } from './interactionIntegrity.ts';
+import { findQuestIssues } from './questIntegrity.ts';
 import { findRelentlessIssues } from './relentlessIntegrity.ts';
 import { findLevelIssues } from './levelIntegrity.ts';
 import { findStoreyIssues } from './storeyIntegrity.ts';
@@ -82,6 +83,7 @@ export function findContentIssues(content: GameContent): string[] {
   const checkObjective = (where: string, objective: QuestObjective) => {
     if (objective.type === 'talkTo' && !content.npcs.has(objective.npcId)) report(where, `unknown npc "${objective.npcId}"`);
     if (objective.type === 'obtainItem' || objective.type === 'equipItem') checkItem(where, objective.itemId);
+    if (objective.type === 'obtainItem') for (const creatureId of [...(objective.from ?? []), ...(objective.carriedBy ?? [])]) if (!content.creatures.get(creatureId)?.loot.some(({ itemId }) => itemId === objective.itemId)) report(where, `"${creatureId}" does not carry "${objective.itemId}"`);
     if (objective.type === 'useItem') {
       checkItem(where, objective.itemId);
       if (!content.items.get(objective.itemId)?.consumable) report(where, `"${objective.itemId}" is not consumable`);
@@ -287,6 +289,7 @@ export function findContentIssues(content: GameContent): string[] {
   issues.push(...findWorldDesignIssues(content));
   issues.push(...findFurnishingIssues(content));
   issues.push(...findInteractionIssues(content));
+  issues.push(...findQuestIssues(content));
   issues.push(...findRelentlessIssues(content));
   issues.push(...findEncounterIssues(content));
   return issues;

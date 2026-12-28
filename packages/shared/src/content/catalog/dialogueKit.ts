@@ -9,11 +9,16 @@ export const say = (text: string, next: string | null = null): DialogueNode => (
 export const bye: DialogueOption = { text: 'Goodbye.', next: null };
 export const shop = (shopId: string): DialogueOption => ({ text: 'Show me what you have.', effects: [{ type: 'openShop', shopId }], next: null });
 
+export type Goods = readonly (readonly [itemId: string, count: number])[];
+
+export const holding = (goods: Goods): Condition[] => goods.map(([itemId, count]): Condition => ({ type: 'hasItem', itemId, count }));
+export const handingOver = (goods: Goods): GameEffect[] => goods.map(([itemId, count]): GameEffect => ({ type: 'takeItem', itemId, count }));
+
 interface Hand {
   readonly stepId: string;
   readonly text: string;
   readonly option: string;
-  readonly items: readonly string[];
+  readonly goods: Goods;
   readonly signal: string;
   readonly thanks: string;
 }
@@ -21,7 +26,7 @@ interface Hand {
 export interface QuestTalk {
   readonly npc: string;
   readonly questId: string;
-  readonly offer?: { readonly text: string; readonly accept: string; readonly requires?: readonly string[]; readonly conditions?: readonly Condition[]; readonly notReady?: string };
+  readonly offer?: { readonly text: string; readonly accept: string; readonly requires?: readonly string[]; readonly conditions?: readonly Condition[]; readonly notReady?: string; readonly gives?: readonly GameEffect[]; readonly reply?: string };
   readonly waiting: string;
   readonly hand?: Hand;
   readonly report?: { readonly stepId: string; readonly text: string };
@@ -51,8 +56,8 @@ export function questTalk(talk: QuestTalk, defaultRequires: readonly string[] = 
       options: [
         {
           text: hand.option,
-          conditions: hand.items.map((itemId): Condition => ({ type: 'hasItem', itemId })),
-          effects: [...hand.items.map((itemId): GameEffect => ({ type: 'takeItem', itemId })), { type: 'emitSignal', signal: hand.signal }],
+          conditions: holding(hand.goods),
+          effects: [...handingOver(hand.goods), { type: 'emitSignal', signal: hand.signal }],
           next: 'thanks',
         },
         { text: 'Not yet.', next: null },
@@ -62,7 +67,8 @@ export function questTalk(talk: QuestTalk, defaultRequires: readonly string[] = 
     entries.push({ node: 'hand', conditions: [active(talk.questId, hand.stepId)] });
   }
   if (talk.offer) {
-    nodes.offer = { speaker: 'npc', text: talk.offer.text, options: [{ text: talk.offer.accept, effects: [{ type: 'startQuest', questId: talk.questId }], next: null }, { text: 'Not now.', next: null }] };
+    nodes.offer = { speaker: 'npc', text: talk.offer.text, options: [{ text: talk.offer.accept, effects: [...(talk.offer.gives ?? []), { type: 'startQuest', questId: talk.questId }], next: talk.offer.reply ? 'accepted' : null }, { text: 'Not now.', next: null }] };
+    if (talk.offer.reply) nodes.accepted = say(talk.offer.reply);
     const ready: Condition[] = [...(talk.offer.requires ?? defaultRequires).map(completed), { type: 'questNotStarted', questId: talk.questId }];
     entries.push({ node: 'offer', conditions: [...ready, ...(talk.offer.conditions ?? [])] });
     if (talk.offer.notReady && talk.offer.conditions) {

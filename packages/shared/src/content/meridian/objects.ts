@@ -1,15 +1,16 @@
 import type { WorldObjectDefinition, WorldObjectModel } from '../../world/entities.ts';
-import { active, completed } from '../catalog/dialogueKit.ts';
+import { completed } from '../catalog/dialogueKit.ts';
 import { LOCKER_SERVICE } from '../catalog/services.ts';
 import { fixture, read, trade } from './fixtureKit.ts';
-import { BLOCK_TWELVE_GATE, BLOCK_TWELVE_LOBBY, FLOODLINE, GOING_DOWN, HEADHOUSE, INTAKE, LOST_IN_THE_WASH, OUTFALL_LANDING, RINSE_ROW_LANDING, UNIT_THIRTEEN, WORKS } from './places.ts';
+import { BLOCK_TWELVE_GATE, BLOCK_TWELVE_LOBBY, CLOCKING_OFF, COMPLAINTS_GO_TO_SIX, DELICATES, FLOODLINE, HEADHOUSE, INTAKE, OUTFALL_LANDING, RETURN_TO_SENDER, RINSE_ROW_LANDING, THE_RIVER_COMES_IN, VACANT_POSSESSION, WORKS } from './places.ts';
+import { constanceTo, during } from './questObjects.ts';
 
 const BUILDINGS: readonly WorldObjectDefinition[] = [
   fixture({
     id: 'ration-terminal', model: 'rationScanner', name: 'Block 12 · Ration scanner', stands: 'open', size: [3, 3],
     examine: 'MCorp Water. Look directly into the lens. The camera follows you even with the power cut.',
     light: { color: '#ff1949', radius: 5, intensity: 1.35, flicker: true },
-    interactions: [read('MCORP WATER  //  BLOCK 12  //  Retinal scan accepted.', 'Scan ID')],
+    interactions: [during('Scan ID', COMPLAINTS_GO_TO_SIX, 'stranger', 'MCORP WATER  //  BLOCK 12  //  Retinal scan accepted.', [{ type: 'notify', text: 'NO RECORD. The lens looks at you, and then past you, and then goes back to sleep. THERE IS NOBODY STANDING HERE.' }])],
   }),
   fixture({
     id: 'fl-clinic', model: 'traumaDesk', name: 'Trauma desk', size: [2, 1], homes: ['medical'],
@@ -45,7 +46,10 @@ const BUILDINGS: readonly WorldObjectDefinition[] = [
     id: 'fl-wash', model: 'bigDrum', name: 'The big drum', size: [2, 2], homes: ['wet'],
     examine: 'WASH · MCorp industrial delousing. A wet coat hangs in mid-air behind the glass.',
     light: { color: '#ff438d', radius: 6, intensity: 1.15 },
-    interactions: [read('TAP. TAP. Two sharp knocks against the glass. The coat holds its breath, waiting for an answer from the pier.', 'Listen')],
+    interactions: [
+      during('Read the pillowcase', DELICATES, 'demands', 'There is a pillowcase stuck to the inside of the glass. It is none of your business yet.'),
+      during('Start the drum', DELICATES, 'spin', 'It is not starting for just anybody.'),
+    ],
   }),
   fixture({
     id: 'fl-patch', model: 'patchBooth', name: 'Patch Works', stands: 'backed', size: [3, 2],
@@ -64,8 +68,6 @@ const BUILDINGS: readonly WorldObjectDefinition[] = [
     interactions: [{ verb: 'Descend into W1', effects: [{ type: 'teleport', districtId: WORKS, position: INTAKE }] }],
   }),
 ];
-
-const TENANTS = 'Thirteen leases. Twelve are in twelve hands. The last one is in yours, signed a year before you arrived.';
 
 const INSIDE: readonly WorldObjectDefinition[] = [
   { ...fixture({ id: 'server-rack', model: 'serverRack', name: 'Billing rack', homes: ['works', 'office', 'lab'], examine: 'Every light is a household. A red one has just gone out.' }), furnishing: { mount: 'free', homes: ['works', 'office', 'lab'], inRows: true } },
@@ -89,7 +91,7 @@ const STREET: readonly WorldObjectDefinition[] = [
       read('Somewhere below, somebody presses the button for this floor. Again. Again.', 'Listen'),
       {
         verb: 'Ride down',
-        conditions: [completed(GOING_DOWN)],
+        conditions: [completed(VACANT_POSSESSION)],
         failureText: 'The doors are welded, and there is no car behind them. The old one is out on the roof.',
         effects: [{ type: 'teleport', districtId: FLOODLINE, position: BLOCK_TWELVE_LOBBY }],
       },
@@ -99,22 +101,22 @@ const STREET: readonly WorldObjectDefinition[] = [
     id: 'relay-ledger', model: 'ledgerDesk', name: 'Rent ledger', size: [2, 1], homes: ['office'],
     examine: 'Every lease in New Meridian, payment by payment. One page is damp.',
     light: { color: '#63ffd1', radius: 3, intensity: 0.7 },
-    interactions: [read('Unit 13. Paid. Paid. Paid. Paid. The hand gets neater every month, as if somebody were practising.')],
+    interactions: [read('Names down the left, money down the right. On some lines the money stops and only the name goes on. Below that, the line is clear.')],
   }),
   fixture({
-    id: 'b12-bed', model: 'bed', name: 'Your bed', homes: ['home'],
-    examine: 'Slept in, and still warm. The dent in the pillow fits your head.',
+    id: 'b12-bed', model: 'bed', name: 'Made bed', homes: ['home'],
+    examine: 'Made up with clean sheets, for nobody in particular.',
     interactions: [{
       verb: 'Rest',
-      conditions: [completed(GOING_DOWN)],
-      failureText: 'You lie down. The lift knocks on the wall by your head until you get up again.',
-      effects: [{ type: 'restoreIntegrity' }, { type: 'notify', text: 'You sleep for eleven minutes and dream that you are washing your hands.' }],
+      conditions: [completed(VACANT_POSSESSION)],
+      failureText: 'The bed is made and the room is empty, and it is not yours. Odile, in the lobby, says it is not anybody’s.',
+      effects: [{ type: 'restoreIntegrity' }, { type: 'notify', text: 'You sleep for eleven minutes, in your own bed, and nobody wants anything.' }],
     }],
   }),
   fixture({
     id: 'b12-lease', model: 'filingCabinet', name: 'Lease drawer', homes: ['home', 'office'],
-    examine: 'One drawer is open. It has been waiting for you.',
-    interactions: [read(TENANTS)],
+    examine: 'One drawer, one brass label. UNIT 13.',
+    interactions: [{ verb: 'Read the lease', conditions: [completed(VACANT_POSSESSION)], failureText: 'The drawer is empty. Unit 13 has never had a tenant.', effects: [{ type: 'notify', text: 'UNIT 13. TENANT: you, in Odile’s handwriting. RENT: a line, drawn neatly through the box. GUARANTOR: not needed.' }] }],
   }),
   fixture({ id: 'fl-rack', model: 'dryingRack', name: 'Apron rail', stands: 'open', size: [4, 1], examine: 'Each apron has a tag with a name and a decontamination date.' }),
   fixture({
@@ -122,12 +124,12 @@ const STREET: readonly WorldObjectDefinition[] = [
     examine: 'A four-track recording of the last shift before the voice locks went on.',
     light: { color: '#ffaf2a', radius: 3, intensity: 1.15 },
     interactions: [
-      read('A deckhand answers the laundry with one long whistle. Then a click. “Voice access revoked by MCorp Water.”', 'Replay'),
+      read('A crackle, and then forty deckhands, a long time ago. “Midnight’s a boat with nobody rowing.” A bell rings twelve times. Click.', 'Replay'),
       {
         verb: 'Join in',
-        conditions: [completed(LOST_IN_THE_WASH)],
-        failureText: 'Dew touches the lock at his throat. His sister works at the laundry, west of the pier.',
-        effects: [{ type: 'notify', text: '“Oh the tide came in and the boss fell out…” The loudspeaker answers in perfect harmony. “And we clocked him off for swimming!”' }],
+        conditions: [completed(THE_RIVER_COMES_IN)],
+        failureText: 'You do not know the rest of the words. Lio, on Exchange Square, used to.',
+        effects: [{ type: 'notify', text: '“Lamps on the water, all in a row.” The loudspeaker comes in on the second line. On the third, so does the river.' }],
       },
     ],
   }),
@@ -158,7 +160,7 @@ const STREET: readonly WorldObjectDefinition[] = [
     id: 'dead-phone', model: 'hotline', name: 'Disconnected hotline', stands: 'backed',
     examine: 'Someone is breathing on the other end of a severed cable.',
     light: { color: '#ffc03a', radius: 3, intensity: 1, flicker: true },
-    interactions: [read('“Your emergency call was received tomorrow. Please remain submerged.”', 'Answer')],
+    interactions: [during('Answer', COMPLAINTS_GO_TO_SIX, 'phone', '“Your emergency call was received tomorrow. Please remain submerged.”')],
   }),
   fixture({ id: 'fl-waste', model: 'effluent', name: 'Biohazard drums', examine: 'MCorp Water. Keep at least five metres away from drinking water.' }),
   fixture({ id: 'fl-gate', model: 'isolationGate', name: 'Quarantine barrier', stands: 'closes', size: [3, 1], examine: 'Two red bars mean a breach is in progress.' }),
@@ -167,12 +169,12 @@ const STREET: readonly WorldObjectDefinition[] = [
   fixture({
     id: 'ferry', model: 'meridianPier', name: 'Riverbus · Outfall', stands: 'open', size: [3, 2],
     examine: 'An automatic ferry with a strap for every passenger and one extra. It crosses to the Outfall on the east bank.',
-    interactions: [{ verb: 'Ride to the Outfall', effects: [{ type: 'teleport', districtId: FLOODLINE, position: OUTFALL_LANDING }] }],
+    interactions: [{ verb: 'Ride to the Outfall', effects: [{ type: 'teleport', districtId: FLOODLINE, position: OUTFALL_LANDING }] }, constanceTo('riverside')],
   }),
   fixture({
     id: 'ferry-east', model: 'meridianPier', name: 'Riverbus · Rinse Row', stands: 'open', size: [3, 2],
     examine: 'An automatic ferry with a strap for every passenger and one extra. It crosses to Rinse Row on the west bank.',
-    interactions: [{ verb: 'Ride to Rinse Row', effects: [{ type: 'teleport', districtId: FLOODLINE, position: RINSE_ROW_LANDING }] }],
+    interactions: [{ verb: 'Ride to Rinse Row', effects: [{ type: 'teleport', districtId: FLOODLINE, position: RINSE_ROW_LANDING }] }, constanceTo('riverside')],
   }),
   fixture({
     id: 'scald-sample', model: 'stillwaterCase', name: 'Abandoned sample case',
@@ -183,7 +185,7 @@ const STREET: readonly WorldObjectDefinition[] = [
         oncePerCharacter: true,
         effects: [
           { type: 'giveItem', itemId: 'smoked-eel' },
-          { type: 'notify', text: 'A field ration and a transit slip. “Deliver Unit 13 to W1. Do not let it see your face.”' },
+          { type: 'notify', text: 'A field ration and a transit slip. “Sample 13. Do not decant. Do not answer it.”' },
         ],
         alreadyUsedText: 'The packaging is wet on the inside.',
       },
@@ -191,17 +193,15 @@ const STREET: readonly WorldObjectDefinition[] = [
   }),
 ];
 
-const valve = (id: string, name: string, examine: string, shut: string): WorldObjectDefinition =>
+const valve = (id: string, name: string, examine: string, opened: string): WorldObjectDefinition =>
   fixture({
     id, model: 'meridianValve', name, examine,
     interactions: [
       {
-        verb: 'Isolate',
-        oncePerCharacter: true,
-        conditions: [active(UNIT_THIRTEEN, 'isolate')],
-        failureText: 'First report to Sol in the intake and clear the two galleries.',
-        alreadyUsedText: 'The wheel is locked shut.',
-        effects: [{ type: 'notify', text: shut }],
+        verb: 'Open',
+        conditions: [{ type: 'questActive', questId: CLOCKING_OFF, stepId: 'valves' }],
+        failureText: 'The wheel was shut from this side, by hand, by somebody in a hurry. It will not move for you.',
+        effects: [{ type: 'notify', text: opened }],
       },
     ],
   });
@@ -213,8 +213,8 @@ const pipeCar = (id: string, name: string, position: typeof BLOCK_TWELVE_GATE): 
     interactions: [
       {
         verb: `Ride to ${name}`,
-        conditions: [completed(UNIT_THIRTEEN)],
-        failureText: 'Locked until the Block 12 water supply has been cleared by Dr Nia.',
+        conditions: [completed(RETURN_TO_SENDER)],
+        failureText: 'For parcels only. Ivo, at Dispatch, has the key.',
         effects: [{ type: 'teleport', districtId: FLOODLINE, position }],
       },
     ],
@@ -223,21 +223,15 @@ const pipeCar = (id: string, name: string, position: typeof BLOCK_TWELVE_GATE): 
 const WATERWORKS: readonly WorldObjectDefinition[] = [
   fixture({
     id: 'w1-seal', model: 'stillwaterVault', name: 'W1 pressure vessel', size: [5, 4],
-    examine: 'An empty glass tank. Every sound in the room arrives here a second early.',
+    examine: 'A glass tank with a drawer in the base. Every sound in the room arrives here a second early.',
     light: { color: '#ff174b', radius: 6, intensity: 1.5 },
     interactions: [
-      {
-        verb: 'Re-contain',
-        oncePerCharacter: true,
-        conditions: [active(UNIT_THIRTEEN, 'seal')],
-        failureText: 'Isolate both feeds and recover a live Pipe Mimic before sealing W1.',
-        alreadyUsedText: 'W1 contained. A very small tide rolls up the inside of the glass.',
-        effects: [{ type: 'notify', text: 'W1 CONTAINED. Lease 13 suspended. A tenant ID slides out of the console. It has your face.' }],
-      },
+      during('Sound the whistle', CLOCKING_OFF, 'sound', 'A very small tide rolls up the inside of the glass, and down again.'),
+      during('Open the drawer', VACANT_POSSESSION, 'first-lease', 'There is a drawer under the glass, marked 1. It is shut, and it would like to stay shut.'),
     ],
   }),
-  valve('w1-west', 'West valve', 'Biometric lock disabled. The wheel is slick with brine.', 'West feed shut. A voice asks you to leave the tap on.'),
-  valve('w1-east', 'East valve', 'The wheel is stamped PROPERTY OF MCORP. Fingerprints in the metal.', 'East feed shut. There is a knocking inside the pipe.'),
+  valve('w1-west', 'West valve', 'There are handprints in the rust, eighty years old, all of them pushing.', 'The west valve turns. Somewhere behind the wall a man says, “About time.”'),
+  valve('w1-east', 'East valve', 'Four sets of initials are scratched into the wheel, and a tally of hours.', 'The east valve turns. Steam goes past you, in step, like people leaving a room.'),
   fixture({
     id: 'w1-exit', model: 'stillwaterLift', name: 'Surface lift', size: [4, 2],
     examine: 'Emergency return to the W1 airlock.',

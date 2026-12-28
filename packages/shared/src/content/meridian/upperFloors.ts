@@ -23,7 +23,7 @@ const LOW_FLOORS: readonly CreatureDefinition[] = [
   beast({
     id: 'stray-hound', name: 'Stray Hound', model: 'strayHound', level: 6, guard: 'skirmisher', aggressive: true,
     examine: 'A guard unit nobody picked up at the end of the contract. It still walks its round, and you are on it.',
-    loot: [drop('scrap-metal', 0.5), drop('silt-iron', 0.15), drop('induction-coil', 0.08), scrip(3)],
+    loot: [drop('scrap-metal', 0.5), drop('silt-iron', 0.15), drop('induction-coil', 0.08), scrip(3), drop('contract-tag', 0.35)],
   }),
   beast({
     id: 'billing-turret', name: 'Final Reminder', model: 'needleTurret', level: 7, style: 'ranged', range: 4, projectile: 'dart', guard: 'skirmisher', wander: 1,
@@ -33,7 +33,7 @@ const LOW_FLOORS: readonly CreatureDefinition[] = [
   beast({
     id: 'signal-jay', name: 'Signal Jay', model: 'scrapMagpie', level: 8, style: 'ranged', range: 4, projectile: 'dart', wander: 2,
     examine: 'A patch jay that nested in an uplink. It throws other people’s passwords.',
-    loot: [drop('trace-dust', 0.4), drop('copper-wire', 0.25), drop('culvert-trace', 0.15), scrip(4)],
+    loot: [drop('trace-dust', 0.4), drop('copper-wire', 0.25), drop('culvert-trace', 0.15), scrip(4), drop('stolen-bud', 0.4)],
   }),
   beast({
     id: 'cable-mite', name: 'Cable Mite', model: 'cableMite', level: 10, aggressive: true, wander: 2,
@@ -66,7 +66,7 @@ const HIGH_FLOORS: readonly CreatureDefinition[] = [
   beast({
     id: 'sim-ghost', name: 'Idle Player', model: 'staticVeil', designation: 'C4-020', level: 20, style: 'psionic', range: 4, projectile: 'pulse', aggressive: true, wander: 2,
     examine: 'Somebody never logged out. The face is a loading screen, and it is nearly done.',
-    loot: [drop('amber-trace', 0.35), drop('lab-culture', 0.2), scrip(11)],
+    loot: [drop('amber-trace', 0.35), drop('lab-culture', 0.2), scrip(11), drop('arcade-token', 0.6)],
   }),
   beast({
     id: 'repo-hound', name: 'Repo Hound', model: 'repoHound', level: 23, guard: 'skirmisher', aggressive: true,
@@ -76,12 +76,17 @@ const HIGH_FLOORS: readonly CreatureDefinition[] = [
   beast({
     id: 'steam-wraith', name: 'Steam Wraith', model: 'steamWraith', designation: 'W1-025', level: 26, style: 'psionic', range: 4, projectile: 'pulse', guard: 'warden', aggressive: true, wander: 2,
     examine: 'The boiler hand who shut the valve from the inside. The gauge in its chest is still climbing.',
-    loot: [drop('amber-trace', 0.35), drop('lab-culture', 0.3), drop('bearing-steel', 0.15), scrip(15), drop('wraith-shroud', 0.008)],
+    loot: [drop('amber-trace', 0.35), drop('lab-culture', 0.3), drop('bearing-steel', 0.15), scrip(15), drop('wraith-shroud', 0.008), drop('time-card', 0.6)],
+  }),
+  beast({
+    id: 'night-hand', name: 'Night Hand', model: 'steamWraith', designation: 'W1-025', level: 26, style: 'psionic', range: 4, projectile: 'pulse', guard: 'warden', wander: 2,
+    examine: 'One of the crew that never clocked off. It nods to you, and goes back to a valve that is not there.',
+    loot: [drop('amber-trace', 0.35), drop('bearing-steel', 0.25), scrip(15), drop('time-card', 0.6)],
   }),
   { ...beast({
     id: 'rebar-brute', name: 'Rebar Brute', model: 'rebarBrute', level: 29, guard: 'bulwark', aggressive: true, wander: 1,
     examine: 'Block 7 was demolished with the tenants’ committee inside. The committee voted to carry on.',
-    loot: [drop('heavy-scrap', 0.6), drop('bearing-steel', 0.35), drop('hull-plate', 0.1), scrip(18, 0.5)],
+    loot: [drop('heavy-scrap', 0.6), drop('bearing-steel', 0.35), drop('hull-plate', 0.1), scrip(18, 0.5), drop('committee-badge', 1)],
   }), size: 2 },
   beast({
     id: 'hollow-tenant', name: 'Thirteenth Tenant', model: 'hollowTenant', designation: 'B12-013', level: 32, style: 'psionic', range: 4, projectile: 'pulse', aggressive: true, wander: 2,
@@ -91,7 +96,7 @@ const HIGH_FLOORS: readonly CreatureDefinition[] = [
   beast({
     id: 'bailiff', name: 'Bailiff', model: 'bailiff', level: 35, guard: 'bulwark', aggressive: true, wander: 1,
     examine: 'It reads you the notice in full before it swings. The law is very clear about the notice.',
-    loot: [drop('hull-plate', 0.4), drop('hull-rivets', 0.3), drop('gyro-stabiliser', 0.06), scrip(26, 0.5), drop('bailiffs-stamp', 0.008)],
+    loot: [drop('hull-plate', 0.4), drop('hull-rivets', 0.3), drop('gyro-stabiliser', 0.06), scrip(26, 0.5), drop('bailiffs-stamp', 0.008), drop('block-seven-lease', 0.35)],
   }),
   beast({
     id: 'redacted-clerk', name: 'Redacted Clerk', model: 'redaction', designation: 'MCP-038', level: 38, style: 'psionic', range: 4, projectile: 'pulse', guard: 'warden', aggressive: true, wander: 1,
@@ -122,6 +127,29 @@ const BOSSES: readonly CreatureDefinition[] = [
       { kind: 'summon', id: 'passengers', creatureId: 'duct-rat', count: 2, everyTicks: 40, maxAlive: 3 },
     ],
     phases: [{ belowIntegrity: 0.5, announce: 'The welds split. Something in the car presses every button at once.', enables: ['passengers'] }],
+  }),
+  { ...boss({
+    id: 'night-foreman', name: 'The Night Foreman', model: 'steamWraith', designation: 'W1-061', level: 28, style: 'psionic', range: 4, projectile: 'pulse', guard: 'warden', wander: 1,
+    examine: 'He has a clipboard made of steam. Nobody goes home until the gauge says tomorrow.',
+    loot: [drop('bearing-steel', 1, 3), drop('amber-trace', 0.7, 3), drop('servo', 0.3), scrip(110, 0.9)],
+  }, 2.2, 300, {
+    mechanics: [
+      { kind: 'telegraph', id: 'vent', shape: 'ring', reach: 2, windupTicks: 4, cooldownTicks: 18, style: 'psionic', accuracy: 22, maxHit: 15 },
+      { kind: 'telegraph', id: 'scald', shape: 'circleOnTarget', reach: 1, windupTicks: 4, cooldownTicks: 22, style: 'psionic', accuracy: 22, maxHit: 14 },
+      { kind: 'summon', id: 'overtime', creatureId: 'steam-wraith', count: 1, everyTicks: 60, maxAlive: 2 },
+    ],
+    phases: [{ belowIntegrity: 0.5, announce: 'The Night Foreman blows into his hands. “All of you,” he says. “Back on.”', enables: ['overtime'] }],
+  }), size: 1 },
+  boss({
+    id: 'committee-chair', name: 'The Chair', model: 'rebarBrute', designation: 'B7-001', level: 30, guard: 'bulwark', wander: 1, accuracy: 24,
+    examine: 'Chair of the Block 7 Tenants’ Committee, eighty years in office. He does not recognise you.',
+    loot: [drop('heavy-scrap', 1, 4), drop('hull-plate', 0.7, 3), drop('bearing-steel', 0.6, 2), scrip(130, 0.9)],
+  }, 2.2, 300, {
+    mechanics: [
+      { kind: 'telegraph', id: 'gavel', shape: 'circleOnTarget', reach: 1, windupTicks: 4, cooldownTicks: 16, style: 'melee', accuracy: 24, maxHit: 17 },
+      { kind: 'telegraph', id: 'order', shape: 'cone', reach: 3, windupTicks: 5, cooldownTicks: 24, style: 'melee', accuracy: 24, maxHit: 18 },
+    ],
+    phases: [{ belowIntegrity: 0.5, announce: 'The Chair brings down the gavel. “Order,” he says. The ceiling listens.', attack: { style: 'melee', accuracy: 58, maxHit: 11, range: 1, speedTicks: 5 }, enables: [] }],
   }),
   boss({
     id: 'the-landlord', name: 'The Landlord', model: 'landlord', designation: 'MCP-001', level: 50, style: 'psionic', range: 5, projectile: 'pulse', guard: 'warden', aggressive: true, wander: 1,

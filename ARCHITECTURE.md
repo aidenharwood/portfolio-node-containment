@@ -80,6 +80,14 @@ A world object with `door: { conditions }` (`shared/src/world/doors.ts`) is a pl
 - The client slides a door into the floor while you stand near one that is open for you. Other players see it shut.
 - `findLevelIssues` counts every door as open when checking reachability.
 
+### Place locks
+
+A `PlaceLock` (`shared/src/world/placeLocks.ts`, listed in `content/meridian/locks.ts`) closes whole areas to a player until its conditions hold, usually a flag that a quest step sets. Use one for a storey or a site, which people enter by climbing or riding. Use a door between two rooms on one level.
+
+- The server asks `Gameplay.turnedAway` wherever a climb or a `teleport` effect would land. A refusal says who to talk to. Recovery, trams and going back out never ask.
+- `SelfState.closedPlaces` lists the locks still shut, and `transitHops` leaves out any hop that lands behind one, so a route never leads to a door that will not open.
+- `findQuestIssues` checks that something sets each flag and that every way into a locked area lands on the lock.
+
 ### Safe areas
 
 An area with `safe: true` is non-hostile ground.
@@ -103,7 +111,7 @@ The world markers below also follow only the tracked quest, apart from the gold 
 - `enterArea` objectives raise a light beacon in the middle of the target area when it is on the current level (`objectiveAreas`).
 - The world map outlines districts holding the tracked quest's objectives (`objectiveDistricts`), and stops outlining the sellers of something to equip or use once the player holds it.
 
-A step with `either: true` is done when any one of its objectives is, and applies the matching entry of `outcomes`. A `defeated` event says whether the creature was `contained`, so a step that offers both records the right one for the container and for everyone who helped. *Two Entries* has one: the thirteenth parcel can be broken open or contained. Where a person has several dialogues, the latest one whose conditions hold after a quest wins, so list an aftermath after the quests it should outlast.
+A step with `either: true` is done when any one of its objectives is, and applies the matching entry of `outcomes`. A `defeated` event says whether the creature was `contained`, so a step that offers both records the right one for the container and for everyone who helped. *Vacant Possession* ends on one: two signals from the same ledger, each with its own outcome. Where a person has several dialogues, the latest one whose conditions hold after a quest wins, so list an aftermath after the quests it should outlast.
 
 When a step is taken out of a shipped quest, name the step that follows it in `retiredSteps`, so that anyone saved on it carries on from there (`realignedProgress`). `Gameplay.enterWorld` realigns a save before anything else can raise a quest event, or the event would be counted against the wrong step.
 
@@ -170,7 +178,13 @@ When a player clicks an NPC or object, `InteractionController.request` stores a 
 
 `QuestTracker` wires the pure engine to players: it applies `onComplete` effects and rewards, and starts follow-up quests.
 
-**The opening quest** (`content/meridian/quests/unitThirteen.ts`) starts a new operative on the Rinse Row pier, with nothing to do but talk to two people and follow the road up to Exchange Square. The square teaches the locker. Nothing sends a newcomer to the exchange, since they have nothing to trade yet. The quest then goes on from the red scanner at Block 12 through salvage, crafting and food, then across the canal to Stillwater Works for the combat styles and a live containment, and back to scan in again.
+**The opening quest** (`content/meridian/quests/proofOfExistence.ts`) never leaves Reception, a level of its own (`scripts/meridian/reception.ts`). Each lesson sets a flag, and each flag opens one player-bound door, so the rooms come in order and anybody can walk back. The boat at the end is a teleport to `newCharacter.releaseLocation`. Nothing leads from there to the rest of the story: with no quest under way the tracker says where to look for one.
+
+**Tiers** (`QUEST_TIER_INFO`) give a quest its name and its quest points. `needs` lists what to bring and `unlocks` what it opens, for the journal. Quest items a quest hands out or asks for (`itemsHandledBy`) are cleared from the pack when it ends.
+
+**Checks:** `findQuestIssues` (`content/questIntegrity.ts`) wants a tier on every quest, no requirements on a novice one, quest points that can be earned, and no one-time objects as objectives. `server/test/questRuns.test.ts` plays every quest from Reception to the last on a real server, through the real dialogue, twice: once with the first answer to everything and once with the last.
+
+**Returning characters:** `withStartingQuest` marks the opening quest as done for anybody who has ever finished a quest, retired ones included, without paying for it. They stay where they were, or come ashore at `releaseLocation` when that place is gone. Anybody who never finished one starts in Reception with whatever they were carrying. Quests the game no longer knows stay on the record and count for nothing.
 
 **Questlines** (`MERIDIAN_QUESTLINES` in `content/meridian/quests/index.ts`) group quests for the journal. A questline is `main` (a chapter of the storyline) or `side` (a run of related errands), and lists its quests in story order. Every quest belongs to exactly one questline of its own kind (`tutorial` and `main` quests in main questlines, `side` quests in side ones), which `findContentIssues` enforces. The journal shows Main storyline and Side quests sections, each split by questline, and folds away questlines that are finished. Add a new storyline or quest chain by adding a questline.
 

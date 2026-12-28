@@ -67,16 +67,20 @@ Unique gear is never crafted. It only comes from the loot of a boss or a select 
 
 1. Add it to `content/catalog/uniques.ts` with `unique(...)`, which sets `unique: true`.
 2. Add a loot entry to one or more creatures that are placed in a district. Pick the chance by rarity: about 10–15% for a boss's `restricted` or `classified` drop, 3–6% for a boss's `anomalous` drop, 2% from an elite and 1–2% from regular creatures.
-3. `findCraftingIssues` rejects a unique item that has a recipe, that no placed creature drops, that a creature always drops (chance 1), or whose equip requirement is above the level of every creature that drops it.
+3. `findCraftingIssues` rejects a unique item that has a recipe, that no placed creature drops and no quest gives, that a creature always drops (chance 1), or whose equip requirement is above the level of every creature that drops it.
 
 ### Add a quest
 
-1. Create `content/meridian/quests/myQuest.ts` that exports a `QuestDefinition` and its dialogues. Give it steps with objectives, `rewards` (effects) and a readable `rewardSummary`.
-2. List it in `MERIDIAN_QUESTS` and in a questline in `content/meridian/quests/index.ts`.
-3. Start it from a dialogue option or node effect, `{ type: 'startQuest', questId }`, and set `offeredBy` so the NPC shows a "!" marker. If the offer should wait for earlier quests, list them in `offerRequires` and gate the dialogue option with matching `questCompleted` conditions. The client only sees the quest log, so the marker cannot follow flags.
-4. For "hand over X" steps, use a `signal` objective with `npcId`. A dialogue option then gives the item and raises the signal: `takeItem` + `emitSignal`.
-5. Gate objects and dialogue with `questActive` conditions using `stepId`.
-6. Add an integration test in `server/test` that uses `createHarness()`. `meridian.test.ts` is a full example.
+Read [QUESTS.md](QUESTS.md) first. It holds the rules, the tiers, the locks and the whole list.
+
+1. Create `content/meridian/quests/myQuest.ts` that exports a `QuestDefinition` and its dialogues. `questKit.ts` has the pieces: `step`, `talkTo`, `use`, `fetch`, `beat` and `handTo` for steps, and `tell`, `ask`, `trial` and `afterwards` for people.
+2. List both in `content/meridian/quests/index.ts`, in the group the quest belongs to.
+3. Set `offeredBy`, a `tier` and, for a fight, a `recommendedLevel`. Gate the offer with `offerRequires` for quests and with `conditions` and a `notReady` line on the offer for skills, combat and quest points. The journal reads all of them.
+4. For "hand over X" steps, use `handTo` with a `hand` or an `ask` whose answer lists its `goods`. The goods are taken as the answer is given.
+5. Gate quest objects with `during(verb, questId, stepId, otherwise)`. Never make one work only once.
+6. Put quest items in `questItems.ts`. A creature's quest drop falls only for people whose quest wants it.
+7. To open a place, set a flag from `flags.ts` and add a lock to `locks.ts`.
+8. Run `questRuns.test.ts`, which plays the new quest along with the others.
 
 ### Orient an object
 

@@ -69,9 +69,9 @@ The server reads the file every time it checks, so there is nothing to restart. 
   - **Meridian Central:** Exchange Square and the halls that face it, the MCorp Registry, the Commons workshops, the Long Table and the riverside, on an island between the other two.
   - **Floodline:** Block 12, the night market, Rinse Row, Scrap Row and the Outfall, across two canal banks.
   - **The Spill:** Pillow Court's rented bunks, the implant stalls of the Cut and the monitor dump.
-  - **Underground:** the W1 Stillwater Works and the C4 Sleep Clinic, each with its own containment rule.
+  - **Underground:** the W1 Stillwater Works and the C4 Sleep Clinic, each opened by a quest, and MCorp Reception, where every new operative starts.
 - **Transit:** the Night Express runs on drawn track between three walled stations, and the riverbus crosses the canal.
-- **Story:** *Unit Thirteen* opens the game: the board over Exchange Square counts one person too many as you walk in, and a scanner at Block 12 finds thirteen tenants where twelve live. *Above the Weld*, *Two Entries* and *Going Down* follow it to the flat on the roof, the Registry that has you down twice, and the lift that came looking for you. *The Last Passenger*, *Lost in the Wash* and *The Long Blink* follow the people around it.
+- **Quests:** *Proof of Existence* teaches one system a room in a sealed building, then lets you out by boat. Eight novice quests are open from there in any order, six longer jobs need a trained hand, and a four-part story finds out who has been collecting the rent. Quests open the dangerous floors, the underground sites and the shortcuts. [QUESTS.md](QUESTS.md) lists them all.
 - **Guidance:** one tracked quest draws a walking route, objective markers and a transit plan. The world map is fully charted.
 
 ## Repository layout

@@ -102,6 +102,7 @@ function drawScrapRow({ put, scatter, enemy }: Drawing): void {
   scatter('scrap-heap', [[43, 25], [43, 32]]);
   scatter('crusher-housing', [[43, 27], [43, 38]]);
   put('culvert-trace', 44, 41);
+  put('bowl-dish', 37, 27);
   enemy('wire-crawler', 39, 27);
   enemy('wire-crawler', 40, 34);
   enemy('patch-jay', 41, 18);
@@ -177,6 +178,7 @@ function drawOutfall({ put, scatter, enemy }: Drawing): void {
   scatter('tide-weed', [[59, 66], [66, 67], [73, 67], [86, 63]]);
   scatter('eel-trap', [[70, 67], [58, 64]]);
   put('ferry-east', 60, 65);
+  put('quay-planter', 72, 61);
   put('waypost', 60, 61);
   scatter('w1-strip', [[69, 61], [75, 67]]);
   put('waypost', 78, 47);
