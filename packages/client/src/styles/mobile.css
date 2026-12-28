@@ -498,7 +498,19 @@ body {
 
 @media (max-width: 760px), (max-height: 520px) {
   /* Keep targets usable when a trade hint or a short viewport eats into the panel. */
-  .panel-body:has(> .tab-fit:not([hidden])) {
+  .panel-body:has(> .tab-psionics:not([hidden])) {
+    overflow-y: scroll;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+
+  .psi-detail {
+    flex: none;
+    overflow-y: visible;
+    padding-right: 0;
+  }
+
+  .panel-body:has(> .tab-fit:not(.tab-psionics, [hidden])) {
     overflow-y: auto;
     overscroll-behavior: contain;
   }

@@ -13,7 +13,7 @@ const LINES: Readonly<Record<string, readonly string[]>> = {
   warden: ['static', 'null', 'vigil', 'tidewarden', 'redline', 'hollow'],
 };
 const PIECES: Readonly<Record<string, readonly string[]>> = {
-  bulwark: ['helmet', 'carapace', 'gauntlets', 'legguards', 'mag-boots', 'barrier', 'faceplate', 'harness', 'strikers', 'pistons', 'stompers', 'ram-pack', 'buckler', 'spotter-drone', 'shock-baton', 'vibroknife', 'monoblade', 'power-hammer', 'shock-lance', 'arc-cleaver', 'coil-pistol', 'needler', 'pulse-carbine', 'rail-rifle', 'scattergun', 'psi-focus', 'resonator'],
+  bulwark: ['helmet', 'carapace', 'gauntlets', 'legguards', 'mag-boots', 'barrier', 'faceplate', 'harness', 'strikers', 'pistons', 'stompers', 'ram-pack', 'buckler', 'spotter-drone', 'shock-baton', 'vibroknife', 'monoblade', 'power-hammer', 'shock-lance', 'arc-cleaver', 'coil-pistol', 'needler', 'pulse-carbine', 'rail-rifle', 'scattergun', 'psi-focus', 'resonator', 'antenna'],
   skirmisher: ['hood', 'jacket', 'gloves', 'fatigues', 'treads', 'pack', 'scope-mask', 'rig', 'grips', 'braces', 'striders', 'feeder'],
   warden: ['crown', 'longcoat', 'conduits', 'leggings', 'boots', 'cloak'],
 };

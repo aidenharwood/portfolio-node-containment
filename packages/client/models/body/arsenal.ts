@@ -184,6 +184,28 @@ function resonator(b: ModelBuilder): void {
   patch(b, panelAt([0, 25, 91], [0, 1, 0], [0, 0, 1]), [0, 0], [3, 44], gearPaint('glow'), 0.6);
 }
 
+const ELEMENTS = [[70, 21], [82, 18], [93, 15], [103, 12.5], [112, 10], [120, 8]] as const;
+
+function antenna(b: ModelBuilder): void {
+  barrel(b, [0, 0, -138], [0, 0, 46], turned([[0, 5, 'rubber'], [0.06, 4.2, 'graphiteLight'], [0.07, 3, 'graphiteLight'], [0.62, 3, 'graphiteLight'], [0.625, 4.2, 'steel'], [0.655, 4.2, 'steel'], [0.66, 2.8, 'rubber'], [0.84, 3.2, 'graphiteLight'], [1, 3.2, 'graphiteLight']]), { sides: 6, start: gearPaint('rubber'), flat: true });
+  block(b, [-5.6, -5.4, -88], [5.6, 7.4, -58], 1.8, FRAME);
+  for (const z of [-84, -66]) block(b, [-6.6, -6.4, z], [6.6, 8.4, z + 4], 0, METAL);
+  hose(b, curve([[0, 7.4, -60], [0, 12, -48], [0, 9, -34], [0, 3, -24]], 2), 1.5, undefined, ['hazard', 'graphiteDeep']);
+  profiled(b, [[42, -8], [46, -11], [58, -11], [62, -6], [62, 10], [54, 14], [46, 14], [42, 9]], 6.4, 1.8, SHELL);
+  block(b, [-1.8, -1.8, 60], [1.8, 1.8, 128], 0, METAL);
+  for (const [z, half] of ELEMENTS) {
+    block(b, [-1.5, -half, z], [1.5, half, z + 3], 0, BRIGHT);
+    for (const side of FLANKS) block(b, [-2, side > 0 ? half : -half - 3, z - 0.5], [2, side > 0 ? half + 3 : -half, z + 3.5], 0, GLOWING);
+  }
+  barrel(b, [0, 0, 126], [0, 0, 134], turned([[0, 3.6, 'graphite'], [0.5, 3.6, 'graphiteDeep'], [1, 1.6, 'graphiteDeep']]), { sides: 6, end: gearPaint('glow'), flat: true });
+  for (const side of FLANKS) {
+    const face = flank(side, 6.4, 1.5, 52);
+    patch(b, face, [0, 1], [8, 12], gearPaint('glass'), 0.6);
+    for (const [y, long] of [[4, 5], [1, 3], [-2, 6]] as const) patch(b, face, [0, y], [long, 1.4], gearPaint('glow'), 1.2);
+    patch(b, lengthwise(side, 5.6, 1, -73), [0, 0], [6, 16], gearPaint('hazard'), 0.6);
+  }
+}
+
 interface Hold {
   readonly pitch?: number;
   readonly roll?: number;
@@ -214,6 +236,7 @@ export const ARSENAL: Readonly<Record<ArsenalKind, Weapon>> = {
   scattergun: { build: scattergun, hold: GUN, tip: [0, 11, 62] },
   focus: { build: psiFocus, hold: SHAFT, tip: [0, 0, 73] },
   resonator: { build: resonator, hold: SHAFT, tip: [0, 0, 88] },
+  antenna: { build: antenna, hold: SHAFT, tip: [0, 0, 132] },
 };
 
 export const wield = (kind: ArsenalKind) => (b: ModelBuilder, body: Frame): void => {

@@ -1,6 +1,7 @@
 import type { SkillId } from '../character/skills.ts';
 import type { GearMotif } from '../gear/items.ts';
 import type { StatId } from '../gear/stats.ts';
+import type { BuiltInCharge } from '../psionics/charges.ts';
 
 export const COMBAT_STYLES = ['melee', 'ranged', 'psionic'] as const;
 
@@ -26,7 +27,7 @@ export const styleBeating = (style: CombatStyle): CombatStyle =>
 
 export type WeaponGrip = 'oneHanded' | 'twoHanded';
 
-export const WEAPON_KINDS = ['unarmed', 'knife', 'baton', 'blade', 'maul', 'polearm', 'cleaver', 'pistol', 'needler', 'carbine', 'rifle', 'scattergun', 'focus', 'resonator'] as const;
+export const WEAPON_KINDS = ['unarmed', 'knife', 'baton', 'blade', 'maul', 'polearm', 'cleaver', 'pistol', 'needler', 'carbine', 'rifle', 'scattergun', 'focus', 'resonator', 'antenna'] as const;
 
 export type WeaponKind = (typeof WEAPON_KINDS)[number];
 
@@ -58,12 +59,14 @@ export const WEAPON_KIND_INFO: Readonly<Record<WeaponKind, WeaponKindInfo>> = {
   scattergun: { name: 'Scattergun', style: 'ranged', grip: 'twoHanded', motion: 'blast', projectile: 'pellets', damageScale: 1.15 },
   focus: { name: 'Psi Focus', style: 'psionic', grip: 'oneHanded', motion: 'channel', projectile: 'pulse', damageScale: 1 },
   resonator: { name: 'Resonator', style: 'psionic', grip: 'twoHanded', motion: 'invoke', projectile: 'wave', damageScale: 1.3 },
+  antenna: { name: 'Antenna', style: 'psionic', grip: 'twoHanded', motion: 'invoke', projectile: 'pulse', damageScale: 1.1 },
 };
 
 export interface WeaponProfile {
   readonly kind: WeaponKind;
   readonly range: number;
   readonly speedTicks: number;
+  readonly charge?: BuiltInCharge;
 }
 
 export const UNARMED: WeaponProfile = { kind: 'unarmed', range: 1, speedTicks: 4 };

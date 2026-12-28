@@ -1,8 +1,9 @@
-import { CONTAIN_INTERACTION, GAME_CONTENT, isPasserBy, type CreatureDefinition, type TilePoint } from '@containment/shared';
+import { CONTAIN_INTERACTION, GAME_CONTENT, isCreatureNotice, isPasserBy, type ClientMessageOf, type CreatureDefinition, type TilePoint } from '@containment/shared';
 import type { MenuAction } from '../hud/contextMenu.ts';
 import type { GameConnection } from '../net/gameConnection.ts';
 import type { PickTarget } from '../render/pickTarget.ts';
 import type { Capture } from '../state/capture.ts';
+import type { AimedNotice } from '../state/notices.ts';
 import type { ClientEntity } from '../state/worldState.ts';
 
 export interface ActionContext {
@@ -12,6 +13,9 @@ export interface ActionContext {
   markClick(tile: TilePoint, tone: 'walk' | 'interact'): void;
   whisper(name: string): void;
   captureOf(entity: ClientEntity): Capture;
+  readonly inHand: AimedNotice | null;
+  refusalOf(notice: AimedNotice, on: ClientEntity | TilePoint): string | null;
+  refuse(text: string): void;
 }
 
 export function actionsForTarget(target: PickTarget | null, context: ActionContext): MenuAction[] {
@@ -40,7 +44,12 @@ export function actionsForTarget(target: PickTarget | null, context: ActionConte
         const contain = strike('Contain', CONTAIN_INTERACTION);
         const examine: MenuAction = { verb: 'Examine', subject: entity.name, subjectTone: 'creature', run: () => context.examine(creature ? creatureExamine(creature) : entity.name) };
         const capture = context.captureOf(entity);
-        return capture === 'ready' ? [contain, attack, examine] : capture === 'wanted' ? [attack, contain, examine] : [attack, examine];
+        const { inHand } = context;
+        const serving = inHand && isCreatureNotice(inHand)
+          ? [serve(inHand, { kind: 'creature', instanceId }, { name: entity.name, tone: 'creature', tile: entity.to }, context.refusalOf(inHand, entity), context)]
+          : [];
+        const fight = capture === 'ready' ? [contain, attack] : capture === 'wanted' ? [attack, contain] : [attack];
+        return [...serving, ...fight, examine];
       }
       if (entity.kind === 'player') {
         return [
@@ -83,16 +92,22 @@ export function actionsForTarget(target: PickTarget | null, context: ActionConte
     case 'groundItem': {
       const item = GAME_CONTENT.items.get(target.item.itemId);
       const name = `${item?.name ?? target.item.itemId}${target.item.quantity > 1 ? ` (${target.item.quantity})` : ''}`;
-      return [
-        {
-          verb: 'Take',
-          subject: name,
-          subjectTone: 'item',
-          run: () => {
-            context.markClick(target.item.position, 'interact');
-            context.connection.send({ type: 'world.pickup', groundItemId: target.item.id });
-          },
+      const take: MenuAction = {
+        verb: 'Take',
+        subject: name,
+        subjectTone: 'item',
+        run: () => {
+          context.markClick(target.item.position, 'interact');
+          context.connection.send({ type: 'world.pickup', groundItemId: target.item.id });
         },
+      };
+      const { inHand } = context;
+      const claiming = inHand?.kind === 'repossession'
+        ? [serve(inHand, { kind: 'groundItem', groundItemId: target.item.id }, { name, tone: 'item', tile: target.item.position }, context.refusalOf(inHand, target.item.position), context)]
+        : [];
+      return [
+        ...claiming,
+        take,
         walkHere(target.item.position, context),
         { verb: 'Examine', subject: name, subjectTone: 'item', run: () => context.examine(item?.examine ?? name) },
       ];
@@ -117,6 +132,29 @@ export function actionsForTarget(target: PickTarget | null, context: ActionConte
 }
 
 const creatureExamine = ({ designation, examine }: CreatureDefinition): string => (designation ? `${designation}. ${examine}` : examine);
+
+interface ServedTarget {
+  readonly name: string;
+  readonly tone: NonNullable<MenuAction['subjectTone']>;
+  readonly tile: TilePoint;
+}
+
+function serve(notice: AimedNotice, on: ClientMessageOf<'psionics.serve'>['on'], { name, tone, tile }: ServedTarget, blocked: string | null, context: ActionContext): MenuAction {
+  return {
+    verb: `Serve ${notice.name}`,
+    subject: `› ${name}`,
+    subjectTone: tone,
+    ...(blocked === null ? {} : { blocked }),
+    run: () => {
+      if (blocked !== null) {
+        context.refuse(`${notice.name}: ${blocked}.`);
+        return;
+      }
+      context.markClick(tile, 'interact');
+      context.connection.send({ type: 'psionics.serve', noticeId: notice.id, on });
+    },
+  };
+}
 
 function walkHere(tile: TilePoint, context: ActionContext): MenuAction {
   return {

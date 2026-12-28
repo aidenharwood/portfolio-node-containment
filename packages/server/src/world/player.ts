@@ -20,7 +20,11 @@ import {
   type EntityId,
   type EntitySnapshot,
   type Heading,
+  type ClientMessageOf,
   type InstanceId,
+  type CreatureNotice,
+  type EntityMark,
+  type NoticeId,
   type ServerMessage,
   type TilePoint,
   type ChunkCoord,
@@ -44,6 +48,7 @@ export interface PendingInteraction {
 export type PlayerActivity =
   | { readonly kind: 'gather'; readonly instanceId: InstanceId; readonly interactionIndex: number; readonly nextTick: number }
   | { readonly kind: 'craft'; readonly recipeId: string; readonly remaining: number; readonly nextTick: number }
+  | { readonly kind: 'notice'; readonly noticeId: string; readonly order: ClientMessageOf<'psionics.serve'>['on']; readonly dueTick: number }
   | {
       readonly kind: 'tram';
       readonly stage: 'boarding' | 'riding';
@@ -52,6 +57,18 @@ export type PlayerActivity =
       readonly rideTicks: number;
       readonly dueTick: number;
     };
+
+export interface CreatureOrder {
+  readonly targetId: EntityId;
+  readonly notice: CreatureNotice;
+  readonly fighting: boolean;
+}
+
+export interface Unlisted {
+  readonly noticeId: NoticeId;
+  readonly startedAtTick: number;
+  readonly expiresAtTick: number;
+}
 
 export interface DialogueSession {
   readonly dialogueId: DialogueId;
@@ -77,6 +94,10 @@ export class Player {
   containTargetId: EntityId | null = null;
   finishingTargetId: EntityId | null = null;
   heldFireOn: EntityId | null = null;
+  noticeOrder: CreatureOrder | null = null;
+  unlisted: Unlisted | null = null;
+  nextServeTick = 0;
+  outOfTrace = false;
   shopSession: { readonly shopId: string; readonly vendorInstanceId: InstanceId | null } | null = null;
   activity: PlayerActivity | null = null;
   craftingStation: CraftingStation | null = null;
@@ -167,6 +188,10 @@ export class Player {
     return this.activity?.kind === 'gather' || this.activity?.kind === 'craft' ? 'work' : null;
   }
 
+  get marks(): EntityMark[] {
+    return this.unlisted ? ['unlisted'] : [];
+  }
+
   get isRidingTram(): boolean {
     return this.activity?.kind === 'tram' && this.activity.stage === 'riding';
   }
@@ -213,6 +238,7 @@ export class Player {
       vitals: this.vitals(),
       ...(focus ? { focus } : {}),
       ...(occupation ? { activity: occupation } : {}),
+      ...(this.unlisted ? { marks: this.marks } : {}),
     };
   }
 }

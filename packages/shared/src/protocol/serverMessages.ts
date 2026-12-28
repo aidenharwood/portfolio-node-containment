@@ -18,6 +18,9 @@ import type { PartyView } from '../social/party.ts';
 import type { StatId } from '../gear/stats.ts';
 import type { CharacterId, EntityId, ItemId, LevelId, NpcId, TramStationId, WorldObjectId } from '../ids.ts';
 import type { ChunkKey } from '../world/chunks.ts';
+import type { AddressBook } from '../psionics/addresses.ts';
+import type { ChargeMark, OpenTrace, PressedCharge } from '../psionics/charges.ts';
+import type { EntityMark, NoticeId } from '../psionics/notices.ts';
 import type { QuestLog } from '../quests/questProgress.ts';
 import type { SandboxSpawn } from '../sandbox/sandbox.ts';
 import type { Heading, TilePoint } from '../world/geometry.ts';
@@ -48,6 +51,7 @@ export interface EntitySnapshot {
   readonly vitals?: EntityVitals;
   readonly phase?: number;
   readonly enraged?: boolean;
+  readonly marks?: readonly EntityMark[];
   readonly focus?: EntityFocus;
   readonly activity?: EntityActivity;
 }
@@ -84,6 +88,10 @@ export interface SelfState {
   readonly stats: Readonly<Record<StatId, number>>;
   readonly profile: CombatProfile;
   readonly boosts: readonly BoostView[];
+  readonly addresses: AddressBook;
+  readonly charge: PressedCharge | null;
+  readonly openTrace: OpenTrace | null;
+  readonly unlisted?: { readonly noticeId: NoticeId; readonly remainingMs: number; readonly durationMs: number };
   readonly relay?: { readonly signal: string; readonly next: number; readonly label: string; readonly remainingMs: number };
   readonly vitals: EntityVitals;
   readonly combatLevel: number;
@@ -112,7 +120,7 @@ export type ChatChannel = 'local' | 'party' | 'site' | 'whisper' | 'system' | 'q
 
 export type NoticeTone = 'info' | 'success' | 'warning';
 
-export const ENTITY_CUES = ['levelUp', 'heal', 'work'] as const;
+export const ENTITY_CUES = ['levelUp', 'heal', 'work', 'serve'] as const;
 
 export type EntityCue = (typeof ENTITY_CUES)[number];
 
@@ -148,6 +156,8 @@ export type ServerMessage =
   | { readonly type: 'world.entityFocus'; readonly entityId: EntityId; readonly heading: Heading; readonly focus: EntityFocus | null }
   | { readonly type: 'world.entityActivity'; readonly entityId: EntityId; readonly heading: Heading; readonly activity: EntityActivity | null }
   | { readonly type: 'world.entityGearChanged'; readonly entityId: EntityId; readonly gear: readonly ItemId[] }
+  | { readonly type: 'world.entityMarks'; readonly entityId: EntityId; readonly marks: readonly EntityMark[] }
+  | { readonly type: 'world.itemRepossessed'; readonly entityId: EntityId; readonly itemId: ItemId; readonly from: TilePoint }
   | { readonly type: 'world.speech'; readonly entityId: EntityId; readonly text: string }
   | { readonly type: 'player.state'; readonly self: SelfState }
   | { readonly type: 'player.vitals'; readonly vitals: EntityVitals; readonly targetId: EntityId | null }
@@ -160,6 +170,9 @@ export type ServerMessage =
       readonly style: CombatStyle;
       readonly weapon?: WeaponKind;
       readonly projectile?: ProjectileKind;
+      readonly via?: EntityId;
+      readonly charge?: ChargeMark;
+      readonly drained?: number;
       readonly vitals: EntityVitals;
     }
   | { readonly type: 'combat.death'; readonly entityId: EntityId; readonly containedBy?: EntityId }

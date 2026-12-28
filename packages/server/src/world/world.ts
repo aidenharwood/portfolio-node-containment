@@ -322,7 +322,7 @@ export class World {
   }
 
   private advanceCreature(creature: Creature, level: LevelInstance, moves: EntityMove[]): void {
-    if (!creature.isAlive) return;
+    if (!creature.isAlive || creature.isStayed) return;
     if (creature.path.length === 0 && creature.canWander && this.random() < NPC_WANDER_CHANCE_PER_TICK) {
       creature.path = this.creatureWanderPath(creature, level);
     }

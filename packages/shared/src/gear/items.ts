@@ -48,6 +48,7 @@ export type ItemIconShape =
   | 'scattergun'
   | 'focus'
   | 'resonator'
+  | 'antenna'
   | 'buckler'
   | 'spotter'
   | 'plate'
@@ -122,12 +123,19 @@ export interface EquipRequirements {
   readonly skills?: Readonly<Partial<Record<SkillId, number>>>;
 }
 
+export type GearClause =
+  | { readonly kind: 'reply'; readonly name: string; readonly share: number }
+  | { readonly kind: 'copy'; readonly name: string; readonly chance: number };
+
+export type ClauseKind = GearClause['kind'];
+
 export interface EquipmentProperties {
   readonly slot: EquipmentSlot;
   readonly stats: StatBlock;
   readonly requirements?: EquipRequirements;
   readonly visual: GearVisual;
   readonly weapon?: WeaponProfile;
+  readonly clause?: GearClause;
 }
 
 export type ConsumableKind = 'food' | 'medicine' | 'kit';
@@ -151,6 +159,7 @@ export interface ItemDefinition {
   readonly value: number;
   readonly unique?: boolean;
   readonly mastery?: SkillId;
+  readonly amends?: ItemId;
   readonly equipment?: EquipmentProperties;
   readonly consumable?: ConsumableProperties;
 }

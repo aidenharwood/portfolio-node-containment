@@ -10,7 +10,7 @@ export const STAT_INFO: Readonly<Record<StatId, { name: string; summary: string 
   cognitiveWard: { name: 'Cognitive Ward', summary: 'Shields the mind from psionic attack and cognitohazards.' },
   power: { name: 'Power', summary: 'Raw force delivered by your equipped armament.' },
   accuracy: { name: 'Accuracy', summary: 'How reliably your shots land.' },
-  focus: { name: 'Focus', summary: 'How much will your conduits carry into a psionic attack.' },
+  focus: { name: 'Focus', summary: 'How reliably your psionic attacks land. The charge decides how hard.' },
 };
 
 export function sumStats(blocks: readonly StatBlock[]): Readonly<Record<StatId, number>> {

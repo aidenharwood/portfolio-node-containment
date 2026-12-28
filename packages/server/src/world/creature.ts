@@ -1,4 +1,8 @@
 import type {
+  CreatureNotice,
+  CreatureNoticeKind,
+  EntityMark,
+  ChargeMark,
   CreatureDefinition,
   CreaturePlacement,
   EntityId,
@@ -8,10 +12,33 @@ import type {
   Heading,
   TilePoint,
 } from '@containment/shared';
-import { creatureAttackProfile, enragedSpeedTicks, FACING_STEP, facingOf, sizeOf, type AttackProfile, type EncounterPhase, type FootprintSize, type GearMotif } from '@containment/shared';
+import { CREATURE_NOTICE_MARKS, creatureAttackProfile, downgradedDefence, enragedSpeedTicks, FACING_STEP, facingOf, sizeOf, type AttackProfile, type EncounterPhase, type FootprintSize, type GearMotif } from '@containment/shared';
 import { EncounterState } from './encounterState.ts';
 
 export type CreatureState = 'alive' | 'dying' | 'despawned';
+
+export interface ServedNotice<K extends CreatureNoticeKind = CreatureNoticeKind> {
+  readonly notice: Extract<CreatureNotice, { kind: K }>;
+  readonly by: EntityId;
+  readonly untilTick: number;
+}
+
+export interface FeeLedger {
+  readonly mark: ChargeMark;
+  readonly everyTicks: number;
+  owed: number;
+  dueTick: number;
+}
+
+export interface Contempt {
+  readonly cut: number;
+  readonly untilTick: number;
+}
+
+export interface JointCase {
+  readonly id: EntityId;
+  readonly untilTick: number;
+}
 
 export class Creature {
   readonly entityId: EntityId;
@@ -32,6 +59,11 @@ export class Creature {
   readonly contributors = new Set<EntityId>();
   engagedWith: EntityId | null = null;
   engagedUntilTick = 0;
+  readonly served = new Map<CreatureNoticeKind, ServedNotice>();
+  stayImmuneUntilTick = 0;
+  jointCase: JointCase | null = null;
+  readonly fees = new Map<EntityId, FeeLedger>();
+  contempt: Contempt | null = null;
   readonly encounter: EncounterState | null;
   readonly summoner: EntityId | null;
 
@@ -75,7 +107,22 @@ export class Creature {
 
   get fightingDefinition(): CreatureDefinition {
     const guard = this.guard;
-    return guard === this.definition.guard ? this.definition : { ...this.definition, guard };
+    const downgrade = this.servedNotice('downgrade');
+    if (guard === this.definition.guard && !downgrade) return this.definition;
+    return { ...this.definition, guard, ...(downgrade ? { defence: downgradedDefence(downgrade.notice, this.definition.defence) } : {}) };
+  }
+
+  servedNotice<K extends CreatureNoticeKind>(kind: K): ServedNotice<K> | undefined {
+    return this.served.get(kind) as ServedNotice<K> | undefined;
+  }
+
+  get marks(): EntityMark[] {
+    return [...[...this.served.keys()].map((kind) => CREATURE_NOTICE_MARKS[kind]), ...(this.contempt ? (['contempt'] as const) : [])];
+  }
+
+  forgiveCharges(): void {
+    this.fees.clear();
+    this.contempt = null;
   }
 
   get size(): FootprintSize {
@@ -88,6 +135,10 @@ export class Creature {
 
   get isAlive(): boolean {
     return this.state === 'alive';
+  }
+
+  get isStayed(): boolean {
+    return this.served.has('stay');
   }
 
   get canWander(): boolean {
@@ -108,6 +159,10 @@ export class Creature {
     this.returningHome = false;
     this.engagedWith = null;
     this.contributors.clear();
+    this.served.clear();
+    this.forgiveCharges();
+    this.stayImmuneUntilTick = 0;
+    this.jointCase = null;
   }
 
   snapshot(): EntitySnapshot {
@@ -125,6 +180,7 @@ export class Creature {
       vitals: this.vitals(),
       ...(this.encounter && this.encounter.phase > 0 ? { phase: this.encounter.phase } : {}),
       ...(this.encounter?.enraged ? { enraged: true } : {}),
+      ...(this.marks.length > 0 ? { marks: this.marks } : {}),
     };
   }
 }

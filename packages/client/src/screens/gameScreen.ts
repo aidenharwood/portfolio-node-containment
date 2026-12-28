@@ -50,10 +50,12 @@ import { SpeechLayer } from '../hud/speechLayer.ts';
 import { VitalsPanel } from '../hud/vitalsPanel.ts';
 import { BoostBar } from '../hud/boostBar.ts';
 import { createSocialTab } from '../hud/tabs/socialTab.ts';
+import { createPsionicsTab, type NoticeDesk } from '../hud/tabs/psionicsTab.ts';
 import { createDossierTab } from '../hud/tabs/dossierTab.ts';
 import { createEquipmentTab } from '../hud/tabs/equipmentTab.ts';
 import { createInventoryTab } from '../hud/tabs/inventoryTab.ts';
 import { createQuestsTab } from '../hud/tabs/questsTab.ts';
+import { refusalOf, type AimedNotice } from '../state/notices.ts';
 import { captureOf } from '../state/capture.ts';
 import { GuidanceRoute } from '../state/guidanceRoute.ts';
 import { GuidanceTracking } from '../state/guidanceTracking.ts';
@@ -174,6 +176,34 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
 
   const examine = (text: string) => chat.push({ channel: 'examine', text });
   const itemExaminer = { examine, sources: (itemId: ItemId) => itemSourcesWindow.show(itemId) };
+  const deskListeners = new Set<() => void>();
+  let aimed: AimedNotice | null = null;
+  const aim = (notice: AimedNotice | null) => {
+    if (notice === aimed) return;
+    aimed = notice;
+    for (const listener of deskListeners) listener();
+  };
+  const noticeDesk: NoticeDesk = {
+    get aimed() {
+      return aimed;
+    },
+    serve: (notice) => {
+      const target = world.combatTargetId ? world.entities.get(world.combatTargetId) : undefined;
+      if (notice.kind !== 'repossession' && target?.kind === 'creature') {
+        aim(null);
+        connection.send({ type: 'psionics.serve', noticeId: notice.id, on: { kind: 'creature', instanceId: target.id.replace(/^creature:/, '') } });
+        return;
+      }
+      aim(notice === aimed ? null : notice);
+      if (aimed && isCompactLayout()) {
+        chat.push({ channel: 'notice', tone: 'info', text: notice.kind === 'repossession' ? 'Choose something on the ground to repossess.' : 'Choose a creature to serve.' });
+        sidePanel.collapse();
+      }
+    },
+    putDown: () => aim(null),
+    onChange: (listener) => deskListeners.add(listener),
+  };
+
   const actionContext = (): ActionContext => ({
     connection,
     selfEntityId: world.selfEntityId,
@@ -181,6 +211,9 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     markClick: (tile, tone) => markDestination(tile, tone),
     whisper,
     captureOf: (entity) => captureOf(world.self, entity),
+    inHand: aimed,
+    refusalOf: (notice, on) => refusalOf(world.self, world.selfEntity?.to ?? null, notice, on),
+    refuse: (text) => chat.push({ channel: 'notice', tone: 'warning', text }),
   });
 
   const markDestination = (tile: TilePoint, tone: ClickTone) => {
@@ -212,6 +245,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     createQuestsTab(menu, guidanceTracking, questInfo),
     createSocialTab(connection, social, { whisper }),
     createDossierTab(connection),
+    createPsionicsTab(connection, noticeDesk),
   ]);
   const stopInventoryModes = inventoryModes.onChange((mode) => {
     if (mode) sidePanel.select('inventory');
@@ -331,7 +365,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     const content = pointerIsTouch ? null : bubbleContentFor(hover);
     if (content) bubble.show(pointer.clientX, pointer.clientY, content);
     else bubble.hide();
-    canvas.style.cursor = hover && hover.kind !== 'tile' ? 'pointer' : drag?.rotating ? 'grabbing' : 'default';
+    canvas.style.cursor = aimed ? 'crosshair' : hover && hover.kind !== 'tile' ? 'pointer' : drag?.rotating ? 'grabbing' : 'default';
   };
 
   let devTools: DevTools | null = null;
@@ -349,7 +383,9 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     }
     refreshHover();
     clickOrigin = pointer ? { clientX: pointer.clientX, clientY: pointer.clientY } : null;
-    actionsForTarget(hover, actionContext())[0]?.run();
+    const [action] = actionsForTarget(hover, actionContext());
+    action?.run();
+    if (hover?.kind !== 'tile' && !action?.blocked) aim(null);
   };
 
   const trackPointer = (event: PointerEvent) => {
@@ -494,6 +530,10 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
       event.preventDefault();
       return;
     }
+    if (event.key === 'Escape' && aimed) {
+      aim(null);
+      return;
+    }
     if (event.key === 'Escape' && itemSourcesWindow.isOpen) {
       itemSourcesWindow.hide();
       return;
@@ -565,7 +605,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
       chat.focusInput();
       return;
     }
-    const panelKey = event.ctrlKey || event.altKey || event.metaKey ? null : /^F?([1-6])$/.exec(event.key);
+    const panelKey = event.ctrlKey || event.altKey || event.metaKey ? null : /^F?([1-7])$/.exec(event.key);
     if (panelKey) {
       event.preventDefault();
       sidePanel.toggleByIndex(Number(panelKey[1]) - 1);

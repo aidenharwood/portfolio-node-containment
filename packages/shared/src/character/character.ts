@@ -1,5 +1,7 @@
 import type { StoredBoost } from './boosts.ts';
 import type { AccountId, CharacterId, DistrictId } from '../ids.ts';
+import type { AddressBook } from '../psionics/addresses.ts';
+import type { OpenTrace, PressedCharge } from '../psionics/charges.ts';
 import type { FriendEntry } from '../social/friends.ts';
 import type { EquipmentState } from '../gear/equipment.ts';
 import type { InventoryState, ItemStack } from '../gear/inventory.ts';
@@ -31,6 +33,9 @@ export interface CharacterRecord {
   readonly flags: readonly string[];
   readonly friends: readonly FriendEntry[];
   readonly boosts?: readonly StoredBoost[];
+  readonly addresses?: AddressBook;
+  readonly charge?: PressedCharge | null;
+  readonly openTrace?: OpenTrace | null;
   readonly location: WorldLocation;
   readonly createdAt: number;
 }

@@ -6,6 +6,7 @@ export interface MenuAction {
   readonly verb: string;
   readonly subject?: string;
   readonly subjectTone?: 'npc' | 'object' | 'item' | 'player' | 'creature';
+  readonly blocked?: string;
   run(): void;
 }
 

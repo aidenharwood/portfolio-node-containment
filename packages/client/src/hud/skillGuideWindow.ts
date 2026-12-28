@@ -32,6 +32,12 @@ function detailOf(entry: SkillGuideEntry): string {
       return `${STATION_INFO[entry.station].name}${entry.count > 1 ? ` · makes ${entry.count}` : ''} · +${entry.experience} xp`;
     case 'equip':
       return `${EQUIPMENT_SLOT_LABELS[entry.slot]} gear`;
+    case 'charge':
+      return GAME_CONTENT.charges.get(entry.chargeId)?.summary ?? '';
+    case 'notice': {
+      const notice = GAME_CONTENT.notices.get(entry.noticeId);
+      return notice ? `${notice.cost.map(({ itemId, count }) => `${count} × ${itemName(itemId)}`).join(', ')} · +${notice.experience} xp` : '';
+    }
     case 'quest':
       return 'Quest requirement';
     case 'story':

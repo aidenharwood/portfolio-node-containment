@@ -84,6 +84,11 @@ export class CraftingController {
     this.host.sendActivity(player, null);
   }
 
+  craftBatch(player: Player, recipe: RecipeDefinition, count: number): number {
+    for (let made = 0; made < count; made++) if (!this.craft(player, recipe)) return made;
+    return count;
+  }
+
   private craft(player: Player, recipe: RecipeDefinition): boolean {
     const blocker = craftingBlocker(recipe, player.record.skills, player.record.inventory, this.content.items);
     if (blocker) {

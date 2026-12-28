@@ -4,6 +4,7 @@ import type { GameContent } from '../content/gameContent.ts';
 import { CURRENCY_ITEM_ID, type ShopId } from '../economy/shop.ts';
 import type { DistrictId, ItemId, LevelId, NpcId, QuestId, WorldObjectId } from '../ids.ts';
 import { dialogueEffects } from '../dialogue/dialogue.ts';
+import { noticeOfKind } from '../psionics/notices.ts';
 import type { Condition } from '../rules/conditions.ts';
 import { givenItems, type GameEffect } from '../rules/effects.ts';
 import type { TilePoint } from '../world/geometry.ts';
@@ -27,11 +28,12 @@ export type ItemSource =
   | { readonly kind: 'quest'; readonly questId: QuestId; readonly name: string; readonly count: number; readonly giver: string | null; readonly locations: readonly SourceLocation[] }
   | { readonly kind: 'object'; readonly objectId: WorldObjectId; readonly name: string; readonly verb: string; readonly count: number; readonly onlyDuring: QuestId | null; readonly once: boolean; readonly locations: readonly SourceLocation[] }
   | { readonly kind: 'npc'; readonly npcId: NpcId; readonly name: string; readonly count: number; readonly locations: readonly SourceLocation[] }
+  | { readonly kind: 'amendment'; readonly name: string; readonly level: number; readonly amends: ItemId }
   | { readonly kind: 'starter'; readonly count: number };
 
 export type ItemSourceKind = ItemSource['kind'];
 
-export const ITEM_SOURCE_KINDS: readonly ItemSourceKind[] = ['gather', 'recipe', 'drop', 'shop', 'object', 'npc', 'quest', 'sell', 'starter'];
+export const ITEM_SOURCE_KINDS: readonly ItemSourceKind[] = ['gather', 'recipe', 'amendment', 'drop', 'shop', 'object', 'npc', 'quest', 'sell', 'starter'];
 
 export function placementLocations(content: GameContent, positionsIn: (level: ResolvedLevel) => readonly TilePoint[]): SourceLocation[] {
   const locations: SourceLocation[] = [];
@@ -185,6 +187,11 @@ export function itemSources(content: GameContent): ReadonlyMap<ItemId, readonly 
       grants.set(given.itemId, (grants.get(given.itemId) ?? 0) + given.count);
     }
     for (const [itemId, count] of grants) add(itemId, { kind: 'quest', questId: quest.id, name: quest.name, count, giver: giver?.name ?? null, locations });
+  }
+
+  const amendment = noticeOfKind(content.notices, 'amendment');
+  for (const { id, amends } of content.items.values()) {
+    if (amendment && amends) add(id, { kind: 'amendment', name: amendment.name, level: amendment.level, amends });
   }
 
   for (const itemId of content.newCharacter.kit.equipment) add(itemId, { kind: 'starter', count: 1 });

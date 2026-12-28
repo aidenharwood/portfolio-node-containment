@@ -1,8 +1,9 @@
 import type { SkillBoosts } from '../character/boosts.ts';
 import { deriveCombatProfile, type CombatProfile } from '../character/derivedStats.ts';
-import { roundExperience, type SkillExperience, type SkillId } from '../character/skills.ts';
+import { levelForExperience, roundExperience, type SkillExperience, type SkillId } from '../character/skills.ts';
 import { equipmentStats, type EquipmentState } from '../gear/equipment.ts';
 import type { ItemCatalog } from '../gear/items.ts';
+import type { FiredCharge } from '../psionics/charges.ts';
 import { footprintCentre, isInFootprint, nearestFootprintTile } from '../world/footprint.ts';
 import { chebyshevDistance, isCardinallyAdjacent, type TilePoint } from '../world/geometry.ts';
 import type { CreatureDefinition } from './creatures.ts';
@@ -16,6 +17,7 @@ export interface AttackProfile {
   readonly speedTicks: number;
   readonly weapon?: WeaponKind;
   readonly projectile?: ProjectileKind;
+  readonly charge?: FiredCharge;
 }
 
 export interface AttackOutcome {
@@ -57,18 +59,25 @@ export const ratingFor = (profile: CombatProfile, style: CombatStyle): number =>
 
 export const defenceAgainst = (profile: CombatProfile, style: CombatStyle): number => profile[DEFENCE_OF[style]];
 
-export function playerAttackProfile(skills: SkillExperience, equipment: EquipmentState, items: ItemCatalog, boosts: SkillBoosts = {}): AttackProfile {
+export const maxHitFor = (rating: number, damageScale = 1): number => 1 + Math.floor((rating * damageScale) / RATING_PER_MAX_HIT);
+
+export const psionicMaxHit = (level: number, force: number, weapon: WeaponKind): number => maxHitFor(level + force, WEAPON_KIND_INFO[weapon].damageScale);
+
+export function playerAttackProfile(skills: SkillExperience, equipment: EquipmentState, items: ItemCatalog, boosts: SkillBoosts = {}, pressed: FiredCharge | null = null): AttackProfile {
   const weapon = weaponOf(equipment, items);
   const kind = WEAPON_KIND_INFO[weapon.kind];
   const profile = deriveCombatProfile(skills, equipmentStats(equipment, items), boosts);
   const accuracy = ratingFor(profile, kind.style);
+  const charge = kind.style === 'psionic' ? (pressed ?? weapon.charge) : undefined;
+  const psionics = levelForExperience(skills.psionics) + (boosts.psionics ?? 0);
   return {
     style: kind.style,
     accuracy,
-    maxHit: 1 + Math.floor((accuracy * kind.damageScale) / RATING_PER_MAX_HIT),
+    maxHit: kind.style === 'psionic' ? psionicMaxHit(psionics, charge?.force ?? 0, weapon.kind) : maxHitFor(accuracy, kind.damageScale),
     range: weapon.range,
     speedTicks: weapon.speedTicks,
     weapon: weapon.kind,
+    ...(charge ? { charge } : {}),
   };
 }
 

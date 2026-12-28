@@ -2,7 +2,7 @@ import type { SkillId } from '@containment/shared';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-const SKILL_ICON_PATHS: Readonly<Record<SkillId, readonly string[]>> = {
+export const SKILL_ICON_PATHS: Readonly<Record<SkillId, readonly string[]>> = {
   engineering: ['M14.5 4a4.5 4.5 0 0 0-4.2 6.1L4 16.4 7.6 20l6.3-6.3A4.5 4.5 0 0 0 20 9.5l-2.8 2.8-3.2-.3-.3-3.2L16.5 6a4.5 4.5 0 0 0-2-.5'],
   marksmanship: ['M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z', 'M12 2v6', 'M12 16v6', 'M2 12h6', 'M16 12h6'],
   closeQuarters: ['M18 3h3v3L9 18l-3-3z', 'M5 14l5 5', 'M7 17l-3 3'],

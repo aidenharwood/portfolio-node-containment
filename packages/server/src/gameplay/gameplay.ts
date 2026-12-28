@@ -12,7 +12,13 @@ import type {
   QuestId,
   TilePoint,
   DistrictId,
+  InstanceId,
   LevelId,
+  RecipeDefinition,
+  CreatureNotice,
+  WeaponProfile,
+  RepossessionNotice,
+  UnlistedNotice,
   WorldLocation,
   WorldObjectId,
 } from '@containment/shared';
@@ -29,6 +35,8 @@ import { GearController } from './gearController.ts';
 import { GroundItemController } from './groundItemController.ts';
 import { InteractionController } from './interactionController.ts';
 import { createMemoryMarketStore, MarketController, type MarketStore } from './marketController.ts';
+import { ChargeController, type DrawnCharge } from './chargeController.ts';
+import { NoticeController, type NoticeHost } from './noticeController.ts';
 import { conditionContextFor, openDoorsOf, selfStateOf } from './playerContext.ts';
 import { QuestTracker } from './questTracker.ts';
 import { ShopController } from './shopController.ts';
@@ -73,6 +81,9 @@ export type GameplayMessage = ClientMessageOf<
   | 'market.collect'
   | 'market.close'
   | 'tram.board'
+  | 'psionics.serve'
+  | 'psionics.register'
+  | 'psionics.charge'
 >;
 
 const SOCIAL_MESSAGE_TYPES = new Set<GameplayMessage['type']>(['chat.say', 'chat.whisper', 'party.invite', 'party.accept', 'party.decline', 'party.leave', 'party.kick', 'party.promote', 'friends.add', 'friends.remove']);
@@ -94,7 +105,7 @@ export interface GameplayOptions {
   readonly now?: () => number;
 }
 
-export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHost, TramHost, SocialHost {
+export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHost, TramHost, SocialHost, NoticeHost {
   readonly world: World;
   private readonly content: GameContent;
   private readonly store: CharacterStore;
@@ -114,6 +125,8 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
   private readonly storage: StorageController;
   private readonly market: MarketController;
   private readonly trams: TramController;
+  private readonly notices: NoticeController;
+  private readonly charges: ChargeController;
   private tickNumber = 0;
   private readonly tickMs: number;
   private readonly autosaveEveryTicks: number;
@@ -138,6 +151,8 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.storage = new StorageController(content, this);
     this.market = new MarketController(content, this, options.market ?? createMemoryMarketStore(), (characterId) => this.online.get(characterId), this.now);
     this.trams = new TramController(content, this.world, this);
+    this.charges = new ChargeController(content, this);
+    this.notices = new NoticeController(content, this.effects, this, options.random ?? Math.random);
     this.combat = new CombatController(content, this.world, this.effects, this, options.combatRandom ?? options.random ?? Math.random);
     this.autosaveEveryTicks = Math.max(1, Math.round(options.autosaveIntervalMs / options.tickMs));
   }
@@ -324,6 +339,18 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
         this.combat.disengage(player);
         this.trams.board(player, message.destinationStationId, this.tickNumber);
         break;
+      case 'psionics.serve':
+        this.dialogues.close(player);
+        this.shops.close(player);
+        this.stopActivities(player);
+        this.notices.serve(player, message.noticeId, message.on, this.tickNumber);
+        break;
+      case 'psionics.register':
+        this.notices.register(player, message.slot);
+        break;
+      case 'psionics.charge':
+        this.charges.press(player, message.chargeId, message.itemId);
+        break;
     }
     this.flush(player);
   }
@@ -335,6 +362,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.gathering.tick(this.tickNumber);
     this.crafting.tick(this.tickNumber, this.online.values());
     this.trams.tick(this.tickNumber);
+    this.notices.tick(this.tickNumber, this.online.values());
     this.world.shareFocus();
     this.world.shareOccupations();
     for (const player of this.online.values()) {
@@ -465,6 +493,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
 
   private stopActivities(player: Player): void {
     this.trams.cancelBoarding(player);
+    this.notices.stop(player);
     this.gathering.stop(player);
     this.crafting.close(player);
     this.storage.close(player);
@@ -515,12 +544,42 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.combat.disengage(player);
   }
 
+  isFighting(player: Player): boolean {
+    return this.combat.isFighting(player, this.tickNumber);
+  }
+
+  serveOnCreature(player: Player, instanceId: InstanceId, notice: CreatureNotice): void {
+    this.combat.serve(player, instanceId, notice, this.tickNumber);
+  }
+
+  drawCharge(player: Player, weapon: WeaponProfile): DrawnCharge | null {
+    return this.charges.draw(player, weapon);
+  }
+
+  payForNotice(player: Player, notice: CreatureNotice): boolean {
+    return this.notices.pay(player, notice);
+  }
+
+  repossess(player: Player, groundItemId: string, notice: RepossessionNotice): void {
+    const refusal = this.groundItems.repossess(player, groundItemId, notice.range, () => this.notices.pay(player, notice));
+    if (refusal) this.notify(player, 'warning', refusal);
+  }
+
+  strikeOff(player: Player, notice: UnlistedNotice): void {
+    this.combat.strikeOff(player, notice, this.tickNumber);
+  }
+
+  craftBatch(player: Player, recipe: RecipeDefinition, count: number): number {
+    return this.crafting.craftBatch(player, recipe, count);
+  }
+
   onAttacked(player: Player): void {
     if (this.gathering.interrupt(player)) this.notify(player, 'warning', 'You were attacked, so you stopped gathering.');
   }
 
   onDamaged(player: Player): void {
     if (this.trams.cancelBoarding(player)) this.notify(player, 'warning', 'You were hit, so you stepped back from the tram.');
+    if (this.notices.stop(player)) this.notify(player, 'warning', 'You were hit, and the ink ran. The notice is spoiled.');
   }
 
   openDoorsFor(player: Player): ReadonlySet<WorldObjectId> {

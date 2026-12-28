@@ -6,6 +6,7 @@ import type { EquipmentSlot } from '../../gear/slots.ts';
 import type { StatBlock } from '../../gear/stats.ts';
 import { boostTicksForMinutes, type BoostedSkill } from '../../character/boosts.ts';
 import { experienceStepAt } from '../../character/skills.ts';
+import type { BuiltInCharge } from '../../psionics/charges.ts';
 import { gear } from '../gearItem.ts';
 
 const material = (id: string, name: string, examine: string, icon: ItemIconShape, colors: readonly [string, string], value: number): ItemDefinition => ({
@@ -259,6 +260,8 @@ interface WeaponShape {
 
 const r = Math.round;
 
+const verbalWarning = (level: number): BuiltInCharge => ({ name: 'Verbal Warning', force: 5 + r(level * 0.6), effect: null, takesCharges: true });
+
 const WEAPONS: readonly WeaponShape[] = [
   { kind: 'baton', noun: 'Shock Baton', icon: 'baton', skill: 'closeQuarters', range: 1, speedTicks: 4, stats: (l) => ({ power: 4 + r(l * 0.7), armor: 1 + r(l * 0.15) }), inputs: (t) => ({ [t.plating]: 1 }), examine: 'A short shock baton. The side grip turns a blow aside, and the prongs spit when it lands.' },
   { kind: 'knife', noun: 'Vibroknife', icon: 'knife', skill: 'closeQuarters', range: 1, speedTicks: 3, stats: (l) => ({ power: 5 + r(l * 0.75) }), inputs: (t) => ({ [t.plating]: 1, [t.fibre]: 1 }), examine: 'A short blade on a motor that never quite stops. It is in and out before anybody has finished objecting.' },
@@ -273,6 +276,7 @@ const WEAPONS: readonly WeaponShape[] = [
   { kind: 'scattergun', noun: 'Scattergun', icon: 'scattergun', skill: 'marksmanship', range: 3, speedTicks: 5, stats: (l) => ({ accuracy: 6 + r(l * 0.9) }), inputs: (t) => ({ [t.plating]: 3 }), examine: 'Two fat barrels and a very short opinion. Stand close, or do not bother.' },
   { kind: 'focus', noun: 'Psi Focus', icon: 'focus', skill: 'psionics', range: 4, speedTicks: 5, stats: (l) => ({ focus: 4 + r(l * 0.7) }), inputs: (t) => ({ [t.trace]: 2, [t.plating]: 1 }), examine: 'A hand emitter clamped round a splinter of trace that will not sit still. It wants to point at things.' },
   { kind: 'resonator', noun: 'Resonator', icon: 'resonator', skill: 'psionics', range: 4, speedTicks: 6, stats: (l) => ({ focus: 6 + r(l * 0.95) }), inputs: (t) => ({ [t.trace]: 3, [t.plating]: 2 }), examine: 'A two-handed pylon. The rings touch nothing, and it hums a note only you can hear.' },
+  { kind: 'antenna', noun: 'Antenna', icon: 'antenna', skill: 'psionics', range: 7, speedTicks: 6, stats: (l) => ({ focus: 5 + r(l * 0.85) }), inputs: (t) => ({ [t.trace]: 3, [t.plating]: 1, [t.fibre]: 1 }), examine: 'A long mast with more elements than it needs. It reaches right across a street, and the street notices.' },
 ];
 
 export type BodySlot = Extract<EquipmentSlot, 'head' | 'torso' | 'hands' | 'legs' | 'feet'>;
@@ -396,7 +400,7 @@ function ladderGear(tier: Material): { readonly items: ItemDefinition[]; readonl
         requires: requirement(weapon.skill, tier.level),
         visual: { primary: tier.metal[0], secondary: tier.metal[1], emissive: tier.glow, form: tier.form },
         value: tier.value * inputCount(inputs),
-        weapon: { kind: weapon.kind, range: weapon.range, speedTicks: weapon.speedTicks },
+        weapon: { kind: weapon.kind, range: weapon.range, speedTicks: weapon.speedTicks, ...(weapon.skill === 'psionics' ? { charge: verbalWarning(tier.level) } : {}) },
       }),
     );
     recipes.push(recipe('fabricator', 'engineering', id, tier.level, inputs, tier.experience * inputCount(inputs)));

@@ -68,7 +68,7 @@ export const FIXTURE_ITEMS: readonly ItemDefinition[] = [
     iconColors: ['#5a3a8a', '#c79bff'],
     maxStack: 1,
     value: 40,
-    equipment: { slot: 'primary', stats: { focus: 4 }, visual: { primary: '#5a3a8a', secondary: '#2a1a4a', emissive: '#c79bff' }, weapon: { kind: 'focus', range: 4, speedTicks: 5 } },
+    equipment: { slot: 'primary', stats: { focus: 4 }, visual: { primary: '#5a3a8a', secondary: '#2a1a4a', emissive: '#c79bff' }, weapon: { kind: 'focus', range: 4, speedTicks: 5, charge: { name: 'Test Warning', force: 4, effect: null, takesCharges: true } } },
   },
   {
     id: 'test-amplifier',

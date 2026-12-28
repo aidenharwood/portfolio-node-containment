@@ -22,6 +22,17 @@ import {
   scaledRespawnTicks,
   boostedLevels,
   hasLineOfSight,
+  feeDue,
+  forceOf,
+  levelForExperience,
+  NOTICE_SKILL,
+  weaponOf,
+  finalDamage,
+  healedBy,
+  ignoresForms,
+  isOverdue,
+  sharedDamage,
+  wornClause,
   isBodyWithinAttackRange,
   bodyDistance,
   facingTiles,
@@ -35,6 +46,12 @@ import {
   type GameContent,
   type InstanceId,
   type NoticeTone,
+  type CreatureNotice,
+  type ChargeEffect,
+  type ChargeMark,
+  type WeaponProfile,
+  type UnlistedNotice,
+  type WeaponKind,
   type ProjectileKind,
   type QuestEvent,
   type TilePoint,
@@ -43,6 +60,7 @@ import type { Creature } from '../world/creature.ts';
 import type { Player } from '../world/player.ts';
 import type { World } from '../world/world.ts';
 import type { LevelInstance } from '../world/levelInstance.ts';
+import type { DrawnCharge } from './chargeController.ts';
 import type { EffectRunner } from './effectRunner.ts';
 import { EncounterController, type EncounterHost } from './encounterController.ts';
 
@@ -55,6 +73,15 @@ export interface CombatHost {
   onDamaged(player: Player): void;
   dropToGround(owner: Player, itemId: string, quantity: number, position: TilePoint): void;
   partyMatesOf(player: Player): readonly Player[];
+  payForNotice(player: Player, notice: CreatureNotice): boolean;
+  drawCharge(player: Player, weapon: WeaponProfile): DrawnCharge | null;
+}
+
+interface Blow {
+  readonly style: CombatStyle;
+  readonly weapon?: WeaponKind;
+  readonly charge?: ChargeMark;
+  readonly drained?: number;
 }
 
 const DEATH_ANIMATION_TICKS = 3;
@@ -63,12 +90,18 @@ const CHASE_REPATH_TICKS = 2;
 const CREATURE_PATH_SEARCH_LIMIT = 400;
 const OUT_OF_COMBAT_TICKS = 16;
 const ENGAGEMENT_TICKS = 12;
+const NOTICE_RECOVERY_TICKS = 4;
 const ENGAGED_CHASE_EXTRA_TILES = 10;
 
 const sameEncounter = (one: Creature, other: Creature): boolean => (one.summoner ?? one.entityId) === (other.summoner ?? other.entityId);
 
+const sameCase = (one: Creature, other: Creature, tick: number): boolean =>
+  one.jointCase !== null && one.jointCase.id === other.jointCase?.id && tick < one.jointCase.untilTick;
+
 export const SINGLE_WAY_TARGET_TAKEN = 'Someone else is already fighting that.';
 export const SINGLE_WAY_UNDER_ATTACK = "You're already under attack.";
+export const SPOTTED = 'You have drawn attention to yourself. You are back on the register.';
+export const FILE_FOUND = 'Somebody has found your file. Creatures can see you again.';
 
 export class CombatController implements EncounterHost {
   private readonly content: GameContent;
@@ -101,6 +134,7 @@ export class CombatController implements EncounterHost {
     player.combatTargetId = creature.entityId;
     player.containTargetId = null;
     player.heldFireOn = null;
+    player.noticeOrder = null;
     player.finishingTargetId = finishing ? creature.entityId : null;
     player.lastChaseTarget = null;
     player.sendVitals();
@@ -123,12 +157,57 @@ export class CombatController implements EncounterHost {
     player.pendingInteraction = null;
     player.combatTargetId = creature.entityId;
     player.containTargetId = creature.entityId;
+    player.noticeOrder = null;
     player.lastChaseTarget = null;
     player.sendVitals();
   }
 
+  serve(player: Player, instanceId: InstanceId, notice: CreatureNotice, tick: number): void {
+    const level = this.world.levelOf(player);
+    const creature = level.creatureByInstance(instanceId);
+    if (!creature?.isAlive || !level.isInterestOf(player, creature.position)) return;
+    const refusal = this.noticeRefusal(player, creature, notice, tick) ?? this.singleWayRefusal(player, creature, level, tick);
+    if (refusal) {
+      this.host.notify(player, 'warning', refusal);
+      return;
+    }
+    const fighting = player.combatTargetId === creature.entityId;
+    if (!fighting) this.disengage(player);
+    player.pendingInteraction = null;
+    player.combatTargetId = creature.entityId;
+    player.noticeOrder = { targetId: creature.entityId, notice, fighting };
+    player.lastChaseTarget = null;
+    player.sendVitals();
+  }
+
+  isFighting(player: Player, tick: number): boolean {
+    return tick - player.lastCombatTick < OUT_OF_COMBAT_TICKS;
+  }
+
+  strikeOff(player: Player, notice: UnlistedNotice, tick: number): void {
+    const level = this.world.levelOf(player);
+    player.unlisted = { noticeId: notice.id, startedAtTick: tick, expiresAtTick: tick + notice.holdTicks };
+    for (const creature of level.creatures.values()) {
+      if (creature.targetId === player.entityId && creature.isAlive && !ignoresForms(creature.definition)) this.sendHome(creature, level);
+    }
+    this.shareStanding(player);
+  }
+
+  private relist(player: Player, reason: string): void {
+    if (!player.unlisted) return;
+    player.unlisted = null;
+    this.shareStanding(player);
+    this.host.notify(player, 'info', reason);
+  }
+
+  private shareStanding(player: Player): void {
+    player.markStateDirty();
+    this.world.levelOf(player).broadcastNear(player.position, { type: 'world.entityMarks', entityId: player.entityId, marks: player.marks });
+  }
+
   disengage(player: Player): void {
     player.containTargetId = null;
+    player.noticeOrder = null;
     player.heldFireOn = null;
     player.finishingTargetId = null;
     if (player.combatTargetId === null) return;
@@ -161,6 +240,7 @@ export class CombatController implements EncounterHost {
       if (tick >= player.incapacitatedAtTick + PLAYER_RECOVERY_TICKS) this.recover(player);
       return;
     }
+    if (player.unlisted && tick >= player.unlisted.expiresAtTick) this.relist(player, FILE_FOUND);
     if (player.combatTargetId === null) return;
     const creature = level.creatures.get(player.combatTargetId);
     if (!creature?.isAlive) {
@@ -174,6 +254,16 @@ export class CombatController implements EncounterHost {
         player.path = [];
         player.lastChaseTarget = null;
         this.containCreature(player, creature, level, tick);
+      } else this.chase(player, creature);
+      return;
+    }
+
+    if (player.noticeOrder?.targetId === creature.entityId) {
+      const reach = { style: 'psionic', range: player.noticeOrder.notice.range } as const;
+      if (isBodyWithinAttackRange(reach, { position: player.position, size: 1 }, creature, sightline) && !level.isSafe(player.position)) {
+        player.path = [];
+        player.lastChaseTarget = null;
+        if (tick >= player.nextAttackTick) this.serveOn(player, creature, level, tick);
       } else this.chase(player, creature);
       return;
     }
@@ -198,32 +288,194 @@ export class CombatController implements EncounterHost {
       this.world.faceBody(player, creature);
       player.nextAttackTick = tick + attack.speedTicks;
       player.lastCombatTick = tick;
-      const outcome = rollAttack(attack, creatureDefence(creature.fightingDefinition, attack.style), this.random);
+      const drawn = attack.style === 'psionic' ? this.host.drawCharge(player, weaponOf(player.record.equipment, this.content.items)) : null;
+      const armed = drawn ? playerAttackProfile(player.record.skills, player.record.equipment, this.content.items, boostedLevels(player.boosts), drawn.fired) : attack;
+      const outcome = rollAttack(armed, creatureDefence(creature.fightingDefinition, attack.style), this.random);
       const damage = restrained ? Math.min(outcome.damage, creature.integrity - 1) : outcome.damage;
-      creature.integrity = Math.max(0, creature.integrity - damage);
-      if (damage > 0) creature.contributors.add(player.entityId);
-      level.broadcastNear(creature.position, {
-        type: 'combat.hit',
-        attackerId: player.entityId,
-        targetId: creature.entityId,
-        outcome: outcome.hit ? 'hit' : 'miss',
-        damage,
-        style: attack.style,
-        ...(attack.weapon ? { weapon: attack.weapon } : {}),
-        vitals: creature.vitals(),
-      });
-      for (const award of combatExperience(attack.style, damage)) {
-        this.effects.awardExperience(player, award.skill, award.amount, false);
-      }
-      if (creature.targetId === null) {
-        creature.targetId = player.entityId;
-        creature.returningHome = false;
-      }
-      if (creature.integrity <= 0) this.defeatCreature(creature, level, player, tick);
+      const charge = drawn?.mark ?? this.builtInMark(player, armed);
+      this.strikeWithCharge(player, creature, { hit: outcome.hit, damage }, { style: armed.style, ...(armed.weapon ? { weapon: armed.weapon } : {}), ...(charge ? { charge } : {}) }, armed.charge?.effect ?? null, level, tick);
       return;
     }
 
     this.chase(player, creature);
+  }
+
+  private builtInMark(player: Player, { charge }: AttackProfile): ChargeMark | null {
+    const itemId = player.record.equipment.primary;
+    return charge && itemId && this.content.items.get(itemId)?.unique ? { kind: charge.effect?.kind ?? 'citation', itemId } : null;
+  }
+
+  private strikeWithCharge(player: Player, creature: Creature, outcome: AttackOutcome, blow: Blow, effect: ChargeEffect | null, level: LevelInstance, tick: number): void {
+    const drained = Math.min(healedBy(effect, Math.min(outcome.damage, creature.integrity)), player.maxIntegrity - player.integrity);
+    if (drained > 0) player.setIntegrity(player.integrity + drained);
+    this.strikeCreature(player, creature, outcome, drained > 0 ? { ...blow, drained } : blow, level, tick);
+    if (!effect || !blow.charge || !outcome.hit || outcome.damage <= 0 || !creature.isAlive || !level.creatures.has(creature.entityId)) return;
+    if (effect.kind === 'fees') {
+      const ledger = creature.fees.get(player.entityId) ?? { owed: 0, dueTick: tick + effect.everyTicks };
+      creature.fees.set(player.entityId, { mark: blow.charge, everyTicks: effect.everyTicks, dueTick: ledger.dueTick, owed: ledger.owed + outcome.damage * effect.share });
+    }
+    if (effect.kind === 'contempt') {
+      const held = creature.contempt;
+      creature.contempt = { cut: Math.max(held?.cut ?? 0, effect.cut), untilTick: tick + effect.holdTicks };
+      if (!held) this.shareMarks(creature, level);
+    }
+  }
+
+  private collectFees(creature: Creature, level: LevelInstance, tick: number): void {
+    for (const [entityId, ledger] of creature.fees) {
+      if (tick < ledger.dueTick) continue;
+      const player = level.players.get(entityId);
+      const due = feeDue(ledger.owed);
+      const restrained = player !== undefined && this.pullsBlows(player, creature);
+      if (!player || due === 0 || (restrained && isWeakened(creature.integrity, creature.definition.integrity))) {
+        creature.fees.delete(entityId);
+        continue;
+      }
+      ledger.owed -= due;
+      ledger.dueTick = tick + ledger.everyTicks;
+      const damage = Math.min(due, restrained ? creature.integrity - 1 : creature.integrity);
+      this.woundCreature(player, creature, { hit: true, damage }, { style: 'psionic', charge: ledger.mark }, level, creature);
+      if (creature.integrity <= 0) {
+        this.defeatCreature(creature, level, player, tick);
+        return;
+      }
+    }
+  }
+
+  private strikeCreature(player: Player, creature: Creature, outcome: AttackOutcome, attack: Blow, level: LevelInstance, tick: number): void {
+    this.woundCreature(player, creature, outcome, attack, level);
+    const liability = creature.servedNotice('liability');
+    if (liability?.by === player.entityId) this.billNeighbours(player, creature, sharedDamage(liability.notice, outcome.damage), attack, level, tick);
+    if (creature.integrity <= 0 && level.creatures.has(creature.entityId)) this.defeatCreature(creature, level, player, tick);
+  }
+
+  private woundCreature(player: Player, creature: Creature, { hit, damage }: AttackOutcome, attack: Blow, level: LevelInstance, via?: Creature): void {
+    creature.integrity = Math.max(0, creature.integrity - damage);
+    if (damage > 0) creature.contributors.add(player.entityId);
+    level.broadcastNear(creature.position, {
+      type: 'combat.hit',
+      attackerId: player.entityId,
+      targetId: creature.entityId,
+      outcome: hit ? 'hit' : 'miss',
+      damage,
+      style: attack.style,
+      ...(attack.weapon ? { weapon: attack.weapon } : {}),
+      ...(attack.charge ? { charge: attack.charge } : {}),
+      ...(attack.drained && !via ? { drained: attack.drained } : {}),
+      ...(via ? { via: via.entityId } : {}),
+      vitals: creature.vitals(),
+    });
+    for (const award of combatExperience(attack.style, damage)) {
+      this.effects.awardExperience(player, award.skill, award.amount, false);
+    }
+    this.provoke(creature, player);
+  }
+
+  private provoke(creature: Creature, player: Player): void {
+    if (creature.targetId !== null) return;
+    creature.targetId = player.entityId;
+    creature.returningHome = false;
+  }
+
+  private billNeighbours(player: Player, creature: Creature, damage: number, attack: Blow, level: LevelInstance, tick: number): void {
+    const liability = creature.servedNotice('liability');
+    if (!liability || damage <= 0) return;
+    const { radius, parties } = liability.notice;
+    const named = [...level.creatures.values()]
+      .filter((other) => other !== creature && other.isAlive && bodyDistance(creature, other) <= radius && this.isWithinSight(creature, other, level) && !this.isTaken(player, other, level, tick))
+      .sort((a, b) => bodyDistance(creature, a) - bodyDistance(creature, b))
+      .slice(0, parties);
+    for (const other of named) {
+      if (!other.isAlive || !level.creatures.has(other.entityId)) continue;
+      const restrained = this.pullsBlows(player, other);
+      if (restrained && isWeakened(other.integrity, other.definition.integrity)) continue;
+      other.jointCase = creature.jointCase;
+      this.woundCreature(player, other, { hit: true, damage: Math.min(damage, restrained ? other.integrity - 1 : other.integrity) }, attack, level, creature);
+      if (other.integrity <= 0) this.defeatCreature(other, level, player, tick);
+    }
+  }
+
+  private isWithinSight(from: Creature, to: Creature, level: LevelInstance): boolean {
+    const tiles = facingTiles(from, to);
+    return hasLineOfSight(level.layout, tiles.from, tiles.to);
+  }
+
+  private noticeRefusal(player: Player, creature: Creature, notice: CreatureNotice, tick: number): string | null {
+    const { name, integrity } = creature.definition;
+    switch (notice.kind) {
+      case 'stay':
+        if (ignoresForms(creature.definition)) return `${name} does not recognise the authority of the form.`;
+        if (creature.isStayed) return `${name} is already tied up.`;
+        return tick < creature.stayImmuneUntilTick ? `${name} is appealing the last one. Give it a moment.` : null;
+      case 'downgrade':
+        return creature.served.has('downgrade') ? `${name} has already been downgraded.` : null;
+      case 'liability':
+        return creature.served.has('liability') ? `${name} is already named in a dispute.` : null;
+      case 'final':
+        if (this.wantedAlive(player, creature)) return `${name} is wanted alive. A ${notice.name} would be final.`;
+        if (creature.served.has('final')) return `${name} has had its ${notice.name}. Nobody gets a second one.`;
+        return isOverdue(notice, creature.integrity, integrity) ? null : `${name} is not overdue yet. Bring it down to ${Math.floor(integrity * notice.threshold)} integrity first.`;
+    }
+  }
+
+  private serveOn(player: Player, creature: Creature, level: LevelInstance, tick: number): void {
+    const order = player.noticeOrder;
+    player.noticeOrder = null;
+    if (!order) return;
+    const { notice } = order;
+    const refusal = this.noticeRefusal(player, creature, notice, tick) ?? this.singleWayRefusal(player, creature, level, tick);
+    if (refusal) this.host.notify(player, 'warning', refusal);
+    else if (this.host.payForNotice(player, notice)) {
+      this.world.faceBody(player, creature);
+      this.engageBoth(player, creature, tick);
+      player.nextAttackTick = tick + NOTICE_RECOVERY_TICKS;
+      player.lastCombatTick = tick;
+      this.provoke(creature, player);
+      this.enforce(player, creature, notice, level, tick);
+    }
+    if (!order.fighting) this.disengage(player);
+  }
+
+  private enforce(player: Player, creature: Creature, notice: CreatureNotice, level: LevelInstance, tick: number): void {
+    const untilTick = notice.kind === 'final' ? Infinity : tick + notice.holdTicks;
+    creature.served.set(notice.kind, { notice, by: player.entityId, untilTick });
+    this.shareMarks(creature, level);
+    switch (notice.kind) {
+      case 'stay':
+        creature.path = [];
+        creature.stayImmuneUntilTick = untilTick + notice.immuneTicks;
+        return;
+      case 'liability':
+        creature.jointCase = { id: creature.entityId, untilTick };
+        return;
+      case 'final': {
+        const psionics = levelForExperience(player.record.skills[NOTICE_SKILL]);
+        const damage = Math.min(creature.integrity, finalDamage(notice, psionics, forceOf(this.content.traceGrades, notice.cost[0]?.itemId)));
+        this.strikeCreature(player, creature, { hit: true, damage }, { style: 'psionic', weapon: 'focus' }, level, tick);
+        return;
+      }
+    }
+  }
+
+  private expireNotices(creature: Creature, level: LevelInstance, tick: number): void {
+    if (creature.jointCase && tick >= creature.jointCase.untilTick) creature.jointCase = null;
+    const expired = [...creature.served].filter(([, { untilTick }]) => tick >= untilTick);
+    for (const [kind] of expired) creature.served.delete(kind);
+    const purged = creature.contempt !== null && tick >= creature.contempt.untilTick;
+    if (purged) creature.contempt = null;
+    if (expired.length > 0 || purged) this.shareMarks(creature, level);
+  }
+
+  private withdrawNotices(creature: Creature, level: LevelInstance, keepStay = false): void {
+    const before = creature.marks.length;
+    creature.jointCase = null;
+    creature.forgiveCharges();
+    for (const kind of [...creature.served.keys()]) if (!keepStay || kind !== 'stay') creature.served.delete(kind);
+    if (creature.marks.length !== before) this.shareMarks(creature, level);
+  }
+
+  private shareMarks(creature: Creature, level: LevelInstance): void {
+    level.broadcastNear(creature.position, { type: 'world.entityMarks', entityId: creature.entityId, marks: creature.marks });
   }
 
   private chase(player: Player, creature: Creature): void {
@@ -269,6 +521,7 @@ export class CombatController implements EncounterHost {
       return;
     }
     this.world.faceBody(player, creature);
+    this.relist(player, SPOTTED);
     player.lastCombatTick = tick;
     this.defeatCreature(creature, level, player, tick, player);
   }
@@ -286,6 +539,9 @@ export class CombatController implements EncounterHost {
       level.broadcastNear(creature.position, { type: 'world.entitySpawned', entity: creature.snapshot() });
       return;
     }
+    if (!creature.isAlive) return;
+    this.expireNotices(creature, level, tick);
+    this.collectFees(creature, level, tick);
     if (!creature.isAlive) return;
 
     const isWatched = watched.has(chunkKeyOf(creature.position));
@@ -359,9 +615,29 @@ export class CombatController implements EncounterHost {
 
   private resolveCreatureAttack(creature: Creature, player: Player, attack: AttackProfile, level: LevelInstance, tick: number, engage: boolean): void {
     const profile = player.combatProfile(this.content.items);
-    const outcome = rollAttack(attack, defenceAgainst(profile, attack.style), this.random);
+    const composed = creature.contempt ? { ...attack, accuracy: Math.floor(attack.accuracy * (1 - creature.contempt.cut)) } : attack;
+    const outcome = rollAttack(composed, defenceAgainst(profile, attack.style), this.random);
     if (engage) this.engageBoth(player, creature, tick);
     this.landOnPlayer(creature, player, outcome, attack.style, level, tick, attack.projectile);
+    this.replyTo(creature, player, outcome.damage, level);
+  }
+
+  private replyTo(creature: Creature, player: Player, damage: number, level: LevelInstance): void {
+    const reply = wornClause(player.record.equipment, this.content.items, 'reply');
+    if (!reply || damage <= 0 || player.isIncapacitated) return;
+    const returned = Math.min(Math.max(1, Math.round(damage * reply.share)), creature.integrity - 1);
+    if (returned <= 0) return;
+    creature.integrity -= returned;
+    level.broadcastNear(creature.position, {
+      type: 'combat.hit',
+      attackerId: player.entityId,
+      targetId: creature.entityId,
+      outcome: 'hit',
+      damage: returned,
+      style: 'psionic',
+      via: player.entityId,
+      vitals: creature.vitals(),
+    });
   }
 
   private landOnPlayer(creature: Creature, player: Player, outcome: AttackOutcome, style: CombatStyle, level: LevelInstance, tick: number, projectile?: ProjectileKind): void {
@@ -395,6 +671,7 @@ export class CombatController implements EncounterHost {
 
   private defeatCreature(creature: Creature, level: LevelInstance, killer: Player, tick: number, container: Player | null = null): void {
     this.encounters.reset(creature, level);
+    this.withdrawNotices(creature, level);
     level.vacate(creature);
     creature.state = 'dying';
     creature.diedAtTick = tick;
@@ -477,10 +754,12 @@ export class CombatController implements EncounterHost {
     player.containTargetId = null;
     player.heldFireOn = null;
     player.finishingTargetId = null;
+    player.noticeOrder = null;
     player.lastChaseTarget = null;
     player.path = [];
     player.pendingInteraction = null;
     player.incapacitatedAtTick = tick;
+    this.relist(player, SPOTTED);
     this.host.onIncapacitated(player);
   }
 
@@ -506,6 +785,9 @@ export class CombatController implements EncounterHost {
     creature.returningHome = false;
     creature.integrity = creature.definition.integrity;
     creature.path = [];
+    creature.served.clear();
+    creature.forgiveCharges();
+    creature.jointCase = null;
     level.vacate(creature);
     creature.position = level.freeAnchorNear(creature, creature.home);
     level.occupy(creature);
@@ -526,6 +808,7 @@ export class CombatController implements EncounterHost {
     creature.contributors.clear();
     creature.returningHome = true;
     creature.integrity = creature.definition.integrity;
+    this.withdrawNotices(creature, level, true);
     creature.path = level.creaturePathBetween(creature, creature.home, false, CREATURE_PATH_SEARCH_LIMIT) ?? [];
   }
 
@@ -534,13 +817,14 @@ export class CombatController implements EncounterHost {
   }
 
   private singleWayRefusal(player: Player, creature: Creature, level: LevelInstance, tick: number): string | null {
-    if (this.isMultiCombat(level, creature.position)) return null;
+    if (this.isTaken(player, creature, level, tick)) return SINGLE_WAY_TARGET_TAKEN;
+    return this.playerBusyElsewhere(player, creature, level, tick) ? SINGLE_WAY_UNDER_ATTACK : null;
+  }
+
+  private isTaken(player: Player, creature: Creature, level: LevelInstance, tick: number): boolean {
     const rival = creature.engagedWith;
-    if (rival && rival !== player.entityId && tick < creature.engagedUntilTick && level.players.get(rival)?.isIncapacitated === false) {
-      return SINGLE_WAY_TARGET_TAKEN;
-    }
-    if (this.playerBusyElsewhere(player, creature, level, tick)) return SINGLE_WAY_UNDER_ATTACK;
-    return null;
+    if (!rival || rival === player.entityId || tick >= creature.engagedUntilTick) return false;
+    return !this.isMultiCombat(level, creature.position) && level.players.get(rival)?.isIncapacitated === false;
   }
 
   private playerBusyElsewhere(player: Player, creature: Creature, level: LevelInstance, tick: number): boolean {
@@ -548,7 +832,7 @@ export class CombatController implements EncounterHost {
     const other = player.engagedWith;
     if (!other || other === creature.entityId || tick >= player.engagedUntilTick) return false;
     const rival = level.creatures.get(other);
-    return rival?.isAlive === true && !sameEncounter(rival, creature);
+    return rival?.isAlive === true && !sameEncounter(rival, creature) && !sameCase(rival, creature, tick);
   }
 
   private engagedRival(creature: Creature, level: LevelInstance, tick: number): Player | undefined {
@@ -560,6 +844,7 @@ export class CombatController implements EncounterHost {
   }
 
   private engageBoth(player: Player, creature: Creature, tick: number): void {
+    this.relist(player, SPOTTED);
     player.engagedWith = creature.entityId;
     player.engagedUntilTick = tick + ENGAGEMENT_TICKS;
     creature.engagedWith = player.entityId;
@@ -572,6 +857,7 @@ export class CombatController implements EncounterHost {
     const creatureBusy = creature.engagedWith !== null && tick < creature.engagedUntilTick && !this.isMultiCombat(level, creature.position);
     for (const player of level.players.values()) {
       if (player.isIncapacitated || player.isRidingTram || level.isSafe(player.position)) continue;
+      if (player.unlisted && !ignoresForms(creature.definition)) continue;
       if (!creature.definition.relentless && ignoresOutclassedPlayer(creature.definition.level, combatLevel(player.record.skills))) continue;
       if (creatureBusy && creature.engagedWith !== player.entityId) continue;
       if (this.playerBusyElsewhere(player, creature, level, tick)) continue;

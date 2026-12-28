@@ -2,7 +2,7 @@ import { containmentThreshold, GAME_CONTENT, type EntityId } from '@containment/
 import type { GameRenderer } from '../render/gameRenderer.ts';
 import type { PickTarget } from '../render/pickTarget.ts';
 import { captureOf } from '../state/capture.ts';
-import type { ClientEntity, CombatHitEvent, WorldState } from '../state/worldState.ts';
+import { DRAIN_FLIGHT_MS, type ClientEntity, type CombatHitEvent, type WorldState } from '../state/worldState.ts';
 import { h, replaceChildren } from '../ui/dom.ts';
 import { onScreen } from './onScreen.ts';
 
@@ -168,13 +168,18 @@ export class CombatOverlay {
   private addSplat(event: CombatHitEvent): void {
     const self = this.world.selfEntityId;
     const perspective = event.attackerId === self ? 'dealt' : event.targetId === self ? 'taken' : 'other';
-    const element = h('div', { className: `hit-splat ${event.outcome} ${perspective}` },
+    const fee = event.charge && event.via === event.targetId ? ' fee' : '';
+    this.raiseSplat(event.targetId, event.impactAt, h('div', { className: `hit-splat ${event.outcome} ${perspective}${fee}` },
       event.outcome === 'miss' ? h('span', { className: 'splat-miss' }, 'MISS') : h('span', { className: 'splat-value' }, String(event.damage)),
-    );
+    ));
+    if (event.drained) this.raiseSplat(event.attackerId, event.impactAt + DRAIN_FLIGHT_MS, h('div', { className: 'hit-splat healed' }, h('span', { className: 'splat-heal' }, String(event.drained))));
+  }
+
+  private raiseSplat(entityId: EntityId, at: number, element: HTMLElement): void {
     element.hidden = true;
     this.element.append(element);
-    const stacked = this.splats.filter((splat) => splat.entityId === event.targetId && Math.abs(event.impactAt - splat.at) < 400).length;
-    this.splats.push({ element, entityId: event.targetId, at: event.impactAt, offset: (stacked % 3 - 1) * 18 });
+    const stacked = this.splats.filter((splat) => splat.entityId === entityId && Math.abs(at - splat.at) < 400).length;
+    this.splats.push({ element, entityId, at, offset: (stacked % 3 - 1) * 18 });
   }
 
   private createBar<K>(bars: Map<K, OverheadBar>, key: K, kind: string): OverheadBar {

@@ -5,6 +5,8 @@ import type { GameContent } from '../content/gameContent.ts';
 import type { EquipmentSlot } from '../gear/slots.ts';
 import { STAT_IDS, type StatId } from '../gear/stats.ts';
 import type { ItemId, QuestId, WorldObjectId } from '../ids.ts';
+import type { ChargeId } from '../psionics/charges.ts';
+import { NOTICE_SKILL, oneNotice, type NoticeId } from '../psionics/notices.ts';
 import { questOfferConditions } from '../quests/questRequirements.ts';
 import type { Condition } from '../rules/conditions.ts';
 import type { ResolvedLevel } from '../world/levelLayout.ts';
@@ -15,13 +17,15 @@ export type SkillGuideEntry =
   | { readonly kind: 'gather'; readonly name: string; readonly level: number; readonly objectId: WorldObjectId; readonly verb: string; readonly itemId: ItemId; readonly experience: number; readonly onlyDuring: QuestId | null; readonly locations: readonly SourceLocation[] }
   | { readonly kind: 'recipe'; readonly name: string; readonly level: number; readonly recipeId: string; readonly station: CraftingStation; readonly itemId: ItemId; readonly count: number; readonly experience: number }
   | { readonly kind: 'equip'; readonly name: string; readonly level: number; readonly itemId: ItemId; readonly slot: EquipmentSlot; readonly mastery: boolean }
+  | { readonly kind: 'charge'; readonly name: string; readonly level: number; readonly chargeId: ChargeId }
+  | { readonly kind: 'notice'; readonly name: string; readonly level: number; readonly noticeId: NoticeId; readonly slot: number }
   | { readonly kind: 'quest'; readonly name: string; readonly level: number; readonly questId: QuestId }
   | { readonly kind: 'story'; readonly name: string; readonly level: number; readonly questId: QuestId }
   | { readonly kind: 'fight'; readonly name: string; readonly level: number; readonly creatureId: CreatureId; readonly locations: readonly SourceLocation[] };
 
 export type SkillGuideKind = SkillGuideEntry['kind'];
 
-export const SKILL_GUIDE_KINDS: readonly SkillGuideKind[] = ['gather', 'recipe', 'equip', 'quest', 'story', 'fight'];
+export const SKILL_GUIDE_KINDS: readonly SkillGuideKind[] = ['gather', 'recipe', 'charge', 'notice', 'equip', 'quest', 'story', 'fight'];
 
 export const FIGHT_GUIDE_SKILLS: readonly SkillId[] = ['closeQuarters', 'marksmanship', 'psionics'];
 
@@ -70,10 +74,17 @@ function buildSkillGuides(content: GameContent): ReadonlyMap<SkillId, readonly S
 
   for (const item of content.items.values()) {
     const equipment = item.equipment;
-    if (!equipment) continue;
+    if (!equipment || item.amends) continue;
     for (const [skill, level] of Object.entries(equipment.requirements?.skills ?? {}) as [SkillId, number | undefined][]) {
       if (level !== undefined) add(skill, { kind: 'equip', name: item.name, level, itemId: item.id, slot: equipment.slot, mastery: item.mastery === skill });
     }
+  }
+
+  for (const charge of content.charges.values()) add(NOTICE_SKILL, { kind: 'charge', name: charge.name, level: charge.level, chargeId: charge.id });
+
+  for (const notice of content.notices.values()) {
+    const levels = notice.kind === 'address' ? notice.slotLevels : [notice.level];
+    levels.forEach((level, slot) => add(NOTICE_SKILL, { kind: 'notice', name: notice.name, level, noticeId: notice.id, slot }));
   }
 
   for (const creature of content.creatures.values()) {
@@ -124,6 +135,10 @@ export function skillGuideLabel(entry: SkillGuideEntry): string {
       return `${STATION_INFO[entry.station].verb} ${entry.name}`;
     case 'equip':
       return entry.mastery ? 'Mastery mantle (Perl’s Outfitting has it)' : `Equip ${entry.name}`;
+    case 'charge':
+      return `Press ${entry.name}`;
+    case 'notice':
+      return entry.slot === 0 ? `Serve ${oneNotice(entry)}` : `Keep ${entry.slot + 1} addresses`;
     case 'quest':
       return `Quest: ${entry.name}`;
     case 'story':

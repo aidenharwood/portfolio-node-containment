@@ -16,6 +16,7 @@ interface Chip {
 export class BoostBar {
   readonly element = h('section', { className: 'hud-boosts', hidden: true, ariaLabel: 'Active effects' });
   private readonly relay = h('div', { className: 'boost-chip relay-countdown', role: 'timer' });
+  private readonly unlisted = h('div', { className: 'boost-chip relay-countdown unlisted-countdown', role: 'timer' });
   private readonly chips = new Map<string, Chip>();
   private boosts: readonly BoostView[] = [];
   private receivedAt = 0;
@@ -38,7 +39,15 @@ export class BoostBar {
       if (this.relay.textContent !== text) this.relay.textContent = text;
       this.relay.dataset.state = remaining <= 10000 ? 'ending' : 'active';
     } else if (this.relay.parentElement) this.relay.remove();
-    this.element.hidden = !relay && !this.boosts.length;
+    const unlisted = world.self?.unlisted;
+    if (unlisted) {
+      if (!this.unlisted.parentElement) this.element.prepend(this.unlisted);
+      const remaining = Math.max(0, unlisted.remainingMs - elapsed);
+      const text = `${GAME_CONTENT.notices.get(unlisted.noticeId)?.name ?? ''} · ${formatBoostDuration(remaining)}`;
+      if (this.unlisted.textContent !== text) this.unlisted.textContent = text;
+      this.unlisted.dataset.state = remaining <= WARNING_MS ? 'ending' : 'active';
+    } else if (this.unlisted.parentElement) this.unlisted.remove();
+    this.element.hidden = !relay && !unlisted && !this.boosts.length;
     for (const boost of this.boosts) {
       const chip = this.chips.get(boost.itemId);
       if (!chip) continue;

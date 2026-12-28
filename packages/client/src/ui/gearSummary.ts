@@ -1,5 +1,7 @@
+import { builtInText } from '../state/charges.ts';
 import {
   attackPace,
+  describeClause,
   EQUIPMENT_SLOT_LABELS,
   GEAR_LINE_INFO,
   gearSubLineOf,
@@ -32,6 +34,7 @@ export interface GearRow {
 
 export interface GearSummary {
   readonly rows: readonly GearRow[];
+  readonly power: string | null;
   readonly requirement: string | null;
   readonly unmet: boolean;
   readonly equipped: boolean;
@@ -65,9 +68,15 @@ function statRows(gear: EquipmentProperties, rival: EquipmentProperties | undefi
 }
 
 function weaponRows(weapon: WeaponProfile, rival: WeaponProfile | undefined): GearRow[] {
+  const force: GearRow[] = weapon.charge ? [{ label: 'Force', value: String(weapon.charge.force), change: rival?.charge ? weapon.charge.force - rival.charge.force : 0, counted: true }] : [];
   const speed: GearRow = { label: 'Speed', value: attackPace(weapon.speedTicks), change: rival ? rival.speedTicks - weapon.speedTicks : 0, counted: false };
-  if (Math.max(weapon.range, rival?.range ?? 0) <= 1) return [speed];
-  return [speed, { label: 'Range', value: String(weapon.range), change: rival ? weapon.range - rival.range : 0, counted: true }];
+  if (Math.max(weapon.range, rival?.range ?? 0) <= 1) return [...force, speed];
+  return [...force, speed, { label: 'Range', value: String(weapon.range), change: rival ? weapon.range - rival.range : 0, counted: true }];
+}
+
+function powerOf({ unique }: ItemDefinition, { weapon, clause }: EquipmentProperties): string | null {
+  if (clause) return describeClause(clause);
+  return unique && weapon?.charge ? builtInText(weapon.charge) : null;
 }
 
 export function gearSummary(item: ItemDefinition, wearer: GearWearer | null, catalog: ItemCatalog): GearSummary | null {
@@ -77,6 +86,7 @@ export function gearSummary(item: ItemDefinition, wearer: GearWearer | null, cat
   const needed = Object.entries(gear.requirements?.skills ?? {}).map(([skill, level]) => `${SKILL_INFO[skill as SkillId].name} ${level}`);
   return {
     rows: [...statRows(gear, rival), ...(gear.weapon ? weaponRows(gear.weapon, rival?.weapon) : [])],
+    power: powerOf(item, gear),
     requirement: needed.length > 0 ? `Requires ${needed.join(', ')}` : null,
     unmet: wearer !== null && unmetRequirements(gear.requirements, wearer).length > 0,
     equipped: wearer?.equipment[gear.slot] === item.id,
