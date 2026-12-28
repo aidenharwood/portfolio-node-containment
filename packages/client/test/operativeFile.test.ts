@@ -1,29 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { experienceForLevel, GAME_CONTENT, GEAR_MOTIFS, gearLineOf, SKILL_IDS, type CharacterSummary, type SkillExperience } from '@containment/shared';
-import { barefacedGear, FITTING_WEAPONS, fittingFor, latestFile, objectiveOf, placeLine, placeOf, sinceLabel, strongestSkills } from '../src/state/operativeFile.ts';
+import { GAME_CONTENT, GEAR_MOTIFS, gearLineOf, type CharacterSummary } from '@containment/shared';
+import { barefacedGear, FITTING_WEAPONS, fittingFor, latestFile, placeLine, placeOf, sinceLabel } from '../src/state/operativeFile.ts';
 import { steppedIndex } from '../src/ui/choiceGroup.ts';
-
-const skills = (levels: Partial<Record<(typeof SKILL_IDS)[number], number>>): SkillExperience =>
-  Object.fromEntries(SKILL_IDS.map((id) => [id, experienceForLevel(levels[id] ?? 1)])) as SkillExperience;
 
 describe('what a personnel file shows', () => {
   test('a place reads from the spot outwards without repeating itself', () => {
     assert.equal(placeLine(placeOf(GAME_CONTENT, GAME_CONTENT.newCharacter.startingLocation)), 'Drying Room · MCorp Reception');
     assert.equal(placeLine({ spot: 'Reservoir', district: 'Reservoir', city: 'Works' }), 'Reservoir · Works');
     assert.equal(placeLine({ spot: 'Turbine Hall', district: 'Stillwater Works', city: 'W1 · Stillwater Works' }), 'Turbine Hall · W1 · Stillwater Works');
-  });
-
-  test('only trained skills are listed, strongest first', () => {
-    assert.deepEqual(strongestSkills(skills({}), 4), []);
-    assert.deepEqual(strongestSkills(skills({ salvage: 8, psionics: 20, research: 3 }), 2), [{ id: 'psionics', level: 20 }, { id: 'salvage', level: 8 }]);
-  });
-
-  test('a new recruit is sent to the opening quest', () => {
-    const questId = GAME_CONTENT.newCharacter.startingQuestId!;
-    const quest = GAME_CONTENT.quests.get(questId)!;
-    const quests = { [questId]: { questId, status: 'active', stepIndex: 0, stepId: quest.steps[0]!.id, objectiveProgress: quest.steps[0]!.objectives.map(() => 0) } } as CharacterSummary['quests'];
-    assert.deepEqual(objectiveOf(GAME_CONTENT, { quests }, null), { quest: quest.name, step: quest.steps[0]!.objectives[0]!.label });
   });
 
   test('the file played last is opened first', () => {

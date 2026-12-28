@@ -1,16 +1,11 @@
-import { equippedItemIds, GAME_CONTENT, SKILL_INFO, type CharacterSummary, type ItemDefinition } from '@containment/shared';
+import { equippedItemIds, GAME_CONTENT, type CharacterSummary } from '@containment/shared';
 import type { AppNavigator } from '../app.ts';
-import { skillIcon } from '../hud/skillIcons.ts';
-import { itemIconUrl } from '../render/items/itemSprites.ts';
-import { GuidanceTracking } from '../state/guidanceTracking.ts';
-import { barefacedGear, latestFile, objectiveOf, placeLine, placeOf, sinceLabel, strongestSkills, wornItems } from '../state/operativeFile.ts';
+import { barefacedGear, latestFile, placeLine, placeOf, sinceLabel } from '../state/operativeFile.ts';
 import { createChoiceGroup } from '../ui/choiceGroup.ts';
 import { h, replaceChildren, type Screen } from '../ui/dom.ts';
 import { createHeadPortrait } from '../ui/headPortrait.ts';
-import { attachItemTooltip, hideItemTooltip } from '../ui/itemTooltip.ts';
-import { objectiveCard, operativesHeader, stageWindow } from './operativesFrame.ts';
+import { operativesHeader, stageWindow } from './operativesFrame.ts';
 
-const SKILLS_SHOWN = 4;
 const PORTRAIT_SIZE = 64;
 
 export function createRosterScreen(app: AppNavigator, roster: readonly CharacterSummary[], maxCharacters: number): Screen {
@@ -20,7 +15,7 @@ export function createRosterScreen(app: AppNavigator, roster: readonly Character
   const title = h('div', { className: 'operative-title' });
   const deployError = h('p', { className: 'form-error', role: 'alert' });
   const deployButton = h('button', { className: 'button primary deploy-button', type: 'button' }, 'Deploy');
-  const dossier = h('aside', { className: 'operative-dossier', ariaLabel: 'Personnel file' });
+  const footer = h('footer', { className: 'file-footer' });
   let selected = latestFile(roster)!;
   let deploying = false;
 
@@ -41,13 +36,15 @@ export function createRosterScreen(app: AppNavigator, roster: readonly Character
   const show = (character: CharacterSummary): void => {
     selected = character;
     deployError.textContent = '';
-    hideItemTooltip();
     stage.present({ appearance: character.appearance, gear: equippedItemIds(character.equipment), location: character.location });
     replaceChildren(title,
       h('h2', { className: 'hero-name' }, character.name),
       h('p', { className: 'operative-place' }, h('strong', {}, `Lv ${character.combatLevel}`), placeLine(placeOf(GAME_CONTENT, character.location))),
     );
-    replaceChildren(dossier, ...dossierSections(character, () => confirmDelete(character)));
+    replaceChildren(footer,
+      h('span', {}, `Last played ${sinceLabel(character.lastPlayedAt, Date.now())}`),
+      h('button', { className: 'file-delete', type: 'button', ariaLabel: `Delete ${character.name}`, onclick: () => confirmDelete(character) }, 'Delete file'),
+    );
   };
 
   const confirmDelete = (character: CharacterSummary): void => {
@@ -131,8 +128,7 @@ export function createRosterScreen(app: AppNavigator, roster: readonly Character
         ),
       ),
       window.element,
-      h('div', { className: 'operative-hero' }, title, h('div', { className: 'operative-deploy' }, deployButton, deployError)),
-      dossier,
+      h('div', { className: 'operative-hero' }, title, h('div', { className: 'operative-deploy' }, deployButton, deployError, footer)),
     ),
     dialog,
   );
@@ -145,42 +141,6 @@ export function createRosterScreen(app: AppNavigator, roster: readonly Character
     unmount: () => {
       stopRejections();
       stopErrors();
-      hideItemTooltip();
     },
   };
-}
-
-function pinnedQuest(character: CharacterSummary): string | null {
-  const guidance = new GuidanceTracking((id) => GAME_CONTENT.worldObjects.has(id));
-  guidance.bind(character.id);
-  return guidance.questId;
-}
-
-function dossierSections(character: CharacterSummary, onDelete: () => void): HTMLElement[] {
-  const objective = objectiveOf(GAME_CONTENT, character, pinnedQuest(character));
-  const skills = strongestSkills(character.skills, SKILLS_SHOWN);
-  const worn = wornItems(GAME_CONTENT, character.equipment);
-  return [
-    ...(objective ? [objectiveCard('Current objective', objective.quest, objective.step)] : []),
-    h('section', { className: 'file-card' },
-      h('h3', { className: 'operatives-heading' }, 'Best skills'),
-      skills.length > 0
-        ? h('ul', { className: 'file-skills' }, ...skills.map(({ id, level }) => h('li', {}, skillIcon(id), h('span', {}, SKILL_INFO[id].name), h('strong', {}, String(level)))))
-        : h('p', { className: 'file-note' }, 'No training on file yet.'),
-    ),
-    h('section', { className: 'file-card' },
-      h('h3', { className: 'operatives-heading' }, 'Loadout'),
-      worn.length > 0 ? h('div', { className: 'file-loadout' }, ...worn.map(loadoutItem)) : h('p', { className: 'file-note' }, 'Recruit issue only.'),
-    ),
-    h('footer', { className: 'file-footer' },
-      h('span', {}, `Last played ${sinceLabel(character.lastPlayedAt, Date.now())}`),
-      h('button', { className: 'file-delete', type: 'button', ariaLabel: `Delete ${character.name}`, onclick: onDelete }, 'Delete file'),
-    ),
-  ];
-}
-
-function loadoutItem(item: ItemDefinition): HTMLElement {
-  const slot = h('div', { className: `file-item rarity-${item.rarity}` }, h('img', { src: itemIconUrl(item), alt: item.name }));
-  attachItemTooltip(slot, () => item);
-  return slot;
 }
