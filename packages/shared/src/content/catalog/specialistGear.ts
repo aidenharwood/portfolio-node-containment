@@ -18,13 +18,17 @@ const r = Math.round;
 const CUT_DEFENCE = 0.6;
 const CUT_OFF_DEFENCE = 0.2;
 
+const FULLY_FITTED_FROM = MATERIAL_LADDER[1]!.level;
+
+const fromFerro = (share: number) => (level: number): number => (level < FULLY_FITTED_FROM ? 0 : Math.max(1, r(level * share)));
+
 const CUT_OFFENCE: Readonly<Record<ArmourSlot, (level: number) => number>> = {
   head: (l) => Math.max(1, r(l * 0.04)),
   torso: (l) => Math.max(1, r(l * 0.08)),
   hands: (l) => 1 + r(l * 0.14),
-  legs: (l) => Math.max(1, r(l * 0.05)),
-  feet: (l) => Math.max(1, r(l * 0.03)),
-  back: (l) => Math.max(1, r(l * 0.05)),
+  legs: fromFerro(0.05),
+  feet: fromFerro(0.03),
+  back: fromFerro(0.05),
 };
 
 interface CutLine {
@@ -183,10 +187,10 @@ export const SPECIALIST_GEAR: readonly ItemDefinition[] = PATTERNS.map(({ item }
 export const SPECIALIST_RECIPES: readonly RecipeDefinition[] = PATTERNS.map(({ recipe: made }) => made);
 
 export const SPECIALIST_UNIQUES: readonly ItemDefinition[] = [
-  gear({ id: 'cable-tooth', name: 'Cable Tooth', examine: 'Something in the ducts filed this down over years, on live wire. It still tastes of the main.', rarity: 'restricted', icon: 'knife', slot: 'primary', stats: { power: 9 }, requires: {}, visual: { primary: '#c8743a', secondary: '#2a2018', emissive: '#58c8ff' }, value: 90, weapon: { kind: 'knife', range: 1, speedTicks: 3 }, unique: true }),
+  gear({ id: 'cable-tooth', name: 'Cable Tooth', examine: 'Something in the ducts filed this down over years, on live wire. It still tastes of the main.', rarity: 'restricted', icon: 'knife', slot: 'primary', stats: { power: 10 }, requires: {}, visual: { primary: '#c8743a', secondary: '#2a2018', emissive: '#58c8ff' }, value: 90, weapon: { kind: 'knife', range: 1, speedTicks: 3 }, unique: true }),
   gear({ id: 'final-demand', name: 'Final Demand', examine: 'It prints a receipt for every needle. The total never goes down.', rarity: 'restricted', icon: 'needler', slot: 'primary', stats: { accuracy: 11 }, requires: { marksmanship: 7 }, visual: { primary: '#d8d6cc', secondary: '#23282f', emissive: '#ff4a4a' }, value: 160, weapon: { kind: 'needler', range: 4, speedTicks: 3 }, unique: true }),
   gear({ id: 'card-declined', name: 'Card Declined', examine: 'The front of an arrears frame, terminal and all. Whatever hits it is told to try another method.', rarity: 'restricted', icon: 'buckler', slot: 'secondary', stats: { armor: 9, deflection: 3 }, requires: { closeQuarters: 14 }, visual: { primary: '#3f6f8a', secondary: '#1c222b', emissive: '#ff2f45', motif: 'bulwark' }, value: 280, unique: true }),
-  gear({ id: 'repossession-order', name: 'Repossession Order', examine: 'Both barrels are signed and countersigned. It takes back whatever you were standing on.', rarity: 'restricted', icon: 'scattergun', slot: 'primary', stats: { accuracy: 29 }, requires: { marksmanship: 23 }, visual: { primary: '#8a5a2e', secondary: '#1f1a18', emissive: '#ffb02e' }, value: 620, weapon: { kind: 'scattergun', range: 3, speedTicks: 5 }, unique: true }),
+  gear({ id: 'repossession-order', name: 'Repossession Order', examine: 'Both barrels are signed and countersigned. It takes back whatever you were standing on.', rarity: 'restricted', icon: 'scattergun', slot: 'primary', stats: { accuracy: 30 }, requires: { marksmanship: 23 }, visual: { primary: '#8a5a2e', secondary: '#1f1a18', emissive: '#ffb02e' }, value: 620, weapon: { kind: 'scattergun', range: 3, speedTicks: 5 }, unique: true }),
   gear({ id: 'load-bearing', name: 'Load-Bearing', examine: 'The rod that held up Block 7. The motion to remove it was carried.', rarity: 'classified', icon: 'polearm', slot: 'primary', stats: { power: 45 }, requires: { closeQuarters: 29 }, visual: { primary: '#8c7a68', secondary: '#2b2320', emissive: '#ff8a3a' }, value: 1000, weapon: { kind: 'polearm', range: 2, speedTicks: 5 }, unique: true }),
-  gear({ id: 'door-policy', name: 'Door Policy', examine: 'It was built for doors. The frame that carried it had a very broad idea of a door.', rarity: 'classified', icon: 'cleaver', slot: 'primary', stats: { power: 62 }, requires: { closeQuarters: 42 }, visual: { primary: '#d9b23a', secondary: '#20252e', emissive: '#ff186d' }, value: 2200, weapon: { kind: 'cleaver', range: 1, speedTicks: 7 }, unique: true }),
+  gear({ id: 'door-policy', name: 'Door Policy', examine: 'It was built for doors. The frame that carried it had a very broad idea of a door.', rarity: 'classified', icon: 'cleaver', slot: 'primary', stats: { power: 71 }, requires: { closeQuarters: 42 }, visual: { primary: '#d9b23a', secondary: '#20252e', emissive: '#ff186d' }, value: 2200, weapon: { kind: 'cleaver', range: 1, speedTicks: 7 }, unique: true }),
 ];

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chebyshevDistance, createDefaultDraft, experienceForLevel, GAME_CONTENT as content, type EquipmentState, type InstanceId, type SkillId, type TilePoint } from '@containment/shared';
-import { fightAt, gatherMethods, lineGear, TICK_SECONDS, typicalFortitude } from '../../shared/test/pacingModel.ts';
+import { fightAt, gatherMethods, TICK_SECONDS, typicalFortitude } from '../../shared/test/pacingModel.ts';
 import { createCharacterRecord } from '../src/characters/characterFactory.ts';
 import { createHarness, type Harness } from './support/testHarness.ts';
 
@@ -74,7 +74,8 @@ test('the pacing model expects about four fifths of what a tireless fighter earn
   const creatureId = 'repo-hound';
   const trained = 45;
   const level = [...content.levels.values()].find((candidate) => candidate.creatures.some((creature) => creature.creatureId === creatureId))!;
-  const harness = trainee(level.id, level.creatures.filter((creature) => creature.creatureId === creatureId), 'closeQuarters', trained, lineGear('melee', trained));
+  const fight = fightAt('melee', trained, content.creatures.get(creatureId)!);
+  const harness = trainee(level.id, level.creatures.filter((creature) => creature.creatureId === creatureId), 'closeQuarters', trained, fight.gear);
   const { player, gameplay } = harness;
   let resting = false;
   const earned = hourly(harness, 'closeQuarters', () => {
@@ -85,6 +86,5 @@ test('the pacing model expects about four fifths of what a tireless fighter earn
     const next = nearest(player.position, alive.map((creature) => ({ instanceId: creature.placement.instanceId, position: creature.position })));
     if (next) harness.send({ type: 'world.interact', targetKind: 'creature', instanceId: next.instanceId, interactionIndex: 0 });
   });
-  const fight = fightAt('melee', trained, content.creatures.get(creatureId)!);
   agrees(earned, (fight.experience / fight.ticks) * (3600 / TICK_SECONDS));
 });

@@ -35,7 +35,7 @@ test('changes are measured against what is worn in the same slot, including stat
 });
 
 test('a weapon is only measured against one of its own style', () => {
-  assert.deepEqual(changesOf(summaryOf('bailiffs-stamp', wearing({ primary: 'scrap-shock-baton' }))), { Armor: -1, Power: 52, Speed: -1 });
+  assert.deepEqual(changesOf(summaryOf('bailiffs-stamp', wearing({ primary: 'scrap-shock-baton' }))), { Armor: -1, Power: 56, Speed: -1 });
   const pistol = GEAR.find((gear) => gear.equipment!.weapon?.kind === 'pistol')!;
   assert.deepEqual(changesOf(summaryOf('bailiffs-stamp', wearing({ primary: pistol.id }))), { Power: 0, Speed: 0 });
 });

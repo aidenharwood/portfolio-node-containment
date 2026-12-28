@@ -263,13 +263,13 @@ const r = Math.round;
 const verbalWarning = (level: number): BuiltInCharge => ({ name: 'Verbal Warning', force: 5 + r(level * 0.6), effect: null, takesCharges: true });
 
 const WEAPONS: readonly WeaponShape[] = [
-  { kind: 'baton', noun: 'Shock Baton', icon: 'baton', skill: 'closeQuarters', range: 1, speedTicks: 4, stats: (l) => ({ power: 4 + r(l * 0.7), armor: 1 + r(l * 0.15) }), inputs: (t) => ({ [t.plating]: 1 }), examine: 'A short shock baton. The side grip turns a blow aside, and the prongs spit when it lands.' },
+  { kind: 'baton', noun: 'Shock Baton', icon: 'baton', skill: 'closeQuarters', range: 1, speedTicks: 4, stats: (l) => ({ power: 4 + r(l * 0.8), armor: 1 + r(l * 0.15) }), inputs: (t) => ({ [t.plating]: 1 }), examine: 'A short shock baton. The side grip turns a blow aside, and the prongs spit when it lands.' },
   { kind: 'knife', noun: 'Vibroknife', icon: 'knife', skill: 'closeQuarters', range: 1, speedTicks: 3, stats: (l) => ({ power: 5 + r(l * 0.75) }), inputs: (t) => ({ [t.plating]: 1, [t.fibre]: 1 }), examine: 'A short blade on a motor that never quite stops. It is in and out before anybody has finished objecting.' },
   { kind: 'blade', noun: 'Monoblade', icon: 'blade', skill: 'closeQuarters', range: 1, speedTicks: 4, stats: (l) => ({ power: 6 + r(l * 0.8) }), inputs: (t) => ({ [t.plating]: 2 }), examine: 'A long single-edged blade, honed down to a few molecules along the edge. Mind your thumbs.' },
   { kind: 'maul', noun: 'Power Hammer', icon: 'maul', skill: 'closeQuarters', range: 1, speedTicks: 5, stats: (l) => ({ power: 10 + r(l * 1.3) }), inputs: (t) => ({ [t.plating]: 3 }), examine: 'A two-handed breaching hammer with a piston in the head. Slow, and very persuasive.' },
   { kind: 'polearm', noun: 'Shock Lance', icon: 'polearm', skill: 'closeQuarters', range: 2, speedTicks: 5, stats: (l) => ({ power: 9 + r(l * 1.15) }), inputs: (t) => ({ [t.plating]: 2, [t.fibre]: 1 }), examine: 'A crowd-control lance with a live fork. It reaches one tile further than an argument.' },
   { kind: 'cleaver', noun: 'Arc Cleaver', icon: 'cleaver', skill: 'closeQuarters', range: 1, speedTicks: 7, stats: (l) => ({ power: 10 + r(l * 1.2) }), inputs: (t) => ({ [t.plating]: 4 }), examine: 'A two-handed slab with a hot edge, made for cutting tram doors. You get one swing, so make it the last one.' },
-  { kind: 'pistol', noun: 'Coil Pistol', icon: 'pistol', skill: 'marksmanship', range: 5, speedTicks: 5, stats: (l) => ({ accuracy: 4 + r(l * 0.7) }), inputs: (t) => ({ [t.plating]: 2 }), examine: 'A magnetic sidearm that spits flechettes down a wound barrel. Hand-built and hand-tuned.' },
+  { kind: 'pistol', noun: 'Coil Pistol', icon: 'pistol', skill: 'marksmanship', range: 5, speedTicks: 4, stats: (l) => ({ accuracy: 4 + r(l * 0.7) }), inputs: (t) => ({ [t.plating]: 2 }), examine: 'A magnetic sidearm that spits flechettes down a wound barrel. Hand-built and hand-tuned.' },
   { kind: 'needler', noun: 'Needler', icon: 'needler', skill: 'marksmanship', range: 4, speedTicks: 3, stats: (l) => ({ accuracy: 4 + r(l * 0.75) }), inputs: (t) => ({ [t.plating]: 1, [t.fibre]: 1 }), examine: 'A machine pistol that sews. No single needle hurts much, and there is never a single needle.' },
   { kind: 'carbine', noun: 'Pulse Carbine', icon: 'carbine', skill: 'marksmanship', range: 7, speedTicks: 5, stats: (l) => ({ accuracy: 6 + r(l * 0.9) }), inputs: (t) => ({ [t.plating]: 2, [t.fibre]: 1 }), examine: 'A two-handed carbine that fires charged bolts in short pulses. It comes with a strap.' },
   { kind: 'rifle', noun: 'Rail Rifle', icon: 'rifle', skill: 'marksmanship', range: 9, speedTicks: 7, stats: (l) => ({ accuracy: 7 + r(l * 1.0) }), inputs: (t) => ({ [t.plating]: 3, [t.fibre]: 1 }), examine: 'A long rail rifle. It outreaches anything that wants to bite you.' },
@@ -340,13 +340,17 @@ const LINES: Readonly<Record<GearMotif, { readonly skill: SkillId; readonly shap
 
 export const prune = (stats: Record<string, number>): StatBlock => Object.fromEntries(Object.entries(stats).filter(([, value]) => value > 0)) as StatBlock;
 
+const LINING = 0.12;
+
+const liningOf = (slot: ArmourSlot, base: number): number => (slot === 'hands' ? 0 : r(base * LINING));
+
 function armourStats(motif: GearMotif, slot: ArmourSlot, level: number): StatBlock {
   const base = HEAVY[slot](level);
   switch (motif) {
     case 'bulwark':
-      return prune({ armor: base, deflection: r(base * 0.4), power: slot === 'hands' ? 1 + r(level * 0.1) : 0 });
+      return prune({ armor: base, deflection: r(base * 0.4), cognitiveWard: liningOf(slot, base), power: slot === 'hands' ? 1 + r(level * 0.1) : 0 });
     case 'skirmisher':
-      return prune({ deflection: Math.max(1, base), armor: r(base * 0.45), accuracy: slot === 'hands' ? 1 + r(level * 0.12) : 0 });
+      return prune({ deflection: Math.max(1, base), armor: r(base * 0.45), cognitiveWard: liningOf(slot, base), accuracy: slot === 'hands' ? 1 + r(level * 0.12) : 0 });
     case 'warden':
       return prune({ cognitiveWard: Math.max(1, base), armor: r(base * 0.3), focus: slot === 'hands' ? 1 + r(level * 0.12) : 0 });
   }

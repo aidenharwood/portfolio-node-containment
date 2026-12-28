@@ -5,13 +5,16 @@ import type { CreatureDefinition } from '../src/combat/creatures.ts';
 import { attacksPerTrace, fire, type LoadedCharge } from '../src/psionics/charges.ts';
 import { creatureDefence } from '../src/combat/guard.ts';
 import { REGENERATION_INTERVAL_TICKS, regenerationPerInterval } from '../src/combat/regeneration.ts';
-import { COMBAT_STYLE_INFO, WEAPON_KIND_INFO, type WeaponKind } from '../src/combat/weapons.ts';
+import { COMBAT_STYLE_INFO, isTwoHandedWeapon, WEAPON_KIND_INFO, type WeaponKind } from '../src/combat/weapons.ts';
 import { equipmentStats, type EquipmentState } from '../src/gear/equipment.ts';
+import { GEAR_CUT_INFO, GEAR_CUTS, gearLineOf, type ItemDefinition } from '../src/gear/items.ts';
+import type { EquipmentSlot } from '../src/gear/slots.ts';
 import { depletionChance, gatherChance, type GatheringSource } from '../src/crafting/gathering.ts';
 import { skillGuide } from '../src/crafting/skillGuide.ts';
 import type { RecipeDefinition } from '../src/crafting/recipes.ts';
 import { gatheringSourcesOf } from '../src/content/craftingIntegrity.ts';
 import { ladderArmourId, ladderWeaponId, MATERIAL_LADDER } from '../src/content/catalog/items.ts';
+import { cutArmourId } from '../src/content/catalog/specialistGear.ts';
 import { GAME_CONTENT } from '../src/index.ts';
 import type { QuestDefinition } from '../src/quests/questDefinition.ts';
 import { questOfferConditions } from '../src/quests/questRequirements.ts';
@@ -41,12 +44,52 @@ export function lineGear(style: Style, level: number): EquipmentState {
   const perTick = (kind: WeaponKind): number => {
     const weapon = GAME_CONTENT.items.get(ladderWeaponId(rung, kind))?.equipment;
     if (!weapon?.weapon) return 0;
-    const rating = level + Object.values(weapon.stats).reduce((sum, value) => sum + (value ?? 0), 0);
+    const rating = level + (weapon.stats[COMBAT_STYLE_INFO[style].offenceStat] ?? 0);
     const maxHit = 1 + Math.floor((rating * WEAPON_KIND_INFO[weapon.weapon.kind].damageScale) / 4);
     return (hitChance(rating, level) * (1 + maxHit)) / 2 / weapon.weapon.speedTicks;
   };
   const weapon = LINE_WEAPONS[style].reduce((top, kind) => (perTick(kind) > perTick(top) ? kind : top));
   return { primary: ladderWeaponId(rung, weapon), ...Object.fromEntries(BODY_SLOTS.map((slot) => [slot, ladderArmourId(rung, COMBAT_STYLE_INFO[style].line, slot)])) };
+}
+
+const ARMOUR_SLOTS = [...BODY_SLOTS, 'back'] as const;
+const EXTRA_SLOTS = ['eyes', 'implant'] as const;
+
+const craftable = [...GAME_CONTENT.recipes.values()].flatMap(({ output }) => {
+  const item = GAME_CONTENT.items.get(output.itemId);
+  return item?.equipment ? [item] : [];
+});
+
+function craftableFor(style: Style, level: number): ItemDefinition[] {
+  const { skill, line } = COMBAT_STYLE_INFO[style];
+  return craftable.filter((item) => {
+    const motif = gearLineOf(item);
+    const needs = Object.entries(item.equipment!.requirements?.skills ?? {});
+    return (motif === null || motif === line) && needs.every(([needed, at]) => needed === skill && (at ?? 1) <= level);
+  });
+}
+
+const outfitMemo = new Map<string, readonly EquipmentState[]>();
+
+export function outfitsFor(style: Style, level: number): readonly EquipmentState[] {
+  const rung = rungAt(level);
+  const key = `${style} ${Math.max(rung.level, ...craftableFor(style, level).flatMap(({ equipment }) => Object.values(equipment!.requirements?.skills ?? {}).map((at) => at ?? 1)))}`;
+  const known = outfitMemo.get(key);
+  if (known) return known;
+  const { offenceStat, defenceStat, line } = COMBAT_STYLE_INFO[style];
+  const makes = craftableFor(style, level);
+  const worth = ({ equipment }: ItemDefinition): number => (equipment!.stats[offenceStat] ?? 0) * 10 + (equipment!.stats[defenceStat] ?? 0);
+  const bestIn = (slot: EquipmentSlot): EquipmentState => {
+    const best = makes.filter((item) => item.equipment!.slot === slot && worth(item) > 0).sort((a, b) => worth(b) - worth(a))[0];
+    return best ? { [slot]: best.id } : {};
+  };
+  const extras = Object.assign({}, ...EXTRA_SLOTS.map(bestIn)) as EquipmentState;
+  const cuts = [undefined, ...GEAR_CUTS.filter((cut) => GEAR_CUT_INFO[cut].motif === line)];
+  const sets = cuts.map((cut): EquipmentState => Object.fromEntries(ARMOUR_SLOTS.map((slot) => [slot, cut ? cutArmourId(rung, cut, slot) : ladderArmourId(rung, line, slot)])));
+  const weapons = makes.filter(({ equipment }) => equipment!.weapon && equipment!.visual.form === rung.form && WEAPON_KIND_INFO[equipment!.weapon.kind].style === style);
+  const outfits = sets.flatMap((set) => weapons.map(({ id, equipment }): EquipmentState => ({ ...set, ...extras, primary: id, ...(isTwoHandedWeapon(equipment!.weapon) ? {} : bestIn('secondary')) })));
+  outfitMemo.set(key, outfits);
+  return outfits;
 }
 
 export const typicalFortitude = (level: number): number => levelForExperience(experienceForLevel(level) / 2);
@@ -55,6 +98,7 @@ const styleSkills = (style: Style, level: number) => createStartingSkills({ [COM
 
 export interface Fight {
   readonly creature: CreatureDefinition;
+  readonly gear: EquipmentState;
   readonly ticks: number;
   readonly lost: number;
   readonly experience: number;
@@ -65,14 +109,13 @@ const CITATION = [...GAME_CONTENT.charges.values()].find(({ kind }) => kind === 
 export const citationAt = (level: number): LoadedCharge => ({ charge: CITATION, grade: GAME_CONTENT.traceGrades.filter((grade) => grade.level <= level).at(-1)! });
 
 export function fightAt(style: Style, level: number, creature: CreatureDefinition, share = 1): Fight {
-  const free = fightWith(style, level, creature, share, null);
-  if (style !== 'psionic') return free;
-  const charged = fightWith(style, level, creature, share, citationAt(level));
-  return charged.experience / charged.ticks > free.experience / free.ticks ? charged : free;
+  const loads = style === 'psionic' ? [null, citationAt(level)] : [null];
+  return outfitsFor(style, level)
+    .flatMap((gear) => loads.map((loaded) => fightWith(style, level, creature, share, loaded, gear)))
+    .reduce((best, fight) => (fight.experience / fight.ticks > best.experience / best.ticks ? fight : best));
 }
 
-export function fightWith(style: Style, level: number, creature: CreatureDefinition, share: number, loaded: LoadedCharge | null): Fight {
-  const gear = lineGear(style, level);
+export function fightWith(style: Style, level: number, creature: CreatureDefinition, share: number, loaded: LoadedCharge | null, gear: EquipmentState): Fight {
   const skills = styleSkills(style, level);
   const attack = playerAttackProfile(skills, gear, GAME_CONTENT.items, {}, loaded ? fire(loaded) : null);
   const profile = deriveCombatProfile(skills, equipmentStats(gear, GAME_CONTENT.items));
@@ -84,7 +127,7 @@ export function fightWith(style: Style, level: number, creature: CreatureDefinit
   const taken = (fight / theirs.speedTicks) * hitChance(theirs.accuracy, defenceAgainst(profile, creature.attack.style)) * (1 + theirs.maxHit) / 2;
   const healing = (taken / regenerationPerInterval(profile.integrity)) * REGENERATION_INTERVAL_TICKS;
   const damageExperience = combatExperience(attack.style, Math.round(creature.integrity * share))[0]?.amount ?? 0;
-  return { creature, ticks: (fight + Math.max(FIGHT_OVERHEAD_TICKS, healing)) * FIGHT_PRACTICAL + gathering, lost: taken / profile.integrity, experience: creature.experience + damageExperience };
+  return { creature, gear, ticks: (fight + Math.max(FIGHT_OVERHEAD_TICKS, healing)) * FIGHT_PRACTICAL + gathering, lost: taken / profile.integrity, experience: creature.experience + damageExperience };
 }
 
 export const farmable = (): CreatureDefinition[] => {

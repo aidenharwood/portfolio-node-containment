@@ -23,7 +23,7 @@ export interface Beast {
 
 const KILL_WORTH = 45;
 
-const KILL_WORTH_PER_LEVEL = 7.5;
+const KILL_WORTH_PER_LEVEL = 6.8;
 
 export const killWorth = (level: number): number => KILL_WORTH + KILL_WORTH_PER_LEVEL * level;
 

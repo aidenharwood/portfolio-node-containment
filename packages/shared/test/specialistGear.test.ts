@@ -5,9 +5,12 @@ import { hitChance, playerAttackProfile } from '../src/combat/combatMath.ts';
 import { COMBAT_STYLE_INFO, WEAPON_KIND_INFO, WEAPON_KINDS, type CombatStyle } from '../src/combat/weapons.ts';
 import { ARMOUR_SLOTS, ladderArmourId, ladderWeaponId, MATERIAL_LADDER, type Material } from '../src/content/catalog/items.ts';
 import { cutArmourId } from '../src/content/catalog/specialistGear.ts';
+import { creatureDefence } from '../src/combat/guard.ts';
+import type { CreatureDefinition } from '../src/combat/creatures.ts';
 import { equipmentStats, type EquipmentState } from '../src/gear/equipment.ts';
 import { GEAR_CUT_INFO, GEAR_CUTS } from '../src/gear/items.ts';
 import { GAME_CONTENT, isTwoHandedWeapon } from '../src/index.ts';
+import { farmable, fightWith, outfitsFor } from './pacingModel.ts';
 
 const items = GAME_CONTENT.items;
 const STYLES = ['melee', 'ranged'] as const satisfies readonly CombatStyle[];
@@ -20,7 +23,9 @@ const damagePerTick = (style: CombatStyle, tier: Material, equipment: EquipmentS
 
 const kindsOf = (style: CombatStyle) => WEAPON_KINDS.filter((kind) => kind !== 'unarmed' && WEAPON_KIND_INFO[kind].style === style);
 
-test('a specialist set gives up defence for offence, in every slot and at every tier', () => {
+const SCRAP_FITTED = ['head', 'torso', 'hands'];
+
+test('a specialist set gives up defence for offence, in every slot once past Scrap', () => {
   for (const cut of GEAR_CUTS) {
     const { motif } = GEAR_CUT_INFO[cut];
     const { offenceStat, defenceStat } = COMBAT_STYLE_INFO[styleOfCut(motif)];
@@ -30,7 +35,10 @@ test('a specialist set gives up defence for offence, in every slot and at every 
       assert.ok(special[offenceStat] > plain[offenceStat], `${tier.name} ${cut}`);
       const kept = special[defenceStat] / plain[defenceStat];
       assert.ok(kept >= 0.5 && kept <= 0.75, `${tier.name} ${cut} keeps ${kept.toFixed(2)} of its ${defenceStat}`);
-      for (const slot of ARMOUR_SLOTS) assert.ok((items.get(cutArmourId(tier, cut, slot))!.equipment!.stats[offenceStat] ?? 0) > 0, `${tier.name} ${cut} ${slot}`);
+      for (const slot of ARMOUR_SLOTS) {
+        const sharpened = (items.get(cutArmourId(tier, cut, slot))!.equipment!.stats[offenceStat] ?? 0) > 0;
+        assert.equal(sharpened, tier.level > 1 || SCRAP_FITTED.includes(slot), `${tier.name} ${cut} ${slot}`);
+      }
     }
   }
 });
@@ -63,5 +71,75 @@ test('an off-hand makes a one-handed weapon worth carrying without beating the t
       if (tier.level > 1) assert.ok(paired! <= twoHanded, `${tier.name} ${kind} with a drone deals ${paired!.toFixed(2)} against ${twoHanded.toFixed(2)}`);
     }
     assert.ok((items.get(`${tier.key}-buckler`)!.equipment!.stats.armor ?? 0) > 0);
+  }
+});
+
+const BANDS = [[10, 17], [20, 29], [32, 38], [42, 46]] as const;
+const wearsCut = (gear: EquipmentState): boolean => items.get(gear.torso!)!.equipment!.visual.cut !== undefined;
+
+interface Showing {
+  readonly pace: number;
+  readonly lost: number;
+}
+
+function showings(style: CombatStyle, [from, to]: readonly [number, number]): Map<string, Showing> {
+  const spots = new Map<string, number>();
+  for (const district of GAME_CONTENT.districts.values()) for (const { creatureId } of district.creatures ?? []) spots.set(creatureId, (spots.get(creatureId) ?? 0) + 1);
+  const foes = farmable().filter(({ level }) => level >= from && level <= to);
+  const everywhere = foes.reduce((sum, { id }) => sum + spots.get(id)!, 0);
+  const totals = new Map<string, Showing>();
+  for (const foe of foes) for (const gear of outfitsFor(style, foe.level)) {
+    const fight = fightWith(style, foe.level, foe, 1, null, gear);
+    const name = `${items.get(gear.primary!)!.equipment!.weapon!.kind}${wearsCut(gear) ? ' cut' : ''}`;
+    const weight = spots.get(foe.id)! / everywhere;
+    const known = totals.get(name) ?? { pace: 0, lost: 0 };
+    totals.set(name, { pace: known.pace + (fight.experience / fight.ticks) * weight, lost: known.lost + fight.lost * weight });
+  }
+  return totals;
+}
+
+test('both armour sets of a style are worth wearing against what lives in the city', () => {
+  for (const style of STYLES) for (const band of BANDS) {
+    const all = showings(style, band);
+    for (const kind of kindsOf(style)) {
+      const [plain, cut] = [all.get(kind)!, all.get(`${kind} cut`)!];
+      const where = `${kind} at ${band.join('-')}`;
+      assert.ok(Math.abs(cut.pace / plain.pace - 1) <= 0.1, `${where}: the specialist set earns ${(cut.pace / plain.pace).toFixed(2)} of the standard one`);
+      assert.ok(cut.lost >= plain.lost - 0.02, `${where}: the standard set loses ${plain.lost.toFixed(2)} and the specialist one ${cut.lost.toFixed(2)}`);
+    }
+  }
+});
+
+test('every weapon of a style earns a living against what lives in the city', () => {
+  for (const style of STYLES) for (const band of BANDS) {
+    const all = showings(style, band);
+    for (const suffix of ['', ' cut']) {
+      const paces = kindsOf(style).map((kind) => ({ kind, pace: all.get(`${kind}${suffix}`)!.pace }));
+      const best = Math.max(...paces.map(({ pace }) => pace));
+      for (const { kind, pace } of paces) assert.ok(pace >= best * 0.83, `${kind}${suffix} at ${band.join('-')} earns ${(pace / best).toFixed(2)} of the best`);
+    }
+  }
+});
+
+test('a unique melee or ranged weapon beats a plain one of its kind for as long as it takes to find', () => {
+  const uniques = [...items.values()].filter(({ unique, equipment }) => unique && equipment?.weapon && WEAPON_KIND_INFO[equipment.weapon.kind].style !== 'psionic');
+  assert.ok(uniques.length >= 6);
+  for (const { id, equipment } of uniques) {
+    const { style } = WEAPON_KIND_INFO[equipment!.weapon!.kind];
+    const { skill, line } = COMBAT_STYLE_INFO[style];
+    const dropped = Math.min(...[...GAME_CONTENT.creatures.values()].filter(({ loot }) => loot.some(({ itemId }) => itemId === id)).map(({ level }) => level));
+    const from = equipment!.requirements?.skills?.[skill] ?? dropped;
+    const tier = MATERIAL_LADDER.filter(({ level }) => level <= from).at(-1)!;
+    const armour = Object.fromEntries(ARMOUR_SLOTS.map((slot) => [slot, ladderArmourId(tier, line, slot)]));
+    const foe = (level: number): CreatureDefinition => {
+      const { guard: _, ...rest } = farmable().reduce((near, creature) => (Math.abs(creature.level - level) < Math.abs(near.level - level) ? creature : near));
+      return rest;
+    };
+    const dealt = (level: number, primary: string): number => {
+      const attack = playerAttackProfile(createStartingSkills({ [skill]: experienceForLevel(level) }), { ...armour, primary }, items);
+      return (hitChance(attack.accuracy, creatureDefence(foe(level), style)) * (attack.maxHit + 1)) / 2 / attack.speedTicks;
+    };
+    const lead = [0, 1, 2].reduce((sum, step) => sum + dealt(from + step, id) / dealt(from + step, ladderWeaponId(tier, equipment!.weapon!.kind)), 0) / 3;
+    assert.ok(lead >= 1.14 && lead <= 1.5, `${id} deals ${lead.toFixed(2)} of a plain ${equipment!.weapon!.kind}`);
   }
 });
