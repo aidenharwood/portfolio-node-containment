@@ -27,7 +27,7 @@ export const BALCONY_QUEST: QuestDefinition = {
       fetch('allotment-greens', 5, 'Bring tray greens'),
       fetch('smoked-eel', 1, 'Bring a smoked eel'),
     ]),
-    step('feed', 'Take the plant’s supper to Mae, on Level 3 of Quayside.', [handTo(FED, 'tenant-mae', 'Feed the plant')]),
+    step('feed', 'Take the plant’s supper to Mae, on Level 3 of Quayside.', [handTo(FED, 'tenant-mae', 'Give Mae 5 greens and a smoked eel')]),
     step('advice', 'Ask Tam about it. He gardens in Block 12, on Level 2.', [talkTo('grower-tam', 'Ask Tam')]),
     step('bud', 'Get the plant’s bud back from the signal jays.', [fetch('stolen-bud', 1, 'Recover the stolen bud', ['signal-jay'])], {
       fieldNote: 'Signal jays are level 8 and throw things. They nest near aerials, in the lofts of Narrow House over Dispatch and on the roof of the Long Cut in the Spill.',

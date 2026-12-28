@@ -379,7 +379,6 @@
     { "id": "reception-shelving-17-11", "object": "shelving", "at": { "x": 17, "y": 11 }, "facing": "south" },
     { "id": "reception-storage-locker-20-11", "object": "storage-locker", "at": { "x": 20, "y": 11 }, "facing": "south" },
     { "id": "reception-storage-locker-22-11", "object": "storage-locker", "at": { "x": 22, "y": 11 }, "facing": "south" },
-    { "id": "reception-vending-machine-25-11", "object": "vending-machine", "at": { "x": 25, "y": 11 }, "facing": "south" },
     { "id": "reception-notice-board-27-11", "object": "notice-board", "at": { "x": 27, "y": 11 }, "facing": "south" },
     { "id": "reception-w1-culture-29-11", "object": "w1-culture", "at": { "x": 29, "y": 11 } },
     { "id": "reception-w1-culture-31-11", "object": "w1-culture", "at": { "x": 31, "y": 11 } },

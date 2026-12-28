@@ -18,7 +18,7 @@ Read this before you add or change a quest. It says how quests work in New Merid
 - **Requirements are shown before the start.** Skills, quests, quest points and things to bring are all in the journal. Nothing is sprung on a player half way.
 - **A quest changes something.** Somebody talks differently afterwards, and the player can do or reach something new.
 - **Choices are remembered.** They change what people say and never lock a reward away.
-- **Nobody is stuck.** Every quest item can be had again, every step can be found from the map and every locked place has a way out.
+- **Nobody is stuck.** Every quest item can be had again, every step can be found from the map and every locked place has a way out. A hand-in says how many of what, because another quest may have used them up.
 
 ## Tiers
 
@@ -87,7 +87,7 @@ Open from the start, for training: Block 12, Court 36, Bolt House, Customs impou
 | The Fourth Toothbrush | Intermediate | Suri, Halden House | The Late Mr Halden |
 | Block Seven | Experienced | Fenn, Exchange Square | The Fourth Toothbrush, combat 22, 8 quest points |
 | Complaints Go to Six | Master | Tove, MCorp Relay | Block Seven, Somebody Else's Dream, One Place Extra, Thirteen Left Shoes, combat 35, 16 quest points |
-| Vacant Possession | Grandmaster | Fenn, Exchange Square | Complaints Go to Six, Clocking Off, combat 45, 24 quest points |
+| Vacant Possession | Grandmaster | Fenn, Exchange Square | Complaints Go to Six, Clocking Off, combat 45, Refining 35, 24 quest points |
 
 **What is really going on.** In New Meridian rent can be paid in money or in being remembered. When a tenant falls behind, the Relay takes the name. The line is scraped out of the register and out of everybody's head, and the rent goes down. The city half remembers anyway. It lays one place too many, hangs one strap too many and keeps a fourth toothbrush.
 

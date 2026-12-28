@@ -28,7 +28,7 @@ export const BOWL_QUEST: QuestDefinition = {
     step('dish', 'Something on Scrap Row is made out of the rest of the bowls. Take a look.', [use('bowl-dish', 'Look at the thing made of bowls')], {
       onComplete: [note('Seven bowls, welded into a dish and pointed at the sky. A very small crawler sits underneath. The dish clicks, slowly, and the little one clicks back. It is ringing its mother.')],
     }),
-    step('return', 'Take the bowls back to Mother Oh in Canal Court.', [handTo(RETURNED, 'cook-oh', 'Return the bowls')]),
+    step('return', 'Take the bowls back to Mother Oh in Canal Court.', [handTo(RETURNED, 'cook-oh', 'Give Mother Oh 5 soup bowls')]),
   ],
   ...paid([scrip(20)], [{ type: 'grantStyleExperience', amount: PRACTICE }], [`${PRACTICE} XP in the style you fight with`]),
 };

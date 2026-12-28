@@ -32,7 +32,7 @@ export const DOG_QUEST: QuestDefinition = {
     step('catch', 'Bring the hound in alive. He is the one in Bolt House who sits down when he sees the ball.', [{ type: 'contain', creatureId: 'stray-hound', count: 1, label: 'Contain the hound' }], {
       fieldNote: 'Wear him down until you hold fire, then click him again.',
     }),
-    step('mend', 'Give Hask the plates.', [handTo(MENDED, 'scaler-hask', 'Have the hound mended')]),
+    step('mend', 'Give Hask the plates.', [handTo(MENDED, 'scaler-hask', 'Give Hask 2 ferro plates')]),
     step('home', 'Take the hound home to Roan, and tell him what he is waiting to hear.', [handTo(HOME, 'tenant-roan', 'Take him home')]),
     step('weight', 'Tell Hask how it went.', [talkTo('scaler-hask', 'Tell Hask')]),
   ],

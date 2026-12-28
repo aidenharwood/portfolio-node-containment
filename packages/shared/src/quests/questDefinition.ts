@@ -14,7 +14,7 @@ export interface ReachHint {
 export type QuestObjective =
   | { readonly type: 'talkTo'; readonly npcId: NpcId; readonly label: string }
   | { readonly type: 'enterArea'; readonly districtId: DistrictId; readonly areaId: AreaId; readonly label: string }
-  | { readonly type: 'obtainItem'; readonly itemId: ItemId; readonly count: number; readonly label: string; readonly from?: readonly CreatureId[] }
+  | { readonly type: 'obtainItem'; readonly itemId: ItemId; readonly count: number; readonly label: string; readonly from?: readonly CreatureId[]; readonly carriedBy?: readonly CreatureId[] }
   | { readonly type: 'equipItem'; readonly itemId: ItemId; readonly label: string }
   | { readonly type: 'interactWith'; readonly objectId: WorldObjectId; readonly count?: number; readonly label: string }
   | { readonly type: 'signal'; readonly signal: string; readonly label: string; readonly npcId?: NpcId; readonly searchObjects?: readonly WorldObjectId[]; readonly inOrder?: boolean }

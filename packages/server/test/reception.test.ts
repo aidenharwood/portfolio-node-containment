@@ -61,3 +61,14 @@ test('Reception sends people out by the river with kit, food and money, and neve
   assert.equal(free.length, [...content.quests.values()].filter(({ tier }) => tier === 'novice').length, 'every novice quest is open straight away');
   assert.ok(free.every(({ tier }) => tier === 'novice'));
 });
+
+test('somebody who spends all their money in Reception is given the loaf they need to leave', () => {
+  const runner = new QuestRunner();
+  while (runner.progressOf(tutorial.id)?.stepId !== 'spend') runner.playStep(tutorial);
+  runner.player.update({ inventory: runner.player.record.inventory.map((stack) => (stack?.itemId === 'meridian-scrip' ? null : stack)) });
+  runner.settle('reception-merrin', 'charity', (effect) => effect.type === 'giveItem' && effect.itemId === 'day-old-loaf');
+  assert.equal(countItem(runner.player.record.inventory, 'day-old-loaf'), 1);
+  runner.use('storage-locker');
+  assert.equal(runner.progressOf(tutorial.id)?.stepId, 'records');
+  assert.ok(!site.objects.some(({ objectId }) => objectId === 'vending-machine'));
+});

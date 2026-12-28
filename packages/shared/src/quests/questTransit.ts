@@ -111,6 +111,11 @@ function tramHops(network: TramNetwork, access: TransitAccess): TransitHop[] {
 const climbLabel = (verb: string, name: string, storey: ResolvedLevel): string =>
   verb.startsWith('Climb') ? `${verb} the ${name.toLowerCase()}` : `Take the ${name.toLowerCase()} to ${storeyName(storeyIndexOf(storey))}`;
 
+function isWayInOpen(content: TransitContent, access: TransitAccess, arrive: WorldLocation): boolean {
+  const lock = access.isClosed && placeLockAt(content, arrive);
+  return !lock || !access.isClosed?.(lock.id);
+}
+
 function passageHops(content: TransitContent, access: TransitAccess): TransitHop[] {
   const hops: TransitHop[] = [];
   for (const level of content.levels.values()) {
@@ -122,7 +127,7 @@ function passageHops(content: TransitContent, access: TransitAccess): TransitHop
           if (effect.type === 'climb') {
             const storey = storeyFrom(content.levels, level, effect.storeys);
             const front = frontTileOf(definition, placement);
-            if (!storey) continue;
+            if (!storey || (effect.storeys > 0 && !isWayInOpen(content, access, { levelId: storey.id, position: front }))) continue;
             hops.push({
               kind: 'passage',
               label: climbLabel(interaction.verb, definition.name, storey),
@@ -135,7 +140,7 @@ function passageHops(content: TransitContent, access: TransitAccess): TransitHop
           }
           if (effect.type !== 'teleport') continue;
           const arrive = locate(content, effect.districtId, effect.position);
-          if (!arrive) continue;
+          if (!arrive || !isWayInOpen(content, access, arrive)) continue;
           hops.push({
             kind: 'passage',
             label: `Use the ${definition.name}`,
@@ -151,13 +156,7 @@ function passageHops(content: TransitContent, access: TransitAccess): TransitHop
   return hops;
 }
 
-function isWayInOpen(content: TransitContent, access: TransitAccess, arrive: WorldLocation): boolean {
-  const lock = access.isClosed && placeLockAt(content, arrive);
-  return !lock || !access.isClosed?.(lock.id);
-}
-
-export const transitHops = (content: TransitContent, access: TransitAccess): TransitHop[] =>
-  [...tramHops(content.tram, access), ...passageHops(content, access)].filter(({ arrive }) => isWayInOpen(content, access, arrive));
+export const transitHops = (content: TransitContent, access: TransitAccess): TransitHop[] => [...tramHops(content.tram, access), ...passageHops(content, access)];
 
 export const isPassageOpenFor = (definition: WorldObjectDefinition, context: ConditionContext): boolean =>
   definition.interactions.some((interaction) => interaction.effects.some(({ type }) => type === 'teleport' || type === 'climb') && areConditionsMet(interaction.conditions, context));

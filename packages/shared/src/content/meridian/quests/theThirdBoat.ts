@@ -29,7 +29,7 @@ export const BOAT_QUEST: QuestDefinition = {
     step('brass', 'Salvage four brass fittings from the old sluice gear at the Outfall.', [{ type: 'gather', itemId: 'brass-fittings', count: 4, label: 'Salvage brass fittings' }], {
       fieldNote: 'The gear lies in the Outfall, among stray sentries. They are level 3 and leave you alone.',
     }),
-    step('cast', 'Ask Emme to cast the brass into a bell, in the boiler room of the Pump Tower.', [handTo(CAST, 'stoker-emme', 'Have the bell cast')]),
+    step('cast', 'Ask Emme to cast the brass into a bell, in the boiler room of the Pump Tower.', [handTo(CAST, 'stoker-emme', 'Give Emme 4 brass fittings')]),
     step('ring', 'Hang the bell on the roof of Sluice House and ring it.', [use('sluice-bell', 'Ring the bell')], {
       onComplete: [take('harbour-bell'), note('The bell says one word, twice. Down on the water the fog folds back like a sheet, and a ferry comes through the welded gates with every window lit.')],
     }),

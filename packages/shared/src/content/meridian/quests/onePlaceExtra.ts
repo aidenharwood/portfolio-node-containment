@@ -23,7 +23,7 @@ export const PLACE_QUEST: QuestDefinition = {
       fetch('allotment-greens', 2, 'Bring tray greens'),
       fetch('day-old-loaf', 1, 'Bring a day-old loaf'),
     ], { fieldNote: 'Greens grow in the Ration Garden, west of the square. There are eel traps at Riverside and cookers inside the Long Table. The street stalls on the square sell loaves.' }),
-    step('order', 'Take the order to Baptiste.', [handTo(SERVED, 'cook-baptiste', 'Give Baptiste the order')]),
+    step('order', 'Take the order to Baptiste.', [handTo(SERVED, 'cook-baptiste', 'Give Baptiste an eel, 2 greens and a loaf')]),
     step('serve', 'Carry supper out to the extra place on the terrace, beside the Long Table.', [use('extra-place', 'Lay the extra place')], {
       onComplete: [note('You look round for a fork. When you look back the plate is clean. There is a tip under it, and a note. “Lovely. See you last week.”')],
     }),

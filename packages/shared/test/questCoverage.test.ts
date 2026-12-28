@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GAME_CONTENT, questOfferConditions } from '../src/index.ts';
+import { createStartingSkills, GAME_CONTENT, questOfferConditions, questRequirements } from '../src/index.ts';
 
 const QUESTS = [...GAME_CONTENT.quests.values()];
 
@@ -52,4 +52,25 @@ test('somebody who does not meet the requirements of a quest is told what they a
     const told = dialogue.entries.filter(({ conditions = [] }) => conditions.some((condition) => condition.type === 'questNotStarted' && condition.questId === quest.id)).map(({ node }) => dialogue.nodes[node]!.text);
     assert.ok(told.length >= 2, `${quest.id} has nothing to say to somebody who is not ready`);
   }
+});
+
+test('the journal says when a quest is harder than its own entry requirement', () => {
+  const labels = (questId: string) => questRequirements(GAME_CONTENT.quests.get(questId)!, {}, createStartingSkills(), GAME_CONTENT).map(({ label }) => label);
+  assert.ok(labels('block-seven').includes('Combat level 22') && labels('block-seven').includes('Combat level 29 (recommended)'));
+  assert.ok(!labels('one-more-go').some((label) => label.includes('recommended')));
+});
+
+test('a hand-in says how many of what it wants', () => {
+  const vague: string[] = [];
+  for (const quest of QUESTS) {
+    for (const step of quest.steps) {
+      for (const objective of step.objectives) {
+        if (objective.type !== 'signal' || !objective.npcId) continue;
+        const dialogue = GAME_CONTENT.dialogues.get(GAME_CONTENT.npcs.get(objective.npcId)!.dialogueId!)!;
+        const goods = Object.values(dialogue.nodes).flatMap(({ options = [] }) => options).filter(({ effects = [] }) => effects.some((effect) => effect.type === 'emitSignal' && effect.signal === objective.signal)).flatMap(({ conditions = [] }) => conditions).filter(({ type }) => type === 'hasItem');
+        for (const condition of goods) if (condition.type === 'hasItem' && (condition.count ?? 1) > 1 && !/\d|two|three|four|five/.test(objective.label)) vague.push(`${quest.id}/${step.id}`);
+      }
+    }
+  }
+  assert.deepEqual([...new Set(vague)], []);
 });

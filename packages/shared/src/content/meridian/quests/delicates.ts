@@ -42,7 +42,7 @@ export const DELICATES_QUEST: QuestDefinition = {
       { type: 'craft', itemId: 'scrap-plating', count: 1, label: 'Refine a scrap plate' },
       fetch('rag-bundle', 3, 'Find clean rag'),
     ], { fieldNote: 'Bo’s Rig Lab has a refinery, with wrecks to strip on Scrap Row beside it. The trap on the Rinse Row jetty catches rags, patch jays carry them and the Bolt Exchange sells them.' }),
-    step('settle', 'Take the plate and the rags to Mina, and give the drum a name.', [handTo(SETTLED, 'washer-mina', 'Name the big drum')]),
+    step('settle', 'Take the plate and the rags to Mina, and give the drum a name.', [handTo(SETTLED, 'washer-mina', 'Bring a scrap plate and 3 rags, and name the drum')]),
     step('spin', 'Start the big drum.', [use('fl-wash', 'Start the drum')], {
       onComplete: [note('It runs like a purr. At the end of the cycle it hands you a sock you lost years ago, folded.')],
     }),

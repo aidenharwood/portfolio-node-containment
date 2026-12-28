@@ -100,7 +100,7 @@ export class QuestInfoWindow {
           h('p', { className: 'quest-section-label' }, 'Requirements'),
           h('ul', {}, ...requirements.map((requirement) => h('li', { className: `${requirement.met ? 'met' : ''}${requirement.recommended ? ' recommended' : ''}` }, requirement.label))),
         ),
-      progress?.status !== 'completed' && list('You will need', 'quest-needs', (quest.needs ?? []).map(({ itemId, count }) => {
+      !progress && list('You will need', 'quest-needs', (quest.needs ?? []).map(({ itemId, count }) => {
         const held = countItem(current.inventory, itemId);
         return h('li', { className: held >= count ? 'met' : '' }, `${GAME_CONTENT.items.get(itemId)?.name ?? itemId} (${Math.min(held, count)}/${count})`);
       })),

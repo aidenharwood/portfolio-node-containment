@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createObjectWalkabilityGrid, frontTileOf, GAME_CONTENT, innermostArea, SOMEBODY_ELSES_DREAM, CLINIC, objectiveObjectIds, rectContains, samePoint, storeyFrom, storeyIndexOf, storeyName, type QuestLog } from '@containment/shared';
+import { createObjectWalkabilityGrid, objectFootprintTiles, frontTileOf, GAME_CONTENT, innermostArea, SOMEBODY_ELSES_DREAM, CLINIC, objectiveObjectIds, rectContains, samePoint, storeyFrom, storeyIndexOf, storeyName, type QuestLog } from '@containment/shared';
 import { FacilityRoute } from '../src/state/facilityRoute.ts';
 import { guidanceGoals } from '../src/state/guidanceGoals.ts';
 
@@ -115,7 +115,8 @@ test('C4 pins, walking arrows and objective rings follow the current relay and r
     const point = level.objects.find(o=>o.objectId===id)!.position;
     const relay = {signal:'c4:awake',next};
     const scene = {level,npcPositions:new Map(),creatures:[],depletedInstances:new Set<string>(),...(next?{relay}:{})};
-    assert.deepEqual(guidanceGoals(target,log,scene).goals,[{point,arriveAdjacent:true}]);
+    const sides = objectFootprintTiles(GAME_CONTENT.worldObjects.get(id),level.objects.find(o=>o.objectId===id)!);
+    assert.deepEqual(guidanceGoals(target,log,scene).goals,sides.map(side=>({point:side,arriveAdjacent:true})));
     assert.deepEqual([...objectiveObjectIds(log,GAME_CONTENT.quests,SOMEBODY_ELSES_DREAM,GAME_CONTENT.worldObjects,GAME_CONTENT.recipes,scene.relay)],[id]);
     const map = new FacilityRoute();
     const floor = {definition:level,grid};

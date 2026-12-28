@@ -5,7 +5,7 @@ import { levelStepAt, questPay } from '../../catalog/questPay.ts';
 import { gear } from '../../gearItem.ts';
 import { CHOSE, PASS } from '../flags.ts';
 import { CLOCKING_OFF, COMPLAINTS_GO_TO_SIX, UNIT_THIRTEEN_ROOM, VACANT_POSSESSION as id } from '../places.ts';
-import { after, afterwards, ask, beat, fetch, fighting, flag, give, handTo, hasFlag, note, paid, points, reach, scrip, step, take, talkTo, tell, use } from './questKit.ts';
+import { after, afterwards, ask, atLeast, beat, fetch, fighting, flag, give, handTo, hasFlag, note, paid, points, reach, scrip, step, take, talkTo, tell, use } from './questKit.ts';
 
 const METAL: Goods = [['duralloy-plating', 3], ['gyro-stabiliser', 1]];
 const CUT = 'vacant-possession:key';
@@ -47,12 +47,12 @@ export const VACANT_QUEST: QuestDefinition = {
       talkTo('keeper-odile', 'Ask Odile, who held the tin'),
       talkTo('tenant-halden', 'Ask Halden, who keeps the books'),
       talkTo('broker-nook', 'Ask Nook, who keeps everything else'),
-    ], { fieldNote: 'Nook has the pawnshop on the ground floor of Slip House, in the Spill.' }),
+    ], { fieldNote: 'Nook has the pawnshop on the ground floor of Slip House, in the Spill.', onComplete: [give('caretakers-key')] }),
     step('metal', 'Bring three duralloy plates and a gyro stabiliser to cut a key from.', [
       fetch('duralloy-plating', 3, 'Bring duralloy plating'),
       fetch('gyro-stabiliser', 1, 'Bring a gyro stabiliser'),
-    ], { fieldNote: 'Refine them at Refining 30 and 35, or buy them on the Exchange.' }),
-    step('key', 'Have Juno cut the key, at Fixers’ Yard in the Spill.', [handTo(CUT, 'fixer-juno', 'Have the key cut')], { onComplete: [flag(PASS.roof)] }),
+    ], { fieldNote: 'Refine them at Refining 30 and 35, from hull plate and bearing steel. The Outfall has the plate and Scrap Row has the bearings. The Exchange may have both.' }),
+    step('key', 'Have Juno cut the key, at Fixers’ Yard in the Spill.', [handTo(CUT, 'fixer-juno', 'Give Juno 3 duralloy plates and a gyro stabiliser')], { onComplete: [flag(PASS.roof)] }),
     step('roof', 'Go up to the roof of the MCorp Relay.', [reach('floodline-7', 'relay-71', 'Reach the roof')], { fieldNote: 'The lift stops at Level 6. The last flight is stairs. Bring the best food and medicine you can carry.' }),
     step('landlord', 'Face the Landlord.', [beat('the-landlord', 1, 'Defeat the Landlord')], {
       fieldNote: 'He is level 50. Keep off marked floor. A bailiff climbs the stairs at two thirds of his strength, and at one third he puts the lights out and comes for you by hand.',
@@ -83,8 +83,8 @@ export const VACANT_DIALOGUES: readonly DialogueDefinition[] = [
     questId: id,
     offer: {
       requires: BEFORE,
-      conditions: [fighting(45), points(24)],
-      notReady: 'The board’s started to tremble. I think something’s coming, and I think it’ll be you that has to go. Not yet. Combat 45, and twenty-four quest points. Take all the help you can get.',
+      conditions: [fighting(45), atLeast('refining', 35), points(24)],
+      notReady: 'The board’s started to tremble. I think something’s coming, and I think it’ll be you that has to go. Not yet. Combat 45, Refining 35 and twenty-four quest points. Take all the help you can get.',
       text: 'Look up. No, at the board. It’s going down. It isn’t the feed, you shut the feed. He’s calling them all in at once. Every lease in the city, payable Friday, in full. He isn’t asking for money.',
       accept: 'Then somebody has to go up there.',
       reply: 'Read the notice first. It’s up on the gate. You should know what you’re answering.',
@@ -108,7 +108,7 @@ export const VACANT_DIALOGUES: readonly DialogueDefinition[] = [
   tell('broker-nook', id, 'marsh', [
     'One caretaker’s key, Block 7. Pledged the night of the flood, against forty blankets. Never redeemed. That’s eighty years of interest.',
     'Do you know, I don’t want it. I’ve never said that before. Take it. It won’t fit anything now, but it’ll want to. Give it to Juno. She understands that sort of thing.',
-  ], { effects: [give('caretakers-key')] }),
+  ]),
   ask('fixer-juno', id, 'key', ['A key for a door that hasn’t got a handle. The old one’s the pattern and the new metal’s the meat. Have you brought me the meat?'], [
     { say: 'Three duralloy plates and a gyro stabiliser.', goods: METAL, signal: CUT, reply: 'Hold the lamp. There. It’ll turn by itself when it’s close. Don’t let it choose the door. And listen. He’s not going to know that he’s the bad one. They never do.' },
   ], 'Not yet.'),

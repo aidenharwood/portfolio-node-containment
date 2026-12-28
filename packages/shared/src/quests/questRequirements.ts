@@ -62,8 +62,8 @@ export function questRequirements(
         return [];
     }
   });
-  const hasCombat = conditions.some((condition) => condition.type === 'combatLevel');
-  if (quest.recommendedLevel !== undefined && !hasCombat) {
+  const required = Math.max(0, ...conditions.flatMap((condition) => (condition.type === 'combatLevel' ? [condition.atLeast] : [])));
+  if (quest.recommendedLevel !== undefined && quest.recommendedLevel > required) {
     requirements.push({ label: `Combat level ${quest.recommendedLevel} (recommended)`, met: combatLevel(skills) >= quest.recommendedLevel, recommended: true });
   }
   return requirements;

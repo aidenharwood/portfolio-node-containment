@@ -37,7 +37,7 @@ export const CLOCK_QUEST: QuestDefinition = {
       use('w1-east', 'Open the east valve'),
     ], { fieldNote: 'The inspection lift goes down from the W1 Headhouse. The centre walkway joins the galleries.' }),
     step('plate', 'Refine a plasteel plate to mend the shift whistle.', [{ type: 'craft', itemId: 'plasteel-plating', count: 1, label: 'Refine plasteel plating' }]),
-    step('whistle', 'Take the plate to Emme.', [handTo(MENDED, 'stoker-emme', 'Have the whistle mended')], { onComplete: [give('shift-whistle')] }),
+    step('whistle', 'Take the plate to Emme.', [handTo(MENDED, 'stoker-emme', 'Give Emme a plasteel plate')], { onComplete: [give('shift-whistle')] }),
     step('foreman', 'The Night Foreman will not let anybody go. Relieve him, in the Wet Well.', [beat('night-foreman', 1, 'Relieve the Night Foreman')], {
       fieldNote: 'He is level 28 and waits for you to begin. Step off the marked floor when he vents, and expect help from his crew at half strength.',
     }),

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { GAME_CONTENT, innermostArea, pointsOfInterest, type PointOfInterestKind } from '@containment/shared';
 import { mapLabels } from '../src/hud/mapLabels.ts';
 import { isShown, mapMarkers, namedAtAGlance } from '../src/hud/mapMarkers.ts';
+import { mappedFrom } from '../src/hud/worldMap.ts';
 
 const level = (id: string) => GAME_CONTENT.levels.get(id)!;
 const street = level('floodline');
@@ -47,4 +48,9 @@ test('the street names its stations, open ground, services and the way to the ob
   const inside = { x: store.rect.x + 1, y: store.rect.y + 1 };
   assert.equal(innermostArea(street.areas, inside), store);
   assert.ok(names([inside]).includes('COLD STORE'));
+});
+
+test('the map of the city leaves out Reception, and the map in Reception is of nothing else', () => {
+  assert.deepEqual(mappedFrom('reception').map(({ id }) => id), ['reception']);
+  for (const here of ['floodline', 'c4-sleep', undefined]) assert.deepEqual(mappedFrom(here).map(({ id }) => id), ['floodline', 'c4-sleep', 'stillwater']);
 });

@@ -60,11 +60,25 @@ test('the route planner keeps out of locked places, and takes people there once 
   assert.ok(routeTo(visitor(locks.flatMap(({ conditions }) => conditions.flatMap((condition) => (condition.type === 'hasFlag' ? [condition.flag] : [])))), 'floodline-5'));
 });
 
-test('somebody already past a lock can always climb down and out', () => {
-  const h = visitor();
-  h.gameplay.teleport(h.player, { levelId: 'floodline-5', position: { x: content.levels.get('floodline')!.districts.find(({ districtId }) => districtId === 'floodline')!.rect.x + 7, y: 33 } });
-  const lift = content.levels.get('floodline-5')!.objects.find(({ objectId }) => objectId === 'lift-5-of-6')!;
-  const down = content.worldObjects.get('lift-5-of-6')!.interactions.findIndex(({ verb }) => verb === 'Ride to level 1');
-  h.interactWithObject(lift.instanceId, down);
-  assert.equal(h.player.levelId, 'floodline');
+test('somebody caught behind a lock can climb down to the street from every storey, by the stairs alone', () => {
+  for (const { places } of locks) {
+    for (const { districtId, areaId } of places) {
+      const levelId = content.levelOfDistrict.get(districtId)!;
+      if (content.levels.get(levelId)!.definition.storey === undefined) continue;
+      const area = content.levels.get(levelId)!.areas.find((each) => each.districtId === districtId && each.id === areaId)!;
+      const h = visitor();
+      const within = ({ x, y }: { readonly x: number; readonly y: number }) => x >= area.rect.x && y >= area.rect.y && x < area.rect.x + area.rect.width && y < area.rect.y + area.rect.height;
+      const stairsHere = () => content.levels.get(h.player.levelId)!.objects.find(({ objectId, position }) => ['stairs', 'stairs-down', 'ladder', 'ladder-down'].includes(objectId) && within(position))!;
+      const first = content.levels.get(levelId)!.objects.find(({ objectId, position }) => ['stairs', 'stairs-down'].includes(objectId) && within(position))!;
+      h.gameplay.teleport(h.player, { levelId, position: frontTileOf(content.worldObjects.get(first.objectId), first) });
+      for (let floor = 0; floor < 8 && h.player.levelId !== 'floodline'; floor++) {
+        const stairs = stairsHere();
+        const before = h.player.levelId;
+        h.send({ type: 'world.interact', targetKind: 'object', instanceId: stairs.instanceId, interactionIndex: content.worldObjects.get(stairs.objectId)!.interactions.findIndex(({ verb }) => verb === 'Climb down') });
+        h.ticksUntil(() => h.player.pendingInteraction === null);
+        assert.notEqual(h.player.levelId, before, `the stairs down from ${areaId} are refused on ${before}`);
+      }
+      assert.equal(h.player.levelId, 'floodline', areaId);
+    }
+  }
 });

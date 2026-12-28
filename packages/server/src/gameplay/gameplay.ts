@@ -125,7 +125,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
     this.tickMs = options.tickMs;
     this.world = new World(content, this, { tickMs: options.tickMs, random: options.random, capacityOverride: options.levelCapacity, safeAreas: options.safeAreas });
     this.effects = new EffectRunner(content, this);
-    this.quests = new QuestTracker(content, (player, effects) => this.effects.apply(player, effects));
+    this.quests = new QuestTracker(content, (player, effects) => this.effects.apply(player, effects), (player, effects) => this.effects.reward(player, effects));
     this.dialogues = new DialogueController(content, this.world, this.effects, this);
     this.interactions = new InteractionController(content, this.world, this.dialogues, this.effects, this);
     this.gear = new GearController(content, this.world, this, options.tickMs);
@@ -482,7 +482,7 @@ export class Gameplay implements EffectHost, GatheringHost, WorldHooks, CombatHo
   climb(player: Player, storeys: number, objectInstanceId?: string): boolean {
     const landing = this.world.landingOf(player, storeys, objectInstanceId);
     if (!landing) return false;
-    if (this.turnedAway(player, landing)) return true;
+    if (storeys > 0 && this.turnedAway(player, landing)) return true;
     this.leaveSpot(player);
     this.world.transfer(player, landing);
     return true;

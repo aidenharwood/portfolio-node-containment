@@ -83,6 +83,7 @@ export function findContentIssues(content: GameContent): string[] {
   const checkObjective = (where: string, objective: QuestObjective) => {
     if (objective.type === 'talkTo' && !content.npcs.has(objective.npcId)) report(where, `unknown npc "${objective.npcId}"`);
     if (objective.type === 'obtainItem' || objective.type === 'equipItem') checkItem(where, objective.itemId);
+    if (objective.type === 'obtainItem') for (const creatureId of [...(objective.from ?? []), ...(objective.carriedBy ?? [])]) if (!content.creatures.get(creatureId)?.loot.some(({ itemId }) => itemId === objective.itemId)) report(where, `"${creatureId}" does not carry "${objective.itemId}"`);
     if (objective.type === 'useItem') {
       checkItem(where, objective.itemId);
       if (!content.items.get(objective.itemId)?.consumable) report(where, `"${objective.itemId}" is not consumable`);

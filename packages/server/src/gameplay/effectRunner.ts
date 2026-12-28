@@ -8,6 +8,7 @@ import {
   SKILL_LEVEL_CAP,
   removeItem,
   roundExperience,
+  shelve,
   SKILL_INFO,
   skillGuide,
   skillUnlocksBetween,
@@ -56,6 +57,20 @@ export class EffectRunner {
 
   apply(player: Player, effects: readonly GameEffect[], objectInstanceId?: string): void {
     for (const effect of effects) this.applyOne(player, effect, objectInstanceId);
+  }
+
+  reward(player: Player, effects: readonly GameEffect[]): void {
+    for (const effect of effects) {
+      if (effect.type === 'giveItem') this.giveOrShelve(player, effect.itemId, effect.count ?? 1);
+      else this.applyOne(player, effect);
+    }
+  }
+
+  private giveOrShelve(player: Player, itemId: string, count: number): void {
+    const { inventory, overflow } = addItem(player.record.inventory, this.content.items, itemId, count);
+    player.update(overflow > 0 ? { inventory, storage: shelve(player.record.storage, itemId, overflow) } : { inventory });
+    if (overflow > 0) this.host.notify(player, 'info', `Your inventory is full, so ${overflow > 1 ? `${overflow} × ` : 'your '}${this.content.items.get(itemId)?.name ?? itemId} ${overflow > 1 ? 'are' : 'is'} in your locker.`);
+    this.host.raiseQuestEvent(player, { type: 'loadoutChanged' });
   }
 
   private applyOne(player: Player, effect: GameEffect, objectInstanceId?: string): void {

@@ -90,6 +90,12 @@ const SALVAGE_GUIDE = salvageGuide(GAME_CONTENT);
 
 const levelOrder = (a: ResolvedLevel, b: ResolvedLevel): number => b.definition.depth - a.definition.depth;
 
+const { startingLocation, releaseLocation } = GAME_CONTENT.newCharacter;
+const SEALED_START = releaseLocation && releaseLocation.levelId !== startingLocation.levelId ? startingLocation.levelId : undefined;
+
+export const mappedFrom = (here: LevelId | undefined): ResolvedLevel[] =>
+  [...GAME_CONTENT.levels.values()].filter((level) => storeyIndexOf(level) === 0 && (level.id === SEALED_START) === (here !== undefined && here === SEALED_START)).sort(levelOrder);
+
 const levelDepthLabel = (level: ResolvedLevel): string => (level.definition.depth < 0 ? 'Underground' : 'Street');
 
 export class WorldMap {
@@ -198,7 +204,7 @@ export class WorldMap {
   }
 
   private visibleLevels(): ResolvedLevel[] {
-    return [...GAME_CONTENT.levels.values()].filter((level) => storeyIndexOf(level) === 0).sort(levelOrder);
+    return mappedFrom(this.world.zone?.definition.id);
   }
 
   private objectiveDistrictIds(): Set<DistrictId> {

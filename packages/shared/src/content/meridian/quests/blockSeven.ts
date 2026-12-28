@@ -30,10 +30,10 @@ export const SEVEN_QUEST: QuestDefinition = {
     step('quorum', 'Go up to the bunk loft and collect the committee’s three badges.', [fetch('committee-badge', 3, 'Collect the committee’s badges', ['rebar-brute'])], {
       fieldNote: 'Rebar brutes are level 29, hit very hard and attack on sight. Their colour says they are open to a psi focus.',
     }),
-    step('trace', 'Find two amber traces. They remember being somebody.', [fetch('amber-trace', 2, 'Find amber trace')], {
-      fieldNote: 'Amber trace lies on the floors of the C4 wards at Salvage 20. Idle Players carry it, and the Exchange trades in it.',
+    step('trace', 'Find two amber traces. They remember being somebody.', [{ type: 'obtainItem', itemId: 'amber-trace', count: 2, label: 'Find amber trace', carriedBy: ['sim-ghost'] }], {
+      fieldNote: 'The Idle Players over Screen Works carry it. It also lies on the floors of the C4 wards at Salvage 20, if Oriel has had you let down there.',
     }),
-    step('pages', 'Have Tamsin wake the pages, at Screen Works in the Spill.', [handTo(WOKEN, 'glazier-tamsin', 'Wake the pages')]),
+    step('pages', 'Have Tamsin wake the pages, at Screen Works in the Spill.', [handTo(WOKEN, 'glazier-tamsin', 'Give Tamsin two amber traces')]),
     step('second', 'The last motion was never seconded. Ask Odile, in the lobby of Block 12.', [talkTo('keeper-odile', 'Read the motion to Odile')]),
     step('chair', 'The Chair does not recognise strangers. Go to the bunk loft and be recognised.', [beat('committee-chair', 1, 'Be recognised by the Chair')], {
       fieldNote: 'The Chair is level 30 and waits for you to begin. The rest of the committee does not. Leave the marked floor before the gavel lands.',

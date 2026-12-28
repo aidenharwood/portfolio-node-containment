@@ -1,5 +1,6 @@
 import type { DialogueDefinition } from '../../../dialogue/dialogue.ts';
 import type { QuestDefinition } from '../../../quests/questDefinition.ts';
+import { active, say } from '../../catalog/dialogueKit.ts';
 import { DOOR } from '../flags.ts';
 import { PROOF_OF_EXISTENCE as id } from '../places.ts';
 import { beat, fetch, flag, give, note, paid, scrip, step, talkTo, tell, trained, use } from './questKit.ts';
@@ -122,6 +123,22 @@ export const PROOF_DIALOGUES: readonly DialogueDefinition[] = [
     'Twenty-five scrip. Don’t spend it all in one place. There is only one place, but don’t.',
     'Buy yourself a loaf from me, so I can see you know how. Then open a locker. Put something in it if you like. It’ll be in every other locker in the city, and nobody has ever explained that to me either.',
   ], { effects: [give('meridian-scrip', 25)] }),
+  {
+    id: 'reception-merrin',
+    entries: [{ node: 'broke', conditions: [active(id, 'spend'), { type: 'lacksItem', itemId: 'day-old-loaf' }] }],
+    nodes: {
+      broke: {
+        speaker: 'npc',
+        text: 'One loaf, two scrip. Take your time. I’ll be counting this drawer.',
+        options: [
+          { text: 'Show me what you have.', effects: [{ type: 'openShop', shopId: 'reception-window' }], next: null },
+          { text: 'I’ve spent it all.', effects: [give('day-old-loaf')], next: 'charity' },
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+      charity: say('All of it? In here? Well, that’s a lesson too. Have this one. I’ll put it down as spillage.'),
+    },
+  },
   tell('reception-quince', id, 'records', [
     'Last desk. This is your journal. Whatever anybody asks of you goes in it, along with what they want you to bring. It never forgets, which makes one of us.',
     'A gold mark over somebody’s head means they need a favour. Favours earn quest points, and there are doors out there that open for nothing else.',

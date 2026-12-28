@@ -33,7 +33,7 @@ export const GO_QUEST: QuestDefinition = {
       fieldNote: 'Screen Works stands in the south-west of the Spill. The burn-in room is upstairs. Idle Players are level 20, attack on sight and fight with their heads, so shoot them.',
     }),
     step('coil', 'Wind an induction coil at a refinery.', [{ type: 'craft', itemId: 'induction-coil', count: 1, label: 'Refine an induction coil' }]),
-    step('lead', 'Take the coil to Ilse, in the implant parlour over the Bright Room.', [handTo(FITTED, 'surgeon-ilse', 'Have the listening lead fitted')]),
+    step('lead', 'Take the coil to Ilse, in the implant parlour over the Bright Room.', [handTo(FITTED, 'surgeon-ilse', 'Give Ilse an induction coil')]),
     step('play', 'Play Jory’s game. Quill will read you the screen.', [handTo(SAVED, 'dealer-quill', 'Reach Jory')], {
       fieldNote: 'It is an old kind of game. Be helpful, be nosy, and leave the cow alone.',
       onComplete: [flag(PASS.simDen), take('arcade-token', 3)],
@@ -54,8 +54,8 @@ export const GO_DIALOGUES: readonly DialogueDefinition[] = [
     chatOptions: [shop('night-cup')],
     offer: {
       conditions: [fighting(20), atLeast('refining', 15)],
-      notReady: 'There’s a lad on machine nine I’m worried about. I need somebody who can hold their own in the dark and wind a coil. Combat 20, Refining 15. I know how that sounds. It’s a very old-fashioned sort of problem.',
-      text: 'See machine nine? That’s Jory. He hasn’t lost in eleven weeks. I water him. I turn him towards the window. That’s his body, and it’s fine. The rest of him’s in there, and it won’t come out.',
+      notReady: 'There’s a lad in my back room I’m worried about. I need somebody who can hold their own in the dark and wind a coil. Combat 20, Refining 15. I know how that sounds. It’s a very old-fashioned sort of problem.',
+      text: 'There’s a lad called Jory asleep in my back room. He hasn’t lost a game in eleven weeks. I carried him down from the den, and I water him, and I turn him towards the window. That’s his body, and it’s fine. The rest of him’s still up there in machine nine, and it won’t come out.',
       accept: 'How do we get in?',
       reply: 'Three of the old tokens. It won’t take the new ones. You’ll find them on the idle lot, upstairs at Screen Works. People who said one more go, and meant it.',
     },

@@ -28,10 +28,12 @@ const sameProgress = (a: QuestProgress, b: QuestProgress): boolean =>
 export class QuestTracker {
   private readonly content: GameContent;
   private readonly applyEffects: EffectApplier;
+  private readonly reward: EffectApplier;
 
-  constructor(content: GameContent, applyEffects: EffectApplier) {
+  constructor(content: GameContent, applyEffects: EffectApplier, reward: EffectApplier = applyEffects) {
     this.content = content;
     this.applyEffects = applyEffects;
+    this.reward = reward;
   }
 
   start(player: Player, questId: QuestId): void {
@@ -101,7 +103,7 @@ export class QuestTracker {
       player.send({ type: 'chat.message', channel: 'quest', text: `Quest complete: ${definition.name}` });
       player.send({ type: 'notice', tone: 'success', text: `Quest complete — ${definition.name}` });
       this.clearAway(player, definition);
-      this.applyEffects(player, definition.rewards);
+      this.reward(player, definition.rewards);
       if (definition.followUpQuestId) this.start(player, definition.followUpQuestId);
       this.handle(player, { type: 'standingChanged' });
       return;
