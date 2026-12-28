@@ -42,7 +42,7 @@ import { TramRide } from '../hud/tramRide.ts';
 import { WorldMap } from '../hud/worldMap.ts';
 import { SettingsWindow } from '../hud/settingsWindow.ts';
 import { frameIntervalFor, gameSettings } from '../state/gameSettings.ts';
-import { setTooltipEquipment } from '../ui/itemTooltip.ts';
+import { setTooltipWearer } from '../ui/itemTooltip.ts';
 import { PartyFrame } from '../hud/partyFrame.ts';
 import { SidePanel } from '../hud/sidePanel.ts';
 import { hudColumns, type HudBlock } from '../hud/hudColumns.ts';
@@ -248,7 +248,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
       const marker = npcQuestMarker(npc.id, self.quests, GAME_CONTENT.quests, preferred || null);
       if (marker && (preferred !== false || marker === 'available')) npcMarkers.set(npc.id, marker);
     }
-    setTooltipEquipment(self.equipment);
+    setTooltipWearer(self);
     party.update(self.characterId);
     objectiveObjects = resourceId ? new Set([resourceId]) : objectiveObjectIds(self.quests, GAME_CONTENT.quests, preferred || null, GAME_CONTENT.worldObjects, GAME_CONTENT.recipes, self.relay);
     objectiveCreatures = resourceId ? new Set() : objectiveCreatureIds(self.quests, GAME_CONTENT.quests, preferred || null);

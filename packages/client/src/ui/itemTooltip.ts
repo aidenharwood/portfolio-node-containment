@@ -1,23 +1,12 @@
 import {
   describeBoost,
   formatBoostDuration,
-  STANDARD_TICK_MS,
-  EQUIPMENT_SLOT_LABELS,
   GAME_CONTENT,
-  GEAR_MOTIF_INFO,
-  gearLineOf,
-  STAT_IDS,
-  type EquipmentState,
-  SKILL_INFO,
-  STAT_INFO,
-  WEAPON_KIND_INFO,
-  attackPace,
-  type WeaponProfile,
+  STANDARD_TICK_MS,
   type ItemDefinition,
-  type SkillId,
-  type StatId,
 } from '@containment/shared';
 import { h, replaceChildren } from './dom.ts';
+import { gearSummary, kindLine, type GearRow, type GearSummary, type GearWearer } from './gearSummary.ts';
 import { placeInViewport, VIEWPORT_MARGIN } from './placement.ts';
 
 const tooltip = h('div', { className: 'item-tooltip panel', hidden: true, role: 'tooltip' });
@@ -26,7 +15,7 @@ document.body.append(tooltip);
 const CURSOR_OFFSET = 16;
 const TOUCH_OFFSET = 28;
 
-let equipped: EquipmentState = {};
+let wearer: GearWearer | null = null;
 let lastPointerType = '';
 const touchSources = new WeakMap<Element, () => ItemDefinition | null>();
 
@@ -53,8 +42,8 @@ window.addEventListener('contextmenu', (event) => {
   placeInViewport(tooltip, event.clientX - bounds.width / 2, above >= VIEWPORT_MARGIN ? above : event.clientY + TOUCH_OFFSET);
 });
 
-export function setTooltipEquipment(equipment: EquipmentState): void {
-  equipped = equipment;
+export function setTooltipWearer(current: GearWearer): void {
+  wearer = current;
 }
 
 export function attachItemTooltip(target: HTMLElement, item: () => ItemDefinition | null): void {
@@ -111,52 +100,30 @@ export function consumableEffects({ consumable }: ItemDefinition): HTMLElement[]
   ];
 }
 
-function describeItem(item: ItemDefinition): (HTMLElement | null | false | undefined)[] {
-  const equipment = item.equipment;
-  const line = gearLineOf(item);
-  const requirementLines = [
-    ...Object.entries(equipment?.requirements?.skills ?? {}).map(([skill, level]) => `${SKILL_INFO[skill as SkillId].name} ${level}`),
-  ];
+function describeItem(item: ItemDefinition): (HTMLElement | null | false)[] {
+  const gear = gearSummary(item, wearer, GAME_CONTENT.items);
   return [
     h('p', { className: `tooltip-name rarity-${item.rarity}` }, item.name),
-    h('p', { className: 'tooltip-meta' }, `${item.rarity}${item.unique ? ' unique' : ''}${equipment ? ` · ${EQUIPMENT_SLOT_LABELS[equipment.slot]}` : ` · ${item.category}`}`),
-    line && h('p', { className: 'tooltip-meta' }, `${GEAR_MOTIF_INFO[line].name} line · ${GEAR_MOTIF_INFO[line].summary}`),
-    equipment?.weapon && h('p', { className: 'tooltip-meta' }, weaponSummary(equipment.weapon)),
-    equipment && renderStats(item),
-    ...consumableEffects(item),
-    requirementLines.length > 0 && h('p', { className: 'tooltip-requirements' }, `Requires ${requirementLines.join(', ')}`),
-    h('p', { className: 'tooltip-examine' }, item.examine),
+    h('p', { className: 'tooltip-kind' }, kindLine(item)),
+    ...(gear ? describeGear(gear) : [...consumableEffects(item), h('p', { className: 'tooltip-examine' }, item.examine)]),
   ];
 }
 
-function weaponSummary(weapon: WeaponProfile): string {
-  const info = WEAPON_KIND_INFO[weapon.kind];
-  const grip = info.grip === 'twoHanded' ? 'Two-handed' : 'One-handed';
-  const reach = info.style !== 'melee' ? `Range ${weapon.range}` : weapon.range > 1 ? `Reach ${weapon.range}` : 'Melee';
-  return `${grip} ${info.name.toLowerCase()} · ${attackPace(weapon.speedTicks)} · ${reach}`;
+function describeGear({ rows, requirement, unmet, equipped }: GearSummary): (HTMLElement | false)[] {
+  return [
+    h('ul', { className: 'tooltip-stats' }, ...rows.map(describeRow)),
+    (requirement !== null || equipped) && h('p', { className: 'tooltip-footer' },
+      requirement !== null && h('span', { className: unmet ? 'unmet' : '' }, requirement),
+      equipped && h('span', { className: 'tooltip-equipped' }, 'Equipped'),
+    ),
+  ];
 }
 
-function renderStats(item: ItemDefinition): HTMLElement | null {
-  const equipment = item.equipment;
-  if (!equipment) return null;
-  const currentId = equipped[equipment.slot];
-  const isEquipped = currentId === item.id;
-  const current = currentId && !isEquipped ? GAME_CONTENT.items.get(currentId) : undefined;
-  const compareWith = isEquipped ? null : (current?.equipment?.stats ?? {});
-  const stats = STAT_IDS.filter((stat) => (equipment.stats[stat] ?? 0) !== 0 || (compareWith?.[stat] ?? 0) !== 0);
-  return h('div', { className: 'tooltip-comparison' },
-    h('ul', { className: 'tooltip-stats' },
-      ...stats.map((stat: StatId) => {
-        const value = equipment.stats[stat] ?? 0;
-        const delta = compareWith ? value - (compareWith[stat] ?? 0) : 0;
-        return h('li', {},
-          h('span', {}, STAT_INFO[stat].name),
-          h('strong', {}, value >= 0 ? `+${value}` : String(value)),
-          compareWith && delta !== 0 && h('em', { className: delta > 0 ? 'stat-better' : 'stat-worse' }, delta > 0 ? `▲${delta}` : `▼${-delta}`),
-        );
-      }),
-    ),
-    h('p', { className: 'tooltip-compare-note' },
-      isEquipped ? 'Currently equipped' : current ? `Compared with ${current.name}` : `${EQUIPMENT_SLOT_LABELS[equipment.slot]} slot is empty`),
+function describeRow({ label, value, change, counted }: GearRow): HTMLElement {
+  const amount = counted ? Math.abs(change) : '';
+  return h('li', {},
+    h('span', {}, label),
+    h('strong', {}, value),
+    h('em', { className: change > 0 ? 'stat-better' : change < 0 ? 'stat-worse' : '' }, change > 0 ? `▲${amount}` : change < 0 ? `▼${amount}` : ''),
   );
 }
