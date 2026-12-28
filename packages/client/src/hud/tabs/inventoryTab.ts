@@ -16,12 +16,10 @@ export interface ItemExaminer {
 
 export function createInventoryTab(connection: GameConnection, menu: ContextMenu, examiner: ItemExaminer, modes: InventoryModeSlot): PanelTab {
   let self: SelfState | null = null;
-  const modeHint = h('span', { className: 'inventory-mode', hidden: true });
-  const scrip = h('span', { className: 'scrip-amount' }, '0');
-  const used = h('span', { className: 'tab-hint inventory-used' }, '');
+  const modeHint = h('p', { className: 'inventory-mode', hidden: true });
   const grid = h('div', { className: 'inventory-grid' });
   const element = h('div', { className: 'tab-inventory tab-fit' },
-    h('header', { className: 'tab-header' }, h('span', { className: 'scrip' }, 'Scrip ', scrip), modeHint, used),
+    modeHint,
     h('div', { className: 'fit-area' }, grid),
   );
 
@@ -148,15 +146,11 @@ export function createInventoryTab(connection: GameConnection, menu: ContextMenu
     },
     update(next) {
       self = next;
-      let scripTotal = 0;
-      let filled = 0;
       const inventory = normalizeInventory(next.inventory);
       inventory.forEach((stack, index) => {
         const slot = slots[index];
         if (!slot) return;
         const item = stack ? GAME_CONTENT.items.get(stack.itemId) : undefined;
-        if (stack) filled++;
-        if (stack?.itemId === 'meridian-scrip') scripTotal += stack.quantity;
         slot.className = `inventory-slot${item ? ` filled rarity-${item.rarity}` : ''}${item && slot.classList.contains('selected') ? ' selected' : ''}`;
         slot.ariaLabel = item ? (stack && stack.quantity > 1 ? `${item.name} × ${stack.quantity}` : item.name) : `Empty slot ${index + 1}`;
         replaceChildren(
@@ -165,10 +159,6 @@ export function createInventoryTab(connection: GameConnection, menu: ContextMenu
           stack && stack.quantity > 1 && h('span', { className: 'stack-count' }, formatQuantity(stack.quantity)),
         );
       });
-      scrip.textContent = scripTotal.toLocaleString();
-      used.textContent = filled >= INVENTORY_CAPACITY ? `Bag full · ${filled} / ${INVENTORY_CAPACITY}` : `${filled} / ${INVENTORY_CAPACITY} slots`;
-      used.classList.toggle('full', filled >= INVENTORY_CAPACITY);
-      used.classList.toggle('nearly-full', filled < INVENTORY_CAPACITY && filled >= INVENTORY_CAPACITY - 3);
       paint();
     },
   };

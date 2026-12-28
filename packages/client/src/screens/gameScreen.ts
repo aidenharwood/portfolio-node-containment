@@ -44,6 +44,7 @@ import { frameIntervalFor, gameSettings } from '../state/gameSettings.ts';
 import { setTooltipEquipment } from '../ui/itemTooltip.ts';
 import { PartyFrame } from '../hud/partyFrame.ts';
 import { SidePanel } from '../hud/sidePanel.ts';
+import { hudColumns, type HudBlock } from '../hud/hudColumns.ts';
 import { SpeechLayer } from '../hud/speechLayer.ts';
 import { VitalsPanel } from '../hud/vitalsPanel.ts';
 import { BoostBar } from '../hud/boostBar.ts';
@@ -201,7 +202,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     signOut: () => connection.send({ type: 'auth.logout' }),
   });
   const minimap = new Minimap(world, walkTo, () => worldMap.toggle(), () => settings.toggle());
-  const topRight = h('div', { className: 'hud-top-right' }, minimap.element, objectives.element);
+  const topRight = h('div', { className: 'hud-top-right' }, minimap.element);
   const sidePanel = new SidePanel([
     createInventoryTab(connection, menu, itemExaminer, inventoryModes),
     createEquipmentTab(connection, world, menu, itemExaminer),
@@ -212,6 +213,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
   ]);
   const stopInventoryModes = inventoryModes.onChange((mode) => {
     if (mode) sidePanel.select('inventory');
+    else sidePanel.refit();
   });
 
   const refreshBeacons = () => {
@@ -619,7 +621,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
 
   const chatAbove = h('div', { className: 'hud-chat-above' }, boosts.element, chat.toasts);
   chat.element.append(chatAbove);
-  const topLeft = h('div', { className: 'hud-top-left' }, vitals.element, party.element);
+  const topLeft = h('div', { className: 'hud-top-left' }, vitals.element, objectives.element, party.element);
   const element = h(
     'div',
     { className: 'screen game-screen' },
@@ -683,20 +685,19 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     .map((candidate) => candidate.getBoundingClientRect())
     .filter((rect) => rect.height > 0)
     .map((rect) => rect.top));
-  const placeCompactHud = () => {
-    const compact = isCompactLayout();
-    // Use the space beside the minimap before covering the character or the
-    // next quest target. Fall back to stacking when large text leaves no room.
-    const besideMap = compactPortrait.matches && sidePanel.isCollapsed && topLeft.clientWidth >= 148;
-    const objectivesHome = !compact || besideMap || (compactLandscape.matches && !sidePanel.isCollapsed) ? topLeft : topRight;
-    if (objectives.element.parentElement !== objectivesHome) objectivesHome.append(objectives.element);
-    if (activity.element.parentElement !== chatAbove) chatAbove.insertBefore(activity.element, chat.toasts);
-    if (compact) {
-      if (chatAbove.lastElementChild !== vitals.element) chatAbove.append(vitals.element);
-    } else if (topLeft.firstElementChild !== vitals.element) {
-      topLeft.prepend(vitals.element);
-    }
+  const hudBlocks: Readonly<Record<HudBlock, HTMLElement>> = { vitals: vitals.element, objectives: objectives.element, party: party.element, minimap: minimap.element };
+  const fillColumn = (column: HTMLElement, blocks: readonly HudBlock[]) => {
+    if (blocks.some((block, index) => column.children[index] !== hudBlocks[block])) column.replaceChildren(...blocks.map((block) => hudBlocks[block]));
   };
+  const placeHud = () => {
+    const compact = isCompactLayout();
+    const { left, right } = hudColumns({ compact, landscape: compactLandscape.matches, leftWidth: topLeft.clientWidth });
+    fillColumn(topLeft, left);
+    fillColumn(topRight, right);
+    if (activity.element.parentElement !== chatAbove) chatAbove.insertBefore(activity.element, chat.toasts);
+    if (compact && chatAbove.lastElementChild !== vitals.element) chatAbove.append(vitals.element);
+  };
+  const roomForParty = () => (party.element.parentElement === objectives.element.parentElement && !party.element.hidden ? party.element.getBoundingClientRect().height + HUD_COLUMN_GAP : 0);
   const markClippedObjectives = () => {
     const list = objectives.element.querySelector('.objectives-list');
     objectives.element.classList.toggle('clipped', list !== null && list.scrollHeight - list.scrollTop > list.clientHeight + 1);
@@ -706,7 +707,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     const scale = parseFloat(getComputedStyle(topLeft).zoom) || 1;
     const toggle = objectives.element.querySelector('.objectives-toggle');
     const listTop = objectives.element.getBoundingClientRect().top + (toggle?.getBoundingClientRect().height ?? 0);
-    const room = Number.isFinite(floor) ? (floor - listTop - HUD_COLUMN_GAP) / scale : window.innerHeight;
+    const room = Number.isFinite(floor) ? (floor - listTop - roomForParty() - HUD_COLUMN_GAP) / scale : window.innerHeight;
     objectives.element.style.setProperty('--objectives-room', `${Math.max(0, Math.floor(room))}px`);
     objectives.element.classList.toggle('cramped', yielding || (!compactLandscape.matches && room < CRAMPED_OBJECTIVES_PX));
     markClippedObjectives();
@@ -725,7 +726,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
   };
   const fitHudColumns = () => {
     yieldPanelToDialogue();
-    placeCompactHud();
+    placeHud();
     const chatTop = visibleTop([chat.element, ...chatAbove.children]);
     if (Number.isFinite(chatTop)) element.style.setProperty('--hud-chat-top', `${Math.round(chatTop)}px`);
     if (!isCompactLayout()) {
@@ -739,9 +740,8 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     const leftRoom = (columnTop - topLeft.getBoundingClientRect().top - HUD_COLUMN_GAP) / scale;
     topLeft.style.maxHeight = `${Math.max(0, Math.floor(leftRoom))}px`;
     topLeft.classList.toggle('overflowing', topLeft.scrollHeight > topLeft.clientHeight + 1);
-    const portraitPanelOpen = !compactLandscape.matches && !sidePanel.isCollapsed;
-    limitObjectives(compactLandscape.matches ? sidePanel.element.getBoundingClientRect().top : columnTop, portraitPanelOpen);
-    topLeft.classList.toggle('panel-open', portraitPanelOpen);
+    limitObjectives(columnTop, !compactLandscape.matches && !sidePanel.isCollapsed);
+    party.element.classList.toggle('panel-open', !sidePanel.isCollapsed);
     if (!compactLandscape.matches) {
       const panelRect = sidePanel.element.getBoundingClientRect();
       const stackTop = visibleTop([chat.element, ...chatAbove.children]);

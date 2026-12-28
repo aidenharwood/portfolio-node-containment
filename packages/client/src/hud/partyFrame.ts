@@ -7,6 +7,16 @@ import type { ContextMenu, MenuAction } from './contextMenu.ts';
 export class PartyFrame {
   readonly element = h('section', { className: 'party-frame', hidden: true, ariaLabel: 'Party' });
 
+  private readonly invites = h('div', { className: 'party-invites' });
+  private readonly title = h('span', { className: 'party-title' });
+  private readonly members = h('ul', { className: 'party-members' });
+  private readonly roster = h('div', { className: 'party-roster panel' },
+    h('div', { className: 'party-header' },
+      this.title,
+      h('button', { className: 'button small party-leave', type: 'button', ariaLabel: 'Leave party', onclick: () => this.connection.send({ type: 'party.leave' }) }, 'Leave'),
+    ),
+    this.members,
+  );
   private selfId: string | null = null;
   private expiryTimer: number | null = null;
   private readonly unsubscribe: () => void;
@@ -20,6 +30,7 @@ export class PartyFrame {
     this.social = social;
     this.menu = menu;
     this.whisper = whisper;
+    this.element.append(this.invites, this.roster);
     this.unsubscribe = social.onChange(() => this.render());
     this.render();
   }
@@ -40,8 +51,14 @@ export class PartyFrame {
     const invites = this.social.pendingInvites;
     this.scheduleExpiry(invites.map((invite) => invite.receivedAt));
     this.element.hidden = !party && invites.length === 0;
+    this.invites.hidden = invites.length === 0;
+    this.roster.hidden = !party;
+    if (party) {
+      this.title.textContent = `Party ${party.members.length}/${PARTY_SIZE_LIMIT}`;
+      replaceChildren(this.members, ...party.members.map((member) => this.memberRow(member, party.leaderId)));
+    }
     replaceChildren(
-      this.element,
+      this.invites,
       ...invites.map((invite) => h('div', { className: 'party-invite panel' },
         h('p', { className: 'party-invite-text', title: `${invite.inviterName} wants you in their party.` },
           h('span', { className: 'party-invite-label' }, 'Party invite'),
@@ -52,13 +69,6 @@ export class PartyFrame {
           h('button', { className: 'button ghost small', type: 'button', onclick: () => this.social.respond(invite.inviterId, false) }, 'Decline'),
         ),
       )),
-      party && h('div', { className: 'party-roster panel' },
-        h('div', { className: 'party-header' },
-          h('span', { className: 'party-title' }, `Party ${party.members.length}/${PARTY_SIZE_LIMIT}`),
-          h('button', { className: 'party-leave', type: 'button', title: 'Leave party', onclick: () => this.connection.send({ type: 'party.leave' }) }, 'Leave'),
-        ),
-        h('ul', { className: 'party-members' }, ...party.members.map((member) => this.memberRow(member, party.leaderId))),
-      ),
     );
   }
 

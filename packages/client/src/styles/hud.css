@@ -474,16 +474,10 @@
   color: var(--color-text-faint);
 }
 
-.scrip {
-  font-size: var(--text-small);
-  color: var(--color-text-muted);
-}
-
 .inventory-mode {
+  flex: none;
+  margin: 0 0 8px;
   text-wrap: balance;
-  flex: 1 0 100%;
-  order: 3;
-  min-width: 0;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -494,6 +488,10 @@
   letter-spacing: 0.08em;
 }
 
+.inventory-mode[hidden] {
+  display: none;
+}
+
 .shop-row > .button {
   width: 100%;
   min-width: 0;
@@ -502,19 +500,6 @@
 
 .scrip-amount {
   color: var(--color-gold);
-}
-
-.inventory-used {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.inventory-used.nearly-full {
-  color: var(--color-warning);
-}
-
-.inventory-used.full {
-  color: var(--color-danger);
 }
 
 .inventory-grid {
@@ -2141,6 +2126,18 @@
   display: none;
 }
 
+@media (min-width: 761px) and (min-height: 521px) {
+  .hud-vitals {
+    padding-bottom: 25px;
+  }
+
+  .vitals-target {
+    position: absolute;
+    inset: auto 12px 5px;
+    margin: 0;
+  }
+}
+
 .vitals-target-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3624,6 +3621,15 @@
   display: none;
 }
 
+.party-invites {
+  display: grid;
+  gap: 6px;
+}
+
+.party-invites[hidden] {
+  display: none;
+}
+
 .party-roster,
 .party-invite {
   padding: 6px 8px 7px;
@@ -3666,7 +3672,7 @@
 .party-header {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   margin-bottom: 5px;
 }
 
@@ -3680,19 +3686,22 @@
 
 .party-leave {
   min-height: var(--hud-control);
-  margin-block: -5px;
-  background: none;
-  border: none;
-  padding: 0 4px;
-  font: inherit;
-  font-size: var(--text-label);
-  color: var(--color-text-muted);
-  cursor: pointer;
+  padding-block: 0;
 }
 
-.party-leave:hover,
-.party-leave:focus-visible {
-  color: var(--color-danger);
+.social-party {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.social-party[hidden] {
+  display: none;
+}
+
+.social-party .subheading {
+  margin: 0;
 }
 
 .party-members {

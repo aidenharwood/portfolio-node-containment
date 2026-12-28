@@ -599,7 +599,6 @@ body {
   }
 
   .chat-action,
-  .party-leave,
   .questline-header,
   .quest-entry,
   .button.small,
@@ -628,11 +627,6 @@ body {
   .side-panel-heading {
     margin-bottom: 6px;
     font-size: var(--text-body);
-  }
-
-  .party-leave {
-    padding: 0 8px;
-    margin: -8px -8px -8px 0;
   }
 
   .chat-action {
@@ -817,7 +811,7 @@ body {
     min-width: 0;
   }
 
-  .hud-top-left.panel-open .party-members {
+  .party-frame.panel-open .party-members {
     display: none;
   }
 
@@ -879,12 +873,8 @@ body {
 }
 
 @media (max-height: 520px) and (orientation: landscape) {
-  .party-invite {
-    flex-wrap: nowrap;
-  }
-
-  .party-invite-text {
-    flex: 1 1 0;
+  .hud-top-right > .party-frame {
+    width: 176px;
   }
 }
 

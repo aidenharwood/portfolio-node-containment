@@ -1,4 +1,4 @@
-import { FRIEND_LIMIT, type FriendView } from '@containment/shared';
+import { FRIEND_LIMIT, PARTY_SIZE_LIMIT, type FriendView } from '@containment/shared';
 import type { GameConnection } from '../../net/gameConnection.ts';
 import type { SocialState } from '../../state/socialState.ts';
 import { h, replaceChildren } from '../../ui/dom.ts';
@@ -22,10 +22,16 @@ function nameForm(placeholder: string, label: string, submit: (name: string) => 
 }
 
 export function createSocialTab(connection: GameConnection, social: SocialState, actions: SocialActions): PanelTab {
+  const partyTitle = h('h4', { className: 'subheading' });
+  const partyView = h('section', { className: 'social-party', hidden: true },
+    partyTitle,
+    h('button', { className: 'button small', type: 'button', onclick: () => connection.send({ type: 'party.leave' }) }, 'Leave party'),
+  );
   const contactsView = h('div', {});
   const contactForm = nameForm('Operative name', 'Add', (name) => connection.send({ type: 'friends.add', name }));
   const element = h('div', { className: 'tab-social' },
     h('div', { className: 'social-body' },
+      partyView,
       h('section', { className: 'social-section' }, contactsView, contactForm),
       h('p', { className: 'tab-hint' }, 'Invite contacts or nearby operatives to a party. Your party shows on screen, shares kill credit nearby, enters the same layer and talks on /p.'),
     ),
@@ -45,6 +51,8 @@ export function createSocialTab(connection: GameConnection, social: SocialState,
     );
 
   const render = () => {
+    partyView.hidden = !social.party;
+    partyTitle.textContent = `Party (${social.party?.members.length ?? 0}/${PARTY_SIZE_LIMIT})`;
     const online = social.friends.filter((friend) => friend.online).length;
     replaceChildren(
       contactsView,
