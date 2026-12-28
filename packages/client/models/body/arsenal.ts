@@ -3,33 +3,13 @@ import type { Point } from '../../src/lowpoly/model.ts';
 import { JOINT } from '../../src/lowpoly/joints.ts';
 import { Euler, Vector3 } from 'three';
 import type { ModelBuilder } from '../kit/builder.ts';
-import { block, BRIGHT, chevrons, FRAME, hose, METAL, PALE, prism, SHELL, toneBy, turned, type Cladding } from './cladding.ts';
+import { block, BRIGHT, chevrons, FRAME, hose, METAL, PALE, prism, SHELL, toneBy, turned } from './cladding.ts';
 import type { Frame, Row } from './frame.ts';
-import { barrel, curve, disc, drawn, hoop, louvres, panelAt, patch, pipe, ribbon, sag, stencil, type Outline, type Panel } from '../kit/hardware.ts';
+import { barrel, curve, drawn, hoop, louvres, panelAt, patch, pipe, ribbon, sag, stencil } from '../kit/hardware.ts';
 import { AHEAD, gearPaint, gripOf } from './plating.ts';
 import { PLANTED_ROLL, RIFLE_TILT } from './figure.ts';
-
-type Build = (b: ModelBuilder) => void;
-
-const FLANKS = [1, -1] as const;
-const RUBBER: Cladding = { face: 'rubber', top: 'graphiteLight', under: 'rubber', side: 'rubber' };
-const GLOWING: Cladding = { face: 'glow', top: 'glow', under: 'glow', side: 'glow' };
-
-const flank = (side: 1 | -1, x: number, y: number, z: number): Panel => panelAt([side * x, y, z], [side, 0, 0]);
-const lengthwise = (side: 1 | -1, x: number, y: number, z: number): Panel => panelAt([side * x, y, z], [side, 0, 0], [0, 0, 1]);
-const across = (z: number, facing: 1 | -1 = 1): Panel => panelAt([0, 0, z], [0, 0, facing], [0, 1, 0]);
-
-function profiled(b: ModelBuilder, side: Outline, half: number, bevel: number, cladding: Cladding, x = 0): void {
-  const outline = side.map(([z, y]) => [-z, y] as const);
-  b.at({ x, yaw: Math.PI / 2 }, () => prism(b, drawn(outline, -half, half, bevel), toneBy(cladding), [cladding.face, cladding.face]));
-}
-
-function pistolGrip(b: ModelBuilder, foot: number, half = 2.4): void {
-  profiled(b, [[foot * 0.3 - 4.4, foot], [foot * 0.3 + 4, foot], [4.6, 3], [-3.8, 3]], half, 0, RUBBER);
-  profiled(b, [[foot * 0.3 - 5.2, foot - 2.4], [foot * 0.3 + 4.6, foot - 2.4], [foot * 0.3 + 4.2, foot], [foot * 0.3 - 4.8, foot]], half + 0.6, 0, METAL);
-}
-
-const bore = (b: ModelBuilder, y: number, z: number, radius: number): void => disc(b, panelAt([0, y, z], AHEAD), radius, 6, gearPaint('glow'), 0.6);
+import { arcCleaver, needler, scattergun, shockLance, vibroknife } from './specialArms.ts';
+import { across, bore, flank, FLANKS, GLOWING, lengthwise, pistolGrip, profiled, RUBBER, type Build } from './weaponKit.ts';
 
 function shockBaton(b: ModelBuilder): void {
   barrel(b, [0, 0, -18], [0, 0, 13], turned([[0, 3.8, 'steel'], [0.12, 3.8, 'steel'], [0.13, 2.8, 'rubber'], [0.4, 3.3, 'rubber'], [0.46, 2.7, 'rubber'], [0.7, 3.3, 'rubber'], [0.76, 2.7, 'rubber'], [1, 2.8, 'rubber']]), { sides: 6, start: gearPaint('graphiteDeep'), flat: true });
@@ -218,15 +198,20 @@ export interface Weapon {
 const SHAFT: Hold = {};
 const GUN: Hold = { pitch: RIFLE_TILT };
 
-export type ArsenalKind = Extract<WeaponKind, 'baton' | 'blade' | 'maul' | 'pistol' | 'carbine' | 'rifle' | 'focus' | 'resonator'>;
+export type ArsenalKind = Exclude<WeaponKind, 'unarmed'>;
 
 export const ARSENAL: Readonly<Record<ArsenalKind, Weapon>> = {
   baton: { build: shockBaton, hold: SHAFT, tip: [0, 0, 70] },
   blade: { build: monoblade, hold: SHAFT, tip: [0, -9, 122] },
+  knife: { build: vibroknife, hold: SHAFT, tip: [0, 0, 64] },
   maul: { build: powerHammer, hold: { roll: PLANTED_ROLL }, tip: [0, -27, 106] },
+  polearm: { build: shockLance, hold: SHAFT, tip: [0, 0, 132] },
+  cleaver: { build: arcCleaver, hold: { roll: PLANTED_ROLL }, tip: [0, -28, 108] },
   pistol: { build: coilPistol, hold: GUN, tip: [0, 9, 46] },
+  needler: { build: needler, hold: GUN, tip: [0, 9.4, 44] },
   carbine: { build: pulseCarbine, hold: GUN, tip: [0, 7.5, 59] },
   rifle: { build: railRifle, hold: GUN, tip: [0, 6, 73] },
+  scattergun: { build: scattergun, hold: GUN, tip: [0, 11, 62] },
   focus: { build: psiFocus, hold: SHAFT, tip: [0, 0, 73] },
   resonator: { build: resonator, hold: SHAFT, tip: [0, 0, 88] },
 };

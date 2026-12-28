@@ -51,6 +51,8 @@ export const panelOn = (face: Row, side: 1 | -1 = 1): Panel => panelOf(side === 
 
 export const mount = (b: ModelBuilder, panel: Panel, at: readonly [number, number], size: readonly [number, number], depth: number, bevel: number, cladding: Cladding): Panel => fitting(b, panel, at, size, depth, bevel, flushLook(cladding));
 
+export const boxed = (b: ModelBuilder, panel: Panel, at: readonly [number, number], size: readonly [number, number], depth: number, bevel: number, cladding: Cladding): Panel => fitting(b, panel, at, size, depth, bevel, cladLook(cladding));
+
 export const toneBy = ({ face, top, under }: Cladding) => (facing: Point): GearTone => (facing[1] > 0.45 ? top : facing[1] < -0.4 ? under : face);
 
 const toned = (tone: GearTone | null): Paint | null => (tone ? gearPaint(tone) : null);

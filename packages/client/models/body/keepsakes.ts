@@ -6,6 +6,7 @@ import { block, FRAME, METAL, mount, OUTWARD, PALE, prism, SHELL, toneBy, turned
 import type { Covered } from '../../src/lowpoly/wearing.ts';
 import { ARM, armRow, torsoFront, torsoRow, torsoSeam, type Frame, type Row } from './frame.ts';
 import { barrel, curve, disc, drawn, panelAt, patch, pipe, symbol } from '../kit/hardware.ts';
+import { combatRespirator } from './offHand.ts';
 import { BROOM_LENGTH } from './pastimes.ts';
 import { AHEAD, BEHIND, gearPaint, gripOf, headFit, type GearTone } from './plating.ts';
 
@@ -182,6 +183,7 @@ export const KEEPSAKES = {
   shroud: { key: 'shroud', slot: 'back', hides: [], build: drape({ hem: [76, 64, 78, 58, 72, 62, 80, 66, 74], tones: ['main', 'deep', 'main', 'dark', 'dark', 'main', 'deep', 'main'], border: 'deep' }) },
   mothCloak: { key: 'moth cloak', slot: 'back', hides: [], build: drape({ hem: [92, 70, 62, 70, 84, 70, 62, 70, 92], tones: ['light', 'main', 'deep', 'main', 'main', 'deep', 'main', 'light'], border: 'edge', eyes: true }) },
   loupe: { key: 'loupe', slot: 'eyes', hides: [], build: loupe },
+  combatRespirator: { key: 'combat respirator', slot: 'eyes', hides: ['jaw'], build: combatRespirator },
   lantern: { key: 'belt lantern', slot: 'utility', hides: [], build: lantern },
   collar: { key: 'collar', slot: 'utility', hides: [], build: collar },
   badge: { key: 'badge', slot: 'utility', hides: [], build: badge },

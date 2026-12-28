@@ -16,6 +16,8 @@ test('one short line says what a piece is', () => {
   assert.equal(kindLine(item('bailiffs-stamp')), 'Classified unique · Two-handed Power Hammer');
   assert.equal(kindLine(item('scrap-shock-baton')), 'Standard · Shock Baton');
   assert.equal(kindLine(item('hollow-leggings')).startsWith('Anomalous'), true);
+  assert.equal(kindLine(item('ferro-harness')), 'Issued · Torso · Breacher');
+  assert.equal(kindLine(item('ferro-buckler')), 'Issued · Secondary · Bulwark');
   for (const gear of GEAR) assert.ok(kindLine(gear).length <= LONGEST_KIND_LINE, `${gear.id}: ${kindLine(gear)}`);
 });
 
@@ -33,7 +35,7 @@ test('changes are measured against what is worn in the same slot, including stat
 });
 
 test('a weapon is only measured against one of its own style', () => {
-  assert.deepEqual(changesOf(summaryOf('bailiffs-stamp', wearing({ primary: 'scrap-shock-baton' }))), { Power: 52, Speed: -1 });
+  assert.deepEqual(changesOf(summaryOf('bailiffs-stamp', wearing({ primary: 'scrap-shock-baton' }))), { Armor: -1, Power: 52, Speed: -1 });
   const pistol = GEAR.find((gear) => gear.equipment!.weapon?.kind === 'pistol')!;
   assert.deepEqual(changesOf(summaryOf('bailiffs-stamp', wearing({ primary: pistol.id }))), { Power: 0, Speed: 0 });
 });

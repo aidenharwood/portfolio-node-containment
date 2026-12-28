@@ -26,11 +26,11 @@ export const styleBeating = (style: CombatStyle): CombatStyle =>
 
 export type WeaponGrip = 'oneHanded' | 'twoHanded';
 
-export const WEAPON_KINDS = ['unarmed', 'knife', 'baton', 'blade', 'maul', 'polearm', 'pistol', 'carbine', 'rifle', 'scattergun', 'focus', 'resonator'] as const;
+export const WEAPON_KINDS = ['unarmed', 'knife', 'baton', 'blade', 'maul', 'polearm', 'cleaver', 'pistol', 'needler', 'carbine', 'rifle', 'scattergun', 'focus', 'resonator'] as const;
 
 export type WeaponKind = (typeof WEAPON_KINDS)[number];
 
-export type AttackMotion = 'jab' | 'stab' | 'strike' | 'slash' | 'slam' | 'lunge' | 'snapShot' | 'shoulderShot' | 'heavyShot' | 'blast' | 'channel' | 'invoke';
+export type AttackMotion = 'jab' | 'stab' | 'strike' | 'slash' | 'slam' | 'cleave' | 'lunge' | 'snapShot' | 'burst' | 'shoulderShot' | 'heavyShot' | 'blast' | 'channel' | 'invoke';
 
 export type ProjectileKind = 'dart' | 'bolt' | 'tracer' | 'pellets' | 'spit' | 'pulse' | 'wave';
 
@@ -45,12 +45,14 @@ export interface WeaponKindInfo {
 
 export const WEAPON_KIND_INFO: Readonly<Record<WeaponKind, WeaponKindInfo>> = {
   unarmed: { name: 'Unarmed', style: 'melee', grip: 'oneHanded', motion: 'jab', projectile: null, damageScale: 1 },
-  knife: { name: 'Knife', style: 'melee', grip: 'oneHanded', motion: 'stab', projectile: null, damageScale: 0.75 },
+  knife: { name: 'Vibroknife', style: 'melee', grip: 'oneHanded', motion: 'stab', projectile: null, damageScale: 0.75 },
   baton: { name: 'Shock Baton', style: 'melee', grip: 'oneHanded', motion: 'strike', projectile: null, damageScale: 1 },
   blade: { name: 'Monoblade', style: 'melee', grip: 'oneHanded', motion: 'slash', projectile: null, damageScale: 1 },
   maul: { name: 'Power Hammer', style: 'melee', grip: 'twoHanded', motion: 'slam', projectile: null, damageScale: 1 },
   polearm: { name: 'Shock Lance', style: 'melee', grip: 'twoHanded', motion: 'lunge', projectile: null, damageScale: 0.9 },
+  cleaver: { name: 'Arc Cleaver', style: 'melee', grip: 'twoHanded', motion: 'cleave', projectile: null, damageScale: 1.45 },
   pistol: { name: 'Coil Pistol', style: 'ranged', grip: 'oneHanded', motion: 'snapShot', projectile: 'dart', damageScale: 1 },
+  needler: { name: 'Needler', style: 'ranged', grip: 'oneHanded', motion: 'burst', projectile: 'dart', damageScale: 0.6 },
   carbine: { name: 'Pulse Carbine', style: 'ranged', grip: 'twoHanded', motion: 'shoulderShot', projectile: 'bolt', damageScale: 1 },
   rifle: { name: 'Rail Rifle', style: 'ranged', grip: 'twoHanded', motion: 'heavyShot', projectile: 'tracer', damageScale: 1.35 },
   scattergun: { name: 'Scattergun', style: 'ranged', grip: 'twoHanded', motion: 'blast', projectile: 'pellets', damageScale: 1.15 },

@@ -108,6 +108,11 @@ const pistolAim = (figure: Figure): void => {
   pistolAt(figure, [-4, 173, 62], [0, 0, 1]);
 };
 
+const pistolKick = (figure: Figure): void => {
+  brace(figure, { lean: 0.04, twist: -0.12, lead: 16 });
+  pistolAt(figure, [-4, 175, 59], [0, 0.12, 0.99]);
+};
+
 const channelHeld = (figure: Figure): void => {
   brace(figure, { lean: 0.18, twist: 0.3, push: 7, drop: 9, lead: 18 });
   figure.wield(RIGHT, [-5, 172, 62], [0, 0.32, 0.95], ELBOW_OUT);
@@ -122,6 +127,11 @@ const invokeHeld = (figure: Figure): void => {
 const slamHeld = (figure: Figure): void => {
   brace(figure, { lean: 0.5, push: 8, drop: 20, spread: 17, lead: 20 });
   shaftAt(figure, [-4, 112, 52], [0, -0.78, 0.62], HAMMER_HANDS);
+};
+
+const cleaveHeld = (figure: Figure): void => {
+  brace(figure, { twist: 0.12, lean: 0.4, push: 8, drop: 17, spread: 18, lead: 21 });
+  shaftAt(figure, [-4, 138, 58], [0.06, -0.46, 0.88], HAMMER_HANDS);
 };
 
 const thrustHeld = (figure: Figure): void => {
@@ -224,6 +234,24 @@ export const ATTACK_KEYS: Readonly<Record<AttackMotion, readonly Key[]>> = {
     [0.7, slamHeld],
     [1, settled('heavy')],
   ],
+  cleave: [
+    [0, settled('heavy')],
+    [0.28, (figure) => {
+      brace(figure, { twist: -0.45, lean: -0.16, drop: 6, spread: 17, lead: 16 });
+      shaftAt(figure, [-17, 204, 4], [-0.42, 0.5, -0.76], HAMMER_HANDS, [[-1, -0.1, 0.4], [1, -0.1, 0.4]]);
+    }],
+    [0.37, (figure) => {
+      brace(figure, { twist: -0.15, lean: 0.12, push: 4, drop: 10, spread: 17, lead: 19 });
+      shaftAt(figure, [-13, 186, 44], [-0.3, 0.6, 0.74], HAMMER_HANDS);
+    }],
+    [0.45, cleaveHeld],
+    [0.52, cleaveHeld],
+    [0.66, (figure) => {
+      brace(figure, { twist: 0.4, lean: 0.46, push: 9, drop: 19, spread: 18, lead: 22 });
+      shaftAt(figure, [6, 116, 48], [0.52, -0.66, 0.54], HAMMER_HANDS);
+    }],
+    [1, settled('heavy')],
+  ],
   lunge: [
     [0, settled('staff')],
     [0.22, (figure) => {
@@ -244,6 +272,18 @@ export const ATTACK_KEYS: Readonly<Record<AttackMotion, readonly Key[]>> = {
     }],
     [0.5, pistolAim],
     [0.8, pistolAim],
+    [1, settled('pistol')],
+  ],
+  burst: [
+    [0, settled('pistol')],
+    [0.16, pistolAim],
+    [0.24, pistolAim],
+    [0.3, pistolKick],
+    [0.38, pistolAim],
+    [0.44, pistolKick],
+    [0.52, pistolAim],
+    [0.58, pistolKick],
+    [0.68, pistolAim],
     [1, settled('pistol')],
   ],
   shoulderShot: [

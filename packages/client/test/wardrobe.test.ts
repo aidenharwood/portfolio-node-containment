@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GAME_CONTENT, GEAR_MOTIF_INFO, type CharacterAppearance, type EquipmentSlot, type Uniform } from '@containment/shared';
+import { GAME_CONTENT, GEAR_LINES, gearSubLineOf, isTwoHandedWeapon, type CharacterAppearance, type EquipmentSlot, type Uniform } from '@containment/shared';
 import { formSwaps, GEAR_COLOUR, mainSwaps, SLOT } from '../src/lowpoly/gearColours.ts';
 import { faceCountOf, type ModelData } from '../src/lowpoly/model.ts';
 import { attireFor, swapsFor, topSwaps, UNIFORM_ISSUE } from '../src/lowpoly/wardrobe.ts';
@@ -8,7 +8,6 @@ import './support/cache.ts';
 
 const APPEARANCE = { physique: 'male', bodyType: 'average', height: 1, skinTone: '#c48a62', hairStyle: 'crop', hairColor: '#3b2618', eyeColor: '#3d6e9c', faceMark: 'none', augment: 'none' } as CharacterAppearance;
 
-const GEAR_MOTIFS = Object.keys(GEAR_MOTIF_INFO);
 const colours = (model: ModelData): Set<number> => new Set(model.colour);
 const key = (model: ModelData): string => [model.x.length, ...[...colours(model)].sort((a, b) => a - b)].join(',');
 const worn = [...GAME_CONTENT.items.values()].filter((item) => item.equipment && item.equipment.slot !== 'ammo' as EquipmentSlot);
@@ -69,10 +68,15 @@ test('nobody shows a placeholder colour, and everyone stays within the character
   const placeholders = new Map([...Object.entries(SLOT), ...Object.entries(GEAR_COLOUR)].map(([name, colour]) => [colour, name]));
   const meant = new Set<string>(['eye', 'sclera', 'sole', 'belt', 'buckle', 'clothLight', 'cloth', 'clothDeep']);
   const dressed = [...GAME_CONTENT.npcs.values()].map(({ id, appearance, gear }) => ({ id, appearance, gear }));
-  for (const motif of GEAR_MOTIFS) for (const form of ['ferro', 'vaultGlass'] as const) {
-    const gear = worn.filter(({ equipment }) => equipment!.visual?.form === form && (equipment!.visual.motif ?? motif) === motif).map(({ id }) => id);
-    assert.ok(gear.length >= 6, `${motif} ${form}`);
-    dressed.push({ id: `${form} ${motif}`, appearance: APPEARANCE, gear });
+  for (const line of GEAR_LINES) for (const form of ['ferro', 'vaultGlass'] as const) {
+    const made = worn.filter(({ equipment }) => equipment!.visual?.form === form);
+    const armour = made.filter((item) => gearSubLineOf(item) === line && item.equipment!.slot !== 'secondary').map(({ id }) => id);
+    assert.equal(armour.length, 6, `${line} ${form}`);
+    const offHands = made.filter(({ equipment }) => equipment!.slot === 'secondary').map(({ id }) => id);
+    for (const { id, equipment } of made) {
+      if (!equipment!.weapon) continue;
+      for (const offHand of isTwoHandedWeapon(equipment!.weapon) ? [[]] : offHands.map((held) => [held])) dressed.push({ id: `${form} ${line} with ${[id, ...offHand].join(' and ')}`, appearance: APPEARANCE, gear: [...armour, ...offHand, id] });
+    }
   }
   for (const { id, appearance, gear } of dressed) {
     const { cloth, legs, panel } = UNIFORM_ISSUE[appearance.uniform ?? 'recruit'];

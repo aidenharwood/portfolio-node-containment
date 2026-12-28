@@ -45,7 +45,7 @@ export const FITTING_WEAPONS: Readonly<Record<GearMotif, WeaponKind>> = { bulwar
 export function fittingFor(content: GameContent, line: GearMotif): ItemDefinition[] {
   return [...content.items.values()].filter((item) => {
     const equipment = item.equipment;
-    if (!equipment || equipment.visual.form !== FITTING_FORM || equipment.slot === 'head') return false;
+    if (!equipment || equipment.visual.form !== FITTING_FORM || equipment.visual.cut || equipment.slot === 'head' || equipment.slot === 'secondary') return false;
     return equipment.weapon ? equipment.weapon.kind === FITTING_WEAPONS[line] : gearLineOf(item) === line;
   });
 }

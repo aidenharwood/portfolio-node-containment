@@ -111,12 +111,12 @@ const ONE_OFFS: Readonly<Record<string, string>> = {
   'ratcatchers-gloves': 'skirmisher gloves',
 };
 
-const SHAPES: Readonly<Record<string, string>> = { cape: 'shroud', visor: 'loupe', datapad: 'wristPad', lantern: 'lantern', collar: 'collar', key: 'keyring', badge: 'badge' };
+const SHAPES: Readonly<Record<string, string>> = { cape: 'shroud', visor: 'loupe', respirator: 'combatRespirator', buckler: 'bulwark buckler', spotter: 'skirmisher spotter drone', datapad: 'wristPad', lantern: 'lantern', collar: 'collar', key: 'keyring', badge: 'badge' };
 
 const PLAIN_MOTIF = 'skirmisher';
 
 const pieceFor = (slot: EquipmentSlot, visual: GearVisual): Wearable | undefined =>
-  library().wearables.find((piece) => piece.motif === (visual.motif ?? PLAIN_MOTIF) && piece.slot === slot);
+  library().wearables.find((piece) => piece.motif === (visual.motif ?? PLAIN_MOTIF) && piece.cut === (visual.cut ?? null) && piece.slot === slot);
 
 export interface WornItem {
   readonly slot: EquipmentSlot;

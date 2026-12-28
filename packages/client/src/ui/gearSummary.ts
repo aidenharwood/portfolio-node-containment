@@ -1,8 +1,8 @@
 import {
   attackPace,
   EQUIPMENT_SLOT_LABELS,
-  GEAR_MOTIF_INFO,
-  gearLineOf,
+  GEAR_LINE_INFO,
+  gearSubLineOf,
   isTwoHandedWeapon,
   SKILL_INFO,
   STAT_IDS,
@@ -44,8 +44,8 @@ export function kindLine(item: ItemDefinition): string {
   const { equipment } = item;
   if (!equipment) return `${rarity} · ${capitalised(item.category)}`;
   if (equipment.weapon) return `${rarity} · ${isTwoHandedWeapon(equipment.weapon) ? 'Two-handed ' : ''}${WEAPON_KIND_INFO[equipment.weapon.kind].name}`;
-  const line = gearLineOf(item);
-  return [rarity, EQUIPMENT_SLOT_LABELS[equipment.slot], ...(line ? [GEAR_MOTIF_INFO[line].name] : [])].join(' · ');
+  const line = gearSubLineOf(item);
+  return [rarity, EQUIPMENT_SLOT_LABELS[equipment.slot], ...(line ? [GEAR_LINE_INFO[line].name] : [])].join(' · ');
 }
 
 const styleOf = ({ weapon }: EquipmentProperties) => weapon && WEAPON_KIND_INFO[weapon.kind].style;

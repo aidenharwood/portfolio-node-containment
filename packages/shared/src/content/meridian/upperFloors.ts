@@ -18,7 +18,7 @@ const LOW_FLOORS: readonly CreatureDefinition[] = [
   beast({
     id: 'duct-rat', name: 'Duct Rat', model: 'ductRat', level: 4, wander: 3,
     examine: 'It chewed through a power line once, and liked it. The plug on its tail still fits.',
-    loot: [drop('copper-wire', 0.35), drop('rag-bundle', 0.3), scrip(2)],
+    loot: [drop('copper-wire', 0.35), drop('rag-bundle', 0.3), scrip(2), drop('cable-tooth', 0.01)],
   }),
   beast({
     id: 'stray-hound', name: 'Stray Hound', model: 'strayHound', level: 6, guard: 'skirmisher', aggressive: true,
@@ -28,7 +28,7 @@ const LOW_FLOORS: readonly CreatureDefinition[] = [
   beast({
     id: 'billing-turret', name: 'Final Reminder', model: 'needleTurret', level: 7, style: 'ranged', range: 4, projectile: 'dart', guard: 'skirmisher', wander: 1,
     examine: 'A desk turret from the billing floor. Every needle is stamped, dated and addressed.',
-    loot: [drop('copper-wire', 0.4), drop('induction-coil', 0.12), scrip(4, 0.5)],
+    loot: [drop('copper-wire', 0.4), drop('induction-coil', 0.12), scrip(4, 0.5), drop('final-demand', 0.01)],
   }),
   beast({
     id: 'signal-jay', name: 'Signal Jay', model: 'scrapMagpie', level: 8, style: 'ranged', range: 4, projectile: 'dart', wander: 2,
@@ -48,7 +48,7 @@ const LOW_FLOORS: readonly CreatureDefinition[] = [
   beast({
     id: 'arrears-frame', name: 'Arrears Frame', model: 'riotFrame', level: 14, guard: 'bulwark', aggressive: true, wander: 1,
     examine: 'A restraint suit with a payment terminal where the face should be. It takes all major cards.',
-    loot: [drop('silt-iron', 0.4), drop('brass-fittings', 0.3), drop('servo', 0.05), scrip(9, 0.5)],
+    loot: [drop('silt-iron', 0.4), drop('brass-fittings', 0.3), drop('servo', 0.05), scrip(9, 0.5), drop('card-declined', 0.01)],
   }),
   beast({
     id: 'lamp-moth', name: 'Lamp Moth', model: 'lampMoth', designation: 'MCP-044', level: 15, style: 'ranged', range: 4, projectile: 'pulse', guard: 'warden',
@@ -71,7 +71,7 @@ const HIGH_FLOORS: readonly CreatureDefinition[] = [
   beast({
     id: 'repo-hound', name: 'Repo Hound', model: 'repoHound', level: 23, guard: 'skirmisher', aggressive: true,
     examine: 'Repossession on four legs. It has a photograph of you, and it has already smelled your door.',
-    loot: [drop('heavy-scrap', 0.4), drop('bearing-steel', 0.25), drop('servo', 0.08), scrip(13)],
+    loot: [drop('heavy-scrap', 0.4), drop('bearing-steel', 0.25), drop('servo', 0.08), scrip(13), drop('repossession-order', 0.01)],
   }),
   beast({
     id: 'steam-wraith', name: 'Steam Wraith', model: 'steamWraith', designation: 'W1-025', level: 26, style: 'psionic', range: 4, projectile: 'pulse', guard: 'warden', aggressive: true, wander: 2,
@@ -86,7 +86,7 @@ const HIGH_FLOORS: readonly CreatureDefinition[] = [
   { ...beast({
     id: 'rebar-brute', name: 'Rebar Brute', model: 'rebarBrute', level: 29, guard: 'bulwark', aggressive: true, wander: 1,
     examine: 'Block 7 was demolished with the tenants’ committee inside. The committee voted to carry on.',
-    loot: [drop('heavy-scrap', 0.6), drop('bearing-steel', 0.35), drop('hull-plate', 0.1), scrip(18, 0.5), drop('committee-badge', 1)],
+    loot: [drop('heavy-scrap', 0.6), drop('bearing-steel', 0.35), drop('hull-plate', 0.1), scrip(18, 0.5), drop('committee-badge', 1), drop('load-bearing', 0.008)],
   }), size: 2 },
   beast({
     id: 'hollow-tenant', name: 'Thirteenth Tenant', model: 'hollowTenant', designation: 'B12-013', level: 32, style: 'psionic', range: 4, projectile: 'pulse', aggressive: true, wander: 2,
@@ -106,7 +106,7 @@ const HIGH_FLOORS: readonly CreatureDefinition[] = [
   beast({
     id: 'breaker-frame', name: 'Breaker Frame', model: 'riotFrame', level: 42, guard: 'bulwark', aggressive: true, wander: 1,
     examine: 'It was built to open doors. Nobody told it that some of the doors were people.',
-    loot: [drop('directorate-salvage', 0.35), drop('cell-mesh', 0.25), drop('hull-rivets', 0.3), scrip(32, 0.5)],
+    loot: [drop('directorate-salvage', 0.35), drop('cell-mesh', 0.25), drop('hull-rivets', 0.3), scrip(32, 0.5), drop('door-policy', 0.008)],
   }),
   beast({
     id: 'carrier-wave', name: 'Carrier Wave', model: 'staticVeil', designation: 'MCP-046', level: 46, style: 'psionic', range: 5, projectile: 'pulse', aggressive: true, wander: 2,

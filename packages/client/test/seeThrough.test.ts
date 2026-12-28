@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BUILDING_SIGNS, GAME_CONTENT, type BuildingSign, type CharacterAppearance, type ItemId, type Uniform, type WorldObjectModel } from '@containment/shared';
+import { BUILDING_SIGNS, GAME_CONTENT, GEAR_LINES, type BuildingSign, type CharacterAppearance, type GearLine, type ItemId, type Uniform, type WorldObjectModel } from '@containment/shared';
 import { Matrix4 } from 'three';
 import { BESTIARY } from '../models/bestiary/index.ts';
 import { ModelBuilder } from '../models/kit/builder.ts';
@@ -118,15 +118,14 @@ const standing = (body: ModelData, [name, share]: (typeof POSES)[number]): Surfa
   return [surfaceOf(body, (group) => joints[group]!)];
 };
 
-const ladder = (motif: string, ...slots: readonly string[]): ItemId[] =>
-  [...GAME_CONTENT.items.values()].flatMap(({ id, equipment }) => (equipment?.visual?.form === TIER && equipment.visual.motif === motif && slots.includes(equipment.slot) ? [id] : []));
+const ladder = (line: GearLine, ...slots: readonly string[]): ItemId[] =>
+  [...GAME_CONTENT.items.values()].flatMap(({ id, equipment }) => (equipment?.visual?.form === TIER && (equipment.visual.cut ?? equipment.visual.motif) === line && slots.includes(equipment.slot) ? [id] : []));
 
 test('neither armour nor uniforms can be seen through, at the neck, the back or a seam, standing or running', () => {
   const outfits = new Map<string, readonly [CharacterAppearance, readonly ItemId[]]>();
   for (const uniform of new Set<Uniform>([...GAME_CONTENT.npcs.values()].map(({ appearance }) => appearance.uniform!))) outfits.set(`the ${uniform} uniform`, [{ ...APPEARANCE, uniform }, []]);
-  const lines = ['bulwark', 'skirmisher', 'warden'] as const;
-  for (const [index, line] of lines.entries()) {
-    const other = lines[(index + 1) % lines.length]!;
+  for (const [index, line] of GEAR_LINES.entries()) {
+    const other = GEAR_LINES[(index + 1) % GEAR_LINES.length]!;
     const [upper, lower] = [ladder(line, 'torso', 'hands', 'back'), ladder(other, 'legs', 'feet')];
     assert.equal(upper.length + lower.length, 5, `${line} over ${other}`);
     for (const physique of ['male', 'female'] as const) {

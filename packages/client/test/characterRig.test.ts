@@ -87,7 +87,10 @@ test('a felled operative ends flat on the ground', () => {
   }
 });
 
-const ARMED: readonly [AttackMotion, string][] = [['strike', 'ferro-shock-baton'], ['slash', 'ferro-monoblade'], ['slam', 'ferro-power-hammer'], ['snapShot', 'ferro-coil-pistol'], ['shoulderShot', 'ferro-pulse-carbine'], ['heavyShot', 'ferro-rail-rifle']];
+type Armed = readonly [AttackMotion, string];
+const SWUNG: readonly Armed[] = [['strike', 'ferro-shock-baton'], ['slash', 'ferro-monoblade'], ['slam', 'ferro-power-hammer'], ['cleave', 'ferro-arc-cleaver']];
+const SIDEARMS: readonly Armed[] = [['snapShot', 'ferro-coil-pistol'], ['burst', 'ferro-needler']];
+const LONG_GUNS: readonly Armed[] = [['shoulderShot', 'ferro-pulse-carbine'], ['heavyShot', 'ferro-rail-rifle'], ['blast', 'ferro-scattergun']];
 
 const posed = (gear: string, motion: AttackMotion, progress: number | null): CharacterRig => {
   const rig = new CharacterRig(APPEARANCE, [gear]);
@@ -102,7 +105,7 @@ const tipAndGrip = (rig: CharacterRig): { tip: Vector3; grip: Vector3 } => {
 };
 
 test('melee weapons meet the target forward and downward at contact', () => {
-  for (const [motion, gear] of ARMED.slice(0, 3)) {
+  for (const [motion, gear] of SWUNG) {
     const { tip, grip } = tipAndGrip(posed(gear, motion, ATTACK_CONTACT[motion]));
     const reach = tip.clone().sub(grip);
     if (motion === 'slash') assert.ok(reach.z > 0.6 * reach.length(), `${motion} sweeps forward (${reach.z.toFixed(3)} of ${reach.length().toFixed(3)})`);
@@ -111,7 +114,7 @@ test('melee weapons meet the target forward and downward at contact', () => {
 });
 
 test('guns are level when they fire', () => {
-  for (const [motion, gear] of ARMED.slice(3)) {
+  for (const [motion, gear] of [...SIDEARMS, ...LONG_GUNS]) {
     const { tip, grip } = tipAndGrip(posed(gear, motion, ATTACK_CONTACT[motion]));
     const reach = tip.clone().sub(grip);
     const pitch = Math.atan2(reach.y - BORE_ABOVE_GRIP, Math.hypot(reach.x, reach.z));
@@ -126,7 +129,7 @@ const distanceToSegment = (point: Vector3, a: Vector3, b: Vector3): number => {
 };
 
 test('the left hand rests on the barrel of a two-handed gun', () => {
-  for (const [motion, gear] of ARMED.slice(4)) {
+  for (const [motion, gear] of LONG_GUNS) {
     for (const progress of [null, ATTACK_CONTACT[motion]]) {
       const rig = posed(gear, motion, progress);
       const { tip, grip } = tipAndGrip(rig);

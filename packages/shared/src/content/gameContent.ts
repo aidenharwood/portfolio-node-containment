@@ -23,6 +23,7 @@ import { RESOURCE_SPOTS } from './catalog/nodes.ts';
 import { STORAGE_LOCKER } from './catalog/services.ts';
 import { STREET_KIT_OBJECTS } from './catalog/streetKit.ts';
 import { TRANSIT_ASSEMBLIES, TRANSIT_OBJECTS } from './catalog/transit.ts';
+import { SPECIALIST_GEAR, SPECIALIST_RECIPES, SPECIALIST_UNIQUES } from './catalog/specialistGear.ts';
 import { CREATURE_UNIQUES, FIELD_GEAR, FIELD_GEAR_RECIPES } from './catalog/uniques.ts';
 import { CLIMB_OBJECTS } from './climbs.ts';
 import { buildLevelIndex, locate } from './levelIndex.ts';
@@ -116,6 +117,8 @@ function buildGameContent(): GameContent {
       ...SPILL_ITEMS,
       ...FIELD_KITS,
       ...LADDER_GEAR,
+      ...SPECIALIST_GEAR,
+      ...SPECIALIST_UNIQUES,
       ...MASTERY_MANTLES,
       ...CREATURE_UNIQUES,
       ...FIELD_GEAR,
@@ -151,7 +154,7 @@ function buildGameContent(): GameContent {
     tram: buildTramNetwork(stationsOf((districtId) => anchorIn(districts, districtId, 'tramPlatform')), [NIGHT_EXPRESS], districts, levelIndex),
     creatures: indexById(MERIDIAN_CREATURES),
     shops: indexById(MERIDIAN_SHOPS),
-    recipes: indexById([...WORKSHOP_RECIPES, HOTPOT_RECIPE, NIGHT_PATCH_RECIPE, SECOND_COAT_RECIPE, ...SPILL_RECIPES, ...FIELD_GEAR_RECIPES]),
+    recipes: indexById([...WORKSHOP_RECIPES, HOTPOT_RECIPE, NIGHT_PATCH_RECIPE, SECOND_COAT_RECIPE, ...SPILL_RECIPES, ...FIELD_GEAR_RECIPES, ...SPECIALIST_RECIPES]),
     placeLocks: PLACE_LOCKS,
     centre: { districtId: CENTRAL, areaId: EXCHANGE_SQUARE },
     newCharacter: { startingLocation: start, releaseLocation: release, startingQuestId: PROOF_OF_EXISTENCE, kit: STANDARD_ISSUE_KIT },

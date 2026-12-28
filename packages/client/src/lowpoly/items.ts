@@ -14,7 +14,7 @@ export interface ItemModel {
 
 const PAIRED: ReadonlySet<string> = new Set(['hands', 'feet']);
 const PAIR_GAP = 3;
-const FIREARMS: ReadonlySet<ItemIconShape> = new Set(['pistol', 'carbine', 'rifle', 'scattergun']);
+const FIREARMS: ReadonlySet<ItemIconShape> = new Set(['pistol', 'needler', 'carbine', 'rifle', 'scattergun']);
 
 function drawnTogether(model: ModelData): ModelData {
   const inner = model.x.reduce((nearest, x) => (x === 0 ? nearest : Math.min(nearest, Math.abs(x))), Infinity);

@@ -249,11 +249,13 @@ A weapon is `equipment.weapon`: a `kind`, a `range` and `speedTicks`. `WEAPON_KI
 | Kind | Grip | Style | Motion | Projectile | Notes |
 | --- | --- | --- | --- | --- | --- |
 | knife | one-handed | melee | stab | | 3 ticks, light hits (×0.75) |
-| baton | one-handed | melee | strike | | |
+| baton | one-handed | melee | strike | | a little Armor from the side grip |
 | blade | one-handed | melee | slash | | |
 | maul | two-handed | melee | slam | | |
 | polearm | two-handed | melee | lunge | | reach 2 in a straight line (×0.9) |
+| cleaver | two-handed | melee | cleave | | 7 ticks, the heaviest single hit (×1.45) |
 | pistol | one-handed | ranged | snap shot | dart | |
+| needler | one-handed | ranged | burst | dart | 3 ticks, range 4, light hits (×0.6) |
 | carbine | two-handed | ranged | shoulder shot | bolt | |
 | rifle | two-handed | ranged | heavy shot | tracer | 7 ticks, range 9 (×1.35) |
 | scattergun | two-handed | ranged | blast | pellets | range 3 (×1.15) |
@@ -375,7 +377,9 @@ Anything bigger than one tile, such as a tram car or a bridge, is an **assembly*
 - **Forms:** ladder gear carries `GearVisual.form`, one per material tier (`GEAR_FORMS`: scrap, ferro, plasteel, duralloy, sinter, vaultGlass). Uniques leave `form` out and keep their base shape. Every ladder piece also carries its tier's glow as `emissive`, which lights visors, cores and emitters.
   - Worn and held pieces recolour one low-poly model per line and slot, and `wardrobe.test.ts` requires every tier of a piece to have its own colours.
   - Icons are pictures of the same models, so a piece looks alike on the ground, on the body and in the pack. `items.test.ts` requires every tier to have its own colours there too.
-- **Back line:** every armour line has a craftable back piece per tier: a bulwark Barrier (`shield`, a generator throwing a hard-light lattice), a skirmisher Pack and a warden Cloak (`cape`). Eyes, implant, utility and secondary stay unique-only.
+- **Back line:** every armour line has a craftable back piece per tier: a bulwark Barrier (`shield`, a generator throwing a hard-light lattice), a skirmisher Pack and a warden Cloak (`cape`).
+- **Cuts:** `GearVisual.cut` marks a second armour set within a line (`GEAR_CUTS`): Breacher for bulwark and Sharpshooter for skirmisher. A cut keeps about 60% of its line's defence and puts Power or Accuracy on every piece. It has its own models (`breacher.ts`, `sharpshooter.ts`) and counts as its line everywhere else. `gearSubLineOf` names it for tooltips and the fabricator's filters.
+- **Off-hand, eyes and implants:** each tier has a Buckler (bulwark) and a Spotter Drone (skirmisher) for the secondary slot, so they only go with a one-handed weapon. Respirators, visors and implants come at levels 10, 30 and 50. All of it is in `content/catalog/specialistGear.ts`. Utility stays unique-only.
 - **Look:** gear is near-future military and street tech, not medieval. Helmets are sealed with visors, the bulwark torso is a segmented carapace with a power spine, the warden head is a hood with a neural crown, scrap gear is bound with grey tape, and melee weapons have no crossguards.
 
 ### Economy

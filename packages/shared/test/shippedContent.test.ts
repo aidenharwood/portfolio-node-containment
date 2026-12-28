@@ -52,7 +52,7 @@ test('the opening quest never leaves Reception, and nothing outside Reception le
 
 test('every material in the ladder has a full set of weapons and armour', () => {
   for (const rung of MATERIAL_LADDER) {
-    const weapons = (['baton', 'blade', 'maul', 'pistol', 'carbine', 'rifle', 'focus', 'resonator'] as const).map((kind) => ladderWeaponId(rung, kind));
+    const weapons = (['baton', 'knife', 'blade', 'maul', 'polearm', 'cleaver', 'pistol', 'needler', 'carbine', 'rifle', 'scattergun', 'focus', 'resonator'] as const).map((kind) => ladderWeaponId(rung, kind));
     for (const id of weapons) assert.ok(GAME_CONTENT.items.get(id)?.equipment?.weapon, `${id} is a weapon`);
     // Implants can consume plating too. Check each armour slot and motif,
     // so a spare recipe cannot hide a missing piece of the ladder.

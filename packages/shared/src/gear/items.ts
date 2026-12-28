@@ -42,10 +42,14 @@ export type ItemIconShape =
   | 'knife'
   | 'blade'
   | 'polearm'
+  | 'cleaver'
+  | 'needler'
   | 'rifle'
   | 'scattergun'
   | 'focus'
   | 'resonator'
+  | 'buckler'
+  | 'spotter'
   | 'plate'
   | 'respirator'
   | 'fibre'
@@ -85,6 +89,21 @@ export const GEAR_MOTIF_INFO: Readonly<Record<GearMotif, { name: string; summary
   warden: { name: 'Adept', summary: 'Shielded neural suits for operatives who face the mind-bending.' },
 };
 
+export const GEAR_CUTS = ['breacher', 'sharpshooter'] as const;
+
+export type GearCut = (typeof GEAR_CUTS)[number];
+
+export const GEAR_CUT_INFO: Readonly<Record<GearCut, { name: string; summary: string; motif: GearMotif }>> = {
+  breacher: { name: 'Breacher', summary: 'Stripped-down plate on servos. It hits harder and stops less.', motif: 'bulwark' },
+  sharpshooter: { name: 'Sharpshooter', summary: 'Braced rigs for a steady shot. They aim better and turn less aside.', motif: 'skirmisher' },
+};
+
+export type GearLine = GearMotif | GearCut;
+
+export const GEAR_LINES: readonly GearLine[] = GEAR_MOTIFS.flatMap((motif) => [motif, ...GEAR_CUTS.filter((cut) => GEAR_CUT_INFO[cut].motif === motif)]);
+
+export const GEAR_LINE_INFO: Readonly<Record<GearLine, { name: string; summary: string }>> = { ...GEAR_MOTIF_INFO, ...GEAR_CUT_INFO };
+
 export const GEAR_FORMS = ['scrap', 'ferro', 'plasteel', 'duralloy', 'sinter', 'vaultGlass'] as const;
 
 export type GearForm = (typeof GEAR_FORMS)[number];
@@ -95,6 +114,7 @@ export interface GearVisual {
   readonly secondary: string;
   readonly emissive?: string;
   readonly motif?: GearMotif;
+  readonly cut?: GearCut;
   readonly form?: GearForm;
 }
 
@@ -148,3 +168,5 @@ export function gearLineOf(item: ItemDefinition): GearMotif | null {
   if (skills?.psionics) return 'warden';
   return skills?.fortitude ? 'bulwark' : null;
 }
+
+export const gearSubLineOf = (item: ItemDefinition): GearLine | null => item.equipment?.visual.cut ?? gearLineOf(item);

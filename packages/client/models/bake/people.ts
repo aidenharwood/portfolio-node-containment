@@ -27,6 +27,7 @@ export interface Piece {
   readonly build: Build;
   readonly hides?: readonly Covered[];
   readonly motif?: string;
+  readonly cut?: string;
   readonly slot?: string;
   readonly weapon?: string;
 }
@@ -63,6 +64,7 @@ export function bakePeople(archive: ArchiveWriter, shelf: ModelShelf): void {
     key: piece.key,
     hides: piece.hides ?? [],
     motif: piece.motif ?? null,
+    cut: piece.cut ?? null,
     slot: piece.slot ?? null,
     weapon: piece.weapon ?? null,
     models: perPhysique((physique) => shelf.put(`worn/${piece.key}/${physique}`, builtPiece(piece, physique))),

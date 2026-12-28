@@ -243,7 +243,7 @@ export const MATERIAL_LADDER: readonly Material[] = [
   },
 ];
 
-const slugOf = (name: string): string => name.toLowerCase().replace(/[^a-z]+/g, '-');
+export const slugOf = (name: string): string => name.toLowerCase().replace(/[^a-z]+/g, '-');
 
 interface WeaponShape {
   readonly kind: WeaponKind;
@@ -260,25 +260,30 @@ interface WeaponShape {
 const r = Math.round;
 
 const WEAPONS: readonly WeaponShape[] = [
-  { kind: 'baton', noun: 'Shock Baton', icon: 'baton', skill: 'closeQuarters', range: 1, speedTicks: 4, stats: (l) => ({ power: 4 + r(l * 0.7) }), inputs: (t) => ({ [t.plating]: 1 }), examine: 'A short shock baton with a side grip. The prongs spit when it lands.' },
+  { kind: 'baton', noun: 'Shock Baton', icon: 'baton', skill: 'closeQuarters', range: 1, speedTicks: 4, stats: (l) => ({ power: 4 + r(l * 0.7), armor: 1 + r(l * 0.15) }), inputs: (t) => ({ [t.plating]: 1 }), examine: 'A short shock baton. The side grip turns a blow aside, and the prongs spit when it lands.' },
+  { kind: 'knife', noun: 'Vibroknife', icon: 'knife', skill: 'closeQuarters', range: 1, speedTicks: 3, stats: (l) => ({ power: 5 + r(l * 0.75) }), inputs: (t) => ({ [t.plating]: 1, [t.fibre]: 1 }), examine: 'A short blade on a motor that never quite stops. It is in and out before anybody has finished objecting.' },
   { kind: 'blade', noun: 'Monoblade', icon: 'blade', skill: 'closeQuarters', range: 1, speedTicks: 4, stats: (l) => ({ power: 6 + r(l * 0.8) }), inputs: (t) => ({ [t.plating]: 2 }), examine: 'A long single-edged blade, honed down to a few molecules along the edge. Mind your thumbs.' },
   { kind: 'maul', noun: 'Power Hammer', icon: 'maul', skill: 'closeQuarters', range: 1, speedTicks: 5, stats: (l) => ({ power: 10 + r(l * 1.3) }), inputs: (t) => ({ [t.plating]: 3 }), examine: 'A two-handed breaching hammer with a piston in the head. Slow, and very persuasive.' },
+  { kind: 'polearm', noun: 'Shock Lance', icon: 'polearm', skill: 'closeQuarters', range: 2, speedTicks: 5, stats: (l) => ({ power: 9 + r(l * 1.15) }), inputs: (t) => ({ [t.plating]: 2, [t.fibre]: 1 }), examine: 'A crowd-control lance with a live fork. It reaches one tile further than an argument.' },
+  { kind: 'cleaver', noun: 'Arc Cleaver', icon: 'cleaver', skill: 'closeQuarters', range: 1, speedTicks: 7, stats: (l) => ({ power: 10 + r(l * 1.2) }), inputs: (t) => ({ [t.plating]: 4 }), examine: 'A two-handed slab with a hot edge, made for cutting tram doors. You get one swing, so make it the last one.' },
   { kind: 'pistol', noun: 'Coil Pistol', icon: 'pistol', skill: 'marksmanship', range: 5, speedTicks: 5, stats: (l) => ({ accuracy: 4 + r(l * 0.7) }), inputs: (t) => ({ [t.plating]: 2 }), examine: 'A magnetic sidearm that spits flechettes down a wound barrel. Hand-built and hand-tuned.' },
+  { kind: 'needler', noun: 'Needler', icon: 'needler', skill: 'marksmanship', range: 4, speedTicks: 3, stats: (l) => ({ accuracy: 4 + r(l * 0.75) }), inputs: (t) => ({ [t.plating]: 1, [t.fibre]: 1 }), examine: 'A machine pistol that sews. No single needle hurts much, and there is never a single needle.' },
   { kind: 'carbine', noun: 'Pulse Carbine', icon: 'carbine', skill: 'marksmanship', range: 7, speedTicks: 5, stats: (l) => ({ accuracy: 6 + r(l * 0.9) }), inputs: (t) => ({ [t.plating]: 2, [t.fibre]: 1 }), examine: 'A two-handed carbine that fires charged bolts in short pulses. It comes with a strap.' },
   { kind: 'rifle', noun: 'Rail Rifle', icon: 'rifle', skill: 'marksmanship', range: 9, speedTicks: 7, stats: (l) => ({ accuracy: 7 + r(l * 1.0) }), inputs: (t) => ({ [t.plating]: 3, [t.fibre]: 1 }), examine: 'A long rail rifle. It outreaches anything that wants to bite you.' },
+  { kind: 'scattergun', noun: 'Scattergun', icon: 'scattergun', skill: 'marksmanship', range: 3, speedTicks: 5, stats: (l) => ({ accuracy: 6 + r(l * 0.9) }), inputs: (t) => ({ [t.plating]: 3 }), examine: 'Two fat barrels and a very short opinion. Stand close, or do not bother.' },
   { kind: 'focus', noun: 'Psi Focus', icon: 'focus', skill: 'psionics', range: 4, speedTicks: 5, stats: (l) => ({ focus: 4 + r(l * 0.7) }), inputs: (t) => ({ [t.trace]: 2, [t.plating]: 1 }), examine: 'A hand emitter clamped round a splinter of trace that will not sit still. It wants to point at things.' },
   { kind: 'resonator', noun: 'Resonator', icon: 'resonator', skill: 'psionics', range: 4, speedTicks: 6, stats: (l) => ({ focus: 6 + r(l * 0.95) }), inputs: (t) => ({ [t.trace]: 3, [t.plating]: 2 }), examine: 'A two-handed pylon. The rings touch nothing, and it hums a note only you can hear.' },
 ];
 
-type BodySlot = Extract<EquipmentSlot, 'head' | 'torso' | 'hands' | 'legs' | 'feet'>;
+export type BodySlot = Extract<EquipmentSlot, 'head' | 'torso' | 'hands' | 'legs' | 'feet'>;
 
-type ArmourSlot = BodySlot | 'back';
+export type ArmourSlot = BodySlot | 'back';
 
 const BODY_SLOTS: readonly BodySlot[] = ['head', 'torso', 'hands', 'legs', 'feet'];
 
-const ARMOUR_SLOTS: readonly ArmourSlot[] = [...BODY_SLOTS, 'back'];
+export const ARMOUR_SLOTS: readonly ArmourSlot[] = [...BODY_SLOTS, 'back'];
 
-const HEAVY: Readonly<Record<ArmourSlot, (l: number) => number>> = {
+export const HEAVY: Readonly<Record<ArmourSlot, (l: number) => number>> = {
   back: (l) => 1 + r(l * 0.3),
   head: (l) => 2 + r(l * 0.4),
   torso: (l) => 4 + r(l * 0.9),
@@ -287,7 +292,7 @@ const HEAVY: Readonly<Record<ArmourSlot, (l: number) => number>> = {
   feet: (l) => 1 + r(l * 0.25),
 };
 
-interface ArmourPiece {
+export interface ArmourPiece {
   readonly noun: string;
   readonly icon: ItemIconShape;
   readonly description: string;
@@ -329,7 +334,7 @@ const LINES: Readonly<Record<GearMotif, { readonly skill: SkillId; readonly shap
   },
 };
 
-const prune = (stats: Record<string, number>): StatBlock => Object.fromEntries(Object.entries(stats).filter(([, value]) => value > 0)) as StatBlock;
+export const prune = (stats: Record<string, number>): StatBlock => Object.fromEntries(Object.entries(stats).filter(([, value]) => value > 0)) as StatBlock;
 
 function armourStats(motif: GearMotif, slot: ArmourSlot, level: number): StatBlock {
   const base = HEAVY[slot](level);
@@ -343,7 +348,7 @@ function armourStats(motif: GearMotif, slot: ArmourSlot, level: number): StatBlo
   }
 }
 
-const ARMOUR_COUNTS: Readonly<Record<ArmourSlot, number>> = { head: 2, torso: 4, hands: 1, legs: 3, feet: 1, back: 2 };
+export const ARMOUR_COUNTS: Readonly<Record<ArmourSlot, number>> = { head: 2, torso: 4, hands: 1, legs: 3, feet: 1, back: 2 };
 
 function armourInputs(tier: Material, motif: GearMotif, slot: ArmourSlot): Readonly<Record<string, number>> {
   const count = ARMOUR_COUNTS[slot];
@@ -352,9 +357,9 @@ function armourInputs(tier: Material, motif: GearMotif, slot: ArmourSlot): Reado
   return count > 1 ? { [tier.fibre]: count, [tier.trace]: 1 } : { [tier.fibre]: 1, [tier.trace]: 1 };
 }
 
-const requirement = (skill: SkillId, level: number): Readonly<Partial<Record<SkillId, number>>> => (level > 1 ? { [skill]: level } : {});
+export const requirement = (skill: SkillId, level: number): Readonly<Partial<Record<SkillId, number>>> => (level > 1 ? { [skill]: level } : {});
 
-const recipe = (station: CraftingStation, skill: SkillId, output: string, level: number, inputs: Readonly<Record<string, number>>, experience: number, count = 1): RecipeDefinition => ({
+export const recipe = (station: CraftingStation, skill: SkillId, output: string, level: number, inputs: Readonly<Record<string, number>>, experience: number, count = 1): RecipeDefinition => ({
   id: `${station}:${output}`,
   station,
   skill,
@@ -365,9 +370,9 @@ const recipe = (station: CraftingStation, skill: SkillId, output: string, level:
   ticks: level < 10 ? 4 : 6,
 });
 
-const inputCount = (inputs: Readonly<Record<string, number>>): number => Object.values(inputs).reduce((sum, amount) => sum + amount, 0);
+export const inputCount = (inputs: Readonly<Record<string, number>>): number => Object.values(inputs).reduce((sum, amount) => sum + amount, 0);
 
-const lineNameOf = (tier: Material, motif: GearMotif): string => (motif === 'bulwark' ? tier.name : motif === 'skirmisher' ? tier.skirmisher : tier.warden);
+export const lineNameOf = (tier: Material, motif: GearMotif): string => (motif === 'bulwark' ? tier.name : motif === 'skirmisher' ? tier.skirmisher : tier.warden);
 
 const weaponIdOf = (tier: Material, weapon: WeaponShape): string => `${tier.key}-${slugOf(weapon.noun)}`;
 

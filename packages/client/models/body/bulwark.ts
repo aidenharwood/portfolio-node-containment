@@ -2,7 +2,7 @@ import { fist, footRow, shaftRow, trouserLegs } from './body.ts';
 import type { Point } from '../../src/lowpoly/model.ts';
 import { JOINT } from '../../src/lowpoly/joints.ts';
 import type { ModelBuilder } from '../kit/builder.ts';
-import { ARM, armholeSeam, armRow, limbOf, moved, shoulderRing, torsoRow, wristSeam, type Frame, type Row } from './frame.ts';
+import { ARM, armholeSeam, armRow, limbOf, moved, shoulderRing, torsoRow, wristSeam, type Frame, type Row, type Side } from './frame.ts';
 import { barrel, curve, drawn, louvres, panelAt, panelOf, patch, plate, spot, stencil, symbol } from '../kit/hardware.ts';
 import { AHEAD, BEHIND, gearPaint, gripOf, headLine, loop, mix, shell, throat, type GearTone } from './plating.ts';
 import { armShift, boxRing, BRIGHT, casing, chevrons, clad, flushLook, FRAME, hose, mount, OUTWARD, PALE, panelOn, prism, SHELL, shifted, suitFit, toneBy, turned } from './cladding.ts';
@@ -68,10 +68,9 @@ export function helmet(b: ModelBuilder, body: Frame): void {
   hose(b, curve([point([-12, 196, 18]), [-19, 188, 21], [-19, 176, 25], [-13, 163, 25]], 2), 2.4, [JOINT.head, JOINT.head, JOINT.chest, JOINT.chest, JOINT.chest, JOINT.chest, JOINT.chest]);
 }
 
-export function carapace(b: ModelBuilder, body: Frame): void {
-  const { pelvis, chest } = JOINT;
+export function chestHull(body: Frame): readonly Row[] {
   const fit = suitFit(body);
-  const hull: readonly Row[] = [
+  return [
     fit([[0, 151, 12], [9, 151, 12], [16, 152, 8], [19, 153, -1], [16, 153, -10], [9, 152, -12], [0, 152, -11]]),
     fit([[0, 148, 19], [12, 148, 18], [20, 150, 10], [23, 151, -1], [20, 151, -12], [11, 150, -17], [0, 150, -17]]),
     fit([[0, 157, 23], [14, 157, 22], [22, 158, 11], [25, 158, -1], [21, 158, -14], [12, 157, -19], [0, 157, -19]]),
@@ -79,38 +78,56 @@ export function carapace(b: ModelBuilder, body: Frame): void {
     fit([[0, 187, 15], [10, 189, 14], [17, 190, 7], [17, 192, -1], [16, 191, -10], [9, 192, -15], [0, 192, -15]]),
     fit([[0, 188, 9], [6, 191, 7], [8, 193, 4], [9, 195, -1], [7, 195, -7], [6, 195, -8], [0, 195, -9]]),
   ];
+}
+
+export function undersuit(b: ModelBuilder, body: Frame, side: Side, hull: readonly Row[]): void {
+  const { pelvis, chest } = JOINT;
+  const fit = suitFit(body);
+  const ribs = [torsoRow(body, 131, 1), torsoRow(body, 137, 2.6), torsoRow(body, 140, 1), torsoRow(body, 147, 2.6), torsoRow(body, 152, 1)];
+  shell(b, ribs.map((row, index) => loop(row, index % 2 === 0 ? 'cloth' : 'clothDeep', index < 3 ? pelvis : chest)), { flat: true });
+  b.part(chest, () => {
+    shell(b, [loop(hull[0]!, 'graphiteDeep'), loop(hull[1]!, 'graphite'), loop(hull[2]!, 'graphite'), loop(hull[3]!, 'graphite'), loop(hull[4]!, 'graphiteDeep'), loop(hull[5]!)], { flat: true });
+    const neck: readonly Row[] = [
+      fit([[0, 184, 14], [9, 185, 12], [14, 187, 6], [15, 189, -2], [13, 189, -10], [8, 189, -15], [0, 189, -17]]),
+      fit([[0, 188, 17], [9, 189, 15], [15, 191, 7], [16, 192, -2], [14, 192, -11], [8, 192, -17], [0, 192, -19]]),
+      fit([[0, 193, 13], [7, 194, 11], [12, 196, 5], [13, 197, -2], [11, 197, -10], [7, 197, -14], [0, 197, -16]]),
+    ];
+    shell(b, [loop(neck[0]!, 'rubber'), loop(neck[1]!, 'graphiteLight'), loop(neck[2]!, 'graphiteDeep'), loop(throat(neck[2]!))], { flat: true });
+  });
+  sleeve(b, body, side);
+}
+
+export function sleeve(b: ModelBuilder, body: Frame, side: Side): void {
+  const { upperArm, forearm, hand } = limbOf(side);
+  shell(
+    b,
+    [
+      loop(wristSeam(body), 'clothDeep', hand),
+      loop(armRow(body, 147, 1.6), 'rubber', forearm),
+      loop(armRow(body, 151, 0.4), 'rubber', forearm),
+      loop(armRow(body, 155, 1.6), 'cloth', upperArm),
+      loop(armRow(body, 166, 1), 'cloth', upperArm),
+      loop(shoulderRing(body, 0.6), 'cloth', upperArm),
+      loop(armholeSeam(body), null, JOINT.chest),
+    ],
+    { closed: true },
+  );
+}
+
+export function carapace(b: ModelBuilder, body: Frame): void {
+  const { chest } = JOINT;
+  const hull = chestHull(body);
   const slide = armShift(body);
   let [pec, rib, pad]: [Row, Row, Row] = [[], [], []];
   b.mirror((side) => {
-    const ribs = [torsoRow(body, 131, 1), torsoRow(body, 137, 2.6), torsoRow(body, 140, 1), torsoRow(body, 147, 2.6), torsoRow(body, 152, 1)];
-    shell(b, ribs.map((row, index) => loop(row, index % 2 === 0 ? 'cloth' : 'clothDeep', index < 3 ? pelvis : chest)), { flat: true });
+    undersuit(b, body, side, hull);
     b.part(chest, () => {
-      shell(b, [loop(hull[0]!, 'graphiteDeep'), loop(hull[1]!, 'graphite'), loop(hull[2]!, 'graphite'), loop(hull[3]!, 'graphite'), loop(hull[4]!, 'graphiteDeep'), loop(hull[5]!)], { flat: true });
       pec = clad(b, hull, [[0.12, 2.12], [0.96, 2.12], [0.96, 2.95], [0.12, 2.95]], 3, 1.2, SHELL);
       clad(b, hull, [[0.14, 3.1], [0.94, 3.1], [0.94, 3.88], [0.14, 3.88]], 2, 1, BRIGHT);
       rib = clad(b, hull, [[0.12, 1.15], [0.94, 1.15], [0.94, 2.02], [0.12, 2.02]], 2, 1, PALE);
       clad(b, hull, [[1.12, 1.3], [1.92, 1.5], [1.92, 2.9], [1.12, 2.9]], 2, 1, SHELL);
-      const neck: readonly Row[] = [
-        fit([[0, 184, 14], [9, 185, 12], [14, 187, 6], [15, 189, -2], [13, 189, -10], [8, 189, -15], [0, 189, -17]]),
-        fit([[0, 188, 17], [9, 189, 15], [15, 191, 7], [16, 192, -2], [14, 192, -11], [8, 192, -17], [0, 192, -19]]),
-        fit([[0, 193, 13], [7, 194, 11], [12, 196, 5], [13, 197, -2], [11, 197, -10], [7, 197, -14], [0, 197, -16]]),
-      ];
-      shell(b, [loop(neck[0]!, 'rubber'), loop(neck[1]!, 'graphiteLight'), loop(neck[2]!, 'graphiteDeep'), loop(throat(neck[2]!))], { flat: true });
     });
-    const { upperArm, forearm, hand } = limbOf(side);
-    shell(
-      b,
-      [
-        loop(wristSeam(body), 'clothDeep', hand),
-        loop(armRow(body, 147, 1.6), 'rubber', forearm),
-        loop(armRow(body, 151, 0.4), 'rubber', forearm),
-        loop(armRow(body, 155, 1.6), 'cloth', upperArm),
-        loop(armRow(body, 166, 1), 'cloth', upperArm),
-        loop(shoulderRing(body, 0.6), 'cloth', upperArm),
-        loop(armholeSeam(body), null, chest),
-      ],
-      { closed: true },
-    );
+    const { upperArm } = limbOf(side);
     b.part(upperArm, () => {
       const profile = [[18, 196], [35, 192], [44, 183], [44, 167], [36, 164], [21, 175]].map(([x, y]) => [x! + slide, y!] as const);
       const rings = drawn(profile, 14, -17, 3);
@@ -193,26 +210,30 @@ export function legguards(b: ModelBuilder, body: Frame): void {
   });
 }
 
+export function bootShell(b: ModelBuilder, body: Frame): void {
+  const toe = (lift: number, pad: number): Row => moved(footRow(body, 1, pad), 0, lift - 5, 0);
+  const ankle = footRow(body, 2, 1.4).map(([x, , z], column): Point => [x, column < 2 ? 15 : 17, z]);
+  shell(
+    b,
+    [
+      loop(footRow(body, 0, 1.6), 'rubber'),
+      loop(toe(5, 1.6), 'graphiteLight'),
+      loop(toe(6, 1), ['main', 'main', 'graphite', 'graphite', 'graphite', 'main']),
+      loop(toe(11, 0.8), ['light', 'graphite', 'graphite', 'graphite', 'graphite', 'graphite']),
+      loop(ankle, ['graphite', 'graphite', 'graphite', 'graphite', 'graphite', 'graphite']),
+      loop(shaftRow(body, 28, 2.6), 'graphiteDeep'),
+      loop(shaftRow(body, 29, 0.6)),
+    ],
+    { closed: true, flat: true },
+  );
+  b.polygon([...footRow(body, 0, 1.6)].reverse(), gearPaint('rubber'));
+  b.newSurface();
+}
+
 export function magBoots(b: ModelBuilder, body: Frame): void {
   b.mirror((side) => {
     b.part(limbOf(side).foot, () => {
-      const toe = (lift: number, pad: number): Row => moved(footRow(body, 1, pad), 0, lift - 5, 0);
-      const ankle = footRow(body, 2, 1.4).map(([x, , z], column): Point => [x, column < 2 ? 15 : 17, z]);
-      shell(
-        b,
-        [
-          loop(footRow(body, 0, 1.6), 'rubber'),
-          loop(toe(5, 1.6), 'graphiteLight'),
-          loop(toe(6, 1), ['main', 'main', 'graphite', 'graphite', 'graphite', 'main']),
-          loop(toe(11, 0.8), ['light', 'graphite', 'graphite', 'graphite', 'graphite', 'graphite']),
-          loop(ankle, ['graphite', 'graphite', 'graphite', 'graphite', 'graphite', 'graphite']),
-          loop(shaftRow(body, 28, 2.6), 'graphiteDeep'),
-          loop(shaftRow(body, 29, 0.6)),
-        ],
-        { closed: true, flat: true },
-      );
-      b.polygon([...footRow(body, 0, 1.6)].reverse(), gearPaint('rubber'));
-      b.newSurface();
+      bootShell(b, body);
       const clamp = mount(b, panelAt([18, 7, -2], OUTWARD), [0, 0], [12, 10], 4.4, 1.4, PALE);
       patch(b, clamp, [0, 0], [6, 2.4], gearPaint('glow'), 0.6);
     });

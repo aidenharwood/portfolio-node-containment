@@ -3,9 +3,9 @@ import {
   craftableCount,
   craftingBlocker,
   GAME_CONTENT,
-  GEAR_MOTIF_INFO,
-  GEAR_MOTIFS,
-  gearLineOf,
+  GEAR_LINE_INFO,
+  GEAR_LINES,
+  gearSubLineOf,
   levelForExperience,
   RECIPE_GROUP_LABELS,
   RECIPE_GROUPS,
@@ -13,7 +13,7 @@ import {
   SKILL_INFO,
   STATION_INFO,
   type CraftingStation,
-  type GearMotif,
+  type GearLine,
   type ItemId,
   type RecipeDefinition,
   type RecipeGroup,
@@ -34,14 +34,14 @@ type PatternTab = RecipeGroup | 'forYou' | 'all';
 
 interface CraftingFilter {
   tab: PatternTab;
-  line: GearMotif | 'all';
+  line: GearLine | 'all';
   later: boolean;
   query: string;
 }
 
-const lineOf = (recipe: RecipeDefinition): GearMotif | null => {
+const lineOf = (recipe: RecipeDefinition): GearLine | null => {
   const item = GAME_CONTENT.items.get(recipe.output.itemId);
-  return item ? gearLineOf(item) : null;
+  return item ? gearSubLineOf(item) : null;
 };
 
 export class CraftingWindow {
@@ -198,8 +198,8 @@ export class CraftingWindow {
         onclick: () => this.setFilter(filter, { tab: id, line: 'all', later: false }),
       }, label);
     const armour = all.filter((recipe) => recipeGroupOf(recipe, GAME_CONTENT.items) === 'armour');
-    const lines = GEAR_MOTIFS.filter((motif) => armour.some((recipe) => lineOf(recipe) === motif));
-    const chip = (line: GearMotif | 'all', label: string, title?: string) =>
+    const lines = GEAR_LINES.filter((line) => armour.some((recipe) => lineOf(recipe) === line));
+    const chip = (line: GearLine | 'all', label: string, title?: string) =>
       h('button', { className: `crafting-chip${filter.line === line ? ' active' : ''}`, type: 'button', title: title ?? label, onclick: () => this.setFilter(filter, { line }) }, label);
     return h('div', { className: 'crafting-filters' },
       h('div', { className: 'crafting-tabs', role: 'tablist', ariaLabel: 'Pattern groups' },
@@ -210,7 +210,7 @@ export class CraftingWindow {
       h('div', { className: 'crafting-tools' }, this.search),
       filter.tab === 'armour' && lines.length > 1 && h('div', { className: 'crafting-lines' },
         chip('all', 'All lines'),
-        ...lines.map((line) => chip(line, GEAR_MOTIF_INFO[line].name, GEAR_MOTIF_INFO[line].summary)),
+        ...lines.map((line) => chip(line, GEAR_LINE_INFO[line].name, GEAR_LINE_INFO[line].summary)),
       ),
     );
   }

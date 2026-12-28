@@ -156,8 +156,8 @@ test('both hands stay on a two-handed weapon through every frame', () => {
 });
 
 test('a foot is on the ground in every frame, and none sinks into it', () => {
-  const shoes = worn.filter(({ name }) => /^(bare feet|runners|bulwark mag-boots|skirmisher treads|adept boots) /.test(name));
-  assert.equal(shoes.length, 10);
+  const shoes = worn.filter(({ name }) => /^(bare feet|runners|bulwark mag-boots|breacher stompers|skirmisher treads|sharpshooter striders|adept boots) /.test(name));
+  assert.equal(shoes.length, 14);
   for (const { name, model } of shoes) {
     for (const grip of GRIPS) for (const clip of [`idle ${grip}`, `walk ${grip}`]) {
       for (const joints of framesOf(clip)) {
