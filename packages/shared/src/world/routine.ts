@@ -2,6 +2,7 @@ import type { Facing, TilePoint } from './geometry.ts';
 
 export const NPC_ACTIVITIES = ['sit', 'perch', 'sweep', 'browse', 'tend', 'chat', 'lean', 'warm'] as const;
 export type NpcActivity = (typeof NPC_ACTIVITIES)[number];
+export type EntityActivity = NpcActivity | 'work';
 
 export interface NpcStop extends TilePoint {
   readonly waitTicks: number;

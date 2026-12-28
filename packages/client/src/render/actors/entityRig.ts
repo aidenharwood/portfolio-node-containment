@@ -1,4 +1,4 @@
-import type { NpcActivity } from '@containment/shared';
+import type { EntityActivity } from '@containment/shared';
 import type { Group, Vector3 } from 'three';
 import type { PoseMotion } from '../../state/attackTiming.ts';
 
@@ -12,7 +12,7 @@ export interface EntityPose {
   readonly attackMotion?: PoseMotion | null;
   readonly hurtProgress: number | null;
   readonly dying?: number;
-  readonly activity?: NpcActivity | null;
+  readonly activity?: EntityActivity | null;
 }
 
 export interface EntityRig {

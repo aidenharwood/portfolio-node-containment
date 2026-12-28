@@ -22,7 +22,7 @@ import type { QuestLog } from '../quests/questProgress.ts';
 import type { SandboxSpawn } from '../sandbox/sandbox.ts';
 import type { Heading, TilePoint } from '../world/geometry.ts';
 import type { PlaceLockId } from '../world/placeLocks.ts';
-import type { NpcActivity } from '../world/routine.ts';
+import type { EntityActivity } from '../world/routine.ts';
 
 export interface EntityVitals {
   readonly integrity: number;
@@ -49,7 +49,7 @@ export interface EntitySnapshot {
   readonly phase?: number;
   readonly enraged?: boolean;
   readonly focus?: EntityFocus;
-  readonly activity?: NpcActivity;
+  readonly activity?: EntityActivity;
 }
 
 export interface GroundItemSnapshot {
@@ -146,7 +146,7 @@ export type ServerMessage =
   | { readonly type: 'world.chunksLeft'; readonly chunks: readonly ChunkKey[] }
   | { readonly type: 'world.tick'; readonly movements: readonly EntityMovement[] }
   | { readonly type: 'world.entityFocus'; readonly entityId: EntityId; readonly heading: Heading; readonly focus: EntityFocus | null }
-  | { readonly type: 'world.entityActivity'; readonly entityId: EntityId; readonly heading: Heading; readonly activity: NpcActivity | null }
+  | { readonly type: 'world.entityActivity'; readonly entityId: EntityId; readonly heading: Heading; readonly activity: EntityActivity | null }
   | { readonly type: 'world.entityGearChanged'; readonly entityId: EntityId; readonly gear: readonly ItemId[] }
   | { readonly type: 'world.speech'; readonly entityId: EntityId; readonly text: string }
   | { readonly type: 'player.state'; readonly self: SelfState }

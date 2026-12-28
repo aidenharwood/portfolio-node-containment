@@ -18,7 +18,7 @@ import {
   type EntitySnapshot,
   headingBetween,
   type Heading,
-  type NpcActivity,
+  type EntityActivity,
   type ItemId,
   type SelfState,
   type ServerMessageOf,
@@ -69,7 +69,7 @@ export interface ClientEntity {
   speech: { text: string; until: number } | null;
   phase: number;
   enraged: boolean;
-  activity: NpcActivity | null;
+  activity: EntityActivity | null;
 }
 
 export interface ClientTelegraph {

@@ -85,4 +85,45 @@ describe('gathering, refining and assembly', () => {
     assert.equal(harness.player.craftingStation, null);
     assert.equal(harness.sink.last('crafting.closed')?.type, 'crafting.closed');
   });
+
+  test('everyone nearby sees when an operative starts and stops working, and newcomers see it too', () => {
+    const harness = createHarness({ prepare: (record) => ({ ...record, location: FIELD }) });
+    const shown = () => harness.sink.messages.flatMap((message) => (message.type === 'world.entityActivity' && message.entityId === harness.player.entityId ? [message.activity] : []));
+    harness.interactWithObject('field-scrap-a');
+    harness.ticksUntil(() => harness.player.activity?.kind === 'gather', 20);
+    harness.gameplay.tick();
+    assert.deepEqual(shown(), ['work']);
+    assert.equal(harness.player.snapshot().activity, 'work');
+
+    harness.gameplay.teleport(harness.player, WORKSHOP);
+    harness.gameplay.tick();
+    assert.equal(harness.player.snapshot().activity, undefined);
+    assert.deepEqual(shown(), ['work', null]);
+
+    harness.player.update({ inventory: [{ itemId: 'scrap-alloy', quantity: 10 }, ...harness.player.record.inventory.slice(1)] });
+    harness.interactWithObject('hub-refinery');
+    harness.gameplay.tick();
+    assert.deepEqual(shown(), ['work', null], 'an open station is not work yet');
+    harness.send({ type: 'crafting.make', recipeId: 'refinery:alloy-plate', quantity: 1 });
+    harness.gameplay.tick();
+    assert.deepEqual(shown(), ['work', null, 'work']);
+    harness.ticksUntil(() => harness.player.activity === null, 400);
+    harness.gameplay.tick();
+    assert.deepEqual(shown(), ['work', null, 'work', null]);
+  });
+
+  test('work resumed one step away is announced again, because the step ended what the client was showing', () => {
+    const harness = createHarness({ prepare: (record) => ({ ...record, location: FIELD }) });
+    const announced = () => harness.sink.messages.filter((message) => message.type === 'world.entityActivity' && message.entityId === harness.player.entityId && message.activity === 'work').length;
+    harness.interactWithObject('field-scrap-a');
+    harness.ticksUntil(() => harness.player.activity?.kind === 'gather', 20);
+    harness.gameplay.tick();
+    assert.equal(announced(), 1);
+    harness.player.position = { x: harness.player.position.x, y: harness.player.position.y + 1 };
+    harness.send({ type: 'world.interact', targetKind: 'object', instanceId: 'field-scrap-a', interactionIndex: 0 });
+    assert.equal(harness.player.path.length, 1, 'the node is one step away');
+    harness.gameplay.tick();
+    assert.equal(harness.player.occupation, 'work', 'the step and the new work share a tick');
+    assert.equal(announced(), 2);
+  });
 });

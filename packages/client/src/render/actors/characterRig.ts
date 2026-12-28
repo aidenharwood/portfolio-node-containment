@@ -1,7 +1,6 @@
-import type { BodyType, CharacterAppearance, ItemId, NpcActivity, Physique, WeaponKind } from '@containment/shared';
+import type { BodyType, CharacterAppearance, EntityActivity, ItemId, Physique, WeaponKind } from '@containment/shared';
 import { Group, Matrix4, Vector3 } from 'three';
 import { library } from '../../cache/library.ts';
-import { FAMILY_OF } from '../../lowpoly/handling.ts';
 import { JOINT, JOINT_COUNT } from '../../lowpoly/joints.ts';
 import { UNITS_PER_TILE } from '../../lowpoly/model.ts';
 import { jointMatrices, Pose, sampleClip } from '../../lowpoly/pose.ts';
@@ -78,7 +77,7 @@ export interface CharacterPose {
   readonly attackMotion?: PoseMotion | null;
   readonly hurtProgress?: number | null;
   readonly dying?: number;
-  readonly activity?: NpcActivity | null;
+  readonly activity?: EntityActivity | null;
 }
 
 export class CharacterRig implements EntityRig {
@@ -157,7 +156,7 @@ export class CharacterRig implements EntityRig {
 
   private toolInHand(): HandTool | null {
     if (this.performer.sweeping) return 'broom';
-    return this.performer.working && FAMILY_OF[this.weaponKind ?? 'unarmed'] !== 'heavy' ? 'service tool' : null;
+    return this.performer.working ? 'service tool' : null;
   }
 
   private showTool(name: HandTool | null): void {

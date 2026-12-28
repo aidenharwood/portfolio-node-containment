@@ -138,17 +138,20 @@ test('the left hand rests on the barrel of a two-handed gun', () => {
   }
 });
 
-test('gathering swaps a gun for a service tool and keeps a hammer in hand', () => {
-  const rifle = new CharacterRig(APPEARANCE, ['ferro-rail-rifle']);
-  rifle.animate({ moving: false, walkPhase: 0, time: 1, attackProgress: 0.45, attackMotion: 'work' });
-  assert.equal(rifle.weaponShown, false);
-  rifle.animate({ moving: false, walkPhase: 0, time: 1.5, attackProgress: null });
-  assert.equal(rifle.weaponShown, false, 'the tool stays out between strokes');
-  rifle.animate({ moving: false, walkPhase: 0, time: 4, attackProgress: null });
-  assert.equal(rifle.weaponShown, true);
-  const hammer = new CharacterRig(APPEARANCE, ['ferro-power-hammer']);
-  hammer.animate({ moving: false, walkPhase: 0, time: 1, attackProgress: 0.45, attackMotion: 'work' });
-  assert.equal(hammer.weaponShown, true);
+test('every weapon is stowed for as long as its owner works', () => {
+  for (const weapon of ['ferro-rail-rifle', 'ferro-power-hammer', 'ferro-monoblade']) {
+    const rig = new CharacterRig(APPEARANCE, [weapon]);
+    const shown = (time: number, pose: Partial<CharacterPose>): boolean => {
+      rig.animate({ moving: false, walkPhase: 0, time, ...pose });
+      return rig.weaponShown;
+    };
+    assert.equal(shown(1, {}), true, `${weapon} is in hand at rest`);
+    assert.equal(shown(2, { activity: 'work' }), false, `${weapon} is stowed before the first stroke`);
+    assert.equal(shown(3, { activity: 'work', attackProgress: 0.45, attackMotion: 'work' }), false, `${weapon} is stowed during a stroke`);
+    assert.equal(shown(30, { activity: 'work' }), false, `${weapon} stays stowed through a long wait between strokes`);
+    assert.equal(shown(31, { activity: 'work', attackProgress: 0.2, attackMotion: 'slam' }), true, `${weapon} comes back out to fight`);
+    assert.equal(shown(40, {}), true, `${weapon} is drawn again when the work is done`);
+  }
 });
 
 test('a rig keeps its height and frees its look when it is disposed', () => {

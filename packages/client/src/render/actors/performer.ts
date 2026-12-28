@@ -1,4 +1,4 @@
-import type { NpcActivity, WeaponKind } from '@containment/shared';
+import type { EntityActivity, WeaponKind } from '@containment/shared';
 import { library } from '../../cache/library.ts';
 import { FAMILY_OF, RUN_CYCLE_TILES, WALK_CYCLE_TILES, type Family, type Grip } from '../../lowpoly/handling.ts';
 import { JOINT, JOINT_COUNT } from '../../lowpoly/joints.ts';
@@ -9,7 +9,6 @@ import { swingCurve } from './entityRig.ts';
 const GRIP_OF: Readonly<Record<Family, Grip>> = { none: 'none', light: 'none', pistol: 'none', focus: 'none', rifle: 'rifle', heavy: 'heavy', staff: 'staff' };
 const FADE = { attack: 0.06, work: 0.12, move: 0.12, idle: 0.2, ready: 0.16, stoop: 0.14, death: 0.05, doing: 0.4 } as const;
 const READY_SECONDS = 3.5;
-const STOOP_SECONDS = 1.3;
 const WALK_PACE = 1.5;
 const RUN_PACE = 2.5;
 const PACE_EASE = 9;
@@ -32,7 +31,7 @@ export interface Cue {
   readonly attackMotion: PoseMotion | null;
   readonly hurtProgress: number | null;
   readonly dying: number;
-  readonly activity: NpcActivity | null;
+  readonly activity: EntityActivity | null;
 }
 
 type Mode = keyof typeof FADE;
@@ -48,12 +47,11 @@ export class Performer {
   private readonly settled = new Pose(JOINT_COUNT);
   private weapon: WeaponKind | null = null;
   private mode: Mode | null = null;
-  private activity: NpcActivity | null = null;
+  private activity: EntityActivity | null = null;
   private changedAt = -Infinity;
   private lastTime: number | null = null;
   private lastAttack: number | null = null;
   private foughtAt = -Infinity;
-  private workedAt = -Infinity;
   private pace = 0;
   private stride = 0;
 
@@ -107,19 +105,13 @@ export class Performer {
 
   private modeFor(cue: Cue): Mode {
     if (cue.dying > 0) return 'death';
-    if (cue.attackProgress !== null && cue.attackMotion === 'work') {
-      this.workedAt = cue.time;
-      return 'work';
-    }
+    if (cue.attackProgress !== null && cue.attackMotion === 'work') return 'work';
     if (cue.attackProgress !== null) {
       this.foughtAt = cue.time;
       return 'attack';
     }
-    if (cue.moving) {
-      this.workedAt = -Infinity;
-      return 'move';
-    }
-    if (cue.time - this.workedAt < STOOP_SECONDS && this.family !== 'heavy') return 'stoop';
+    if (cue.moving) return 'move';
+    if (cue.activity === 'work') return 'stoop';
     if (cue.activity) return 'doing';
     return cue.time - this.foughtAt < READY_SECONDS ? 'ready' : 'idle';
   }
@@ -136,7 +128,7 @@ export class Performer {
         sampleClip(clip('death'), cue.dying * 1000, this.target);
         return;
       case 'work':
-        sampleClip(clip(family === 'heavy' ? 'work heavy' : 'work'), clamp(cue.attackProgress ?? 0) * 1000, this.target);
+        sampleClip(clip('work'), clamp(cue.attackProgress ?? 0) * 1000, this.target);
         return;
       case 'stoop':
         sampleClip(clip('stoop'), millis, this.target);

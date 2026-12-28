@@ -240,6 +240,17 @@ export class World {
     }
   }
 
+  shareOccupations(): void {
+    for (const level of this.instances()) {
+      for (const player of level.players.values()) {
+        const { occupation } = player;
+        if (occupation === player.sharedOccupation) continue;
+        player.sharedOccupation = occupation;
+        level.broadcastNear(player.position, { type: 'world.entityActivity', entityId: player.entityId, heading: player.heading, activity: occupation });
+      }
+    }
+  }
+
   faceNpc(npc: Walker, target: TilePoint, level: LevelInstance, size = 1): void {
     npc.heading = headingBetween(footprintCentre(npc.position, size), target, npc.heading);
     npc.path = [];
@@ -294,6 +305,7 @@ export class World {
           const from = player.position;
           player.heading = headingBetween(player.position, next, player.heading);
           player.position = next;
+          player.sharedOccupation = null;
           moves.push({ from, movement: { entityId: player.entityId, position: next, heading: player.heading } });
           this.refreshAreas(player, level);
         }

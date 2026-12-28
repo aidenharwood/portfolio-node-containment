@@ -15,6 +15,7 @@ import {
   type CharacterRecord,
   type CraftingStation,
   type DialogueId,
+  type EntityActivity,
   type EntityFocus,
   type EntityId,
   type EntitySnapshot,
@@ -67,6 +68,7 @@ export class Player {
   position: TilePoint;
   heading: Heading = FACING_STEP.south;
   sharedFocus: EntityFocus | null = null;
+  sharedOccupation: EntityActivity | null = null;
   path: TilePoint[] = [];
   pendingInteraction: PendingInteraction | null = null;
   dialogue: DialogueSession | null = null;
@@ -161,6 +163,10 @@ export class Player {
     return this.combatTargetId ? { targetId: this.combatTargetId } : null;
   }
 
+  get occupation(): EntityActivity | null {
+    return this.activity?.kind === 'gather' || this.activity?.kind === 'craft' ? 'work' : null;
+  }
+
   get isRidingTram(): boolean {
     return this.activity?.kind === 'tram' && this.activity.stage === 'riding';
   }
@@ -194,7 +200,7 @@ export class Player {
   }
 
   snapshot(): EntitySnapshot {
-    const { focus } = this;
+    const { focus, occupation } = this;
     return {
       id: this.entityId,
       kind: 'player',
@@ -206,6 +212,7 @@ export class Player {
       gear: equippedItemIds(this.record.equipment),
       vitals: this.vitals(),
       ...(focus ? { focus } : {}),
+      ...(occupation ? { activity: occupation } : {}),
     };
   }
 }

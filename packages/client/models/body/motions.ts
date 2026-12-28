@@ -322,34 +322,26 @@ export const workCycle = (): Animation => cycle(2, 700, (figure, frame) => {
   figure.wield(LEFT, [13, 100 + frame * 1.5, 60], [-0.9, 0.1, 0.4], ELBOW_LEFT);
 });
 
-export const workAnimation = (heavy: boolean): Animation =>
-  heavy
-    ? track([
-        [0, settled('heavy')],
-        [0.26, ATTACK_KEYS.slam[1]![1]],
-        [0.45, slamHeld],
-        [0.56, slamHeld],
-        [1, settled('heavy')],
-      ])
-    : track([
-        [0, stooped],
-        [0.25, (figure) => {
-          stoop(figure, 7);
-          figure.wield(RIGHT, [-20, 138, 46], [0, 0.4, 0.92], ELBOW_OUT);
-          figure.wield(LEFT, [13, 104, 60], [-0.9, 0.1, 0.4], ELBOW_LEFT);
-        }],
-        [0.45, (figure) => {
-          stoop(figure, -4);
-          figure.wield(RIGHT, [-8, 98, 64], [0.06, -0.55, 0.83], ELBOW_OUT);
-          figure.wield(LEFT, [14, 98, 60], [-0.9, 0.1, 0.4], ELBOW_LEFT);
-        }],
-        [0.56, (figure) => {
-          stoop(figure, -4);
-          figure.wield(RIGHT, [-8, 98, 64], [0.06, -0.55, 0.83], ELBOW_OUT);
-          figure.wield(LEFT, [14, 98, 60], [-0.9, 0.1, 0.4], ELBOW_LEFT);
-        }],
-        [1, stooped],
-      ]);
+export const workAnimation = (): Animation =>
+  track([
+    [0, stooped],
+    [0.25, (figure) => {
+      stoop(figure, 7);
+      figure.wield(RIGHT, [-20, 138, 46], [0, 0.4, 0.92], ELBOW_OUT);
+      figure.wield(LEFT, [13, 104, 60], [-0.9, 0.1, 0.4], ELBOW_LEFT);
+    }],
+    [0.45, (figure) => {
+      stoop(figure, -4);
+      figure.wield(RIGHT, [-8, 98, 64], [0.06, -0.55, 0.83], ELBOW_OUT);
+      figure.wield(LEFT, [14, 98, 60], [-0.9, 0.1, 0.4], ELBOW_LEFT);
+    }],
+    [0.56, (figure) => {
+      stoop(figure, -4);
+      figure.wield(RIGHT, [-8, 98, 64], [0.06, -0.55, 0.83], ELBOW_OUT);
+      figure.wield(LEFT, [14, 98, 60], [-0.9, 0.1, 0.4], ELBOW_LEFT);
+    }],
+    [1, stooped],
+  ]);
 
 function crumple(figure: Figure, fall: number, height: number, slide: number, knees: number): void {
   figure.turn(JOINT.pelvis, turned(fall, 0.12 * fall, 0.1 * fall), [0, height - PIVOT.pelvis[1], slide]);
