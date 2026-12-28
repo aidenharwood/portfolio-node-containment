@@ -43,7 +43,7 @@ export const SKILL_INFO: Readonly<Record<SkillId, SkillInfo>> = {
     name: 'Psionics',
     shortName: 'Psionics',
     summary: 'Projecting will through focus conduits, and enduring what projects back.',
-    trainedBy: 'Damaging and defeating creatures with focus conduits.',
+    trainedBy: 'Damaging and defeating creatures with focus conduits, pressing charges and serving notices.',
   },
   fortitude: {
     name: 'Fortitude',

@@ -1,7 +1,7 @@
 import { particleDensityFor, weatherDensityFor, type GameSettings } from '../state/gameSettings.ts';
 import {
   FLOODLINE, GAME_CONTENT, isPasserBy, sharesStack, storeyIndexOf, streetLevelOf, WEAPON_KIND_INFO,
-  type EntityCue, type EntityId, type HazardKind, type Heading, type ItemId, type NpcQuestMarker, type ResolvedLevel, type TileKindId, type TilePoint, type WorldObjectDefinition,
+  ENTITY_MARKS, type EntityCue, type EntityId, type EntityMark, type HazardKind, type Heading, type ItemId, type NpcQuestMarker, type ResolvedLevel, type TileKindId, type TilePoint, type WorldObjectDefinition,
 } from '@containment/shared';
 import { Color, CylinderGeometry, Frustum, Group, MathUtils, Matrix4, Plane, Raycaster, Scene, Sphere, Vector2, Vector3, MeshBasicMaterial, Mesh, OctahedronGeometry, type BufferGeometry, type Object3D } from 'three';
 import type { ActiveZone, ClientEntity, CombatHitEvent, DrawnZone, WorldEffectEvent, WorldState } from '../state/worldState.ts';
@@ -17,6 +17,8 @@ import { ParticleLayer, type ParticlePreset } from './particleLayer.ts';
 import { STYLE_COLOR } from './encounterLayer.ts';
 import type { ProjectileKind } from '@containment/shared';
 import { createAreaBeacon, createClickMarker, createContactShadow, createContainmentField, createGroundRing, createPlayerRing, createQuestMarker, setContainmentFieldOpacity, type QuestMarkerKind } from './markers.ts';
+import { DRAIN_FLIGHT_MS } from '../state/worldState.ts';
+import { FORM_PAPER, MARK_LOOKS, PSIONIC_VIOLET, TAPE_RED } from './noticeMarks.ts';
 import { GroundItemLayer } from './items/groundItemLayer.ts';
 import { ProjectileLayer } from './projectileLayer.ts';
 import { AmbientEffects } from './effects/ambientEffects.ts';
@@ -83,6 +85,7 @@ interface EntityView {
   ground: number;
   readonly passerBy: boolean;
   posedAt: number;
+  readonly marks: Map<EntityMark, { readonly group: Group; readonly since: number }>;
 }
 
 interface PendingHit {
@@ -129,6 +132,13 @@ const HIT_SPARK = 0xfff1c8;
 const MISS_PUFF = 0x9aa0a6;
 const LEVEL_GOLD = 0xffd23f;
 const HEAL_GREEN = 0x7dff9a;
+const REPOSSESSION_FLIGHT_MS = 420;
+const FEE_GOLD = 0xffcf4d;
+
+const chargeColor = (itemId: ItemId): number => {
+  const item = GAME_CONTENT.items.get(itemId);
+  return hex(item?.equipment?.visual.emissive ?? item?.iconColors[0] ?? '#c79bff');
+};
 const CONTAIN_CYAN = 0x4fd8ff;
 const CONTAIN_GOLD = 0xffcf4d;
 const DEPLETION_DUST = 0x8a7a6a;
@@ -589,7 +599,7 @@ export class GameRenderer {
 
   private launchProjectile(event: CombatHitEvent): void {
     if (!event.projectile) return;
-    const attacker = this.world.entities.get(event.attackerId);
+    const attacker = this.world.entities.get(event.via ?? event.attackerId);
     const target = this.world.entities.get(event.targetId);
     if (!attacker || !target) return;
     const now = performance.now();
@@ -606,7 +616,7 @@ export class GameRenderer {
       from.set(muzzle.x, attackerGround + attackerHeight * 0.55, muzzle.y);
       if (attacker.kind !== 'creature') from.lerp(to, Math.min(0.45, MUZZLE_REACH / Math.max(0.001, from.distanceTo(to))));
     }
-    const color = this.projectileColor(attacker);
+    const color = event.charge ? chargeColor(event.charge.itemId) : event.via ? PSIONIC_VIOLET : this.projectileColor(attacker);
     if (MUZZLE_FLASHES.has(event.projectile)) this.particles.emit('muzzle', from, { color, direction: to.clone().sub(from) });
     this.projectiles.launch(event.projectile, from, to, color, now, Math.max(1, event.impactAt - now));
   }
@@ -721,6 +731,7 @@ export class GameRenderer {
 
       this.updateQuestMarker(view, this.markerFor(entity, overlay), now);
       this.updateEnrageMark(view, entity.enraged, now);
+      this.updateMarks(view, entity, now);
     }
   }
 
@@ -762,10 +773,28 @@ export class GameRenderer {
       }
       if (!pending.impacted && now >= event.impactAt) {
         pending.impacted = true;
-        if (!event.projectile) this.meleeImpact(event);
+        if (event.charge) this.chargeImpact(event, now);
+        else if (!event.projectile) this.meleeImpact(event);
       }
       if ((pending.launched && pending.impacted) || now > event.impactAt + 1000) this.pendingHits.splice(index, 1);
     }
+  }
+
+  private chargeImpact(event: CombatHitEvent, now: number): void {
+    const target = this.entities.get(event.targetId);
+    const { charge } = event;
+    if (!target || !charge || event.outcome === 'miss') return;
+    const at = target.rig.root.getWorldPosition(new Vector3());
+    at.y += target.rig.height * target.scale * 0.55;
+    const color = chargeColor(charge.itemId);
+    if (charge.kind === 'citation') this.particles.emit('sparks', at, { color, direction: new Vector3(0, 1, 0), count: 12 });
+    if (charge.kind === 'contempt') this.particles.emit('motes', at, { colors: [PSIONIC_VIOLET, color], count: 10, spawnBox: new Vector3(0.6, 0.6, 0.6) });
+    if (charge.kind === 'fees') this.particles.emit('debris', at, { colors: event.projectile ? [color, FORM_PAPER] : [FEE_GOLD, FORM_PAPER], count: event.projectile ? 8 : 5 });
+    const attacker = this.entities.get(event.attackerId);
+    if (!event.drained || !attacker) return;
+    const to = attacker.rig.root.getWorldPosition(new Vector3());
+    to.y += attacker.rig.height * attacker.scale * 0.55;
+    this.projectiles.launch('pulse', at, to, HEAL_GREEN, now, DRAIN_FLIGHT_MS);
   }
 
   private meleeImpact(event: CombatHitEvent): void {
@@ -879,10 +908,23 @@ export class GameRenderer {
         if (position) this.particles.emit('debris', position, { colors: this.objectPalette(event.instanceId) ?? [DEPLETION_DUST], count: 12 });
         return;
       }
+      case 'repossessed':
+        this.repossess(event.entityId, event.from);
+        return;
       case 'cue':
         this.entityCue(event.entityId, event.cue, event.instanceId);
         return;
     }
+  }
+
+  private repossess(entityId: EntityId, tile: TilePoint): void {
+    const view = this.entities.get(entityId);
+    if (!view) return;
+    const from = new Vector3(tile.x, this.groundOf(tile.x, tile.y) + 0.2, tile.y);
+    const to = view.rig.root.getWorldPosition(new Vector3());
+    to.y += view.rig.height * view.scale * 0.55;
+    this.particles.emit('debris', from, { colors: [TAPE_RED, FORM_PAPER], count: 8 });
+    this.projectiles.launch('pulse', from, to, PSIONIC_VIOLET, performance.now(), REPOSSESSION_FLIGHT_MS);
   }
 
   private entityCue(entityId: EntityId, cue: EntityCue, instanceId?: string): void {
@@ -898,6 +940,11 @@ export class GameRenderer {
     if (cue === 'heal') {
       this.particles.emit('motes', feet.clone().setY(view.ground + 0.5), { colors: [HEAL_GREEN, lighten(HEAL_GREEN, 0.4)], count: 16, spawnBox: new Vector3(0.7, 0.8, 0.7) });
       this.particles.emit('ring', feet.clone().setY(view.ground + 0.05), { color: HEAL_GREEN, count: 0.5 });
+      return;
+    }
+    if (cue === 'serve') {
+      this.particles.emit('ring', feet.clone().setY(view.ground + 0.05), { color: PSIONIC_VIOLET });
+      this.particles.emit('motes', feet.clone().setY(view.ground + 0.6), { colors: [PSIONIC_VIOLET, FORM_PAPER], count: 18, spawnBox: new Vector3(0.7, 0.9, 0.7) });
       return;
     }
     if (this.world.isMoving(entity, now)) return;
@@ -968,7 +1015,7 @@ export class GameRenderer {
     rig.root.add(shadow);
     const ring = entity.kind === 'player' && entity.id !== this.world.selfEntityId ? createPlayerRing() : null;
     if (ring) rig.root.add(ring);
-    const view: EntityView = { rig, character, gear: entity.gear, yaw: yawOf(entity.heading), marker: null, markerKind: null, scale, shadow, ring, last: null, flashing: false, shattered: false, workAt: NEVER, ground: Number.NaN, passerBy: isBackground({ kind: 'entity', entity }), posedAt: NEVER };
+    const view: EntityView = { rig, character, gear: entity.gear, yaw: yawOf(entity.heading), marker: null, markerKind: null, scale, shadow, ring, last: null, flashing: false, shattered: false, workAt: NEVER, ground: Number.NaN, passerBy: isBackground({ kind: 'entity', entity }), posedAt: NEVER, marks: new Map() };
     this.entities.set(entity.id, view);
     return view;
   }
@@ -987,6 +1034,32 @@ export class GameRenderer {
     const time = now / 1000;
     mark.position.y = view.rig.height + 0.2 + Math.sin(time * 6) * 0.04;
     mark.rotation.y = time * 3;
+  }
+
+  private updateMarks(view: EntityView, entity: ClientEntity, now: number): void {
+    const body = { height: view.rig.height, scale: view.scale };
+    for (const mark of ENTITY_MARKS) {
+      const look = MARK_LOOKS[mark];
+      if (!look) continue;
+      const worn = entity.dyingAt === null && entity.marks.has(mark);
+      const shown = view.marks.get(mark);
+      if (worn && shown) {
+        look.pose?.(shown.group, body, now - shown.since);
+        continue;
+      }
+      if (!worn && !shown) continue;
+      const at = view.rig.root.getWorldPosition(new Vector3());
+      at.y += view.rig.height * view.scale * 0.5;
+      this.particles.emit('debris', at, { colors: look.colors, count: 10 });
+      if (shown) {
+        shown.group.removeFromParent();
+        view.marks.delete(mark);
+        continue;
+      }
+      const group = look.create(body);
+      view.marks.set(mark, { group, since: now });
+      view.rig.root.add(group);
+    }
   }
 
   private markerFor(entity: ClientEntity, overlay: RenderOverlay): QuestMarkerKind | null {

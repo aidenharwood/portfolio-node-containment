@@ -55,7 +55,7 @@ describe('skill guide', () => {
     for (const item of FIXTURE_CONTENT.items.values()) {
       for (const [skill, level] of Object.entries(item.equipment?.requirements?.skills ?? {})) {
         const found = skillGuide(FIXTURE_CONTENT, skill as SkillId).find((candidate) => candidate.kind === 'equip' && candidate.itemId === item.id);
-        assert.equal(found?.level, level, item.id);
+        assert.equal(found?.level, item.amends ? undefined : level, item.id);
       }
     }
   });

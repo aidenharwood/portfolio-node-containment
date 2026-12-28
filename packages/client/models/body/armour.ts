@@ -38,6 +38,7 @@ export const GEAR_PIECES: readonly GearPiece[] = [
   { key: 'adept boots', motif: 'warden', slot: 'feet', hides: ['feet'], build: adept.boots },
   { key: 'adept cloak', motif: 'warden', slot: 'back', hides: [], build: adept.cloak },
   { key: 'resonator', motif: 'warden', slot: 'primary', weapon: 'resonator', hides: [], build: wield('resonator') },
+  { key: 'antenna', motif: 'warden', slot: 'primary', weapon: 'antenna', hides: [], build: wield('antenna') },
   { key: 'shock baton', slot: 'primary', weapon: 'baton', hides: [], build: wield('baton') },
   { key: 'monoblade', slot: 'primary', weapon: 'blade', hides: [], build: wield('blade') },
   { key: 'coil pistol', slot: 'primary', weapon: 'pistol', hides: [], build: wield('pistol') },

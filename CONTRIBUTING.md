@@ -28,6 +28,8 @@
 | Say how a prop stands and where it belongs | the prop's `furnishing` profile and the homes in `shared/src/content/furnishingCatalogue.ts` and `content/meridian/fixtureKit.ts` |
 | Add a level or a storey            | `shared/src/content/meridian/places.ts`             |
 | Add a recipe, material or resource node | `shared/src/content/catalog/{items,nodes}.ts`  |
+| Add or tune a psionic charge       | `shared/src/content/catalog/charges.ts`. See [Add or tune a charge](#add-or-tune-a-charge) |
+| Add or tune a psionic notice       | `shared/src/content/catalog/notices.ts`, with its rules in `shared/src/psionics`. See [Add a notice](#add-a-notice) |
 | Change a game rule                 | `shared/src/{character,gear,quests,rules}`          |
 | Add a client→server command        | `shared/src/protocol/clientMessages.ts` → `server/src/gameplay/gameplay.ts` |
 | Give a prop its own look | a `prop(…)` design in `client/models/props/`; `props.test.ts` checks its footing, size and triangle budget, and that a model made to hang on a wall does not stand in the open |
@@ -139,6 +141,39 @@ Creatures are passive by default. Set `aggressive: true` only for creatures that
 
 - **Weapon:** add `weapon: { kind, range, speedTicks }` under `equipment`, with an `icon` equal to `kind`. The kind decides style, grip, animation and projectile (see `WEAPON_KIND_INFO`). Melee rating comes from Power and Close Quarters, ranged from Accuracy and Marksmanship. Match a new weapon's damage per tick to the other weapons of its tier; a new kind needs an entry in `WEAPON_KIND_INFO`, a shape in `EQUIPMENT_SHAPES.primary`, a model and a `tip` in `ARSENAL` (`client/models/body/arsenal.ts`), a family in `FAMILY_OF` (`client/src/lowpoly/handling.ts`) and, for a new motion, keyframes in `ATTACK_KEYS` (`client/models/body/motions.ts`).
 - **Consumable:** add `consumable: { verb, heal }`. The inventory shows the verb as the item's default action.
+
+### Add or tune a charge
+
+Charges are Psionics' combat spells. An operative presses one, and every attack with a psionic weapon fires it until they stop or run out of trace. Charges are data in `content/catalog/charges.ts`, with their rules in `shared/src/psionics/charges.ts`.
+
+- **The weapon decides how often, the charge decides how hard.** A psionic weapon's Focus only adds to its rating, which is accuracy. The hardest hit comes from the Psionics level plus the `force` of whatever is fired (`psionicMaxHit`).
+- **Every psionic weapon has a charge built in** (`weapon.charge`), free to fire. The crafted ones carry a weak Verbal Warning. A unique can carry a strong one with an `effect`, and `takesCharges` says whether it can fire the tab's charges as well. `findChargeIssues` reports a psionic weapon without one.
+- **Three kinds, three jobs.** The Psi Focus is one-handed and burns half the trace, the Resonator hits hardest and the Antenna reaches furthest.
+- **Trace sets the strength.** `TRACE_GRADES` gives each trace a `force` for damage and a `power` for effects. A charge scales them with `damageScale` and with `feeScale`, `healScale` or `cutScale`.
+- **One trace is `TRACE_UNITS` of fuel.** A one-handed conduit uses one unit an attack and a two-handed one uses two, so trace lasts twice as long in a Psi Focus.
+- **A unique must be worth finding without replacing trace.** `charges.test.ts` checks that each one beats a plain weapon of its level by at least 15%, and that one with an effect stays behind a Citation in the best trace.
+- **Keep Citation the plain choice.** The other charges give up damage for their effect. `charges.test.ts` holds Citation level with melee in the twenties and at most about a quarter ahead later on, and checks that gathering the trace takes less time than the fight.
+- **A new kind** needs an entry in `ChargeDefinition`, its effect in `strikeWithCharge` (`combatController.ts`), an icon in `client/src/hud/noticeIcons.ts`, a line in `chargeEffect` and an impact in `chargeImpact` (`gameRenderer.ts`).
+
+### Add a notice
+
+Notices are what Psionics does outside a plain attack: paperwork, written in trace, that the city has to obey. They are data in `content/catalog/notices.ts`, and there are nine kinds.
+
+| Kind | What it does | Rules worth knowing |
+| ---- | ------------ | ------------------- |
+| `stay` | Holds a creature on its tile for `holdTicks` | It can still attack anybody in reach. Then it cannot be held again for `immuneTicks`. Anything with an `encounter` ignores it |
+| `address` | Takes an operative to a place they registered | Only safe places at street level can be registered. It needs a few seconds out of combat, and a hit spoils it. Place locks still apply |
+| `rush` | Refines up to `batch` of one recipe with no station | It pays the recipe's own experience as well |
+| `repossession` | Pulls something on the ground into the inventory from `range` tiles away | It needs a clear line of sight, and it never takes what is reserved for somebody else |
+| `downgrade` | Cuts a creature's defence by `defenceCut` for `holdTicks` | It helps everybody who hits the creature, and it works on bosses |
+| `unlisted` | Creatures do not notice an operative for `holdTicks` | It ends at the first blow or notice. Anything with an `encounter` still notices. It is not saved, so signing out ends it |
+| `amendment` | Swaps an item for its amended version, which carries the clause its slot names in `clauses` | Every item in a named slot gets an amended version on its own (`amendedItems`). A `reply` clause returns damage but never finishes anything off; a `copy` clause sometimes keeps the trace |
+| `liability` | Passes a `share` of the server's damage on to `parties` creatures within `radius` | Everybody it bills may attack back at once, even where only one creature may fight an operative. It leaves other people's fights alone |
+| `final` | One hit that cannot miss, on a creature at or below `threshold` of its integrity | Once per creature until it respawns or goes home. It refuses a creature a quest wants alive |
+
+1. Give it a level, a `cost` in trace of a tier the level can gather, and an `experience` that trains slower than fighting does. `notices.test.ts` checks the last one.
+2. For a new kind, extend `NoticeDefinition`, handle it in `server/src/gameplay/noticeController.ts` and give it controls in `client/src/hud/tabs/psionicsTab.ts`. One served on a creature is enforced in `combatController.ts` instead, and needs an entry in `CREATURE_NOTICE_MARKS` and a look in `client/src/render/noticeMarks.ts`. Every kind needs an icon in `client/src/hud/noticeIcons.ts` and a line in `effectOf`. `findNoticeIssues` allows one notice of each kind.
+3. The skill guide and the level-up message list it on their own.
 
 ### Add a shop or stock
 

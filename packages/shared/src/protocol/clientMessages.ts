@@ -12,6 +12,8 @@ export const CREDENTIAL_RULES = {
   passwordMaximumLength: 128,
 } as const;
 
+const MAX_ADDRESS_SLOT = 15;
+
 const tilePointSchema = z.object({
   x: z.number().int().min(0).max(65_535),
   y: z.number().int().min(0).max(65_535),
@@ -97,6 +99,20 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('market.collect'), orderId: z.string().max(64).nullable() }),
   z.object({ type: z.literal('market.close') }),
   z.object({ type: z.literal('tram.board'), destinationStationId: z.string().max(64) }),
+  z.object({
+    type: z.literal('psionics.serve'),
+    noticeId: z.string().max(64),
+    on: z.discriminatedUnion('kind', [
+      z.object({ kind: z.literal('creature'), instanceId: z.string().max(64) }),
+      z.object({ kind: z.literal('address'), slot: z.number().int().min(0).max(MAX_ADDRESS_SLOT) }),
+      z.object({ kind: z.literal('recipe'), recipeId: z.string().max(64) }),
+      z.object({ kind: z.literal('groundItem'), groundItemId: z.string().max(64) }),
+      z.object({ kind: z.literal('item'), itemId: z.string().max(64) }),
+      z.object({ kind: z.literal('self') }),
+    ]),
+  }),
+  z.object({ type: z.literal('psionics.charge'), chargeId: z.string().max(64).nullable(), itemId: z.string().max(64).nullable() }),
+  z.object({ type: z.literal('psionics.register'), slot: z.number().int().min(0).max(MAX_ADDRESS_SLOT) }),
   z.object({ type: z.literal('sandbox.enter') }),
   z.object({ type: z.literal('sandbox.leave') }),
   z.object({ type: z.literal('sandbox.resetCharacter') }),

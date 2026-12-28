@@ -2,6 +2,7 @@ import { combatLevel, createStartingSkills, experienceForLevel, levelForExperien
 import { deriveCombatProfile } from '../src/character/derivedStats.ts';
 import { combatExperience, creatureAttackProfile, defenceAgainst, hitChance, playerAttackProfile } from '../src/combat/combatMath.ts';
 import type { CreatureDefinition } from '../src/combat/creatures.ts';
+import { attacksPerTrace, fire, type LoadedCharge } from '../src/psionics/charges.ts';
 import { creatureDefence } from '../src/combat/guard.ts';
 import { REGENERATION_INTERVAL_TICKS, regenerationPerInterval } from '../src/combat/regeneration.ts';
 import { COMBAT_STYLE_INFO, WEAPON_KIND_INFO, type WeaponKind } from '../src/combat/weapons.ts';
@@ -31,7 +32,7 @@ export type Style = keyof typeof COMBAT_STYLE_INFO;
 export const STYLES = Object.keys(COMBAT_STYLE_INFO) as Style[];
 
 const BODY_SLOTS = ['head', 'torso', 'hands', 'legs', 'feet'] as const;
-const LINE_WEAPONS: Readonly<Record<Style, readonly WeaponKind[]>> = { melee: ['baton', 'blade', 'maul'], ranged: ['pistol', 'carbine', 'rifle'], psionic: ['focus', 'resonator'] };
+const LINE_WEAPONS: Readonly<Record<Style, readonly WeaponKind[]>> = { melee: ['baton', 'blade', 'maul'], ranged: ['pistol', 'carbine', 'rifle'], psionic: ['focus', 'resonator', 'antenna'] };
 
 const rungAt = (level: number) => MATERIAL_LADDER.filter((rung) => rung.level <= level).at(-1)!;
 
@@ -59,18 +60,31 @@ export interface Fight {
   readonly experience: number;
 }
 
+const CITATION = [...GAME_CONTENT.charges.values()].find(({ kind }) => kind === 'citation')!;
+
+export const citationAt = (level: number): LoadedCharge => ({ charge: CITATION, grade: GAME_CONTENT.traceGrades.filter((grade) => grade.level <= level).at(-1)! });
+
 export function fightAt(style: Style, level: number, creature: CreatureDefinition, share = 1): Fight {
+  const free = fightWith(style, level, creature, share, null);
+  if (style !== 'psionic') return free;
+  const charged = fightWith(style, level, creature, share, citationAt(level));
+  return charged.experience / charged.ticks > free.experience / free.ticks ? charged : free;
+}
+
+export function fightWith(style: Style, level: number, creature: CreatureDefinition, share: number, loaded: LoadedCharge | null): Fight {
   const gear = lineGear(style, level);
   const skills = styleSkills(style, level);
-  const attack = playerAttackProfile(skills, gear, GAME_CONTENT.items);
+  const attack = playerAttackProfile(skills, gear, GAME_CONTENT.items, {}, loaded ? fire(loaded) : null);
   const profile = deriveCombatProfile(skills, equipmentStats(gear, GAME_CONTENT.items));
   const swing = hitChance(attack.accuracy, creatureDefence(creature, attack.style)) * (1 + attack.maxHit) / 2;
-  const fight = ((creature.integrity * share) / swing) * attack.speedTicks;
+  const swings = (creature.integrity * share) / swing;
+  const fight = swings * attack.speedTicks;
+  const gathering = loaded && attack.weapon ? (swings / attacksPerTrace(attack.weapon)) * supplyOf(loaded.grade.itemId).ticks : 0;
   const theirs = creatureAttackProfile(creature);
   const taken = (fight / theirs.speedTicks) * hitChance(theirs.accuracy, defenceAgainst(profile, creature.attack.style)) * (1 + theirs.maxHit) / 2;
   const healing = (taken / regenerationPerInterval(profile.integrity)) * REGENERATION_INTERVAL_TICKS;
   const damageExperience = combatExperience(attack.style, Math.round(creature.integrity * share))[0]?.amount ?? 0;
-  return { creature, ticks: (fight + Math.max(FIGHT_OVERHEAD_TICKS, healing)) * FIGHT_PRACTICAL, lost: taken / profile.integrity, experience: creature.experience + damageExperience };
+  return { creature, ticks: (fight + Math.max(FIGHT_OVERHEAD_TICKS, healing)) * FIGHT_PRACTICAL + gathering, lost: taken / profile.integrity, experience: creature.experience + damageExperience };
 }
 
 export const farmable = (): CreatureDefinition[] => {

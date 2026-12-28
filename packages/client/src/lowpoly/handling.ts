@@ -19,6 +19,7 @@ export const FAMILY_OF: Readonly<Record<WeaponKind, Family>> = {
   scattergun: 'rifle',
   focus: 'focus',
   resonator: 'staff',
+  antenna: 'staff',
 };
 
 export const WALK_CYCLE_TILES = 0.92;

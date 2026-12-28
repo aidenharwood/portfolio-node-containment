@@ -19,6 +19,8 @@ import {
   headingBetween,
   type Heading,
   type EntityActivity,
+  type EntityMark,
+  type ChargeMark,
   type ItemId,
   type SelfState,
   type ServerMessageOf,
@@ -70,6 +72,7 @@ export interface ClientEntity {
   phase: number;
   enraged: boolean;
   activity: EntityActivity | null;
+  marks: ReadonlySet<EntityMark>;
 }
 
 export interface ClientTelegraph {
@@ -83,6 +86,7 @@ export interface ClientTelegraph {
 export type WorldEffectEvent =
   | { readonly kind: 'telegraphResolved'; readonly telegraph: ClientTelegraph }
   | { readonly kind: 'depleted'; readonly instanceId: string }
+  | { readonly kind: 'repossessed'; readonly entityId: EntityId; readonly from: TilePoint }
   | { readonly kind: 'cue'; readonly entityId: EntityId; readonly cue: EntityCue; readonly instanceId?: string };
 
 export interface ClientHazard {
@@ -109,12 +113,16 @@ export interface CombatHitEvent {
   readonly style: CombatStyle;
   readonly weapon: WeaponKind | null;
   readonly projectile: ProjectileKind | null;
+  readonly via?: EntityId;
+  readonly charge?: ChargeMark;
+  readonly drained?: number;
   readonly at: number;
   readonly releaseAt: number;
   readonly impactAt: number;
 }
 
 const SPEECH_DURATION_MS = 4500;
+export const DRAIN_FLIGHT_MS = 360;
 const PROJECTILE_BASE_FLIGHT_MS = 120;
 const PROJECTILE_FLIGHT_MS_PER_TILE = 70;
 
@@ -189,6 +197,7 @@ export class WorldState {
       }),
       connection.on('world.entityCue', ({ entityId, cue, instanceId }) => {
         if (cue === 'work' && instanceId) this.workedObjects.set(instanceId, performance.now());
+        if (cue === 'serve') this.raiseHand(entityId);
         this.emitEffect({ kind: 'cue', entityId, cue, ...(instanceId ? { instanceId } : {}) });
       }),
       connection.on('encounter.hazard', ({ entityId, mechanicId, hazard, tiles }) => this.hazards.set(`${entityId}/${mechanicId}`, { entityId, hazard, tiles })),
@@ -221,6 +230,11 @@ export class WorldState {
         entity.heading = heading;
         entity.activity = activity;
       }),
+      connection.on('world.entityMarks', ({ entityId, marks }) => {
+        const entity = this.entities.get(entityId);
+        if (entity) entity.marks = new Set(marks);
+      }),
+      connection.on('world.itemRepossessed', ({ entityId, from }) => this.emitEffect({ kind: 'repossessed', entityId, from })),
       connection.on('world.chunksEntered', (message) => this.enterChunks(message)),
       connection.on('world.chunksLeft', ({ chunks }) => this.leaveChunks(new Set(chunks))),
       connection.on('world.entityGearChanged', ({ entityId, gear }) => {
@@ -375,19 +389,29 @@ export class WorldState {
     return now - this.tickClock.delayMs;
   }
 
+  private raiseHand(entityId: EntityId): void {
+    const entity = this.entities.get(entityId);
+    if (!entity) return;
+    entity.attackAt = performance.now();
+    entity.attackWeapon = 'focus';
+  }
+
   private applyHit(message: ServerMessageOf<'combat.hit'>): void {
     const now = performance.now();
     const attacker = this.entities.get(message.attackerId);
     const target = this.entities.get(message.targetId);
     const weapon = message.weapon ?? null;
-    const projectile = projectileOf(message.style, weapon, message.projectile);
-    if (attacker) {
+    const source = message.via ? this.entities.get(message.via) : attacker;
+    const lingering = message.via === message.targetId;
+    const projectile = lingering ? null : message.via ? 'pulse' : projectileOf(message.style, weapon, message.projectile);
+    if (attacker && !message.via) {
       attacker.attackAt = now;
       attacker.attackWeapon = weapon;
       attacker.lastCombatAt = now;
     }
-    const releaseAt = now + (attacker?.kind === 'creature' ? attackContactMs(null) : attackContactMs(WEAPON_KIND_INFO[weapon ?? 'unarmed'].motion));
-    const impactAt = projectile && attacker && target ? releaseAt + projectileFlightMs(projectile, attacker.to, target.to) : releaseAt;
+    const contactAt = now + (attacker?.kind === 'creature' ? attackContactMs(null) : attackContactMs(WEAPON_KIND_INFO[weapon ?? 'unarmed'].motion));
+    const releaseAt = lingering ? now : message.via ? Math.max(now, source?.lastImpactAt ?? now) : contactAt;
+    const impactAt = projectile && source && target ? releaseAt + projectileFlightMs(projectile, source.to, target.to) : releaseAt;
     if (target) {
       target.lastCombatAt = now;
       target.lastImpactAt = Math.max(target.lastImpactAt, impactAt);
@@ -533,6 +557,7 @@ function toClientEntity(snapshot: EntitySnapshot): ClientEntity {
     speech: null,
     phase: snapshot.phase ?? 0,
     enraged: snapshot.enraged ?? false,
+    marks: new Set(snapshot.marks),
     activity: snapshot.activity ?? null,
   };
 }

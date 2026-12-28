@@ -131,7 +131,7 @@ const BOSSES: readonly CreatureDefinition[] = [
   { ...boss({
     id: 'night-foreman', name: 'The Night Foreman', model: 'steamWraith', designation: 'W1-061', level: 28, style: 'psionic', range: 4, projectile: 'pulse', guard: 'warden', wander: 1,
     examine: 'He has a clipboard made of steam. Nobody goes home until the gauge says tomorrow.',
-    loot: [drop('bearing-steel', 1, 3), drop('amber-trace', 0.7, 3), drop('servo', 0.3), scrip(110, 0.9)],
+    loot: [drop('bearing-steel', 1, 3), drop('amber-trace', 0.7, 3), drop('servo', 0.3), scrip(110, 0.9), drop('foremans-whistle', 0.04)],
   }, 2.2, 300, {
     mechanics: [
       { kind: 'telegraph', id: 'vent', shape: 'ring', reach: 2, windupTicks: 4, cooldownTicks: 18, style: 'psionic', accuracy: 22, maxHit: 15 },
@@ -143,7 +143,7 @@ const BOSSES: readonly CreatureDefinition[] = [
   boss({
     id: 'committee-chair', name: 'The Chair', model: 'rebarBrute', designation: 'B7-001', level: 30, guard: 'bulwark', wander: 1, accuracy: 24,
     examine: 'Chair of the Block 7 Tenants’ Committee, eighty years in office. He does not recognise you.',
-    loot: [drop('heavy-scrap', 1, 4), drop('hull-plate', 0.7, 3), drop('bearing-steel', 0.6, 2), scrip(130, 0.9)],
+    loot: [drop('heavy-scrap', 1, 4), drop('hull-plate', 0.7, 3), drop('bearing-steel', 0.6, 2), scrip(130, 0.9), drop('point-of-order', 0.04)],
   }, 2.2, 300, {
     mechanics: [
       { kind: 'telegraph', id: 'gavel', shape: 'circleOnTarget', reach: 1, windupTicks: 4, cooldownTicks: 16, style: 'melee', accuracy: 24, maxHit: 17 },
@@ -154,7 +154,7 @@ const BOSSES: readonly CreatureDefinition[] = [
   boss({
     id: 'the-landlord', name: 'The Landlord', model: 'landlord', designation: 'MCP-001', level: 50, style: 'psionic', range: 5, projectile: 'pulse', guard: 'warden', aggressive: true, wander: 1,
     examine: 'Every lease in New Meridian is signed by the same hand. This is the hand, and what it grew into.',
-    loot: [drop('red-trace', 0.8, 3), drop('directorate-salvage', 0.8, 3), drop('vault-residue', 0.5, 2), drop('vault-trace', 0.4, 2), scrip(400, 0.95), drop('master-key', 0.04)],
+    loot: [drop('red-trace', 0.8, 3), drop('directorate-salvage', 0.8, 3), drop('vault-residue', 0.5, 2), drop('vault-trace', 0.4, 2), scrip(400, 0.95), drop('master-key', 0.04), drop('standing-charge', 0.03)],
   }, 2, 500, {
     mechanics: [
       { kind: 'telegraph', id: 'final-notice', shape: 'circleOnTarget', reach: 1, windupTicks: 4, cooldownTicks: 16, style: 'psionic', accuracy: 38, maxHit: 19 },

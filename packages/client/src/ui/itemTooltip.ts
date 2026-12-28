@@ -109,9 +109,10 @@ function describeItem(item: ItemDefinition): (HTMLElement | null | false)[] {
   ];
 }
 
-function describeGear({ rows, requirement, unmet, equipped }: GearSummary): (HTMLElement | false)[] {
+function describeGear({ rows, power, requirement, unmet, equipped }: GearSummary): (HTMLElement | false)[] {
   return [
     h('ul', { className: 'tooltip-stats' }, ...rows.map(describeRow)),
+    power !== null && h('p', { className: 'tooltip-boost' }, power),
     (requirement !== null || equipped) && h('p', { className: 'tooltip-footer' },
       requirement !== null && h('span', { className: unmet ? 'unmet' : '' }, requirement),
       equipped && h('span', { className: 'tooltip-equipped' }, 'Equipped'),

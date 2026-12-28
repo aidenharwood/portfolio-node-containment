@@ -24,7 +24,7 @@ export const EQUIPMENT_SHAPES = {
   legs: ['trousers'],
   feet: ['boots'],
   back: ['pack', 'cape', 'shield'],
-  primary: ['knife', 'baton', 'blade', 'maul', 'polearm', 'pistol', 'carbine', 'rifle', 'scattergun', 'focus', 'resonator'],
+  primary: ['knife', 'baton', 'blade', 'maul', 'polearm', 'pistol', 'carbine', 'rifle', 'scattergun', 'focus', 'resonator', 'antenna'],
   secondary: ['datapad', 'scanner'],
   implant: ['implant'],
   utility: ['badge', 'lantern', 'key', 'collar'],

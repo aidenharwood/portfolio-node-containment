@@ -21,7 +21,7 @@ export class InteractionBubble {
       this.hide();
       return;
     }
-    const signature = [primary.verb, primary.subject, content.subtitle, content.objective, content.threat, ...others.map((action) => action.verb)].join('|');
+    const signature = [primary.verb, primary.subject, content.subtitle, content.objective, content.threat, primary.blocked, ...others.map((action) => action.verb)].join('|');
     if (signature !== this.signature) {
       this.signature = signature;
       replaceChildren(
@@ -31,6 +31,7 @@ export class InteractionBubble {
           primary.subject && h('span', { className: `bubble-subject tone-${primary.subjectTone ?? 'object'}` }, primary.subject),
         ),
         bubbleMeta(content),
+        primary.blocked && h('div', { className: 'bubble-blocked' }, primary.blocked),
         h('div', { className: 'bubble-hints' },
           h('span', { className: 'mouse-hint' }, h('span', { className: 'mouse-icon left' }), primary.verb),
           others.length > 0 && h('span', { className: 'mouse-hint' }, h('span', { className: 'mouse-icon right' }), others.map((action) => action.verb).join(' · ')),

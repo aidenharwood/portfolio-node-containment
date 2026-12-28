@@ -1,6 +1,7 @@
 import {
   GAME_CONTENT,
   itemSources,
+  NOTICE_SKILL,
   ITEM_SOURCE_KINDS,
   SKILL_INFO,
   STATION_INFO,
@@ -23,6 +24,7 @@ const GROUP_LABELS: Readonly<Record<ItemSourceKind, string>> = {
   gather: 'Gathered',
   drop: 'Dropped by',
   recipe: 'Crafted',
+  amendment: 'Amended from',
   shop: 'Sold by',
   sell: 'Selling items to',
   object: 'Found',
@@ -144,6 +146,8 @@ export class ItemSourcesWindow {
         return line(source.name, 'Sell them the items they trade in', placeText(source.locations, 'Vendor location unknown'));
       case 'quest':
         return line(`${source.name}${times(source.count)}`, source.giver ? `Offered by ${source.giver}` : false, source.giver ? placeText(source.locations, 'Location unknown') : false);
+      case 'amendment':
+        return line(itemName(source.amends), `Serve ${source.name} on it · Requires ${SKILL_INFO[NOTICE_SKILL].name} ${source.level}`);
       case 'starter':
         return line(`Every new recruit${times(source.count)}`);
     }

@@ -13,7 +13,7 @@ const LINES: Readonly<Record<string, readonly string[]>> = {
   warden: ['static', 'null', 'vigil', 'tidewarden', 'redline', 'hollow'],
 };
 const PIECES: Readonly<Record<string, readonly string[]>> = {
-  bulwark: ['helmet', 'carapace', 'gauntlets', 'legguards', 'mag-boots', 'barrier', 'shock-baton', 'monoblade', 'power-hammer', 'coil-pistol', 'pulse-carbine', 'rail-rifle', 'psi-focus', 'resonator'],
+  bulwark: ['helmet', 'carapace', 'gauntlets', 'legguards', 'mag-boots', 'barrier', 'shock-baton', 'monoblade', 'power-hammer', 'coil-pistol', 'pulse-carbine', 'rail-rifle', 'psi-focus', 'resonator', 'antenna'],
   skirmisher: ['hood', 'jacket', 'gloves', 'fatigues', 'treads', 'pack'],
   warden: ['crown', 'longcoat', 'conduits', 'leggings', 'boots', 'cloak'],
 };

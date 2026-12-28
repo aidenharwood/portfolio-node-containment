@@ -1,4 +1,4 @@
-import { addItem, chebyshevDistance, samePoint, type EntityId, type GameContent, type ItemId, type TilePoint } from '@containment/shared';
+import { addItem, chebyshevDistance, hasLineOfSight, samePoint, type EntityId, type GameContent, type ItemId, type TilePoint } from '@containment/shared';
 import { groundItemSnapshot, isGroundItemVisibleTo, type GroundItem } from '../world/groundItem.ts';
 import type { Player } from '../world/player.ts';
 import type { World } from '../world/world.ts';
@@ -14,6 +14,9 @@ export interface DropRequest {
   readonly position: TilePoint;
   readonly ownerId: EntityId | null;
 }
+
+const NO_LONGER_THERE = 'That is no longer there.';
+const INVENTORY_FULL = 'Your inventory is full.';
 
 export class GroundItemController {
   private readonly content: GameContent;
@@ -59,13 +62,30 @@ export class GroundItemController {
     const level = this.world.levelOf(player);
     const item = level.groundItems.get(groundItemId);
     if (!item || !isGroundItemVisibleTo(item, player.entityId)) {
-      this.host.notify(player, 'warning', 'That is no longer there.');
+      this.host.notify(player, 'warning', NO_LONGER_THERE);
       return;
     }
-    if (chebyshevDistance(player.position, item.position) > 1) return;
+    if (chebyshevDistance(player.position, item.position) <= 1) this.take(player, item, level);
+  }
+
+  repossess(player: Player, groundItemId: string, range: number, pay: () => boolean): string | null {
+    const level = this.world.levelOf(player);
+    const item = level.groundItems.get(groundItemId);
+    if (!item || !isGroundItemVisibleTo(item, player.entityId)) return NO_LONGER_THERE;
+    if (chebyshevDistance(player.position, item.position) > range || !hasLineOfSight(level.layout, player.position, item.position)) {
+      return `You need to see it, and be within ${range} tiles of it.`;
+    }
+    if (addItem(player.record.inventory, this.content.items, item.itemId, item.quantity).added === 0) return INVENTORY_FULL;
+    if (!pay()) return null;
+    level.broadcastNear(item.position, { type: 'world.itemRepossessed', entityId: player.entityId, itemId: item.itemId, from: item.position });
+    this.take(player, item, level);
+    return null;
+  }
+
+  private take(player: Player, item: GroundItem, level: LevelInstance): void {
     const outcome = addItem(player.record.inventory, this.content.items, item.itemId, item.quantity);
     if (outcome.added === 0) {
-      this.host.notify(player, 'warning', 'Your inventory is full.');
+      this.host.notify(player, 'warning', INVENTORY_FULL);
       return;
     }
     player.update({ inventory: outcome.inventory });

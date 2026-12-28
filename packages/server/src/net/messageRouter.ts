@@ -43,6 +43,9 @@ const GAMEPLAY_MESSAGE_TYPES = new Set<ClientMessage['type']>([
   'market.collect',
   'market.close',
   'tram.board',
+  'psionics.serve',
+  'psionics.register',
+  'psionics.charge',
 ]);
 
 type SandboxMessage = SandboxCommand | ClientMessageOf<'sandbox.enter' | 'sandbox.leave' | 'sandbox.resetCharacter'>;

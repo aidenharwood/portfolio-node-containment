@@ -1,6 +1,6 @@
-import { lineIcon } from './skillIcons.ts';
+import { lineIcon, SKILL_ICON_PATHS } from './skillIcons.ts';
 
-export type PanelIconId = 'inventory' | 'equipment' | 'skills' | 'quests' | 'social' | 'dossier';
+export type PanelIconId = 'inventory' | 'equipment' | 'skills' | 'quests' | 'social' | 'dossier' | 'psionics';
 
 const PANEL_ICON_PATHS: Readonly<Record<PanelIconId, readonly string[]>> = {
   inventory: ['M3 9l3-4h12l3 4v10l-2 2H5l-2-2z', 'M9 5V2h6v3M3 11h6v3h6v-3h6M7 15v3m10-3v3'],
@@ -8,6 +8,7 @@ const PANEL_ICON_PATHS: Readonly<Record<PanelIconId, readonly string[]>> = {
   skills: ['M3 21v-6h3v6zM10 21V11h3v10zM17 21V7h3v14z', 'M3 10l5-5 3 2 5-5'],
   quests: ['M12 2l9 9-9 11-9-11z', 'M12 7v5m0 3v1'],
   social: ['M3 3h15v11H9l-5 4v-4H3z', 'M21 9v9h-2v3l-5-3h-4M7 8h7'],
+  psionics: SKILL_ICON_PATHS.psionics,
   dossier: ['M2 5h17l3 3v11H2z', 'M10 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM5 16l1-2h4l1 2M14 10h4m-4 4h4'],
 };
 

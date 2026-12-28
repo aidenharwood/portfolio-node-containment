@@ -2,12 +2,21 @@ import type { DialogueDefinition } from '../../../dialogue/dialogue.ts';
 import type { QuestDefinition } from '../../../quests/questDefinition.ts';
 import { questTalk } from '../../catalog/dialogueKit.ts';
 import { questPay } from '../../catalog/questPay.ts';
+import { gear } from '../../gearItem.ts';
 import { CHOSE, PASS } from '../flags.ts';
 import { PEA_SEASON, RELAYS, SOMEBODY_ELSES_DREAM as id, WAKE_SIGNAL } from '../places.ts';
-import { after, afterwards, ask, fighting, flag, handTo, hasFlag, note, paid, scrip, step, use } from './questKit.ts';
+import { after, afterwards, ask, fighting, flag, give, handTo, hasFlag, note, paid, scrip, step, use } from './questKit.ts';
 
 const DESCRIBED = 'dream:described';
 const DECIDED = 'dream:decided';
+
+export const WAKE_AERIAL = gear({
+  id: 'wake-aerial', name: 'Wake Aerial', slot: 'primary', icon: 'antenna', rarity: 'restricted',
+  examine: 'The aerial off the Sight relay. It still picks up a small house by the sea, and it wakes whatever you point it at.',
+  visual: { primary: '#357776', secondary: '#153238', emissive: '#80ffbf' },
+  stats: { focus: 17 }, requires: { psionics: 12 }, value: 260, unique: true,
+  weapon: { kind: 'antenna', range: 7, speedTicks: 6, charge: { name: 'Wake-Up Call', force: 28, effect: null, takesCharges: true } },
+});
 
 export const DREAM_QUEST: QuestDefinition = {
   id,
@@ -34,7 +43,7 @@ export const DREAM_QUEST: QuestDefinition = {
     }),
     step('landlady', 'Go up to Oriel, on the rental ward, and decide what to do about the visitor.', [handTo(DECIDED, 'dreamer-oriel', 'Decide about the visitor')]),
   ],
-  ...paid([scrip(60), questPay('psionics', 12, 2)]),
+  ...paid([scrip(60), questPay('psionics', 12, 2)], [give(WAKE_AERIAL.id)], ['Wake Aerial, a long-range psionic weapon']),
 };
 
 export const DREAM_DIALOGUES: readonly DialogueDefinition[] = [

@@ -43,6 +43,11 @@ export * from './social/party.ts';
 
 export * from './sandbox/sandbox.ts';
 
+export * from './psionics/addresses.ts';
+export * from './psionics/amendments.ts';
+export * from './psionics/charges.ts';
+export * from './psionics/notices.ts';
+
 export * from './rules/conditions.ts';
 export * from './rules/effects.ts';
 
@@ -97,6 +102,8 @@ export * from './content/contentIntegrity.ts';
 export * from './content/craftingIntegrity.ts';
 export * from './content/gameContent.ts';
 export * from './content/catalog/mastery.ts';
+export * from './content/noticeIntegrity.ts';
+export * from './content/chargeIntegrity.ts';
 export * from './content/questItemReissue.ts';
 export * from './content/questIntegrity.ts';
 export * from './content/levelIndex.ts';
