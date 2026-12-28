@@ -1,5 +1,8 @@
 import {
   GAME_CONTENT,
+  QUEST_TIER_INFO,
+  questPointsAvailable,
+  questPointsEarned,
   questRequirements,
   QUESTLINE_KIND_LABELS,
   QUESTLINE_KINDS,
@@ -20,6 +23,8 @@ import type { PanelTab } from '../sidePanel.ts';
 type QuestState = 'active' | 'completed' | 'available' | 'locked';
 
 const STATE_TAGS: Record<QuestState, string> = { active: 'In progress', available: 'Available', completed: 'Done', locked: 'Locked' };
+
+const POINTS_AVAILABLE = questPointsAvailable(GAME_CONTENT.quests.values());
 
 const questlinePriority = (states: readonly QuestState[]): number => {
   if (states.includes('active')) return 0;
@@ -71,7 +76,7 @@ export function createQuestsTab(menu: ContextMenu, tracking: GuidanceTracking, i
       },
     },
     h('span', { className: 'quest-entry-name' }, quest.name, tracked === quest.id && h('span', { className: 'quest-tracked-mark' }, ' ◆')),
-    h('span', { className: 'quest-entry-tag' }, STATE_TAGS[state]));
+    h('span', { className: 'quest-entry-tag' }, state === 'available' && quest.tier ? QUEST_TIER_INFO[quest.tier].name : STATE_TAGS[state]));
 
   const renderQuestline = (questline: QuestlineDefinition, entries: readonly [QuestDefinition, QuestState][], tracked: QuestId | null) => {
     const completed = entries.filter(([, state]) => state === 'completed').length;
@@ -106,6 +111,7 @@ export function createQuestsTab(menu: ContextMenu, tracking: GuidanceTracking, i
     });
     replaceChildren(
       body,
+      self && h('p', { className: 'quest-points' }, 'Quest points', h('strong', {}, `${questPointsEarned(self.quests, GAME_CONTENT.quests)} / ${POINTS_AVAILABLE}`)),
       h('div', { className: 'quest-list' },
         ...QUESTLINE_KINDS.flatMap((kind) => {
           const visible = questlines

@@ -64,7 +64,7 @@ export class ObjectiveTracker {
 
   private questBlock(self: SelfState): HTMLElement | null {
     const tracked = trackedQuest(self.quests, GAME_CONTENT.quests, this.tracking.questId, GAME_CONTENT.npcs);
-    if (!tracked) return null;
+    if (!tracked) return h('p', { className: 'objective-idle' }, 'Nobody is waiting on you. Gold marks show who could use a favour, and the Journal lists every quest you can start.');
     const { quest, step, objectives } = tracked;
     const lead = quest.category === 'side' ? storyLead(self.quests, GAME_CONTENT.quests, GAME_CONTENT.npcs) : undefined;
     const hintId = quest.id + '/' + step.id;

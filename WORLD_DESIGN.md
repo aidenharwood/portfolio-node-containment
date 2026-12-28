@@ -12,6 +12,7 @@ New Meridian is the only world. It is one street level, the storeys that stand o
 | `floodline-2` to `floodline-7` | The upper floors and roofs of every building in the three districts | storeys |
 | `stillwater` | The W1 Stillwater Works | underground |
 | `c4-sleep` | The C4 Sleep Clinic | underground |
+| `reception` | MCorp Reception, where new characters start. Nothing leads back into it | underground |
 
 A building people can climb adds one level per storey over the street (see [Storeys](#storeys)).
 
@@ -125,7 +126,8 @@ The rest is judgement:
 - **Street doors stay clear** for two tiles. **Checked** (`streetIntegrity.ts`).
 - **A road goes somewhere.** It meets another road, a bridge or a door. Do not leave a stub.
 - **A vehicle needs an owner.** Two courier bikes stand in the city, one where Max works and one outside Dispatch. Never use one to fill a gap.
-- **New characters start somewhere quiet.** They start on safe ground outside the centre, with somebody to talk to within 10 tiles, and no locker, exchange or passer-by that close. The opening quest walks them to the centre and lets them see it from the road. **Checked.**
+- **New characters start somewhere quiet.** They start on safe ground outside the centre, with somebody to talk to within 10 tiles, and no locker, exchange or passer-by that close. **Checked.** That place is Reception, a sealed building with one lesson a room. It puts people ashore at Riverside, on the centre’s own steps, with the square in view.
+- **The best places are opened by a story.** A dangerous floor or a sealed site that a quest unlocks is listed as a lock ([QUESTS.md](QUESTS.md#locks)). Every way in from outside meets the lock, and the way out never does. **Checked** (`questIntegrity.ts`). Keep enough open ground at every level to train on without one.
 - **Everything made can be sourced.** Each recipe's ingredients come from a gathering spot or a creature somewhere in the city. **Checked.**
 
 ## Transit

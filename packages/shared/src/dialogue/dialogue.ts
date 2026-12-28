@@ -1,4 +1,4 @@
-import type { DialogueId } from '../ids.ts';
+import type { DialogueId, QuestId } from '../ids.ts';
 import { areConditionsMet, type Condition, type ConditionContext } from '../rules/conditions.ts';
 import type { GameEffect } from '../rules/effects.ts';
 
@@ -35,6 +35,12 @@ export const dialogueEffects = (definition: DialogueDefinition): GameEffect[] =>
 
 export const selectEntryNode = (definition: DialogueDefinition, context: ConditionContext): DialogueNodeId | null =>
   definition.entries.find((entry) => areConditionsMet(entry.conditions, context))?.node ?? null;
+
+export const questSpokenOf = (definition: DialogueDefinition, nodeId: DialogueNodeId): QuestId | undefined =>
+  definition.entries
+    .filter(({ node }) => node === nodeId)
+    .flatMap(({ conditions = [] }) => conditions)
+    .flatMap((condition) => (condition.type === 'questActive' && condition.stepId !== undefined ? [condition.questId] : []))[0];
 
 export interface AvailableOption {
   readonly index: number;

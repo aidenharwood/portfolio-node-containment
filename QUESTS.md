@@ -32,7 +32,7 @@ Read this before you add or change a quest. It says how quests work in New Merid
 
 ## Locks
 
-A `PlaceLock` (`content/meridian/locks.ts`) closes one or more areas until its conditions hold, usually a flag that a quest step sets. The server checks it wherever somebody climbs or rides in, and the route planner leaves the place out. Going out is never locked. A lock says in its refusal who to talk to.
+A `PlaceLock` (`content/meridian/locks.ts`) closes one or more areas until its conditions hold, usually a flag that a quest step sets. The server checks it wherever somebody climbs or rides in, and the route planner leaves the place out. Going out is never locked. A lock says in its refusal who to talk to, and it opens at the step that first sends people there, not at the end.
 
 | Place | Opened by |
 | ----- | --------- |
@@ -60,14 +60,14 @@ Open from the start, for training: Block 12, Court 36, Bolt House, Customs impou
 
 | Quest | Giver | The idea | Leaves behind |
 | ----- | ----- | -------- | ------------- |
-| One Place Extra | Baptiste, the Long Table | The guest who never comes has sent a menu | Eel pie at the noodle counters |
+| One Place Extra | Baptiste, the Long Table | The guest who never comes has sent a menu | Glowpot and eel pie at every Night Cup |
 | Thirteen Left Shoes | Jo, Exchange Square | Left footprints lead to a vending machine that wants to meet its customers | Poultices in every vending machine, and an odd boot |
 | Delicates | Mina, Rinse Row | The washing machine is on strike and has written its demands down | Night Patches at Patch Works |
 | Pea Season | Kez, the Spill | The knocker-up has hurt his arm. Three sleepers, one early tram | The way into Somebody Else's Dream |
 | Return to Sender | Ivo, Dispatch | Four parcels addressed by description only | The inspection line between Block 12 and W1 |
 | Bring Back the Bowl | Mother Oh, Canal Court | The soup is free, the bowls are not, and something on Scrap Row has them | A free bowl of soup that heals you |
 | The River Comes In | Lio, Exchange Square | A song has lost its middle. Three people each know one line | The way into The Third Boat |
-| The Late Mr Halden | Halden, Halden House | He has had a letter to say he is dead, and there is a fee | The way into The Fourth Toothbrush |
+| The Late Mr Halden | Halden, Halden House | He has had a letter to say he is dead, and there is a fee | The way into The Fourth Toothbrush, and a coat at Perl’s |
 
 ### City works (intermediate and experienced)
 

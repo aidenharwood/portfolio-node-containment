@@ -1,6 +1,6 @@
 # New Meridian
 
-MCorp runs the water, the trams and the agency that decides whether a person exists. You were pulled out of the river tonight with an address sewn into your coat. In Block 12, twelve flats share a ration scanner. It recognises thirteen tenants. The last one has your eyes.
+MCorp runs the water, the trams and the agency that decides whether a person exists. You were pulled out of the river tonight, and according to the register you do not. Seven stamps later you do, and the city is yours. Somebody at the Long Table lays one place too many every night. Suri has three flatmates and four toothbrushes. Nobody can tell you what comes after Block 6.
 
 [Play New Meridian](https://containment.aidenharwood.uk/)
 
@@ -17,9 +17,9 @@ Use the old-school MMO rhythm of walking to work, picking up a rumour, learning 
 
 ## Playable now · The way in
 
-A new operative comes ashore at the end of the **Rinse Row pier**, on the quiet side of Floodline. There is no shop, no board and no crowd. Dew, who cannot speak, writes on his palm: ONE PASSENGER TOO MANY. His sister Mina has dried your coat in the laundry. The name tag in the collar says Block 12, Unit 13, in her stitching, and she has never seen you before.
+A new operative wakes in **MCorp Reception**, a sealed building in the river. Pym has the towels, and a form with room for seven stamps. Each instructor teaches one thing and unlocks the next door: Tull on gathering and cooking, Bex on the workshop, Dr Osei on medicine, Sergeant Kade on the three ways to fight, Merrin on money and lockers, and Quince on the journal. The last door leads to a boat with eight seats and nine straps, and it only goes one way.
 
-Nobody can sell you a glass of water until a scanner says you exist, so she sends you up the west road and over the bridge to Exchange Square. The board over the gate clacks from 412,012 to 412,013 as you step into the square, and people look round. Fenn, who keeps the count, rings the block while you find a locker in Deposit House. Then the road goes east, to the red eye in Block 12.
+The boat puts you ashore at **Riverside**, on the steps below Exchange Square. Gold marks show who could use a favour, and nobody tells you which to do first. [QUESTS.md](QUESTS.md) has the whole list, what each quest needs and what it opens.
 
 | Rinse Row pier | Floodline at street level |
 | --- | --- |
@@ -59,8 +59,6 @@ No building has its name written on it. Each has a neon picture of what goes on 
 
 ![Neon signs over the streets of the Spill, with the Cut’s three stalls lit below](docs/visuals/meridian/signs.webp)
 
-Clear W1 and count again. The Tally has settled. The lamp behind the other number is still warm.
-
 ## Playable now · Floodline
 
 The 96 × 80 district east of Central covers two canal banks. Eighteen buildings line its streets. You can walk into every one and go upstairs, and about half have a roof to stand on. Block 12 has twelve flats over a lobby and a laundry. Around it stand a prosthetics lab, a trauma clinic, a market hall, eel and noodle stalls and a disconnected emergency phone. Scrap Row and the contaminated outfall are dangerous. Two bridges keep the direct walk to W1 clear of both. The east bank houses an MCorp water plant with an unlisted floor below it.
@@ -76,31 +74,23 @@ The 96 × 80 district east of Central covers two canal banks. Eighteen buildings
 Rinse Row ─ Riverbus ────────────────── Outfall Quay
 ```
 
-**Unit Thirteen** begins on the pier and turns strange at the red retinal scanner. Follow Dr Nia’s tip to Bo, salvage hardware, fabricate protection, synthesise medicine and prepare a meal with Uma. Inside W1, switch weapons and report to Sol. Isolate both water feeds, capture a Pipe Mimic alive and seal the pressure vessel. Killing a mimic alone leaves the breach open.
+**Block 12** has Odile in the lobby, tenants on two floors, duct rats on Level 4 and the Knocker on the roof. The flat up there, Unit 13, has never had a tenant. The **MCorp Relay** next door is shut above the lobby until *The Fourth Toothbrush* gives you a reason to go up, and its top three floors belong to the end of the long story.
 
-Return to Block 12 and run the same scan again. The tenant count changes. Nia unlocks a permanent inspection shuttle between the scanner and the W1 Headhouse, and points at the light above the weld at the top of Block 12.
-
-**Above the Weld** goes up instead of down. Take the stairs past the flats, clear the duct rats off Level 4 and ask Odile about the empty hook on her key board. Read the lease in Unit 13 on the roof, keeping well north of what stands there. Then find the rent ledger on the billing floor of the MCorp Relay. Odile’s hoist to the roof runs from then on.
-
-**Two Entries** opens in the Registry once Above the Weld is done. Noll has two of you on file and may keep one. Read both lines, then collect what only one of you could have done: Ivo’s parcels, the coat in the Customs impound, the night at the W1 turnstiles and the footprints in Jo’s notebook. Contain the thirteenth parcel or break it open. Then choose which entry is struck out, ARRIVED or HOME. Noll, Fenn and Ren talk differently afterwards, and Perl sells a second coat.
-
-**Going Down** has you reach combat level 12 before you face the lift. MCorp welded the old car shut and hung a new one below the weld, which is the one tenants ride. The old one has climbed out of its shaft to look for its thirteenth passenger. Step off the marked floor before it strikes, and expect rats at half strength. Putting it back leaves you Unit 13, with a bed that restores your integrity and the old car down to the lobby.
-
-**Street trading** works from the pavement. Look for the neon eel for raw provisions at Uma’s prices, or the steaming cup for a hot meal. The stall with the hex nut buys materials and sells parts. Bo will take equipment too, and his Rig Lab has the refinery, the fabricator and the synthesiser. The trauma desks undercut the pink dose dispensers. Completing Unit Thirteen adds smoked eel to Eel Express and grip tincture to the dispensers.
+**Street trading** works from the pavement. Look for the neon eel for raw provisions at Uma’s prices, or the steaming cup for a hot meal. The stall with the hex nut buys materials and sells parts. Bo will take equipment too, and his Rig Lab has the refinery, the fabricator and the synthesiser. The trauma desks undercut the pink dose dispensers.
 
 **Rinse Row** lies west of the riverbus. Follow Pip from Eel Express to the laundry with the neon washing machine or take the pier walk past Patch Works. Ask Pip about the trap on the jetty. The patch machine takes rag bundles for wire and plating. Gus walks between the tram and the clinic, and Inez checks the east bank meters.
 
-**Lost in the Wash** opens after Unit Thirteen. Ask Mina in the laundry about her brother’s coat. Listen to the drum and the pier call box in either order, then try the shift call on Dew’s voice lock. Return to Mina to unlock heated Night Patches for two rag bundles each. A level 5 biochemist can also synthesise one from a rag bundle, trace dust and greens. Visit Dew again after the case and try joining in at the call box.
+**On the west bank**, Mina’s washing machine is on strike (*Delicates*), Ivo has four parcels with no names on them (*Return to Sender*), Mother Oh is thirty-one bowls short (*Bring Back the Bowl*) and Old Halden has had a letter about his own death (*The Late Mr Halden*).
 
-**The Last Passenger** opens after Unit Thirteen. Find Max west of the scanner, answer the disconnected hotline, then check a child’s ticket with Rae at the station and Jin at the W1 perimeter. Decide whether to play the recording in public or seal it. Max remembers your choice. Either ending adds Glowpot to the Night Cup menu.
+**On the east bank**, the Harbour Watch has three boats on its radar and two in the river (*The Third Boat*), Mae has a plant that knocks (*Something on the Balcony*) and the pipes of the Pump Tower have started talking (*Clocking Off*). That last one opens the W1 Stillwater Works, where a night crew has been on shift since the flood and the richest salvage in the city lies in the Wet Well.
 
 | W1 quarantine entrance | Containment vessel |
 | --- | --- |
 | ![The W1 Headhouse and its water tower](docs/visuals/meridian/headhouse.webp) | ![W1 pressure vessel](docs/visuals/meridian/wet-well.webp) |
 
-Four cargo launches circle Floodline between the channel markers. The far bank and moving vessels are scenery. The riverbus at the south pier crosses to Outfall Quay.
+Four cargo launches circle Floodline between the channel markers. The far bank and moving vessels are scenery. The riverbus at the south pier crosses to Outfall Quay. After *The Third Boat*, a night ferry called the Constance also stops at Riverside.
 
-New Meridian is the only world. Operatives who last stood on the old coast wake on the Rinse Row pier with their skills, equipment and finished cases. Anything the city no longer knows is kept on their record. Old `?world=` links all open the city. Its operatives and orders are stored in the `breakwater_characters` and `breakwater_orders` tables, and guide prices in `guide_prices`. The `characters`, `market_orders` and `kitefall` tables hold saves from two retired worlds; nothing reads them, and no migration drops them.
+New Meridian is the only world. Operatives who last stood on the old coast come ashore at Riverside with their skills, equipment and finished cases. Anybody who never finished a case starts in Reception. Anything the city no longer knows is kept on their record. Old `?world=` links all open the city. Its operatives and orders are stored in the `breakwater_characters` and `breakwater_orders` tables, and guide prices in `guide_prices`. The `characters`, `market_orders` and `kitefall` tables hold saves from two retired worlds; nothing reads them, and no migration drops them.
 
 ## Playable now · Above the street
 
@@ -139,9 +129,9 @@ Shared kitchens ─┴──── The Cut ────────── South 
 
 **The Cut** sells implants without serial numbers. Visit Ro at PIN for a Steady Pin (+2 accuracy) or Jax at LOOP for a Quiet Loop (+2 cognitive ward). Trade with either the dealer or the booth. Each costs 32 scrip. At Engineering 4, use the fabricator opposite the stalls to make either implant from scrap plating, two copper wire and trace dust.
 
-**The Long Blink** opens after Unit Thirteen. Talk to Nell outside the C4 clinic. Take the lift in its lobby down, check Bed 08’s file in Admissions, then carry her last waking memory through Pulse, Voice and Sight. Each transfer gives you 45 seconds. A blackout, an early exit or a disconnect resets the circuit. The emergency lift remains open. Capture a Borrowed Blink alive, seal the bed and return to Nell.
+**Somebody Else’s Dream** opens the C4 clinic. Oriel, on the rental ward, has sold the only dream he had, and somebody is living in it. Describe it to Mireille, take the lift down, then carry it through Pulse, Voice and Sight. Each transfer gives you 45 seconds. A blackout, an early exit or a disconnect resets the circuit, and the emergency lift stays open. Afterwards the linen lift runs between the clinic and the Cut, and the night dispensary stocks Wake Strips.
 
-Clearing C4 opens the linen lift between the clinic and the Cut. The night dispensary stocks Wake Strips, which restore 4 integrity and give +3 cognitive ward for three minutes. You can also synthesise them at Biochemistry 6.
+Kez needs three sleepers woken without an arm to throw with (*Pea Season*), Hask’s favourite hound comes home to Slip House (*Good Dog*), and a lad called Jory has been on machine nine in the Bright Room for eleven weeks (*One More Go*).
 
 ## Planned districts
 
@@ -149,12 +139,12 @@ Clearing C4 opens the linen lift between the clinic and the Cut. The night dispe
 | --- | --- | --- | --- |
 | Furnace Mile, beyond the outfall | Shift change, drone breaking, rail freight and component foundries | F2 Induction Hall. De-energise a moving machine in the order its workers disappeared | Reopened freight bridge and alloy recipes |
 | Under Central Station | A platform missing from the tram map | T0 Platform Zero. Identify the extra train from its impossible timetable and seal it empty | Cross-city transfer and lost freight |
-| Crown Heights | Corporate arcologies, biometric gates and the vaults behind the Registry in Central | A5 Records. Reconcile two versions of a resident before the older one is deleted | Registry access and the source of Unit 13’s lease |
+| Crown Heights | Corporate arcologies, biometric gates and the vaults behind the Registry in Central | A5 Records. Reconcile two versions of a resident before the older one is deleted | Registry access and the rest of the scraped pages |
 
 Next, extend the east bank beyond the outfall to Furnace Mile.
 
 ## Building and checking the city
 
-Draw the city in [scripts/meridian](scripts/meridian/floodline.ts) and run `node scripts/meridian/write.ts` to write its layouts. The [square](scripts/meridian/central.ts) has a file of its own. The [places](packages/shared/src/content/meridian/places.ts) own the levels and arrivals. The [objects](packages/shared/src/content/meridian/objects.ts) and [people](packages/shared/src/content/meridian/people.ts) lead into the [cases](packages/shared/src/content/meridian/quests/unitThirteen.ts). Buildings are [drawn floor by floor](scripts/meridian/blockTwelve.ts) as pictures made of letters. The [street models](packages/client/models/props/streetside.ts) and [ground](packages/client/src/render/world/cityGround.ts) give the city its look. Follow the [world design guide](WORLD_DESIGN.md).
+Draw the city in [scripts/meridian](scripts/meridian/floodline.ts) and run `node scripts/meridian/write.ts` to write its layouts. The [square](scripts/meridian/central.ts) has a file of its own. The [places](packages/shared/src/content/meridian/places.ts) own the levels and arrivals. The [objects](packages/shared/src/content/meridian/objects.ts) and [people](packages/shared/src/content/meridian/people.ts) lead into the [quests](packages/shared/src/content/meridian/quests/index.ts). Buildings are [drawn floor by floor](scripts/meridian/blockTwelve.ts) as pictures made of letters. The [street models](packages/client/models/props/streetside.ts) and [ground](packages/client/src/render/world/cityGround.ts) give the city its look. Follow the [world design guide](WORLD_DESIGN.md).
 
-Run `node --test packages/server/test/{meridian,meridianMarket,rinseRow,spill,blockTwelve}.test.ts` for the empty-pack case from the pier, the tram round trip and the climb through Block 12. Check early entry, defeat, reconnects, repeat visits and a second operative’s independent seal. On a phone, check scanner selection, map pins and the W1 entrance at default zoom.
+Run `node --test packages/server/test/{questRuns,reception,placeLocks}.test.ts` to play every quest, walk Reception door by door and try every lock. On a phone, check character selection, map pins and the way out of Reception at default zoom.

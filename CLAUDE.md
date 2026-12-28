@@ -1,6 +1,6 @@
 # Agent guide
 
-Read `ARCHITECTURE.md` and `CONTRIBUTING.md` before changing code, and `WORLD_DESIGN.md` before touching a district, a level or anything placed in one. The essentials:
+Read `ARCHITECTURE.md` and `CONTRIBUTING.md` before changing code, `WORLD_DESIGN.md` before touching a district, a level or anything placed in one, and `QUESTS.md` before touching a quest, its dialogue or a locked place. The essentials:
 
 - Monorepo with npm workspaces: `packages/shared` (pure rules, content and protocol), `packages/server` (Node 24 running `.ts` directly), `packages/client` (Vite + Three.js low-poly renderer).
 - Write no code comments. Use erasable TypeScript only (no enums, namespaces or parameter properties). Imports use `.ts` extensions.

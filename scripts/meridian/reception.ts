@@ -100,7 +100,7 @@ const DOORS = [
 ] as const;
 
 export function reception(): DistrictLayout {
-  const plan = drawing(RECEPTION, 44, 39, { aloft: true });
+  const plan = drawing(RECEPTION, 44, 39);
   raise(plan, HALLS, 0);
   plan.paint(14, 8, 4, 2, 'w');
   plan.paint(2, 11, 2, 7, 'w');

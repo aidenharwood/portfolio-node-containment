@@ -16,7 +16,7 @@ export interface QuestProgress {
 export type QuestLog = Readonly<Record<QuestId, QuestProgress>>;
 
 export type QuestEvent =
-  | { readonly type: 'talkedTo'; readonly npcId: NpcId }
+  | { readonly type: 'talkedTo'; readonly npcId: NpcId; readonly about?: QuestId }
   | { readonly type: 'enteredArea'; readonly districtId: DistrictId; readonly areaId: AreaId }
   | { readonly type: 'interactedWith'; readonly objectId: WorldObjectId }
   | { readonly type: 'signal'; readonly signal: string }
@@ -130,6 +130,7 @@ export function advanceQuest(
   probe: QuestStateProbe,
 ): QuestAdvance {
   if (progress.status === 'completed') return { progress, completedSteps: [], questCompleted: false };
+  if (event?.type === 'talkedTo' && event.about !== undefined && event.about !== definition.id) return { progress, completedSteps: [], questCompleted: false };
 
   const completedSteps: QuestStepDefinition[] = [];
   let stepIndex = progress.stepIndex;
