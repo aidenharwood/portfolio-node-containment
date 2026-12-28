@@ -201,7 +201,7 @@ describe('sandbox access', () => {
   });
 
   test('the file sits beside the database', () => {
-    assert.equal(loadServerConfig({ DATABASE_PATH: '/data/containment.sqlite' }).developersPath, '/data/developers.txt');
+    assert.equal(loadServerConfig({ DATABASE_PATH: join(FOLDER, 'containment.sqlite') }).developersPath, join(FOLDER, 'developers.txt'));
   });
 });
 
