@@ -14,7 +14,7 @@ export class VitalsPanel {
   constructor() {
     this.element = h('section', { className: 'hud-vitals' },
       h('div', { className: 'operative-id' },
-        h('img', { src: '/favicon.svg', alt: '', width: 34, height: 34 }),
+        h('img', { src: './favicon.svg', alt: '', width: 34, height: 34 }),
         this.name,
         this.level,
       ),

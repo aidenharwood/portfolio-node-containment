@@ -148,7 +148,7 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
   let cameraHintTimer: number | undefined;
   const destination = h('h2');
   const deployment = h('div', { className: 'deployment', role: 'status' },
-    h('img', { src: '/favicon.svg', alt: '', width: 56, height: 42 }),
+    h('img', { src: './favicon.svg', alt: '', width: 56, height: 42 }),
     h('p', { className: 'eyebrow' }, 'MCorp · Deploying'),
     destination,
     h('div', { className: 'deployment-signal' }),

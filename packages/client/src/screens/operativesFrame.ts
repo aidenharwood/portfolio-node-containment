@@ -15,7 +15,7 @@ export function stageWindow(stage: OperativeStage): { readonly element: HTMLElem
 
 export const operativesHeader = (title: string, account: string, ...actions: Node[]): HTMLElement =>
   h('header', { className: 'operatives-header' },
-    h('img', { src: '/favicon.svg', alt: '', width: 40, height: 30 }),
+    h('img', { src: './favicon.svg', alt: '', width: 40, height: 30 }),
     h('div', {}, h('p', { className: 'eyebrow' }, 'MCorp · New Meridian'), h('h1', {}, title)),
     h('span', { className: 'operatives-account' }, account),
     ...actions,

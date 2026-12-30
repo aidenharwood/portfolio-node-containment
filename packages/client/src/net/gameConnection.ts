@@ -17,8 +17,9 @@ export class GameConnection {
   }
 
   static defaultUrl(): string {
-    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${protocol}//${location.host}/ws`;
+    const url = new URL('ws', document.baseURI);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    return url.href;
   }
 
   connect(): Promise<void> {

@@ -66,7 +66,7 @@ export function contentCachePlugin(): Plugin {
       order: 'post',
       handler: (_html, { bundle }) => {
         const file = Object.keys(bundle ?? {}).find((name) => name.endsWith('.cache'));
-        return file ? [{ tag: 'link', attrs: { rel: 'preload', as: 'fetch', crossorigin: true, href: `/${file}` }, injectTo: 'head' }] : [];
+        return file ? [{ tag: 'link', attrs: { rel: 'preload', as: 'fetch', crossorigin: true, href: `./${file}` }, injectTo: 'head' }] : [];
       },
     },
     configureServer(server) {

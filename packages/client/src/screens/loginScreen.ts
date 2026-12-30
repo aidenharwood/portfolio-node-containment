@@ -76,7 +76,7 @@ export function createLoginScreen(connection: GameConnection): Screen {
     backdrop.element,
     h('div', { className: 'login-layout' },
       h('header', { className: 'terminal-brand' },
-        h('img', { src: '/favicon.svg', alt: '', width: 40, height: 30 }),
+        h('img', { src: './favicon.svg', alt: '', width: 40, height: 30 }),
         'MCorp',
       ),
       h('section', { className: 'auth-panel' },
