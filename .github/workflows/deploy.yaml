@@ -28,7 +28,6 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
     with:
       name: containment
-    secrets:
-      GH_PAT: ${{ secrets.GH_PAT }}
