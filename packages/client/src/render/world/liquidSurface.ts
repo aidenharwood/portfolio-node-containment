@@ -7,6 +7,7 @@ import { WATER_MIRROR } from '../surface/hdSurface.ts';
 import { WATER_WAVES, WAVE_COUNT } from '../surface/waterWaves.ts';
 import { pointOf, SLOPED, surfaceOf } from './ground.ts';
 import { STEP_HEIGHT } from './worldScale.ts';
+import { measure } from '../../lowpoly/measure.ts';
 
 export const SHORE_REACH = 8;
 const DEEP_AT = 5;
@@ -281,15 +282,25 @@ void main() {
   return describe(mark, { kind: 'liquidMark' });
 }
 
+const TIDE = { value: 0 };
+const MIRROR: { material: ShaderMaterial | null } = { material: null };
+const LIQUIDS = new Map<LiquidPalette, MeshStandardMaterial>();
+
+function sharedLiquid(palette: LiquidPalette): MeshStandardMaterial {
+  const known = LIQUIDS.get(palette);
+  if (known) return known;
+  const material = liquidMaterial(palette, TIDE);
+  LIQUIDS.set(palette, material);
+  return material;
+}
+
 export class LiquidSurface {
   readonly mesh: Mesh;
-  private readonly materials: readonly (MeshStandardMaterial | ShaderMaterial)[];
-  private readonly time: { value: number };
+  private readonly mirror: Mesh;
 
-  private constructor(mesh: Mesh, materials: readonly (MeshStandardMaterial | ShaderMaterial)[], time: { value: number }) {
+  private constructor(mesh: Mesh, mirror: Mesh) {
     this.mesh = mesh;
-    this.materials = materials;
-    this.time = time;
+    this.mirror = mirror;
   }
 
   static build(layout: TileLayout, kind: string, bounds: TileRect, palette: LiquidPalette = COOLANT_PALETTE, openSea = false): LiquidSurface | null {
@@ -367,27 +378,25 @@ export class LiquidSurface {
     geometry.setAttribute('depth', new Float32BufferAttribute(depths, 1));
     geometry.setAttribute('normal', new Float32BufferAttribute(positions.map((_value, index) => (index % 3 === 1 ? 1 : 0)), 3));
     geometry.setIndex(indices);
-    geometry.computeBoundingSphere();
-    const time = { value: 0 };
-    const material = liquidMaterial(palette, time);
+    measure(geometry);
+    const material = sharedLiquid(palette);
     const mesh = new Mesh(geometry, material);
     mesh.renderOrder = 1;
     mesh.name = 'liquid';
-    const mirrorMaterial = liquidMirrorMaterial(time);
-    const mirror = new Mesh(geometry, mirrorMaterial);
+    const mirror = new Mesh(geometry, (MIRROR.material ??= liquidMirrorMaterial(TIDE)));
     mirror.renderOrder = MIRROR_ORDER;
     mirror.name = 'liquid-mirror';
     mesh.add(mirror);
-    return new LiquidSurface(mesh, [material, mirrorMaterial], time);
+    return new LiquidSurface(mesh, mirror);
   }
 
   update(time: number): void {
-    this.time.value = time;
+    TIDE.value = time;
+    this.mirror.visible = fieldWaterUniforms.fieldHd.value > 0;
   }
 
   dispose(): void {
     this.mesh.geometry.dispose();
-    for (const material of this.materials) material.dispose();
   }
 }
 

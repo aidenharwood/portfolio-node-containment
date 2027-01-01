@@ -1,7 +1,7 @@
 import type { ChunkKey, TilePoint } from '@containment/shared';
 import type { ShellView } from './chunkView.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
-import { grownBox, roofPlanOf, segmentHitsBox, type Point3 } from './roofs.ts';
+import { roofPlanOf, segmentHitsBox, type Point3 } from './roofs.ts';
 import { planeOf, shellPlanOf } from './storeyShells.ts';
 
 export interface ActivePlane {
@@ -14,6 +14,7 @@ export const STREET_PLANE: ActivePlane = { storey: 0, draws: () => false };
 export interface ShelledChunk {
   readonly key: ChunkKey;
   readonly shells: readonly ShellView[];
+  readonly far?: boolean;
 }
 
 const SIGHT_REACH = 5;
@@ -33,14 +34,29 @@ export function sightlines(plane: OwnedLayout, focus: Point3, feet: number): Poi
   return lines;
 }
 
-function blocks(shell: ShellView, lingering: boolean, camera: Point3, lines: readonly Point3[]): boolean {
-  const box = grownBox(shell.box, lingering ? LINGER : 0);
-  return lines.some((line) => segmentHitsBox(camera, line, box));
+const blocks = (shell: ShellView, lingering: boolean, camera: Point3, lines: readonly Point3[]): boolean => {
+  for (const line of lines) if (segmentHitsBox(camera, line, shell.box, lingering ? LINGER : 0)) return true;
+  return false;
+};
+
+interface Applied {
+  readonly lifted: ReadonlySet<number>;
+  readonly storey: number;
+  readonly storeysAbove: boolean;
+  readonly replaced: boolean;
 }
+
+const sameSet = (one: ReadonlySet<number>, other: ReadonlySet<number>): boolean => {
+  if (one.size !== other.size) return false;
+  for (const entry of one) if (!other.has(entry)) return false;
+  return true;
+};
 
 export class StoreyCut {
   private readonly street: OwnedLayout;
   private lifted: ReadonlySet<number> = new Set();
+  private readonly applied = new WeakMap<readonly ShellView[], Applied>();
+  private readonly hung = new WeakMap<readonly ShellView[], readonly ShellView[]>();
 
   constructor(street: OwnedLayout) {
     this.street = street;
@@ -52,7 +68,8 @@ export class StoreyCut {
     if (!plane) return lifted;
     const indoors = self && roofPlanOf(plane).buildingAt(self) ? shellPlanOf(this.street).groupAt(storey, self) : null;
     if (indoors !== null) lifted.add(indoors);
-    for (const { shells } of chunks) {
+    for (const { shells, far } of chunks) {
+      if (far) continue;
       for (const shell of shells) {
         if (shell.hung || shell.storey <= storey || lifted.has(shell.group)) continue;
         if (blocks(shell, this.lifted.has(shell.group), camera, lines)) lifted.add(shell.group);
@@ -61,13 +78,23 @@ export class StoreyCut {
     return lifted;
   }
 
+  private hungFrom(shells: readonly ShellView[]): readonly ShellView[] {
+    let hung = this.hung.get(shells);
+    if (!hung) this.hung.set(shells, (hung = shells.filter((shell) => shell.hung === true)));
+    return hung;
+  }
+
   update(chunks: readonly ShelledChunk[], { storey, draws }: ActivePlane, camera: Point3, focus: Point3, feet: number, self: TilePoint | null, storeysAbove = true): void {
     const plane = planeOf(this.street, storey);
     const lines = plane ? sightlines(plane, focus, feet) : [];
-    this.lifted = this.liftedFrom(chunks, storey, camera, lines, self);
+    const lifted = this.liftedFrom(chunks, storey, camera, lines, self);
+    if (!sameSet(lifted, this.lifted)) this.lifted = lifted;
     for (const { key, shells } of chunks) {
       const replaced = draws(key);
-      for (const shell of shells) {
+      const before = this.applied.get(shells);
+      const settled = before !== undefined && before.lifted === this.lifted && before.storey === storey && before.storeysAbove === storeysAbove && before.replaced === replaced;
+      if (!settled) this.applied.set(shells, { lifted: this.lifted, storey, storeysAbove, replaced });
+      for (const shell of settled ? this.hungFrom(shells) : shells) {
         const inTheWay = shell.storey > storey && (!storeysAbove || this.lifted.has(shell.group) || (shell.hung === true && blocks(shell, shell.hidden, camera, lines)));
         const hidden = shell.storey === storey ? replaced : inTheWay;
         if (hidden === shell.hidden) continue;

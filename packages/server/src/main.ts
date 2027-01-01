@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { findContentIssues, GAME_CONTENT } from '@containment/shared';
+import { findContentIssues, findLayoutIssues, GAME_CONTENT } from '@containment/shared';
 import { AccountRepository } from './auth/accountRepository.ts';
 import { AuthService } from './auth/authService.ts';
 import { DeveloperAccess } from './auth/developerAccess.ts';
@@ -17,7 +17,7 @@ import { MarketRepository } from './persistence/marketRepository.ts';
 import { Sandbox } from './sandbox/sandbox.ts';
 import { startTickTimer } from './tickTimer.ts';
 
-const contentIssues = findContentIssues(GAME_CONTENT);
+const contentIssues = [...findLayoutIssues(), ...findContentIssues(GAME_CONTENT)];
 if (contentIssues.length > 0) {
   console.error('Game content failed validation:\n' + contentIssues.map((issue) => `  - ${issue}`).join('\n'));
   process.exit(1);

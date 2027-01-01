@@ -165,25 +165,50 @@ export interface Point3 {
 
 export const grownBox = ([x0, y0, z0, x1, y1, z1]: PieceBox, margin: number): PieceBox => [x0 - margin, y0 - margin, z0 - margin, x1 + margin, y1 + margin, z1 + margin];
 
-export function segmentHitsBox(from: Point3, to: Point3, box: PieceBox): boolean {
-  let near = 0;
-  let far = 1;
-  const axes = [
-    [from.x, to.x, box[0], box[3]],
-    [from.y, to.y, box[1], box[4]],
-    [from.z, to.z, box[2], box[5]],
-  ] as const;
-  for (const [start, end, min, max] of axes) {
-    const delta = end - start;
-    if (Math.abs(delta) < 1e-9) {
-      if (start < min || start > max) return false;
-      continue;
-    }
-    const a = (min - start) / delta;
-    const b = (max - start) / delta;
-    near = Math.max(near, Math.min(a, b));
-    far = Math.min(far, Math.max(a, b));
-    if (near > far) return false;
-  }
-  return true;
+const PARALLEL = 1e-9;
+const entersAt = (start: number, along: number, min: number, max: number): number => (Math.abs(along) < PARALLEL ? 0 : Math.min((min - start) / along, (max - start) / along));
+const leavesAt = (start: number, along: number, min: number, max: number): number => (Math.abs(along) < PARALLEL ? 1 : Math.max((min - start) / along, (max - start) / along));
+
+export function segmentHitsBox(from: Point3, to: Point3, box: PieceBox, margin = 0): boolean {
+  const west = box[0] - margin;
+  const east = box[3] + margin;
+  if ((from.x < west && to.x < west) || (from.x > east && to.x > east)) return false;
+  const north = box[2] - margin;
+  const south = box[5] + margin;
+  if ((from.z < north && to.z < north) || (from.z > south && to.z > south)) return false;
+  const low = box[1] - margin;
+  const high = box[4] + margin;
+  if ((from.y < low && to.y < low) || (from.y > high && to.y > high)) return false;
+  const x = to.x - from.x;
+  const y = to.y - from.y;
+  const z = to.z - from.z;
+  const near = Math.max(0, entersAt(from.x, x, west, east), entersAt(from.y, y, low, high), entersAt(from.z, z, north, south));
+  return near <= Math.min(1, leavesAt(from.x, x, west, east), leavesAt(from.y, y, low, high), leavesAt(from.z, z, north, south));
 }
+
+export interface GroundArea {
+  west: number;
+  north: number;
+  east: number;
+  south: number;
+}
+
+export function areaAround(points: readonly { readonly x: number; readonly z: number }[], margin: number): GroundArea {
+  const area = { west: Infinity, north: Infinity, east: -Infinity, south: -Infinity };
+  for (const { x, z } of points) {
+    area.west = Math.min(area.west, x - margin);
+    area.north = Math.min(area.north, z - margin);
+    area.east = Math.max(area.east, x + margin);
+    area.south = Math.max(area.south, z + margin);
+  }
+  return area;
+}
+
+export function widenArea(area: GroundArea, [west, , north, east, , south]: PieceBox): void {
+  area.west = Math.min(area.west, west);
+  area.north = Math.min(area.north, north);
+  area.east = Math.max(area.east, east);
+  area.south = Math.max(area.south, south);
+}
+
+export const areasMeet = (one: GroundArea, other: GroundArea): boolean => one.west <= other.east && one.east >= other.west && one.north <= other.south && one.south >= other.north;

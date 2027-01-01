@@ -84,6 +84,8 @@ test('walking comes before whatever somebody was doing', () => {
 
 test('a distant passer-by is posed less often, and a phone draws fewer of them', () => {
   assert.equal(poseIntervalFor(5), 0);
+  assert.equal(poseIntervalFor(5, true), 0);
+  for (const distance of [10, 20, 50]) assert.ok(poseIntervalFor(distance, true) > poseIntervalFor(distance));
   assert.ok(poseIntervalFor(20) > 0 && poseIntervalFor(50) > poseIntervalFor(20));
   assert.ok(crowdReachFor(true).drawn < crowdReachFor(false).drawn);
 });

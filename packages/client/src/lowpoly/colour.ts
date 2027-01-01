@@ -31,8 +31,12 @@ export function shade(colour: number, lightnessShift: number): number {
   return packColour(hueOf(colour), saturationOf(colour), lightnessOf(colour) + lightnessShift);
 }
 
+const mixed = new Map<number, Color>();
+
 export function linearOf(colour: number, into: Color = new Color()): Color {
-  return into.setHSL(hueOf(colour), saturationOf(colour), lightnessOf(colour), SRGBColorSpace);
+  let known = mixed.get(colour);
+  if (!known) mixed.set(colour, (known = new Color().setHSL(hueOf(colour), saturationOf(colour), lightnessOf(colour), SRGBColorSpace)));
+  return into.copy(known);
 }
 
 export function srgbBytesOf(colour: number): readonly [number, number, number] {

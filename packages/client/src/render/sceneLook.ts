@@ -14,6 +14,7 @@ import { sceneColorOf } from './sky/toneCurve.ts';
 import { wetnessOf, type BlendedAmbience } from './world/ambienceBlend.ts';
 import { setBeamWeather } from './world/lightBeams.ts';
 import type { LightSource } from './world/levelScene.ts';
+import type { ShadowReach } from './world/sight.ts';
 import { DEFAULT_SETTINGS, frameIntervalFor, glowStrengthFor, lightLimitFor, pixelRatioFor, samplesFor, shadowMapSizeFor, type GameSettings } from '../state/gameSettings.ts';
 
 const LIGHT_INTENSITY_SCALE = 14;
@@ -60,6 +61,7 @@ const NO_LIGHTS: LightAssignment<LightSource> = { lights: [], edge: Infinity };
 const LIGHT_DIRECTION = new Vector3(...KEY_LIGHT_OFFSET).normalize();
 const LIGHT_RIGHT = new Vector3().crossVectors(LIGHT_DIRECTION, new Vector3(0, 1, 0)).normalize();
 const LIGHT_UP = new Vector3().crossVectors(LIGHT_RIGHT, LIGHT_DIRECTION).normalize();
+const SHADOW_AXES = [LIGHT_RIGHT, LIGHT_UP, LIGHT_DIRECTION] as const;
 const SHADOW_REACH_PER_DISTANCE = 0.9;
 const SHADOW_REACH_MIN = 8;
 const SHADOW_REACH_MAX = 20;
@@ -363,6 +365,10 @@ export class SceneLook {
     this.snappedFocus.copy(LIGHT_RIGHT).multiplyScalar(along).addScaledVector(LIGHT_UP, across).addScaledVector(LIGHT_DIRECTION, depth);
     this.keyLight.position.copy(this.snappedFocus).addScaledVector(LIGHT_DIRECTION, this.shadowStandoff);
     this.keyLight.target.position.copy(this.snappedFocus);
+  }
+
+  get shadowReach(): ShadowReach | null {
+    return this.keyLight.castShadow ? { centre: this.snappedFocus, axes: SHADOW_AXES, across: this.shadowHalf, along: this.shadowStandoff } : null;
   }
 
   private fitShadow(half: number): void {

@@ -1,6 +1,6 @@
 import { CHUNK_SIZE, GAME_CONTENT, type ChunkCoord, type Facing, type GameContent, type InstanceId, type ObjectPlacement, type TilePoint, type TileRect, type WorldObjectDefinition } from '@containment/shared';
 import { LAMP_HEIGHT, PIECE } from '../../lowpoly/wallSet.ts';
-import { BoxGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, RingGeometry, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
+import { Box3, BoxGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, RingGeometry, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
 import type { DrawnZone } from '../../state/worldState.ts';
 import { hex } from '../surface/tint.ts';
 import type { MeshLayers } from '../surface/meshLayers.ts';
@@ -16,16 +16,20 @@ import { BEAM_GEOMETRY, createLightBeam } from './lightBeams.ts';
 import { DecorMerger, OBJECT_FACING_YAW, objectGround, objectModelOrigin, occupiedTiles, scatterMeshes, type ChunkObjects, type IndexedPlacement } from './chunkObjects.ts';
 import { worldMaterials } from './objectMaterials.ts';
 import { paintOf, type Casting, type PoolLayers, type PropPool } from './propPool.ts';
-import { isStaticDecor, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectFacts } from './objectMeshes.ts';
+import { isStaticDecor, keepsItsBase, OBJECT_LIBRARY, objectSeed, objectVariant, type ObjectFacts } from './objectMeshes.ts';
 import { freezeMatrices } from './frozenMatrices.ts';
 import { releaseArraysOnUpload } from './releasedArrays.ts';
 import { groundAt } from './ground.ts';
+import { widenArea, type GroundArea } from './roofs.ts';
+import { reachAbout, scaleOf, widenByBall, widenByTree } from './bounds.ts';
+import { SettledGroup } from './settledGroup.ts';
+import type { Sight } from './sight.ts';
 import { bandsOf, hasStructure, ownedLayoutOf, planChunkStructure, type ChunkStructure } from './chunkStructure.ts';
 import { BatchSheet, type PieceBox, type Turn } from './batchSheet.ts';
 import type { ObjectsJob, StructureJob } from './chunkMesher.ts';
 import { SIDES, type Side } from './wallFaces.ts';
 import { stampOf } from './stamps.ts';
-import type { Part } from '../../lowpoly/partMotion.ts';
+import { leewayOf, type Part } from '../../lowpoly/partMotion.ts';
 import { FACE_OUT } from './buildingWalls.ts';
 
 export interface LightSource {
@@ -76,7 +80,16 @@ export interface ObjectView {
   readonly seed: number;
   readonly prop: number | null;
   readonly paint: BufferGeometry | null;
+  readonly cell: ObjectCell | null;
 }
+
+export interface ObjectCell {
+  readonly chunk: Group;
+  readonly group: Group;
+  readonly box: Box3;
+}
+
+export const isDrawn = ({ group, cell }: ObjectView): boolean => group.visible && (!cell || (cell.group.visible && cell.chunk.visible));
 
 export type { IndexedPlacement } from './chunkObjects.ts';
 
@@ -130,9 +143,12 @@ const PICK_PROXY_MIN_HEIGHT = 0.9;
 const PICK_PROXY_PAD = 0.15;
 const UP = new Vector3(0, 1, 0);
 const SHADOW_MIN_HEIGHT = 0.18;
+const CELL_TILES = 8;
+const RING_MARGIN = 0.2;
+const ORIGIN = new Vector3();
 
 export class ChunkView {
-  readonly root = new Group();
+  readonly root = new SettledGroup();
   readonly walls: WallPiece[] = [];
   readonly fixtures: WallPiece[] = [];
   readonly roofs: RoofView[] = [];
@@ -156,20 +172,28 @@ export class ChunkView {
   private job: StructureJob | null = null;
   private nextStep = 0;
   private readonly separateObjects: boolean;
+  private readonly mergeBases: boolean;
   private readonly objectLights = new Map<InstanceId, LightSource[]>();
   private readonly objectBeams = new Map<InstanceId, Mesh>();
   private readonly footprints: Footprint[] = [];
   private readonly layout: DrawnZone['layout'];
   private readonly pool: PropPool | null;
   private readonly still: number[] = [];
+  private readonly cells = new Map<number, ObjectCell>();
+  private readonly box = new Box3();
+  private measured = false;
+  readonly area: GroundArea;
+  cutFor: object | null = null;
 
-  constructor(zone: DrawnZone, region: TileRect, contents: ChunkContents, ringMaterial: Material, options: { readonly separateObjects?: boolean; readonly content?: GameContent; readonly requestStructure?: (region: TileRect) => StructureJob; readonly requestObjects?: (region: TileRect) => ObjectsJob; readonly releaseArrays?: boolean; readonly pool?: PropPool | null } = {}) {
+  constructor(zone: DrawnZone, region: TileRect, contents: ChunkContents, ringMaterial: Material, options: { readonly separateObjects?: boolean; readonly content?: GameContent; readonly requestStructure?: (region: TileRect) => StructureJob; readonly requestObjects?: (region: TileRect) => ObjectsJob; readonly releaseArrays?: boolean; readonly mergeBases?: boolean; readonly pool?: PropPool | null } = {}) {
     this.pool = options.pool ?? null;
     this.content = options.content ?? GAME_CONTENT;
     this.layout = zone.layout;
     this.ringMaterial = ringMaterial;
     this.region = region;
+    this.area = { west: region.x - 1, north: region.y - 1, east: region.x + region.width, south: region.y + region.height };
     this.separateObjects = options.separateObjects ?? false;
+    this.mergeBases = (options.mergeBases ?? false) && !this.separateObjects && !this.pool;
     this.decor = new DecorMerger(region, zone.layout);
     const structured = hasStructure(zone.layout, region);
     if (options.requestObjects && !this.separateObjects && (structured || contents.objects.length > 0)) this.awaitObjects(options.requestObjects(region));
@@ -197,6 +221,7 @@ export class ChunkView {
     });
     if (structured) this.planStructure(zone, region, contents.objects, options.requestStructure);
     this.steps.push(() => freezeMatrices(this.root));
+    if (!this.separateObjects && !this.pool) this.steps.push(() => this.measure());
     if (options.releaseArrays) this.steps.push(() => this.releaseArrays());
   }
 
@@ -226,6 +251,48 @@ export class ChunkView {
   update(time: number): void {
     this.coolant?.update(time);
     this.water?.update(time);
+  }
+
+  private measure(): void {
+    this.root.updateMatrixWorld();
+    for (const view of this.objects) {
+      if (!view.cell) continue;
+      const shapes = new Set(view.animated.map(({ shape }) => shape));
+      widenByTree(view.cell.box, view.group, (object) => shapes.has(object));
+      const scale = scaleOf(view.group.matrixWorld);
+      for (const { shape, part } of view.animated) {
+        const { travel, growth } = leewayOf(part.motion);
+        const centre = new Vector3(...part.at).applyMatrix4(view.group.matrixWorld);
+        widenByBall(view.cell.box, centre, (reachAbout(ORIGIN, shape) * growth + travel) * scale);
+      }
+    }
+    const cells = new Set<Object3D>();
+    for (const { group, box } of this.cells.values()) {
+      cells.add(group);
+      this.box.union(box.expandByScalar(RING_MARGIN));
+    }
+    widenByTree(this.box, this.root, (object) => cells.has(object));
+    this.measured = true;
+  }
+
+  cull(sight: Sight): void {
+    if (!this.measured) return;
+    this.root.visible = sight.holds(this.box);
+    if (!this.root.visible) return;
+    for (const { group, box } of this.cells.values()) group.visible = sight.holds(box);
+  }
+
+  private cellFor({ x, y }: TilePoint): ObjectCell | null {
+    if (this.separateObjects || this.pool) return null;
+    const across = Math.floor((x - this.region.x) / CELL_TILES);
+    const key = Math.floor((y - this.region.y) / CELL_TILES) * CHUNK_SIZE + across;
+    const known = this.cells.get(key);
+    if (known) return known;
+    const cell = { chunk: this.root, group: new Group(), box: new Box3() };
+    cell.group.name = 'cell';
+    this.root.add(cell.group);
+    this.cells.set(key, cell);
+    return cell;
   }
 
   applyFades(): void {
@@ -351,20 +418,27 @@ export class ChunkView {
     const roofs = this.structure?.roofs;
     if (!roofs || roofs.parts.count === 0) return;
     const batch = this.addPieces('roofs', roofs.parts);
-    roofs.pieces.forEach(({ building, box }, index) => this.roofs.push({ building, box, batch, index, faded: false, hidden: false }));
+    roofs.pieces.forEach(({ building, box }, index) => {
+      widenArea(this.area, box);
+      this.roofs.push({ building, box, batch, index, faded: false, hidden: false });
+    });
   }
 
   private addShells(): void {
     const shells = this.structure?.shells;
     if (!shells || shells.parts.count === 0) return;
     const batch = this.addPieces('shells', shells.parts);
-    shells.pieces.forEach((piece, index) => this.shells.push({ ...piece, batch, index, hidden: false }));
+    shells.pieces.forEach((piece, index) => {
+      widenArea(this.area, piece.box);
+      this.shells.push({ ...piece, batch, index, hidden: false });
+    });
   }
 
   placeObject(placement: ObjectPlacement, index: number): ObjectView | null {
     const before = this.objects.length;
     this.addObject(placement, index);
     freezeMatrices(this.root);
+    this.root.stir();
     return this.objects.length > before ? (this.objects[this.objects.length - 1] ?? null) : null;
   }
 
@@ -400,10 +474,10 @@ export class ChunkView {
     this.addObjectLight(definition, placement, origin, ground, facts, scale, seed);
     if (this.lights.length > lightsBefore) this.objectLights.set(placement.instanceId, this.lights.slice(lightsBefore));
     this.addFootprint(definition, facts, placement, origin, ground, scale);
-    if (!this.separateObjects && isStaticDecor(definition, facts)) {
-      if (!this.received) this.decor.add(OBJECT_LIBRARY.meshesOf(model, variant).base, placement, definition);
-      return;
-    }
+    const decor = !this.separateObjects && isStaticDecor(definition, facts);
+    const merged = decor || (this.mergeBases && keepsItsBase(definition));
+    if (merged && !this.received) this.decor.add(OBJECT_LIBRARY.meshesOf(model, variant).base, placement, definition);
+    if (decor) return;
 
     const parts = OBJECT_LIBRARY.meshesOf(model, variant);
     const moving = OBJECT_LIBRARY.partsOf(model, variant);
@@ -412,7 +486,7 @@ export class ChunkView {
     group.scale.setScalar(scale);
     group.rotation.y = OBJECT_FACING_YAW[placement.facing ?? 'south'];
     const { pool } = this;
-    if (!pool) group.add(layeredObject(parts.base, { materials: worldMaterials().objects }));
+    if (!pool && !merged) group.add(layeredObject(parts.base, { materials: worldMaterials().objects }));
     const animated = (pool ? [] : moving).map((part, index) => {
       const shape = layeredObject(parts.animated[index]!, { castShadow: false, materials: worldMaterials().objects });
       group.add(shape);
@@ -427,18 +501,22 @@ export class ChunkView {
     objectiveRing.position.set(origin.x, ground + 0.02, origin.z);
     objectiveRing.visible = false;
 
+    const { width, height: depth } = definition.footprint ?? { width: 1, height: 1 };
+    widenArea(this.area, [origin.x - width / 2, 0, origin.z - depth / 2, origin.x + width / 2, 0, origin.z + depth / 2]);
+    const cell = this.cellFor(placement.position);
     if (pool) {
       freezeMatrices(group);
       group.updateMatrixWorld(true);
-    } else this.root.add(group, objectiveRing);
+    } else (cell?.group ?? this.root).add(group, objectiveRing);
     const prop = pool?.add(group.matrix, [{ meshes: parts.base, part: null, casting: 'both' }, ...moving.map((part, index) => ({ meshes: parts.animated[index]!, part, casting: 'seen' as const }))], seed) ?? null;
-    this.objects.push({ instanceId: placement.instanceId, placement, definition, group, objectiveRing, height, ground, animated, seed, prop, paint: paintOf(parts.base) });
+    this.objects.push({ instanceId: placement.instanceId, placement, definition, group, objectiveRing, height, ground, animated, seed, prop, paint: paintOf(parts.base), cell });
   }
 
   private pickProxy(definition: WorldObjectDefinition, height: number, scale: number): Mesh {
     const { width, height: depth } = definition.footprint ?? { width: 1, height: 1 };
     const proxy = new Mesh(PICK_PROXY_GEOMETRY, PICK_PROXY_MATERIAL);
     proxy.name = 'pick-proxy';
+    proxy.visible = false;
     proxy.scale.set((width + PICK_PROXY_PAD) / scale, Math.max(PICK_PROXY_MIN_HEIGHT, height + PICK_PROXY_PAD) / scale, (depth + PICK_PROXY_PAD) / scale);
     return proxy;
   }

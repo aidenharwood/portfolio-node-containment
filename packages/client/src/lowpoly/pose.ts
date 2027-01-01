@@ -1,4 +1,4 @@
-import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import { Euler, Matrix4, Quaternion } from 'three';
 import { ANGLE_STEPS, type Animation, type Skeleton } from './animation.ts';
 import { UNITS_PER_TILE } from './model.ts';
 
@@ -45,7 +45,6 @@ export interface Clip {
 const euler = new Euler(0, 0, 0, 'YXZ');
 const turn = new Quaternion();
 const other = new Quaternion();
-const STILL = new Quaternion();
 const radians = (steps: number): number => (steps / ANGLE_STEPS) * Math.PI * 2;
 
 export function clipOf(animation: Animation, skeleton: Skeleton): Clip {
@@ -64,28 +63,90 @@ export function clipOf(animation: Animation, skeleton: Skeleton): Clip {
 
 export type Weights = number | Readonly<Float32Array>;
 
+const NEARLY_SAME = 0.9995;
+
+function writeTurn(into: Float32Array, at: number, x: number, y: number, z: number, w: number): void {
+  into[at] = x;
+  into[at + 1] = y;
+  into[at + 2] = z;
+  into[at + 3] = w;
+}
+
+function blendTurn(into: Float32Array, at: number, x: number, y: number, z: number, w: number, toX: number, toY: number, toZ: number, toW: number, share: number): void {
+  const dot = x * toX + y * toY + z * toZ + w * toW;
+  const near = Math.abs(dot);
+  let keep = 1 - share;
+  let take = share;
+  if (near < NEARLY_SAME) {
+    const angle = Math.acos(near);
+    const sine = Math.sin(angle);
+    keep = Math.sin(keep * angle) / sine;
+    take = Math.sin(take * angle) / sine;
+  }
+  if (dot < 0) take = -take;
+  const mixedX = x * keep + toX * take;
+  const mixedY = y * keep + toY * take;
+  const mixedZ = z * keep + toZ * take;
+  const mixedW = w * keep + toW * take;
+  const size = near < NEARLY_SAME ? 1 : Math.sqrt(mixedX * mixedX + mixedY * mixedY + mixedZ * mixedZ + mixedW * mixedW) || 1;
+  writeTurn(into, at, mixedX / size, mixedY / size, mixedZ / size, mixedW / size);
+}
+
+function layTurn(into: Float32Array, at: number, x: number, y: number, z: number, w: number): void {
+  const ax = into[at]!;
+  const ay = into[at + 1]!;
+  const az = into[at + 2]!;
+  const aw = into[at + 3]!;
+  writeTurn(into, at, ax * w + aw * x + ay * z - az * y, ay * w + aw * y + az * x - ax * z, az * w + aw * z + ax * y - ay * x, aw * w - ax * x - ay * y - az * z);
+}
+
 export function mixPose(into: Pose, from: Pose, to: Pose, weight: Weights): void {
-  for (let joint = 0; joint < into.joints; joint++) {
-    const share = typeof weight === 'number' ? weight : weight[joint]!;
-    const at = joint * TURN;
-    turn.fromArray(from.turns, at);
-    if (share > 0) turn.slerp(other.fromArray(to.turns, at), share);
-    turn.toArray(into.turns, at);
-    for (let axis = 0; axis < SHIFT; axis++) {
-      const slot = joint * SHIFT + axis;
-      into.shifts[slot] = from.shifts[slot]! + (to.shifts[slot]! - from.shifts[slot]!) * share;
+  if (typeof weight === 'number' && weight <= 0) {
+    if (into !== from) into.copy(from);
+    return;
+  }
+  const { turns: fromTurns, shifts: fromShifts } = from;
+  const { turns: toTurns, shifts: toShifts } = to;
+  const { turns, shifts } = into;
+  const { length } = shifts;
+  for (let slot = 0, at = 0; slot < length; slot += SHIFT, at += TURN) {
+    const share = typeof weight === 'number' ? weight : weight[slot / SHIFT]!;
+    const x = fromTurns[at]!;
+    const y = fromTurns[at + 1]!;
+    const z = fromTurns[at + 2]!;
+    const w = fromTurns[at + 3]!;
+    const toX = toTurns[at]!;
+    const toY = toTurns[at + 1]!;
+    const toZ = toTurns[at + 2]!;
+    const toW = toTurns[at + 3]!;
+    if (share <= 0 || (x === toX && y === toY && z === toZ && w === toW)) writeTurn(turns, at, x, y, z, w);
+    else blendTurn(turns, at, x, y, z, w, toX, toY, toZ, toW, share);
+    for (let axis = slot; axis < slot + SHIFT; axis++) {
+      const start = fromShifts[axis]!;
+      shifts[axis] = start + (toShifts[axis]! - start) * share;
     }
   }
 }
 
+const partTurn = new Float32Array(TURN);
+
 export function layPose(into: Pose, layer: Pose, weight = 1): void {
   if (weight <= 0) return;
-  for (let joint = 0; joint < into.joints; joint++) {
-    const at = joint * TURN;
-    other.fromArray(layer.turns, at);
-    if (weight < 1) other.slerpQuaternions(STILL, other, weight);
-    turn.fromArray(into.turns, at).multiply(other).toArray(into.turns, at);
-    for (let axis = 0; axis < SHIFT; axis++) into.shifts[joint * SHIFT + axis]! += layer.shifts[joint * SHIFT + axis]! * weight;
+  const { turns: layerTurns, shifts: layerShifts } = layer;
+  const { turns, shifts } = into;
+  const { length } = shifts;
+  for (let slot = 0, at = 0; slot < length; slot += SHIFT, at += TURN) {
+    const x = layerTurns[at]!;
+    const y = layerTurns[at + 1]!;
+    const z = layerTurns[at + 2]!;
+    const w = layerTurns[at + 3]!;
+    if (x !== 0 || y !== 0 || z !== 0) {
+      if (weight < 1) {
+        blendTurn(partTurn, 0, 0, 0, 0, 1, x, y, z, w, weight);
+        layTurn(turns, at, partTurn[0]!, partTurn[1]!, partTurn[2]!, partTurn[3]!);
+      } else layTurn(turns, at, x, y, z, w);
+    }
+    for (let axis = slot; axis < slot + SHIFT; axis++) shifts[axis]! += layerShifts[axis]! * weight;
   }
 }
 
@@ -113,32 +174,82 @@ export function addShift(pose: Pose, joint: number, x: number, y: number, z: num
   pose.shifts[at + 2]! += z / UNITS_PER_TILE;
 }
 
-const ONE = new Vector3(1, 1, 1);
-const position = new Vector3();
-const pivot = new Vector3();
-const local = new Matrix4();
+const alone = { joints: [{ parent: -1, pivot: [0, 0, 0] as Skeleton['joints'][number]['pivot'] }] };
+const single = new Pose(1);
 
 export function jointMatrix(skeleton: Skeleton, pose: Pose, index: number, into: Matrix4): Matrix4 {
-  const joint = skeleton.joints[index]!;
-  turn.fromArray(pose.turns, index * TURN);
-  pivot.set(joint.pivot[0], joint.pivot[1], joint.pivot[2]).divideScalar(UNITS_PER_TILE);
-  position.copy(pivot).negate().applyQuaternion(turn).add(pivot);
-  position.x += pose.shifts[index * SHIFT]!;
-  position.y += pose.shifts[index * SHIFT + 1]!;
-  position.z += pose.shifts[index * SHIFT + 2]!;
-  return into.compose(position, turn, ONE);
+  alone.joints[0]!.pivot = skeleton.joints[index]!.pivot;
+  single.turns.set(pose.turns.subarray(index * TURN, (index + 1) * TURN));
+  single.shifts.set(pose.shifts.subarray(index * SHIFT, (index + 1) * SHIFT));
+  return jointMatrices(alone, single, [into.identity()])[0]!;
 }
 
-export function jointMatrices(skeleton: Skeleton, pose: Pose, into: Matrix4[]): Matrix4[] {
-  skeleton.joints.forEach((joint, index) => {
-    jointMatrix(skeleton, pose, index, local);
-    const matrix = into[index] ?? (into[index] = new Matrix4());
-    if (joint.parent >= 0) matrix.multiplyMatrices(into[joint.parent]!, local);
-    else matrix.copy(local);
-  });
+export function jointMatrices({ joints }: Skeleton, { turns, shifts }: Pose, into: Matrix4[]): Matrix4[] {
+  for (let index = 0; index < joints.length; index++) {
+    const { parent, pivot } = joints[index]!;
+    const at = index * TURN;
+    const x = turns[at]!;
+    const y = turns[at + 1]!;
+    const z = turns[at + 2]!;
+    const w = turns[at + 3]!;
+    const twiceX = x + x;
+    const twiceY = y + y;
+    const twiceZ = z + z;
+    const xx = x * twiceX;
+    const xy = x * twiceY;
+    const xz = x * twiceZ;
+    const yy = y * twiceY;
+    const yz = y * twiceZ;
+    const zz = z * twiceZ;
+    const wx = w * twiceX;
+    const wy = w * twiceY;
+    const wz = w * twiceZ;
+    const a0 = 1 - (yy + zz);
+    const a1 = xy + wz;
+    const a2 = xz - wy;
+    const b0 = xy - wz;
+    const b1 = 1 - (xx + zz);
+    const b2 = yz + wx;
+    const c0 = xz + wy;
+    const c1 = yz - wx;
+    const c2 = 1 - (xx + yy);
+    const pivotX = pivot[0] / UNITS_PER_TILE;
+    const pivotY = pivot[1] / UNITS_PER_TILE;
+    const pivotZ = pivot[2] / UNITS_PER_TILE;
+    const slot = index * SHIFT;
+    const d0 = pivotX - (a0 * pivotX + b0 * pivotY + c0 * pivotZ) + shifts[slot]!;
+    const d1 = pivotY - (a1 * pivotX + b1 * pivotY + c1 * pivotZ) + shifts[slot + 1]!;
+    const d2 = pivotZ - (a2 * pivotX + b2 * pivotY + c2 * pivotZ) + shifts[slot + 2]!;
+    const { elements } = into[index] ?? (into[index] = new Matrix4());
+    if (parent < 0) {
+      elements[0] = a0;
+      elements[1] = a1;
+      elements[2] = a2;
+      elements[4] = b0;
+      elements[5] = b1;
+      elements[6] = b2;
+      elements[8] = c0;
+      elements[9] = c1;
+      elements[10] = c2;
+      elements[12] = d0;
+      elements[13] = d1;
+      elements[14] = d2;
+      continue;
+    }
+    const above = into[parent]!.elements;
+    for (let row = 0; row < 3; row++) {
+      const p = above[row]!;
+      const q = above[row + 4]!;
+      const r = above[row + 8]!;
+      elements[row] = p * a0 + q * a1 + r * a2;
+      elements[row + 4] = p * b0 + q * b1 + r * b2;
+      elements[row + 8] = p * c0 + q * c1 + r * c2;
+      elements[row + 12] = p * d0 + q * d1 + r * d2 + above[row + 12]!;
+    }
+  }
   return into;
 }
 
 export function writeMatrices(matrices: readonly Matrix4[], into: Float32Array): void {
-  matrices.forEach((matrix, index) => matrix.toArray(into, index * MATRIX));
+  for (let index = 0; index < matrices.length; index++) into.set(matrices[index]!.elements, index * MATRIX);
 }

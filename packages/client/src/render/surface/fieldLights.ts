@@ -88,8 +88,8 @@ gridTexture.generateMipmaps = false;
 gridTexture.needsUpdate = true;
 
 export const fieldUniforms = {
-  fieldLightPositions: { value: Array.from({ length: FIELD_LIGHT_LIMIT }, () => new Vector4()) },
-  fieldLightColors: { value: Array.from({ length: FIELD_LIGHT_LIMIT }, () => new Vector3()) },
+  fieldLightPositions: { value: new Float32Array(FIELD_LIGHT_LIMIT * 4) },
+  fieldLightColors: { value: new Float32Array(FIELD_LIGHT_LIMIT * 3) },
   fieldLightGrid: { value: gridTexture },
   fieldLightGridOrigin: { value: new Vector2() },
   fieldLightGridEnabled: { value: 0 },
@@ -107,6 +107,17 @@ export const fieldUniforms = {
 };
 
 const uniforms = fieldUniforms;
+
+interface LampVectors {
+  readonly positions: Vector4[];
+  readonly colors: Vector3[];
+}
+
+let lampVectors: LampVectors | null = null;
+
+export function fieldLampVectors(): LampVectors {
+  return (lampVectors ??= { positions: Array.from({ length: FIELD_LIGHT_LIMIT }, () => new Vector4()), colors: Array.from({ length: FIELD_LIGHT_LIMIT }, () => new Vector3()) });
+}
 
 export const fieldSkylight = { sky: { value: new Color() }, ground: { value: new Color() } };
 
@@ -227,13 +238,23 @@ export function fieldLightsAt(x: number, z: number): number[] {
 
 export function setFieldLights(lights: readonly FieldLight[], viewMatrix: Matrix4): void {
   const count = Math.min(lights.length, FIELD_LIGHT_LIMIT);
+  const m = viewMatrix.elements;
+  const positions = uniforms.fieldLightPositions.value;
+  const colors = uniforms.fieldLightColors.value;
   for (let index = 0; index < count; index++) {
     const light = lights[index]!;
-    const position = uniforms.fieldLightPositions.value[index]!;
-    position.set(light.position.x, light.position.y, light.position.z, 1).applyMatrix4(viewMatrix);
-    position.w = light.reach;
-    const color = uniforms.fieldLightColors.value[index]!;
-    color.set(light.color.r, light.color.g, light.color.b);
+    const { x, y, z } = light.position;
+    const at = index * 4;
+    positions[at] = m[0]! * x + m[4]! * y + m[8]! * z + m[12]!;
+    positions[at + 1] = m[1]! * x + m[5]! * y + m[9]! * z + m[13]!;
+    positions[at + 2] = m[2]! * x + m[6]! * y + m[10]! * z + m[14]!;
+    positions[at + 3] = light.reach;
+    const ink = index * 3;
+    colors[ink] = light.color.r;
+    colors[ink + 1] = light.color.g;
+    colors[ink + 2] = light.color.b;
+    lampVectors?.positions[index]!.fromArray(positions, at);
+    lampVectors?.colors[index]!.fromArray(colors, ink);
   }
   uniforms.fieldLightGridEnabled.value = count > 0 ? 1 : 0;
 }

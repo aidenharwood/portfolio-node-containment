@@ -51,6 +51,11 @@ export const objectVariant = (seed: number): number => seed % MODEL_VARIANTS;
 export const isStaticDecor = (definition: WorldObjectDefinition, facts: ObjectFacts): boolean =>
   definition.interactions.length === 0 && !definition.door && !definition.light && facts.animatedParts === 0;
 
+export const WIDE_FOOTPRINT = 4;
+
+export const keepsItsBase = ({ door, interactions, footprint }: WorldObjectDefinition): boolean =>
+  !door && (footprint?.width ?? 1) < WIDE_FOOTPRINT && interactions.every(({ gather }) => gather === undefined);
+
 export function propMeshes(model: ModelData): MeshLayers {
   const mesh = meshModel(model);
   bakeStandingShade(mesh);

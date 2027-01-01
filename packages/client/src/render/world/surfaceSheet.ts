@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 import { library } from '../../cache/library.ts';
 import { isLevelled, SURFACE_MEAN } from '../../lowpoly/textureIds.ts';
+import { measure } from '../../lowpoly/measure.ts';
 
 export type Rgb = readonly [number, number, number];
 export type Weights = readonly [number, number, number, number];
@@ -99,8 +100,7 @@ export class SurfaceSheet {
     if (this.splat) geometry.setAttribute('lowpolyWeights', new BufferAttribute(new Float32Array(this.weights), 4));
     const vertices = this.positions.length / 3;
     geometry.setIndex(new BufferAttribute(vertices > 65535 ? new Uint32Array(this.indices) : new Uint16Array(this.indices), 1));
-    geometry.computeBoundingBox();
-    geometry.computeBoundingSphere();
+    measure(geometry);
     return geometry;
   }
 }

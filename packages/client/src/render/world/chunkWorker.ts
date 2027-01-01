@@ -21,7 +21,7 @@ scope.onmessage = (event) => {
     const level = GAME_CONTENT.levels.get(levelId);
     if (!level) throw new Error(`There is no level "${levelId}".`);
     if ('held' in request) {
-      const objects = buildChunkObjects({ level, content: GAME_CONTENT, region: request.region, decals: decalsForLevel(level), held: request.held }, shelf);
+      const objects = buildChunkObjects({ level, content: GAME_CONTENT, region: request.region, decals: decalsForLevel(level), held: request.held, mergeBases: request.mergeBases }, shelf);
       const { packed, transfer } = packObjects(objects);
       scope.postMessage({ id, objects: packed }, transfer);
       return;

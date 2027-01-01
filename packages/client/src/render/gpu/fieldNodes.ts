@@ -3,7 +3,7 @@ import type { WebGPURenderer } from 'three/webgpu';
 import { float, Fn, If, int, ivec2, renderGroup, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
 import { airUniforms } from '../sky/air.ts';
 import {
-  CELL_TEXELS, FIELD_LIGHT_LIMIT, FIELD_LIGHTS_PER_CELL, fieldSkylight, fieldUniforms, GRID_CELL, GRID_CELLS, SKY_MASK_FADE, SKY_MASK_TEXELS,
+  CELL_TEXELS, FIELD_LIGHT_LIMIT, FIELD_LIGHTS_PER_CELL, fieldLampVectors, fieldSkylight, fieldUniforms, GRID_CELL, GRID_CELLS, SKY_MASK_FADE, SKY_MASK_TEXELS,
 } from '../surface/fieldLights.ts';
 import { HOLD_LEVELS, LIQUID_HOLD } from '../surface/puddles.ts';
 import { NEON_UNIFORMS } from '../../lowpoly/neonBeat.ts';
@@ -44,8 +44,9 @@ export const air = { haze: liveColor(airUniforms.airHaze), horizon: liveColor(ai
 const lightsOn = liveFloat(fieldUniforms.fieldLightGridEnabled);
 const gridOrigin = liveVec2(fieldUniforms.fieldLightGridOrigin);
 const skyOrigin = liveVec2(fieldUniforms.fieldSkyOrigin);
-const lightPositions = uniformArray<'vec4'>(fieldUniforms.fieldLightPositions.value, 'vec4').setGroup(renderGroup);
-const lightColors = uniformArray<'vec3'>(fieldUniforms.fieldLightColors.value, 'vec3').setGroup(renderGroup);
+const lamps = fieldLampVectors();
+const lightPositions = uniformArray<'vec4'>(lamps.positions, 'vec4').setGroup(renderGroup);
+const lightColors = uniformArray<'vec3'>(lamps.colors, 'vec3').setGroup(renderGroup);
 
 const skyMask = new DataTexture(new Uint8Array(SKY_MASK_TEXELS * SKY_MASK_TEXELS * 4), SKY_MASK_TEXELS, SKY_MASK_TEXELS);
 skyMask.magFilter = skyMask.minFilter = NearestFilter;

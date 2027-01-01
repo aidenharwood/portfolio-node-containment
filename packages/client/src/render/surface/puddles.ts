@@ -1,14 +1,7 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, MathUtils, RepeatWrapping, RGFormat, UnsignedByteType } from 'three';
 import type { TileKindId } from '@containment/shared';
-import { noise3 } from './tint.ts';
+import { PUDDLE_PERIOD, PUDDLE_TEXELS, stampPuddles, TEXELS_PER_TILE } from './puddleStamps.ts';
 
-export const PUDDLE_PERIOD = 40;
-export const PUDDLE_TEXELS = 512;
-const TEXELS_PER_TILE = PUDDLE_TEXELS / PUDDLE_PERIOD;
-const SALT = 811;
-const BLEND = 0.22;
-const WARPS = [{ scale: 1.25, reach: 0.42 }, { scale: 0.4, reach: 0.13 }] as const;
-const BROAD = [{ scale: 5, weight: 0.68 }, { scale: 2, weight: 0.32 }] as const;
 const AREA_SCALE = 0.31;
 const AREA_SHIFT = 0.37;
 const AREA_SPREAD = 0.9;
@@ -16,12 +9,6 @@ const DRAINED = 0.5;
 const LIGHT_RAIN = 0.4;
 const GUTTER = { width: 0.72, dry: 0.36, along: 0.17, share: 0.55, fades: 0.6, fall: 1.25 } as const;
 const DAMP_MARGIN = 0.5;
-
-const SIZES = [
-  { cells: 5, chance: 0.8, radius: [0.95, 2.4], lobes: 3 },
-  { cells: 12, chance: 0.6, radius: [0.4, 0.95], lobes: 1 },
-  { cells: 26, chance: 0.42, radius: [0.13, 0.36], lobes: 0 },
-] as const;
 
 const HOLDS: Partial<Record<TileKindId, number>> = { asphalt: 1, dirt: 0.95, soil: 0.8, rust: 0.8, concrete: 0.85, plating: 0.85, paving: 0.82, gravel: 0.35, grass: 0.3, track: 0, grate: 0 };
 const ELSEWHERE = 0.6;
@@ -45,115 +32,39 @@ export interface Landing {
 export const DRY_LANDING: Landing = { on: 'ground', room: 1 };
 export const WATER_LANDING: Landing = { on: 'water', room: 1 };
 
-interface Blob {
-  readonly x: number;
-  readonly z: number;
-  readonly radius: number;
-  readonly squash: number;
-  readonly turn: number;
-}
-
-const roll = (index: number, salt: number, what: number): number => noise3(index, salt, what, SALT);
-
-const eased = (share: number): number => share * share * (3 - 2 * share);
-
 const wrapped = (value: number, period: number): number => ((value % period) + period) % period;
-
-function periodicNoise(scale: number, salt: number): (x: number, z: number) => number {
-  const cells = Math.round(PUDDLE_PERIOD / scale);
-  const lattice = Float32Array.from({ length: cells * cells }, (_, index) => noise3(index % cells, salt, Math.floor(index / cells), SALT));
-  return (x, z) => {
-    const px = (x / PUDDLE_PERIOD) * cells;
-    const pz = (z / PUDDLE_PERIOD) * cells;
-    const gx = Math.floor(px);
-    const gz = Math.floor(pz);
-    const fx = eased(px - gx);
-    const fz = eased(pz - gz);
-    const east = (gx + 1) % cells;
-    const near = gz * cells;
-    const far = ((gz + 1) % cells) * cells;
-    const top = lattice[near + gx]! * (1 - fx) + lattice[near + east]! * fx;
-    const bottom = lattice[far + gx]! * (1 - fx) + lattice[far + east]! * fx;
-    return top * (1 - fz) + bottom * fz;
-  };
-}
-
-function blobs(): Blob[] {
-  return SIZES.flatMap(({ cells, chance, radius: [least, most], lobes }, size) =>
-    Array.from({ length: cells * cells }, (_, index): Blob[] => {
-      const salt = size * 100;
-      if (roll(index, salt, 0) > chance) return [];
-      const cell = PUDDLE_PERIOD / cells;
-      const radius = least + (most - least) * roll(index, salt, 1) ** 1.8;
-      const x = ((index % cells) + roll(index, salt, 2)) * cell;
-      const z = (Math.floor(index / cells) + roll(index, salt, 3)) * cell;
-      const own: Blob = { x, z, radius, squash: 0.42 + 0.5 * roll(index, salt, 4), turn: roll(index, salt, 5) * Math.PI };
-      const around = Array.from({ length: Math.round(lobes * roll(index, salt, 6)) }, (__, lobe): Blob => {
-        const angle = roll(index, salt, 10 + lobe) * Math.PI * 2;
-        const reach = radius * (0.7 + 0.5 * roll(index, salt, 20 + lobe));
-        return { x: x + Math.cos(angle) * reach, z: z + Math.sin(angle) * reach, radius: radius * (0.3 + 0.35 * roll(index, salt, 30 + lobe)), squash: 0.6 + 0.4 * roll(index, salt, 40 + lobe), turn: angle };
-      });
-      return [own, ...around];
-    }).flat(),
-  );
-}
-
-const joined = (one: number, other: number): number => {
-  const share = Math.max(BLEND - Math.abs(one - other), 0) / BLEND;
-  return Math.max(one, other) + share * share * BLEND * 0.25;
-};
-
-function drawMap(): Uint8Array<ArrayBuffer> {
-  const count = PUDDLE_TEXELS * PUDDLE_TEXELS;
-  const levels = new Float32Array(count).fill(-1);
-  const warpX = new Float32Array(count);
-  const warpZ = new Float32Array(count);
-  const data = new Uint8Array(count * 2);
-  const warps = WARPS.map(({ scale, reach }, index) => ({ reach: reach * 2, x: periodicNoise(scale, 200 + index), z: periodicNoise(scale, 300 + index) }));
-  const broad = BROAD.map(({ scale, weight }, index) => ({ weight, noise: periodicNoise(scale, 400 + index) }));
-  for (let index = 0; index < count; index++) {
-    const x = ((index % PUDDLE_TEXELS) + 0.5) / TEXELS_PER_TILE;
-    const z = (Math.floor(index / PUDDLE_TEXELS) + 0.5) / TEXELS_PER_TILE;
-    for (const warp of warps) {
-      warpX[index]! += (warp.x(x, z) - 0.5) * warp.reach;
-      warpZ[index]! += (warp.z(x, z) - 0.5) * warp.reach;
-    }
-    let wide = 0;
-    for (const { noise, weight } of broad) wide += noise(x, z) * weight;
-    data[index * 2 + 1] = Math.round(wide * 255);
-  }
-  for (const { x, z, radius, squash, turn } of blobs()) {
-    const span = Math.ceil((radius + 1.6) * TEXELS_PER_TILE);
-    const [column, row] = [Math.round(x * TEXELS_PER_TILE), Math.round(z * TEXELS_PER_TILE)];
-    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-    for (let dz = -span; dz <= span; dz++) {
-      for (let dx = -span; dx <= span; dx++) {
-        const index = wrapped(row + dz, PUDDLE_TEXELS) * PUDDLE_TEXELS + wrapped(column + dx, PUDDLE_TEXELS);
-        const awayX = (column + dx + 0.5) / TEXELS_PER_TILE - x + warpX[index]!;
-        const awayZ = (row + dz + 0.5) / TEXELS_PER_TILE - z + warpZ[index]!;
-        const along = awayX * cos + awayZ * sin;
-        const across = (awayZ * cos - awayX * sin) / squash;
-        const level = Math.max(-1, (radius - Math.sqrt(along * along + across * across)) * (0.5 + 0.5 * squash));
-        if (level > -1) levels[index] = joined(levels[index]!, level);
-      }
-    }
-  }
-  levels.forEach((level, index) => {
-    data[index * 2] = Math.round((MathUtils.clamp(level, -1, 1) * 0.5 + 0.5) * 255);
-  });
-  return data;
-}
 
 let drawn: DataTexture | null = null;
 
+function lay(stamped: Uint8Array): void {
+  (drawn!.image.data as Uint8Array).set(stamped);
+  drawn!.needsUpdate = true;
+}
+
+function stampAside(): boolean {
+  if (typeof Worker === 'undefined') return false;
+  const worker = new Worker(new URL('./puddleWorker.ts', import.meta.url), { type: 'module' });
+  worker.onmessage = ({ data }: MessageEvent<Uint8Array>) => {
+    worker.terminate();
+    lay(data);
+  };
+  worker.onerror = (event) => {
+    event.preventDefault();
+    worker.terminate();
+    lay(stampPuddles());
+  };
+  return true;
+}
+
 export function puddleMap(): DataTexture {
   if (drawn) return drawn;
-  drawn = new DataTexture(drawMap(), PUDDLE_TEXELS, PUDDLE_TEXELS, RGFormat, UnsignedByteType);
+  drawn = new DataTexture(new Uint8Array(PUDDLE_TEXELS * PUDDLE_TEXELS * 2), PUDDLE_TEXELS, PUDDLE_TEXELS, RGFormat, UnsignedByteType);
   drawn.wrapS = drawn.wrapT = RepeatWrapping;
   drawn.magFilter = LinearFilter;
   drawn.minFilter = LinearMipmapLinearFilter;
   drawn.generateMipmaps = true;
   drawn.needsUpdate = true;
+  if (!stampAside()) lay(stampPuddles());
   return drawn;
 }
 
@@ -209,4 +120,4 @@ vec2 fieldPoolSlope( vec2 xz ) {
 		textureLod( fieldPuddleMap, at + vec2( 0.0, reach ), 0.0 ).r - textureLod( fieldPuddleMap, at - vec2( 0.0, reach ), 0.0 ).r ) * ${(TEXELS_PER_TILE / 1.5).toFixed(3)};
 }`;
 
-export { AREA_SCALE, AREA_SHIFT, AREA_SPREAD, DAMP_MARGIN, DRAINED, GUTTER, LIGHT_RAIN, TEXELS_PER_TILE };
+export { AREA_SCALE, AREA_SHIFT, AREA_SPREAD, DAMP_MARGIN, DRAINED, GUTTER, LIGHT_RAIN, PUDDLE_PERIOD, PUDDLE_TEXELS, TEXELS_PER_TILE };

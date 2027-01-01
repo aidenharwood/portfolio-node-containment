@@ -9,6 +9,7 @@ import { FACADE_ROWS, wallFacade, type FacadeCell } from './standInFacade.ts';
 import { OUTWARD, type Side } from './wallFaces.ts';
 import { ROOF_HUES, ROOF_TRAY, WALL_FACE, WALL_PALETTE } from './wallPalette.ts';
 import { CELL, CELLS_PER_STEP, CELLS_PER_TILE } from './worldScale.ts';
+import { measure } from '../../lowpoly/measure.ts';
 
 interface Tint {
   readonly red: number;
@@ -75,7 +76,7 @@ class QuadSink {
     geometry.setAttribute('normal', new BufferAttribute(new Float32Array(this.normals), 3));
     geometry.setAttribute('color', new BufferAttribute(new Float32Array(this.colors), 3));
     geometry.setIndex(this.indices);
-    geometry.computeBoundingSphere();
+    measure(geometry);
     return geometry;
   }
 }

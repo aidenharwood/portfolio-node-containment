@@ -146,3 +146,22 @@ test('a sign that hides the player is put away by itself, and goes with its buil
   assert.deepEqual(cut(player.y + 3), [true, true]);
   assert.deepEqual(cut(player.y + 30), [false, false]);
 });
+
+test('one cut keeps up as the camera moves, the player’s storey arrives and the storeys are switched off', () => {
+  const { shells, hidden } = shellViews();
+  const cut = new StoreyCut(street);
+  const outside = { x: ox + 4, y: oy + 14 };
+  const look = (plane: ActivePlane, camera: { x: number; y: number; z: number }, self: TilePoint, storeysAbove = true): number[] => {
+    const feet = plane.storey * STOREY;
+    cut.update([{ key: KEY, shells }], plane, camera, { x: self.x, y: feet + 1, z: self.y }, feet, self, storeysAbove);
+    return hidden();
+  };
+  assert.deepEqual(look(STREET_PLANE, FAR_SOUTH, outside), []);
+  assert.deepEqual(look(STREET_PLANE, FAR_SOUTH, local(4, 3)), [1, 2]);
+  assert.deepEqual(look(STREET_PLANE, FAR_SOUTH, local(4, 3)), [1, 2]);
+  assert.deepEqual(look({ storey: 1, draws: () => false }, FAR_SOUTH, local(4, 3)), [2]);
+  assert.deepEqual(look({ storey: 1, draws: () => true }, FAR_SOUTH, local(4, 3)), [1, 2]);
+  assert.deepEqual(look(STREET_PLANE, FAR_SOUTH, outside), []);
+  assert.deepEqual(look(STREET_PLANE, FAR_SOUTH, outside, false), [1, 2]);
+  assert.deepEqual(look(STREET_PLANE, FAR_SOUTH, outside), []);
+});

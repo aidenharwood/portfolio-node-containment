@@ -2,6 +2,7 @@ import type { CharacterSummary } from '@containment/shared';
 import { cacheOpen } from './cache/library.ts';
 import { loadCache } from './cache/loading.ts';
 import type { GameConnection } from './net/gameConnection.ts';
+import { drawsWithNodes } from './render/gpu/choice.ts';
 import { OperativeStage } from './render/stage/operativeStage.ts';
 import { chunkMesherPool } from './render/world/chunkMesher.ts';
 import { createCreatorScreen } from './screens/creatorScreen.ts';
@@ -82,15 +83,24 @@ export class App implements AppNavigator {
 
   private onceLoaded(show: () => void): void {
     if (cacheOpen()) {
-      show();
+      this.drawnBy(show);
       return;
     }
     this.mount('connecting', statusScreen('Loading New Meridian…'));
     const waiting = this.screen;
     loadCache().then(
-      () => this.screen === waiting && show(),
+      () => this.screen === waiting && this.drawnBy(show),
       () => this.screen === waiting && this.mount('connecting', statusScreen('New Meridian could not be loaded. Check your connection.', true)),
     );
+  }
+
+  private drawnBy(show: () => void): void {
+    try {
+      show();
+    } catch (error) {
+      if (drawsWithNodes() || document.createElement('canvas').getContext('webgl2')) throw error;
+      this.mount('connecting', statusScreen('New Meridian needs WebGL, which is switched off in this browser. In Lockdown Mode, exclude this site and reload.', true));
+    }
   }
 
   logout(): void {

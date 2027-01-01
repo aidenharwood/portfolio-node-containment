@@ -3,6 +3,7 @@ import { layeredObject, setFaded, type SurfaceLayer, type LayeredOptions } from 
 import { mergeGeometries } from '../surface/mergeGeometry.ts';
 import type { MeshLayers } from '../surface/meshLayers.ts';
 import type { PropPool } from './propPool.ts';
+import { freezeMatrices } from './frozenMatrices.ts';
 import { shadowCaster } from './shadowBlocks.ts';
 
 export interface IndexRange {
@@ -130,6 +131,8 @@ export class FadeBatch {
       if (!materials) setFaded(group, true);
       this.fadedGroups[index] = group;
       this.root.add(group);
+      freezeMatrices(group);
+      group.updateMatrixWorld(true);
     }
     if (group) group.visible = faded && !this.hidden[index];
   }

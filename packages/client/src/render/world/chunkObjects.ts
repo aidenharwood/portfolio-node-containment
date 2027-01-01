@@ -7,7 +7,7 @@ import { BAND_ROWS, bandsOf, hasStructure, ownedLayoutOf } from './chunkStructur
 import { buildFloorScatter } from './floorScatter.ts';
 import { groundAt } from './ground.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
-import { isStaticDecor, meshObject, objectKey, objectSeed, objectVariant, type MeshedObject, type ObjectFacts, type ObjectMeshes } from './objectMeshes.ts';
+import { isStaticDecor, keepsItsBase, meshObject, objectKey, objectSeed, objectVariant, type MeshedObject, type ObjectFacts, type ObjectMeshes } from './objectMeshes.ts';
 
 export interface IndexedPlacement {
   readonly placement: ObjectPlacement;
@@ -146,9 +146,10 @@ export interface ObjectsOrder {
   readonly region: TileRect;
   readonly decals: ReadonlyMap<string, readonly DecalCell[]>;
   readonly held: readonly string[];
+  readonly mergeBases?: boolean;
 }
 
-export function buildChunkObjects({ level, content, region, decals, held }: ObjectsOrder, shelf: MeshShelf): ChunkObjects {
+export function buildChunkObjects({ level, content, region, decals, held, mergeBases = false }: ObjectsOrder, shelf: MeshShelf): ChunkObjects {
   const placements = placementsIn(level, region);
   const merger = new DecorMerger(region, level.layout);
   const skip = new Set(held);
@@ -160,7 +161,7 @@ export function buildChunkObjects({ level, content, region, decals, held }: Obje
     const key = objectKey(definition.model, variant);
     const { facts, meshes } = shelf.get(definition.model, variant);
     const decor = isStaticDecor(definition, facts);
-    if (decor) merger.add(meshes.base, placement, definition);
+    if (decor || (mergeBases && keepsItsBase(definition))) merger.add(meshes.base, placement, definition);
     const wanted = !decor && !skip.has(key);
     if (wanted || !models.has(key)) models.set(key, { key, facts, meshes: wanted ? meshes : null });
   }
