@@ -7,6 +7,7 @@ import { decalBlocksScatter } from './floorDecals.ts';
 import { LAND } from './landPalette.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
 import { rgbOf, scaled, type Rgb } from './surfaceSheet.ts';
+import { measure } from '../../lowpoly/measure.ts';
 
 const EDGE_MARGIN = 0.14;
 const REED_SHARE = 0.4;
@@ -83,8 +84,7 @@ class LitterMesh {
     geometry.setAttribute('normal', new BufferAttribute(new Float32Array(this.normals), 3));
     geometry.setAttribute('color', new BufferAttribute(new Float32Array(this.colours), 3));
     geometry.setIndex(new BufferAttribute(count > 65535 ? Uint32Array.from({ length: count }, (_, index) => index) : Uint16Array.from({ length: count }, (_, index) => index), 1));
-    geometry.computeBoundingBox();
-    geometry.computeBoundingSphere();
+    measure(geometry);
     return geometry;
   }
 }

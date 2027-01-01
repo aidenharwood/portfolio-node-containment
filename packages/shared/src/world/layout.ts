@@ -83,14 +83,16 @@ function anchorCache(layouts: Readonly<Record<string, unknown>>): Map<string, Ti
   return fresh;
 }
 
-function foreignAnchor(districtId: string, name: string, path: string, layouts: Readonly<Record<string, unknown>>): TilePoint {
+type LayoutReader = (source: unknown) => DistrictLayout;
+
+function foreignAnchor(districtId: string, name: string, path: string, layouts: Readonly<Record<string, unknown>>, read: LayoutReader): TilePoint {
   const key = `${districtId}:${name}`;
   const cache = anchorCache(layouts);
   const known = cache.get(key);
   if (known) return known;
   const source = layouts[districtId];
   if (source === undefined) throw new Error(`${path}: district "${districtId}" has no layout`);
-  const layout = parseLayout(source);
+  const layout = read(source);
   const position = layout.anchors[name];
   if (!position) throw new Error(`${path}: district "${districtId}" has no anchor "${name}"`);
   const point = resolvePosition(drawLayout(layout), position, path);
@@ -98,8 +100,32 @@ function foreignAnchor(districtId: string, name: string, path: string, layouts: 
   return point;
 }
 
-export function buildDistrict(source: unknown, layouts: Readonly<Record<string, unknown>> = LAYOUT_SOURCES): DistrictDefinition {
-  const layout = parseLayout(source);
+export const buildDistrict = (source: unknown, layouts: Readonly<Record<string, unknown>> = LAYOUT_SOURCES): DistrictDefinition => assemble(source, layouts, parseLayout);
+
+const asShipped: LayoutReader = (source) => source as DistrictLayout;
+
+export function buildShippedDistrict(source: unknown): DistrictDefinition {
+  try {
+    return assemble(source, LAYOUT_SOURCES, asShipped);
+  } catch (error) {
+    parseLayout(source);
+    throw error;
+  }
+}
+
+export function findLayoutIssues(layouts: Readonly<Record<string, unknown>> = LAYOUT_SOURCES): string[] {
+  return Object.values(layouts).flatMap((source) => {
+    try {
+      parseLayout(source);
+      return [];
+    } catch (error) {
+      return [(error as Error).message];
+    }
+  });
+}
+
+function assemble(source: unknown, layouts: Readonly<Record<string, unknown>>, read: LayoutReader): DistrictDefinition {
+  const layout = read(source);
   const id = layout.id;
   const plan = drawLayout(layout);
   const at = (position: LayoutPosition, path: string): TilePoint => resolvePosition(plan, position, `${id}: ${path}`);
@@ -117,7 +143,7 @@ export function buildDistrict(source: unknown, layouts: Readonly<Record<string, 
 
   const recoveryPosition = (recovery: NonNullable<DistrictLayout['recovery']>): TilePoint => {
     if ('at' in recovery) return at(recovery.at, 'recovery.at');
-    if (recovery.districtId !== id) return foreignAnchor(recovery.districtId, recovery.anchor, `${id}: recovery.anchor`, layouts);
+    if (recovery.districtId !== id) return foreignAnchor(recovery.districtId, recovery.anchor, `${id}: recovery.anchor`, layouts, read);
     const own = anchors[recovery.anchor];
     if (!own) throw new Error(`${id}: recovery.anchor: this district has no anchor "${recovery.anchor}"`);
     return own;

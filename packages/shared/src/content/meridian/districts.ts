@@ -1,5 +1,5 @@
 import type { DistrictDefinition } from '../../world/district.ts';
-import { buildDistrict } from '../../world/layout.ts';
+import { buildShippedDistrict } from '../../world/layout.ts';
 import { CITY_KIT } from '../catalog/cityKit.ts';
 import { STREET_KIT } from '../catalog/streetKit.ts';
 import { LAYOUT_SOURCES } from '../districts/layouts/index.ts';
@@ -14,4 +14,4 @@ registerFurnishingKit(CITY_KIT);
 registerFurnishingKit(STREET_KIT);
 registerFurnishingKit({ objects: [...FLOODLINE_OBJECTS, ...CENTRAL_OBJECTS, ...SPILL_OBJECTS, ...QUEST_OBJECTS, ...RECEPTION_OBJECTS], signatures: { street: [...FLOODLINE_SIGNATURES, ...CENTRAL_SIGNATURES, ...SPILL_SIGNATURES, ...QUEST_SIGNATURES], home: ['capsule-bunk'], ward: ['c4-pod'], shop: ['arcade-cabinet'] } });
 
-export const MERIDIAN_DISTRICTS: readonly DistrictDefinition[] = Object.values(LAYOUT_SOURCES).map((layout) => buildDistrict(layout));
+export const MERIDIAN_DISTRICTS: readonly DistrictDefinition[] = Object.values(LAYOUT_SOURCES).map(buildShippedDistrict);

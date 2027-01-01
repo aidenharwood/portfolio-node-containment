@@ -28,11 +28,13 @@ import { freezeMatrices } from './frozenMatrices.ts';
 import { buildChunkPlaceholder } from './chunkPlaceholder.ts';
 import { ownedLayoutOf } from './chunkStructure.ts';
 import type { OwnedLayout } from './ownedLayout.ts';
-import { grownBox, roofPlanOf, segmentHitsBox } from './roofs.ts';
+import { WIDE_FOOTPRINT } from './objectMeshes.ts';
+import type { Sight } from './sight.ts';
+import { areaAround, areasMeet, roofPlanOf, segmentHitsBox, widenArea, type Point3 } from './roofs.ts';
 import { STREET_PLANE, StoreyCut, type ActivePlane, type ShelledChunk } from './storeyCut.ts';
 import { chunkMesherPool, type ChunkMesherPool } from './chunkMesher.ts';
-import { ChunkView, chunkRegion, type ChunkContents, type IndexedPlacement, type LightSource, type ObjectView, type WallPiece } from './chunkView.ts';
-import { isConstrained, isShortOnMemory } from '../../state/deviceBudget.ts';
+import { ChunkView, chunkRegion, isDrawn, type ChunkContents, type IndexedPlacement, type LightSource, type ObjectView, type WallPiece } from './chunkView.ts';
+import { isConstrained, isInterpreted, isShortOnMemory } from '../../state/deviceBudget.ts';
 import { WINDOW_EDGE } from '../sky/air.ts';
 import { playPart } from '../../lowpoly/partMotion.ts';
 
@@ -54,6 +56,9 @@ const FADE_RADIUS = 1.4;
 const FADE_REACH = 7;
 const FADE_LINGER = 0.35;
 const ROOF_FEET = 0.7;
+const CUT_MARGIN = FADE_REACH + FADE_RADIUS + 2 * FADE_LINGER;
+const EYE_MARGIN = 1;
+const STILL_SIGHT = 1e-6;
 const DEPLETED_HEIGHT = 0.35;
 export const BUILD_RADIUS = 1;
 const RETAIN_RADIUS = 2;
@@ -72,6 +77,22 @@ const HEADING_EASE = 0.2;
 const HEADING_MIN = 0.3;
 const AHEAD_ALIGNMENT = 0.45;
 const AHEAD_WEIGHT = 1.5;
+
+interface CutState {
+  readonly inside: number | null;
+  readonly beneath: boolean;
+  readonly roofsShown: boolean;
+}
+
+interface LastSight {
+  readonly camera: Vector3;
+  readonly focus: Vector3;
+  readonly self: string;
+  readonly cut: CutState;
+  readonly storeysShown: boolean;
+  readonly plane: ActivePlane;
+  readonly views: readonly ChunkView[];
+}
 
 export interface StreamReach {
   readonly build: number;
@@ -148,6 +169,10 @@ export class LevelScene {
   private readonly pool = createPropPool();
   private placed: readonly ObjectPlacement[] = [];
   private placedView: ChunkView | null = null;
+  private joined: readonly ChunkView[] | null = null;
+  private shining: readonly LightSource[] | null = null;
+  private cut: CutState = { inside: null, beneath: false, roofsShown: true };
+  private lastSight: LastSight | null = null;
   private readonly ringMaterial = new MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.8, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
 
   constructor(zone: DrawnZone, options: { readonly editable?: boolean; readonly content?: GameContent; readonly workers?: boolean; readonly releaseArrays?: boolean } = {}) {
@@ -185,6 +210,7 @@ export class LevelScene {
     const before = new Set(this.placed.map(({ instanceId }) => instanceId));
     const after = new Set(placements.map(({ instanceId }) => instanceId));
     this.placed = placements;
+    this.rejoin();
     const view = this.placedView ?? this.createPlacedView();
     for (const instanceId of before) {
       if (after.has(instanceId)) continue;
@@ -196,6 +222,11 @@ export class LevelScene {
       const object = view.placeObject(placement, index);
       if (object) this.objects.set(object.instanceId, object);
     });
+  }
+
+  private rejoin(): void {
+    this.joined = null;
+    this.shining = null;
   }
 
   private createPlacedView(): ChunkView {
@@ -223,6 +254,7 @@ export class LevelScene {
   }
 
   patch(zone: DrawnZone): { readonly rebuilt: number; readonly patched: number; readonly settling: number } {
+    this.rejoin();
     const lighting = planWallLighting(zone);
     type Plan = { readonly key: ChunkKey; readonly coord: ChunkCoord; readonly mode: 'rebuild' | 'objects' | 'settle'; readonly next: ChunkSignature };
     const plans: Plan[] = [];
@@ -293,6 +325,7 @@ export class LevelScene {
     const old = this.retiring.get(key);
     if (!old) return;
     this.retiring.delete(key);
+    this.rejoin();
     if (!this.chunks.has(key)) this.shown.delete(key);
     for (const object of old.objects) if (this.objects.get(object.instanceId) === object) this.objects.delete(object.instanceId);
     old.dispose();
@@ -337,8 +370,8 @@ export class LevelScene {
     return x<17 || (x>28 && this.darkWards>=3);
   }
 
-  get lights(): LightSource[] {
-    const lights = [...this.readyViews(), ...this.retiring.values()].flatMap((view) => view.lights);
+  get lights(): readonly LightSource[] {
+    const lights = (this.shining ??= this.joinedViews().flatMap((view) => view.lights));
     return this.darkWards ? lights.filter(l=>!this.blackedOut(l.position.x,l.position.z)) : lights;
   }
 
@@ -409,6 +442,7 @@ export class LevelScene {
     for (const object of view.objects) this.objects.delete(object.instanceId);
     view.dispose();
     this.chunks.delete(key);
+    this.rejoin();
     this.signatures.delete(key);
     this.shown.delete(key);
     this.retire(key);
@@ -534,13 +568,15 @@ export class LevelScene {
     return [...this.placeholders.keys()];
   }
 
-  private readyViews(): ChunkView[] {
+  private joinedViews(): readonly ChunkView[] {
+    if (this.joined) return this.joined;
     const built = [...this.chunks.values()].filter(({ view }) => view.ready).map(({ view }) => view);
-    return this.placedView ? [...built, this.placedView] : built;
+    return (this.joined = [...built, ...(this.placedView ? [this.placedView] : []), ...this.retiring.values()]);
   }
 
   private buildChunk(view: ChunkView, deadline: number): void {
     if (!view.build(deadline)) return;
+    this.rejoin();
     const key = chunkKeyOf({ x: view.region.x, y: view.region.y });
     this.retire(key);
     const signature = this.signatures.get(key);
@@ -568,10 +604,12 @@ export class LevelScene {
       if (view.definition.door) this.slideDoor(view, doors, nearDoors);
       const depleted = depletedObjects.has(view.instanceId);
       const used = usedObjects.has(view.instanceId) || this.blackedOut(view.placement.position.x,view.placement.position.y);
-      for (const { shape, part } of view.animated) {
+      if (view.animated.length > 0 && isDrawn(view)) for (const { shape, part } of view.animated) {
         playPart(part, shape, time, view.seed, used);
-        shape.updateMatrix();
         if (depleted) shape.visible = false;
+        if (!shape.visible) continue;
+        shape.updateMatrix();
+        shape.updateMatrixWorld(true);
       }
       const baseScale = view.definition.modelScale ?? 1;
       const targetHeight = baseScale * (depleted ? DEPLETED_HEIGHT : 1);
@@ -590,10 +628,10 @@ export class LevelScene {
         const pulse = 1 + Math.sin(time * 3 + view.seed) * 0.08;
         view.objectiveRing.scale.set(pulse, pulse, 1);
         view.objectiveRing.updateMatrix();
+        view.objectiveRing.updateMatrixWorld(true);
       }
     }
-    for (const view of this.readyViews()) view.update(time);
-    for (const view of this.retiring.values()) view.update(time);
+    for (const view of this.joinedViews()) view.update(time);
     this.pool?.tick(time);
     this.ringMaterial.opacity = 0.55 + Math.sin(time * 3) * 0.3;
   }
@@ -607,8 +645,8 @@ export class LevelScene {
 
   private moved({ group, prop }: ObjectView): void {
     group.updateMatrix();
-    if (prop === null) return;
     group.updateMatrixWorld(true);
+    if (prop === null) return;
     this.pool?.place(prop, group.matrix);
   }
 
@@ -620,60 +658,93 @@ export class LevelScene {
     this.storeysShown = on;
   }
 
+  private cutStateFor(inside: number | null, beneath: boolean): CutState {
+    const { cut, roofsShown } = this;
+    if (cut.inside === inside && cut.beneath === beneath && cut.roofsShown === roofsShown) return cut;
+    return (this.cut = { inside, beneath, roofsShown });
+  }
+
+  private sawThis(camera: Vector3, focus: Vector3, self: string, cut: CutState, views: readonly ChunkView[]): boolean {
+    const { lastSight: last, plane, storeysShown } = this;
+    const same = last !== null && plane.storey === 0 && last.self === self && last.cut === cut && last.plane === plane && last.storeysShown === storeysShown && last.views === views
+      && last.camera.distanceToSquared(camera) < STILL_SIGHT && last.focus.distanceToSquared(focus) < STILL_SIGHT;
+    if (!same) this.lastSight = { camera: camera.clone(), focus: focus.clone(), self, cut, storeysShown, plane, views };
+    return same;
+  }
+
   updateCutaway(camera: Vector3, focus: Vector3, self: TilePoint | null = { x: Math.round(focus.x), y: Math.round(focus.z) }): void {
-    const toCameraX = camera.x - focus.x;
-    const toCameraZ = camera.z - focus.z;
-    const length = Math.sqrt(toCameraX * toCameraX + toCameraZ * toCameraZ) || 1;
-    const blocksView = ({ tile, faded }: WallPiece): boolean => {
-      const linger = faded ? FADE_LINGER : 0;
-      const offsetX = tile.x - focus.x;
-      const offsetZ = tile.y - focus.z;
-      const alongDistance = (offsetX * toCameraX + offsetZ * toCameraZ) / length;
-      const perpendicular = Math.abs(offsetX * toCameraZ - offsetZ * toCameraX) / length;
-      return alongDistance > -linger && alongDistance < FADE_REACH + linger && perpendicular < FADE_RADIUS + linger + Math.max(0, alongDistance) * 0.12;
-    };
-    const apply = (piece: WallPiece, shouldFade: boolean) => {
-      if (shouldFade === piece.faded) return;
-      piece.faded = shouldFade;
-      piece.batch.setFaded(piece.index, shouldFade);
-    };
+    const views = this.joinedViews();
     const beneath = this.plane.storey > 0;
     const inside = self && !beneath ? (roofPlanOf(this.owned).buildingAt(self)?.id ?? null) : null;
+    const cut = this.cutStateFor(inside, beneath);
+    if (this.sawThis(camera, focus, self ? `${self.x},${self.y}` : '', cut, views)) return;
     const feet = { x: focus.x, y: focus.y - ROOF_FEET, z: focus.z };
-    const cutsWideObjects = this.zone.definition.id === 'floodline' || this.zone.definition.id === CLINIC;
-    const views = [...this.readyViews(), ...this.retiring.values()];
+    const reached = areaAround([camera], EYE_MARGIN);
+    widenArea(reached, [focus.x - CUT_MARGIN, 0, focus.z - CUT_MARGIN, focus.x + CUT_MARGIN, 0, focus.z + CUT_MARGIN]);
+    const shelled: ShelledChunk[] = [];
     for (const view of views) {
-      if (cutsWideObjects) for (const block of view.objects) {
-        const footprint = block.definition.footprint;
-        if (!footprint || footprint.width < 4) continue;
-        const { x, z } = block.group.position;
-        const dx = footprint.width / 2 + 0.1, dz = footprint.height / 2 + 0.1;
-        block.group.visible = beneath || !segmentHitsBox(camera, feet, grownBox([x - dx, block.ground, z - dz, x + dx, block.ground + block.height, z + dz], block.group.visible ? 0 : FADE_LINGER));
-      }
-      for (const wall of view.walls) apply(wall, !beneath && blocksView(wall));
-      for (const fixture of view.fixtures) apply(fixture, !beneath && blocksView(fixture));
-      for (const roof of view.roofs) {
-        const hidden = !this.roofsShown || (!beneath && roof.building === inside);
-        const box = grownBox(roof.box, roof.faded ? FADE_LINGER : 0);
-        const faded = !hidden && !beneath && (segmentHitsBox(camera, focus, box) || segmentHitsBox(camera, feet, box));
-        if (hidden !== roof.hidden) {
-          roof.hidden = hidden;
-          roof.batch.setHidden(roof.index, hidden);
-        }
-        if (faded !== roof.faded) {
-          roof.faded = faded;
-          roof.batch.setFaded(roof.index, faded);
-        }
-      }
       view.hideLitterFrom(camera);
+      const far = !areasMeet(reached, view.area);
+      if (view.shells.length > 0) shelled.push({ key: chunkKeyOf(view.region), shells: view.shells, far });
+      if (far && view.cutFor === cut) continue;
+      view.cutFor = far ? cut : null;
+      this.cutView(view, camera, focus, feet, cut);
     }
-    const shelled = views.flatMap((view): ShelledChunk[] => (view.shells.length > 0 ? [{ key: chunkKeyOf(view.region), shells: view.shells }] : []));
     if (shelled.length > 0) (this.storeyCut ??= new StoreyCut(this.owned)).update(shelled, this.plane, camera, focus, feet.y, self, this.storeysShown);
     for (const view of views) view.applyFades();
   }
 
+  private cutView(view: ChunkView, camera: Vector3, focus: Vector3, feet: Point3, { inside, beneath, roofsShown }: CutState): void {
+    const toCameraX = camera.x - focus.x;
+    const toCameraZ = camera.z - focus.z;
+    const length = Math.sqrt(toCameraX * toCameraX + toCameraZ * toCameraZ) || 1;
+    const fadeWhatBlocks = (pieces: readonly WallPiece[]): void => {
+      for (const piece of pieces) {
+        const linger = piece.faded ? FADE_LINGER : 0;
+        const offsetX = piece.tile.x - focus.x;
+        const offsetZ = piece.tile.y - focus.z;
+        const along = (offsetX * toCameraX + offsetZ * toCameraZ) / length;
+        const shouldFade = !beneath && along > -linger && along < FADE_REACH + linger
+          && Math.abs(offsetX * toCameraZ - offsetZ * toCameraX) / length < FADE_RADIUS + linger + Math.max(0, along) * 0.12;
+        if (shouldFade === piece.faded) continue;
+        piece.faded = shouldFade;
+        piece.batch.setFaded(piece.index, shouldFade);
+      }
+    };
+    if (this.cutsWideObjects) for (const block of view.objects) {
+      const footprint = block.definition.footprint;
+      if (!footprint || footprint.width < WIDE_FOOTPRINT) continue;
+      const { x, z } = block.group.position;
+      const dx = footprint.width / 2 + 0.1, dz = footprint.height / 2 + 0.1;
+      block.group.visible = beneath || !segmentHitsBox(camera, feet, [x - dx, block.ground, z - dz, x + dx, block.ground + block.height, z + dz], block.group.visible ? 0 : FADE_LINGER);
+    }
+    fadeWhatBlocks(view.walls);
+    fadeWhatBlocks(view.fixtures);
+    for (const roof of view.roofs) {
+      const hidden = !roofsShown || (!beneath && roof.building === inside);
+      const linger = roof.faded ? FADE_LINGER : 0;
+      const faded = !hidden && !beneath && (segmentHitsBox(camera, focus, roof.box, linger) || segmentHitsBox(camera, feet, roof.box, linger));
+      if (hidden !== roof.hidden) {
+        roof.hidden = hidden;
+        roof.batch.setHidden(roof.index, hidden);
+      }
+      if (faded !== roof.faded) {
+        roof.faded = faded;
+        roof.batch.setFaded(roof.index, faded);
+      }
+    }
+  }
+
+  private get cutsWideObjects(): boolean {
+    return this.zone.definition.id === 'floodline' || this.zone.definition.id === CLINIC;
+  }
+
+  cull(sight: Sight): void {
+    for (const view of this.joinedViews()) view.cull(sight);
+  }
+
   hides(camera: Vector3, point: Vector3): boolean {
-    return [...this.readyViews(), ...this.retiring.values()].some(({ roofs, shells }) =>
+    return this.joinedViews().some(({ roofs, shells }) =>
       roofs.some((roof) => !roof.hidden && !roof.faded && segmentHitsBox(camera, point, roof.box))
       || shells.some((shell) => !shell.hidden && segmentHitsBox(camera, point, shell.box)));
   }
@@ -685,6 +756,7 @@ export class LevelScene {
     for (const view of this.retiring.values()) view.dispose();
     this.placedView?.dispose();
     this.placedView = null;
+    this.rejoin();
     this.retiring.clear();
     this.shown.clear();
     this.signatures.clear();
@@ -708,9 +780,10 @@ export class LevelScene {
     };
     const mesher = this.mesher;
     const levelId = this.zone.definition.id;
+    const mergeBases = isInterpreted() && !this.editable && !this.pool;
     const requestStructure = mesher ? (area: typeof region) => mesher.request(levelId, area, () => this.priorityOf(coord)) : undefined;
-    const requestObjects = mesher ? (area: typeof region) => mesher.requestObjects(levelId, area, () => this.priorityOf(coord)) : undefined;
-    const view = new ChunkView(this.zone, region, contents, this.ringMaterial, { separateObjects: this.editable, releaseArrays: this.releaseArrays, pool: this.pool, ...(this.content ? { content: this.content } : {}), ...(requestStructure ? { requestStructure } : {}), ...(requestObjects ? { requestObjects } : {}) });
+    const requestObjects = mesher ? (area: typeof region) => mesher.requestObjects(levelId, area, () => this.priorityOf(coord), mergeBases) : undefined;
+    const view = new ChunkView(this.zone, region, contents, this.ringMaterial, { separateObjects: this.editable, releaseArrays: this.releaseArrays, mergeBases, pool: this.pool, ...(this.content ? { content: this.content } : {}), ...(requestStructure ? { requestStructure } : {}), ...(requestObjects ? { requestObjects } : {}) });
     this.chunks.set(key, { coord, view });
     if (this.editable) this.signatures.set(key, chunkSignature(this.zone, coord, this.lighting));
     return view;

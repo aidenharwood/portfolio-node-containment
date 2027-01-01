@@ -25,6 +25,7 @@ export interface StructureRequest {
 
 export interface ObjectsRequest extends StructureRequest {
   readonly held: readonly string[];
+  readonly mergeBases: boolean;
 }
 
 export interface CacheDelivery {
@@ -174,9 +175,9 @@ export class ChunkMesherPool {
     return job;
   }
 
-  requestObjects(levelId: string, region: TileRect, priority: () => number): ObjectsJob {
+  requestObjects(levelId: string, region: TileRect, priority: () => number, mergeBases = false): ObjectsJob {
     const job = new PoolJob((cancelled) => this.drop(cancelled));
-    this.enqueue(job, (id) => ({ id, levelId, region, held: OBJECT_LIBRARY.held }), priority, (reply) => {
+    this.enqueue(job, (id) => ({ id, levelId, region, held: OBJECT_LIBRARY.held, mergeBases }), priority, (reply) => {
       if (!('objects' in reply)) {
         job.fail();
         return;

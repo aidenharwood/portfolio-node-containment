@@ -41,6 +41,8 @@ import { StorageWindow } from '../hud/storageWindow.ts';
 import { TramRide } from '../hud/tramRide.ts';
 import { WorldMap } from '../hud/worldMap.ts';
 import { SettingsWindow } from '../hud/settingsWindow.ts';
+import { Beat } from '../state/beat.ts';
+import { restWhenInterpreted } from '../state/deviceBudget.ts';
 import { frameIntervalFor, gameSettings } from '../state/gameSettings.ts';
 import { setTooltipWearer } from '../ui/itemTooltip.ts';
 import { PartyFrame } from '../hud/partyFrame.ts';
@@ -80,6 +82,8 @@ const ZOOM_STEP = 1.12;
 const HUD_COLUMN_GAP = 8;
 const CRAMPED_OBJECTIVES_PX = 44;
 const AVATAR_BAND_PX = 200;
+const HOVER_REST_MS = 100;
+const MINIMAP_REST_MS = 66;
 const COMPACT_PORTRAIT_QUERY = '(max-width: 760px) and (min-height: 521px)';
 
 const threatLine = (creature: CreatureDefinition): string => {
@@ -628,6 +632,8 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
 
   const unsubscribers = [world.on('zoneChanged', onZoneChanged), world.on('selfChanged', refreshGuidance)];
 
+  const hoverBeat = new Beat(restWhenInterpreted(HOVER_REST_MS));
+  const minimapBeat = new Beat(restWhenInterpreted(MINIMAP_REST_MS));
   const loop = (now: number) => {
     frameHandle = requestAnimationFrame(loop);
     if (frameInterval > 0 && now - lastDrawn < frameInterval - FRAME_CAP_SLACK_MS) return;
@@ -652,13 +658,13 @@ export function createGameScreen(app: AppNavigator, handover: StageHandover | nu
     objectives.setRoute(guidanceRoute.via, guidanceRoute.exhausted, guidanceRoute.unreachable);
     if (renderer.loading) loadingVisibleUntil = now + LOADING_MIN_VISIBLE_MS;
     loadingMarker.classList.toggle('visible', now < loadingVisibleUntil);
-    refreshHover();
+    if (hoverBeat.due(now)) refreshHover();
     nameTags.update(world, renderer, now, social.party);
     speech.update(world, renderer, now);
     combatOverlay.update(world, renderer, now, hover);
     vitals.update(world);
     boosts.update(world, now);
-    minimap.render(now, renderer.cameraRig.headingRadians);
+    if (minimapBeat.due(now)) minimap.render(now, renderer.cameraRig.headingRadians);
     followDistrict();
   };
 

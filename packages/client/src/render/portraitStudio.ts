@@ -36,6 +36,14 @@ class PortraitStudio {
   private readonly pedestal = buildPedestal();
   private readonly rimLight = new PointLight(0x27e3ff, 6, 6, 2);
   private readonly subjects = new Set<PortraitSubject>();
+  private readonly onShow = new Set<Element>();
+  private readonly watcher = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (isIntersecting) this.onShow.add(target);
+      else this.onShow.delete(target);
+    }
+    if (this.onShow.size > 0) this.wake();
+  });
   private readonly headShots = new Map<HTMLCanvasElement, HeadShot>();
   private sitter: CharacterRig | null = null;
   private linked = false;
@@ -54,11 +62,13 @@ class PortraitStudio {
 
   register(subject: PortraitSubject): void {
     this.subjects.add(subject);
-    this.wake();
+    this.watcher.observe(subject.canvas);
   }
 
   unregister(subject: PortraitSubject): void {
     this.subjects.delete(subject);
+    this.watcher.unobserve(subject.canvas);
+    this.onShow.delete(subject.canvas);
     this.preview?.forget(subject.canvas);
   }
 
@@ -83,6 +93,7 @@ class PortraitStudio {
     const time = now / 1000;
     this.rimLight.intensity = 5 + Math.sin(time * 2) * 0.35;
     for (const subject of this.subjects) {
+      if (!this.onShow.has(subject.canvas)) continue;
       subject.pose(time, delta);
       const height = subject.rig.height;
       this.camera.position.set(0, height * 0.62, (height * 2.6) / subject.zoom);
@@ -92,7 +103,7 @@ class PortraitStudio {
       this.photograph(subject.canvas, subject.rig, subject.yaw(), true);
     }
     this.takeHeadShots();
-    if (this.subjects.size > 0 || this.headShots.size > 0) this.wake();
+    if (this.onShow.size > 0 || this.headShots.size > 0) this.wake();
   };
 
   private takeHeadShots(): void {

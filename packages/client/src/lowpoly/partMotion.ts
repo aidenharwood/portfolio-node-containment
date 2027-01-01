@@ -110,3 +110,25 @@ export function playPart({ at, motion }: Pick<Part, 'at' | 'motion'>, part: Obje
   part.position.set(at[0], at[1], at[2]);
   for (const move of motion.moves) (MOVERS[move.kind] as Mover<typeof move.kind>)(part, move as never, time, seed, used);
 }
+
+export interface Leeway {
+  readonly travel: number;
+  readonly growth: number;
+}
+
+const RISE_GROWTH = 1.2;
+const FLICKER_GROWTH = 1.18;
+
+export function leewayOf({ moves }: Motion): Leeway {
+  let travel = 0;
+  let growth = 1;
+  for (const move of moves) {
+    if (move.kind === 'drift' || move.kind === 'pump' || move.kind === 'press' || move.kind === 'rise') travel += Math.abs(move.reach);
+    if (move.kind === 'glide') travel += Math.abs(move.from);
+    if (move.kind === 'rise') growth *= RISE_GROWTH;
+    if (move.kind === 'flicker') growth *= FLICKER_GROWTH;
+    if (move.kind === 'throb') growth *= 1 + Math.max(0, move.reach);
+    if (move.kind === 'breathe') growth *= Math.max(1 + Math.abs(move.reach), Math.abs(move.spent));
+  }
+  return { travel, growth };
+}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { GAME_CONTENT, LAYOUT_SOURCES } from '../src/index.ts';
-import { parseLayout } from '../src/world/layout.ts';
+import { buildDistrict, buildShippedDistrict, findLayoutIssues, parseLayout } from '../src/world/layout.ts';
 import { printLayout } from '../src/world/printLayout.ts';
 
 const DIRECTORY = new URL('../src/content/districts/layouts/', import.meta.url);
@@ -24,4 +24,13 @@ test('every layout file names its own district and is printed canonically', () =
 test('every district is built from its layout file', () => {
   for (const id of GAME_CONTENT.districts.keys()) assert.ok(LAYOUT_SOURCES[id], `${id} has no layout source`);
   assert.equal(Object.keys(LAYOUT_SOURCES).length, GAME_CONTENT.districts.size);
+});
+
+test('a shipped layout is taken as it is, so its files are checked apart from building them', () => {
+  assert.deepEqual(findLayoutIssues(), []);
+  const [source] = Object.values(LAYOUT_SOURCES) as { id: string }[];
+  assert.deepEqual(buildShippedDistrict(source), buildDistrict(source));
+  const [issue] = findLayoutIssues({ bad: { ...source, colour: 'red' } });
+  assert.ok(issue?.startsWith(`${source!.id}: `) && issue.includes('colour'));
+  assert.throws(() => buildShippedDistrict({ ...source, steps: undefined }), (error: Error) => error.message.startsWith(`${source!.id}: steps`));
 });

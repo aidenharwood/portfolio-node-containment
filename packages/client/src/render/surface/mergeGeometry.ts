@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, Matrix3, type Matrix4 } from 'three';
+import { measure } from '../../lowpoly/measure.ts';
 
 export interface GeometryPart {
   readonly geometry: BufferGeometry;
@@ -64,7 +65,6 @@ export function mergeGeometries(parts: readonly GeometryPart[]): BufferGeometry 
   merged.setAttribute('normal', new BufferAttribute(normals, 3));
   for (const extra of extras) merged.setAttribute(extra.name, new BufferAttribute(extra.array, extra.size));
   merged.setIndex(new BufferAttribute(index, 1));
-  merged.computeBoundingBox();
-  merged.computeBoundingSphere();
+  measure(merged);
   return merged;
 }

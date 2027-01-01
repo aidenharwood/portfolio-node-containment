@@ -18,6 +18,7 @@ import { buildEnclosingRock, cutRockAlong, isEnclosedLevel, type EnclosingRock }
 import { groundAt } from '../world/ground.ts';
 import { buildBudgetFor, HIDDEN_BUDGET_MS, LevelScene, type LightSource } from '../world/levelScene.ts';
 import { createShaderWarmup } from '../world/shaderWarmup.ts';
+import { Sight } from '../world/sight.ts';
 import { SkyMask } from '../world/skyMask.ts';
 import { WeatherLayer } from '../world/weatherLayer.ts';
 import { frameSubject, type FreeArea, type StageShot } from './framing.ts';
@@ -99,6 +100,7 @@ export class OperativeStage {
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(30, 1, 0.3, 900);
   private readonly look: SceneLook;
+  private readonly sight = new Sight();
   private readonly skyMask = new SkyMask();
   private readonly weather = new WeatherLayer(this.skyMask);
   private readonly pad = buildPad();
@@ -380,7 +382,9 @@ export class OperativeStage {
     look.followFocus(viewDistance);
     look.aimKeyLight(focus, viewDistance);
     look.matchBloomToDistance(viewDistance);
+    const sight = this.sight.aim(camera, look.shadowReach);
     for (const scene of scenes) {
+      scene.cull(sight);
       scene.update(time, NOTHING, NOTHING, NOTHING, { open: NOTHING, self: null });
       scene.updateCutaway(camera.position, focus, tile);
     }

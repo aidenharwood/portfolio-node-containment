@@ -8,6 +8,7 @@ import { BLOOM_KNEE, BLOOM_PEAK, BLOOM_THRESHOLD, createFrameLook, EDGE_CONTRAST
 import { HdPass } from './hdPass.ts';
 import { programsLinked } from './linking.ts';
 import { BROKEN_PIXEL, HEALED_PIXEL, modernise } from './surface/soundPixels.ts';
+import { showShadowBlocks } from './world/shadowBlocks.ts';
 
 const SMOOTH_EDGES = `float edgeLuma( vec2 uv ) { return dot( texture2D( tDiffuse, uv ).rgb, vec3( 0.299, 0.587, 0.114 ) ); }
 vec2 edgeEnd( vec2 from, vec2 along, float level, float slope ) {
@@ -135,6 +136,7 @@ export class WebglFrame implements FramePipeline {
     this.renderer.toneMappingExposure = exposure;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
+    this.keepShadowBlocksToShadows();
     this.bloom = new UnrealBloomPass(new Vector2(256, 256), this.look.bloomStrength, this.look.bloomRadius, BLOOM_THRESHOLD);
     this.composer = new EffectComposer(this.renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
     this.scenePass = new RenderPass(scene, camera);
@@ -239,6 +241,17 @@ export class WebglFrame implements FramePipeline {
 
   release(): void {
     this.renderer.forceContextLoss();
+  }
+
+  private keepShadowBlocksToShadows(): void {
+    const { shadowMap } = this.renderer;
+    const draw = shadowMap.render;
+    shadowMap.render = (...given) => {
+      showShadowBlocks(true);
+      draw.apply(shadowMap, given);
+      showShadowBlocks(false);
+    };
+    showShadowBlocks(false);
   }
 
   private applyLook(): void {

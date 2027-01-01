@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hasLittleMemory, isConstrained, isConstrainedDevice, workerCountFor, type DeviceTraits } from '../src/state/deviceBudget.ts';
+import { hasLittleMemory, isConstrained, isConstrainedDevice, isInterpreted, restWhenInterpreted, workerCountFor, type DeviceTraits } from '../src/state/deviceBudget.ts';
 
 const desktop: DeviceTraits = {
   userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
@@ -8,6 +8,7 @@ const desktop: DeviceTraits = {
   coarsePointer: false,
   finePointer: true,
   deviceMemory: 8,
+  interpreted: false,
 };
 
 test('phones, tablets and low-memory machines are constrained, desktops are not', () => {
@@ -19,6 +20,11 @@ test('phones, tablets and low-memory machines are constrained, desktops are not'
   assert.equal(isConstrainedDevice({ ...desktop, deviceMemory: 4 }), true);
   assert.equal(isConstrainedDevice({ ...desktop, coarsePointer: true, finePointer: false }), true);
   assert.equal(isConstrainedDevice({ ...desktop, coarsePointer: true, finePointer: true, maxTouchPoints: 10 }), false);
+});
+
+test('a desktop whose browser interprets its script is constrained too', () => {
+  assert.equal(isConstrainedDevice({ ...desktop, interpreted: true }), true);
+  assert.equal(hasLittleMemory({ ...desktop, interpreted: true }), false);
 });
 
 test('constrained devices mesh in up to two workers, others in up to three, leaving a core free', () => {
@@ -38,4 +44,6 @@ test('only a reported small memory counts as little, since iPhones report none',
 
 test('outside a browser nothing is constrained', () => {
   assert.equal(isConstrained(), false);
+  assert.equal(isInterpreted(), false);
+  assert.equal(restWhenInterpreted(100), 0);
 });

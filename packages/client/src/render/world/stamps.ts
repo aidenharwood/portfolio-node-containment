@@ -2,7 +2,7 @@ import type { BufferAttribute, BufferGeometry } from 'three';
 import { BufferAttribute as Attribute } from 'three';
 import { library } from '../../cache/library.ts';
 import { bakeStandingShade, meshModel, type MeshPart, type ModelMesh } from '../../lowpoly/meshing.ts';
-import { NO_TEXTURE } from '../../lowpoly/model.ts';
+import { NO_TEXTURE, type Point } from '../../lowpoly/model.ts';
 import { isLevelled } from '../../lowpoly/textureIds.ts';
 import { weld } from '../../lowpoly/weld.ts';
 import { NEON_ATTRIBUTE } from '../surface/neon.ts';
@@ -17,6 +17,9 @@ export interface StampPart {
   readonly notes: Float32Array;
   readonly beats: Float32Array | null;
   readonly index: ArrayLike<number>;
+  readonly low: Point;
+  readonly high: Point;
+  readonly turnedNormals: (Float32Array | undefined)[];
 }
 
 export interface Stamp {
@@ -72,6 +75,9 @@ function stampPart(part: MeshPart | null): StampPart | null {
     notes: arrayOf(geometry, 'notes'),
     beats: geometry.hasAttribute(NEON_ATTRIBUTE) ? arrayOf(geometry, NEON_ATTRIBUTE) : null,
     index: geometry.index!.array,
+    low: geometry.boundingBox!.min.toArray(),
+    high: geometry.boundingBox!.max.toArray(),
+    turnedNormals: [],
   };
 }
 

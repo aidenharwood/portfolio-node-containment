@@ -56,11 +56,16 @@ export function faceNormals(model: ModelData): Float32Array {
 
 export function smoothNormals(model: ModelData, faceNormal: Float32Array): Float32Array {
   const normals = new Float32Array(vertexCountOf(model) * 3);
-  for (let face = 0; face < faceCountOf(model); face++) {
+  const faces = faceCountOf(model);
+  for (let face = 0; face < faces; face++) {
     if ((model.flags[face]! & FACE_FLAT) !== 0) continue;
-    const length = Math.hypot(faceNormal[face * 3]!, faceNormal[face * 3 + 1]!, faceNormal[face * 3 + 2]!) || 1;
-    for (const vertex of [model.a[face]!, model.b[face]!, model.c[face]!]) {
-      for (let axis = 0; axis < 3; axis++) normals[vertex * 3 + axis]! += faceNormal[face * 3 + axis]! / length;
+    const at = face * 3;
+    const length = Math.hypot(faceNormal[at]!, faceNormal[at + 1]!, faceNormal[at + 2]!) || 1;
+    for (let corner = 0; corner < 3; corner++) {
+      const to = (corner === 0 ? model.a[face]! : corner === 1 ? model.b[face]! : model.c[face]!) * 3;
+      normals[to]! += faceNormal[at]! / length;
+      normals[to + 1]! += faceNormal[at + 1]! / length;
+      normals[to + 2]! += faceNormal[at + 2]! / length;
     }
   }
   for (let vertex = 0; vertex < normals.length; vertex += 3) {
@@ -138,7 +143,8 @@ export function meshModel(model: ModelData, textured = true): ModelMesh {
     const texel = layer === 'glow' ? null : new Float32Array(count * 3);
     const source = new Uint32Array(count);
     const beats = layer === 'glow' && chosen.some((face) => model.flags[face]! >> BEAT_SHIFT > 0) ? Float32Array.from({ length: count }, (_, at) => model.flags[chosen[Math.floor(at / 3)]!]! >> BEAT_SHIFT) : null;
-    chosen.forEach((face, slot) => {
+    for (let slot = 0; slot < chosen.length; slot++) {
+      const face = chosen[slot]!;
       const flat = (model.flags[face]! & FACE_FLAT) !== 0;
       const nx = faceNormal[face * 3]!;
       const ny = faceNormal[face * 3 + 1]!;
@@ -146,38 +152,48 @@ export function meshModel(model: ModelData, textured = true): ModelMesh {
       const length = Math.hypot(nx, ny, nz) || 1;
       const lift = model.priority[face]! * PRIORITY_LIFT;
       const texture = model.texture[face]!;
-      const sampled = textured && texture !== NO_TEXTURE && layer !== 'glow';
+      const uv = textured && texture !== NO_TEXTURE && layer !== 'glow' ? textureCoordinates(model, face) : null;
+      const opacity = model.opacity[face]! / OPAQUE;
       linearOf(model.colour[face]!, colour);
-      const uv = sampled ? textureCoordinates(model, face) : null;
-      [model.a[face]!, model.b[face]!, model.c[face]!].forEach((vertex, corner) => {
+      const { r, g, b } = colour;
+      for (let corner = 0; corner < 3; corner++) {
+        const vertex = corner === 0 ? model.a[face]! : corner === 1 ? model.b[face]! : model.c[face]!;
         const at = slot * 3 + corner;
+        const to = at * 3;
         source[at] = vertex;
-        const along = face * 9 + corner * 3;
-        position[at * 3] = model.x[vertex]! / UNITS_PER_TILE + direction[along]! * lift;
-        position[at * 3 + 1] = model.y[vertex]! / UNITS_PER_TILE + direction[along + 1]! * lift;
-        position[at * 3 + 2] = model.z[vertex]! / UNITS_PER_TILE + direction[along + 2]! * lift;
-        const smooth = !flat && (vertexNormal[vertex * 3] !== 0 || vertexNormal[vertex * 3 + 1] !== 0 || vertexNormal[vertex * 3 + 2] !== 0);
-        normal[at * 3] = smooth ? vertexNormal[vertex * 3]! : nx / length;
-        normal[at * 3 + 1] = smooth ? vertexNormal[vertex * 3 + 1]! : ny / length;
-        normal[at * 3 + 2] = smooth ? vertexNormal[vertex * 3 + 2]! : nz / length;
-        colours[at * channels] = colour.r;
-        colours[at * channels + 1] = colour.g;
-        colours[at * channels + 2] = colour.b;
-        if (channels === 4) colours[at * channels + 3] = model.opacity[face]! / OPAQUE;
-        if (texel) {
-          texel[at * 3] = uv ? uv[corner * 2]! : 0;
-          texel[at * 3 + 1] = uv ? uv[corner * 2 + 1]! : 0;
-          texel[at * 3 + 2] = uv ? texture : NO_LAYER;
+        position[to] = model.x[vertex]! / UNITS_PER_TILE;
+        position[to + 1] = model.y[vertex]! / UNITS_PER_TILE;
+        position[to + 2] = model.z[vertex]! / UNITS_PER_TILE;
+        if (lift !== 0) {
+          const along = face * 9 + corner * 3;
+          position[to] = model.x[vertex]! / UNITS_PER_TILE + direction[along]! * lift;
+          position[to + 1] = model.y[vertex]! / UNITS_PER_TILE + direction[along + 1]! * lift;
+          position[to + 2] = model.z[vertex]! / UNITS_PER_TILE + direction[along + 2]! * lift;
         }
-      });
-    });
+        const leaning = vertex * 3;
+        const smooth = !flat && (vertexNormal[leaning] !== 0 || vertexNormal[leaning + 1] !== 0 || vertexNormal[leaning + 2] !== 0);
+        normal[to] = smooth ? vertexNormal[leaning]! : nx / length;
+        normal[to + 1] = smooth ? vertexNormal[leaning + 1]! : ny / length;
+        normal[to + 2] = smooth ? vertexNormal[leaning + 2]! : nz / length;
+        const ink = at * channels;
+        colours[ink] = r;
+        colours[ink + 1] = g;
+        colours[ink + 2] = b;
+        if (channels === 4) colours[ink + 3] = opacity;
+        if (!texel) continue;
+        if (uv) {
+          texel[to] = uv[corner * 2]!;
+          texel[to + 1] = uv[corner * 2 + 1]!;
+        }
+        texel[to + 2] = uv ? texture : NO_LAYER;
+      }
+    }
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(position.slice(), 3));
     geometry.setAttribute('normal', new BufferAttribute(normal.slice(), 3));
     geometry.setAttribute('color', new BufferAttribute(colours, channels));
     if (texel) geometry.setAttribute('lowpolyTexel', new BufferAttribute(texel, 3));
     if (beats) geometry.setAttribute('neon', new BufferAttribute(beats, 1));
-    geometry.computeBoundingSphere();
     return { geometry, source, restPosition: position, restNormal: normal };
   };
   return { solid: build('solid'), glow: build('glow'), glass: build('glass'), triangles: faces };
@@ -197,14 +213,17 @@ export function standingShade(rise: number, front: number, above: number): numbe
 export function bakeStandingShade(mesh: ModelMesh): void {
   for (const part of [mesh.solid, mesh.glass]) {
     if (!part) continue;
-    const colour = part.geometry.getAttribute('color') as BufferAttribute;
-    for (let index = 0; index < colour.count; index++) {
-      const shade = standingShade(part.restNormal[index * 3 + 1]!, part.restNormal[index * 3 + 2]!, part.restPosition[index * 3 + 1]!);
-      colour.setXYZ(index, colour.getX(index) * shade, colour.getY(index) * shade, colour.getZ(index) * shade);
+    const { array, itemSize, count } = part.geometry.getAttribute('color') as BufferAttribute;
+    const { restNormal, restPosition } = part;
+    for (let index = 0, at = 0, ink = 0; index < count; index++, at += 3, ink += itemSize) {
+      const shade = standingShade(restNormal[at + 1]!, restNormal[at + 2]!, restPosition[at + 1]!);
+      array[ink]! *= shade;
+      array[ink + 1]! *= shade;
+      array[ink + 2]! *= shade;
     }
-    colour.needsUpdate = true;
   }
 }
+
 const point = new Vector3();
 
 export function bakeFormShade(mesh: ModelMesh, model: ModelData, poses: readonly (Matrix4 | null | undefined)[] = []): void {
@@ -212,13 +231,17 @@ export function bakeFormShade(mesh: ModelMesh, model: ModelData, poses: readonly
   for (const part of [mesh.solid, mesh.glass]) {
     if (!part) continue;
     const colour = part.geometry.getAttribute('color') as BufferAttribute;
-    part.source.forEach((vertex, index) => {
-      point.fromArray(part.restNormal, index * 3);
-      const turn = turns[model.group[vertex]!];
+    const { array, itemSize } = colour;
+    const { source, restNormal } = part;
+    for (let index = 0, ink = 0; index < source.length; index++, ink += itemSize) {
+      point.fromArray(restNormal, index * 3);
+      const turn = turns[model.group[source[index]!]!];
       if (turn) point.applyMatrix3(turn).normalize();
       const shade = formShadeOf(point.x, point.y, point.z);
-      colour.setXYZ(index, colour.getX(index) * shade, colour.getY(index) * shade, colour.getZ(index) * shade);
-    });
+      array[ink]! *= shade;
+      array[ink + 1]! *= shade;
+      array[ink + 2]! *= shade;
+    }
     colour.needsUpdate = true;
   }
 }

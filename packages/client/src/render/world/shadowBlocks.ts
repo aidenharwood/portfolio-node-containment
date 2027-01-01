@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial } from 'three';
 import type { Point } from '../../lowpoly/model.ts';
 import type { BatchLayer, IndexRange } from './fadeBatch.ts';
+import { measure } from '../../lowpoly/measure.ts';
 
 export type OpenSides = readonly [south: boolean, east: boolean, north: boolean, west: boolean];
 
@@ -8,6 +9,9 @@ export const EVERY_SIDE: OpenSides = [true, true, true, true];
 export const NO_SIDE: OpenSides = [false, false, false, false];
 
 const SHADOW_ONLY = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+export const showShadowBlocks = (on: boolean): void => {
+  SHADOW_ONLY.visible = on;
+};
 const FACES: readonly (readonly [number, number, number, number])[] = [[3, 2, 6, 7], [2, 1, 5, 6], [1, 0, 4, 5], [0, 3, 7, 4]];
 const TOP = [4, 7, 6, 5] as const;
 const BOTTOM = [0, 1, 2, 3] as const;
@@ -35,8 +39,7 @@ export class ShadowBlocks {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(Float32Array.from(this.corners), 3));
     geometry.setIndex(new BufferAttribute(this.corners.length / 3 > 0xffff ? Uint32Array.from(this.index) : Uint16Array.from(this.index), 1));
-    geometry.computeBoundingBox();
-    geometry.computeBoundingSphere();
+    measure(geometry);
     return { geometry, ranges: this.ranges };
   }
 }

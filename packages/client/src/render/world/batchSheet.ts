@@ -8,6 +8,7 @@ import type { BatchLayer, BatchParts, IndexRange } from './fadeBatch.ts';
 import { EVERY_SIDE, ShadowBlocks, type OpenSides } from './shadowBlocks.ts';
 import type { Stamp, StampPart } from './stamps.ts';
 import { repeatsPerTile, type Rgb } from './surfaceSheet.ts';
+import { measure } from '../../lowpoly/measure.ts';
 
 export type Turn = 0 | 1 | 2 | 3;
 
@@ -53,6 +54,22 @@ function grown<T extends Float32Array | Uint32Array>(array: T, needed: number): 
   return larger;
 }
 
+function normalsTurned(part: StampPart, turn: Turn): Float32Array {
+  const known = part.turnedNormals[turn];
+  if (known) return known;
+  const cosine = COSINE[turn];
+  const sine = SINE[turn];
+  const turned = new Float32Array(part.normals.length);
+  for (let at = 0; at < turned.length; at += 3) {
+    const nx = part.normals[at]!;
+    const nz = part.normals[at + 2]!;
+    turned[at] = nx * cosine + nz * sine;
+    turned[at + 1] = part.normals[at + 1]!;
+    turned[at + 2] = nz * cosine - nx * sine;
+  }
+  return (part.turnedNormals[turn] = turned);
+}
+
 class SheetLayer {
   private readonly channels: 3 | 4;
   private readonly textured: boolean;
@@ -92,6 +109,10 @@ class SheetLayer {
     this.positions[at] = x;
     this.positions[at + 1] = y;
     this.positions[at + 2] = z;
+    this.widenTo(x, y, z);
+  }
+
+  private widenTo(x: number, y: number, z: number): void {
     const { low, high } = this;
     low[0] = Math.min(low[0], x);
     low[1] = Math.min(low[1], y);
@@ -139,34 +160,56 @@ class SheetLayer {
   }
 
   add(part: StampPart, { x, y, z, turn = 0, side = 0, out = 0, stretch = 1, along = 0, beat = 0, seed = seedAt(x, z) }: StampPlace, tint: Rgb): void {
-    const cosine = COSINE[turn];
-    const sine = SINE[turn];
     const start = this.reserve(part.count, part.index.length);
     this.beat(part, start, beat, seed);
-    const shift = wrapped(along);
-    for (let vertex = 0; vertex < part.count; vertex++) {
-      const from = vertex * 3;
-      const to = (start + vertex) * 3;
-      const px = part.positions[from]! * stretch + side;
-      const pz = part.positions[from + 2]! + out;
-      this.put(to, x + px * cosine + pz * sine, y + part.positions[from + 1]!, z - px * sine + pz * cosine);
-      const nx = part.normals[from]!;
-      const nz = part.normals[from + 2]!;
-      this.normals[to] = nx * cosine + nz * sine;
-      this.normals[to + 1] = part.normals[from + 1]!;
-      this.normals[to + 2] = nz * cosine - nx * sine;
-      const tinted = part.notes[vertex * 2 + 1]! > 0;
-      const inkFrom = vertex * this.channels;
-      const inkTo = (start + vertex) * this.channels;
-      for (let channel = 0; channel < 3; channel++) this.colours[inkTo + channel] = part.colours[inkFrom + channel]! * (tinted ? tint[channel]! : 1);
-      if (this.channels === 4) this.colours[inkTo + 3] = part.colours[inkFrom + 3]!;
-      if (!this.textured || !part.texels) continue;
-      this.texels[to] = part.texels[from]! + shift * part.notes[vertex * 2]!;
-      this.texels[to + 1] = part.texels[from + 1]!;
-      this.texels[to + 2] = part.texels[from + 2]!;
+    this.place(part, start, x, y, z, COSINE[turn], SINE[turn], side, out, stretch);
+    this.normals.set(normalsTurned(part, turn), start * 3);
+    this.colours.set(part.colours, start * this.channels);
+    if (tint[0] !== 1 || tint[1] !== 1 || tint[2] !== 1) this.tint(part, start, tint);
+    if (this.textured && part.texels) this.wrap(part.texels, part.notes, start, wrapped(along));
+    const { index, indices } = this;
+    const { length } = part.index;
+    for (let entry = 0; entry < length; entry++) index[indices + entry] = part.index[entry]! + start;
+    this.indices += length;
+  }
+
+  private place({ count, positions: from, low, high }: StampPart, start: number, x: number, y: number, z: number, cosine: number, sine: number, side: number, out: number, stretch: number): void {
+    const { positions } = this;
+    for (let at = 0, to = start * 3; at < count * 3; at += 3, to += 3) {
+      const px = from[at]! * stretch + side;
+      const pz = from[at + 2]! + out;
+      positions[to] = x + px * cosine + pz * sine;
+      positions[to + 1] = y + from[at + 1]!;
+      positions[to + 2] = z - px * sine + pz * cosine;
     }
-    for (let entry = 0; entry < part.index.length; entry++) this.index[this.indices + entry] = part.index[entry]! + start;
-    this.indices += part.index.length;
+    for (const acrossAt of [low[0], high[0]]) {
+      for (const outAt of [low[2], high[2]]) {
+        const px = acrossAt * stretch + side;
+        const pz = outAt + out;
+        this.widenTo(x + px * cosine + pz * sine, y + low[1], z - px * sine + pz * cosine);
+      }
+    }
+    this.high[1] = Math.max(this.high[1], y + high[1]);
+  }
+
+  private tint({ count, colours: from, notes }: StampPart, start: number, tint: Rgb): void {
+    const { channels, colours } = this;
+    const [red, green, blue] = tint;
+    for (let vertex = 0; vertex < count; vertex++) {
+      if (!(notes[vertex * 2 + 1]! > 0)) continue;
+      const at = vertex * channels;
+      const to = (start + vertex) * channels;
+      colours[to] = from[at]! * red;
+      colours[to + 1] = from[at + 1]! * green;
+      colours[to + 2] = from[at + 2]! * blue;
+    }
+  }
+
+  private wrap(from: Float32Array, notes: Float32Array, start: number, shift: number): void {
+    const { texels } = this;
+    texels.set(from, start * 3);
+    if (shift === 0) return;
+    for (let at = 0, note = 0, to = start * 3; at < from.length; at += 3, note += 2, to += 3) texels[to] = from[at]! + shift * notes[note]!;
   }
 
   get drawn(): boolean {
@@ -197,8 +240,7 @@ class SheetLayer {
     if (this.textured) geometry.setAttribute('lowpolyTexel', new BufferAttribute(this.texels.slice(0, this.vertices * 3), 3));
     const index = this.index.subarray(0, this.indices);
     geometry.setIndex(new BufferAttribute(this.vertices > 0xffff ? index.slice() : Uint16Array.from(index), 1));
-    geometry.computeBoundingBox();
-    geometry.computeBoundingSphere();
+    measure(geometry);
     return { geometry, ranges: this.ranges };
   }
 }

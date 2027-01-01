@@ -46,7 +46,7 @@ test('a roof or an upper storey hides a person only while it is drawn solid', ()
   const across = [-2, 3, -2, 2, 4, 4] as const;
   const aside = [6, 3, -2, 9, 4, 4] as const;
   const scene = (view: { roofs?: object[]; shells?: object[] }): LevelScene =>
-    Object.assign(Object.create(LevelScene.prototype), { readyViews: () => [{ roofs: [], shells: [], ...view }], retiring: new Map() });
+    Object.assign(Object.create(LevelScene.prototype), { joinedViews: () => [{ roofs: [], shells: [], ...view }] });
   assert.equal(scene({}).hides(camera, head), false);
   assert.equal(scene({ roofs: [{ box: across, hidden: false, faded: false }] }).hides(camera, head), true);
   assert.equal(scene({ roofs: [{ box: across, hidden: true, faded: false }] }).hides(camera, head), false);

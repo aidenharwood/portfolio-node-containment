@@ -7,6 +7,7 @@ import { darken, mix, noise3 } from '../surface/tint.ts';
 import { LAND } from './landPalette.ts';
 import { smoothNoise } from './noise.ts';
 import { CELL } from './worldScale.ts';
+import { measure } from '../../lowpoly/measure.ts';
 
 const MARGIN = 60;
 const RISE_FROM = 5;
@@ -82,7 +83,7 @@ class Quads {
     geometry.setAttribute('normal', new BufferAttribute(new Float32Array(this.normals), 3));
     geometry.setAttribute('color', new BufferAttribute(new Float32Array(this.colors), 3));
     geometry.setIndex(new BufferAttribute(this.positions.length / 3 > 65535 ? new Uint32Array(this.indices) : new Uint16Array(this.indices), 1));
-    geometry.computeBoundingSphere();
+    measure(geometry);
     return geometry;
   }
 }
